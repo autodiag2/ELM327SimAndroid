@@ -615,6 +615,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.shareConfigAsText()
                 true
             }
+            R.id.sim_custom_serial_script_add_start -> {
+                service!!.sim.customSerialScreen.onAddStart()
+                true
+            }
             R.id.sim_custom_serial_script_add_log -> {
                 service!!.sim.customSerialScreen.onAddLog()
                 true
