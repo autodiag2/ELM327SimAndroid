@@ -101,7 +101,10 @@
     <string name="sim_custom_serial_script_share_script_title">Compartir script</string>
     <string name="sim_custom_serial_script_export_share">Compartir</string>
     <string name="sim_custom_serial_script_clear_emu_running">El script serie se está ejecutando; deténgalo primero</string>
+    <string name="sim_custom_serial_script_no_entry_title">El script no tiene un punto de entrada</string>
+    <string name="sim_custom_serial_script_no_entry_message">Este script no tiene un punto de entrada. Añada un bloque Inicio y conéctelo al bucle, o deje al menos un bloque sin enlaces entrantes.</string>
     <string name="sim_custom_serial_script_clear_confirm">Esto eliminará completamente su script, ¿está seguro?</string>
+    <string name="sim_custom_serial_script_block_name_start">Inicio</string>
     <string name="sim_custom_serial_script_block_name_container">Contenedor</string>
     <string name="sim_custom_serial_script_block_name_delay">Retardo</string>
     <string name="sim_custom_serial_script_block_name_send">Enviar</string>
@@ -128,6 +131,7 @@
     <string name="sim_custom_serial_script_add_delay">Retardo</string>
     <string name="sim_custom_serial_script_add_recv">Recibir</string>
     <string name="sim_custom_serial_script_add_send">Enviar</string>
+    <string name="sim_custom_serial_script_add_start">Inicio</string>
     <string name="sim_custom_serial_script_add_container">Contenedor</string>
     <string name="sim_custom_serial_script_clear">Borrar</string>
     <string name="sim_custom_serial_script_delay">Retardo</string>
