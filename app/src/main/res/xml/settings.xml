@@ -54,6 +54,12 @@
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
+            android:key="elm_custom_serial_overlay"
+            android:title="@string/settings_elm_custom_serial_overlay"
+            android:summary="@string/settings_elm_custom_serial_overlay_summary"
+            android:defaultValue="false" />
+
+        <SwitchPreferenceCompat
             android:key="com_bt_enabled"
             android:title="@string/settings_network_bluetooth" />
 
