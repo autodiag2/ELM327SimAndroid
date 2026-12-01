@@ -101,7 +101,10 @@
     <string name="sim_custom_serial_script_share_script_title">共享脚本</string>
     <string name="sim_custom_serial_script_export_share">共享</string>
     <string name="sim_custom_serial_script_clear_emu_running">串行脚本正在运行，请先停止</string>
+    <string name="sim_custom_serial_script_no_entry_title">脚本没有入口点</string>
+    <string name="sim_custom_serial_script_no_entry_message">此脚本没有入口点。请添加一个开始模块并将其连接到循环，或至少保留一个没有入站连接的模块。</string>
     <string name="sim_custom_serial_script_clear_confirm">这将完全删除您的脚本，确定吗？</string>
+    <string name="sim_custom_serial_script_block_name_start">开始</string>
     <string name="sim_custom_serial_script_block_name_container">容器</string>
     <string name="sim_custom_serial_script_block_name_delay">延迟</string>
     <string name="sim_custom_serial_script_block_name_send">发送</string>
@@ -128,6 +131,7 @@
     <string name="sim_custom_serial_script_add_delay">延迟</string>
     <string name="sim_custom_serial_script_add_recv">接收</string>
     <string name="sim_custom_serial_script_add_send">发送</string>
+    <string name="sim_custom_serial_script_add_start">开始</string>
     <string name="sim_custom_serial_script_add_container">容器</string>
     <string name="sim_custom_serial_script_clear">清除</string>
     <string name="sim_custom_serial_script_delay">延迟</string>
