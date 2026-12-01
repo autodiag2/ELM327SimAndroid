@@ -84,6 +84,10 @@
             android:title="@string/sim_custom_serial_script_add_block">
             <menu>
                 <item
+                    android:id="@+id/sim_custom_serial_script_add_start"
+                    android:title="@string/sim_custom_serial_script_add_start" />
+
+                <item
                     android:id="@+id/sim_custom_serial_script_add_delay"
                     android:title="@string/sim_custom_serial_script_add_delay" />
 
