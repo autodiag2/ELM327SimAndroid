@@ -57,7 +57,8 @@ open class BlockController(
         LOG,
         NOT,
         CLIENT_CONNECTED,
-        CLIENT_DISCONNECTED
+        CLIENT_DISCONNECTED,
+        START
     }
 
     companion object {
@@ -169,6 +170,7 @@ open class BlockController(
                     "log" -> Type.LOG
                     "client_connected" -> Type.CLIENT_CONNECTED
                     "client_disconnected" -> Type.CLIENT_DISCONNECTED
+                    "start" -> Type.START
                     else -> {
                         parseErrorHandler?.invoke(
                             "Unknown block type: $typeString"
@@ -181,6 +183,16 @@ open class BlockController(
                 jsonBlock.getJSONObject("content")
 
             return when (type) {
+                BlockController.Type.START -> {
+                    BlockController(
+                        type = type,
+                        name = blockContent.optString(
+                            "name",
+                            "Start"
+                        ),
+                        id = id
+                    )
+                }
                 BlockController.Type.DELAY -> {
                     BlockController(
                         type = type,
@@ -499,6 +511,14 @@ open class BlockController(
         )
 
         when (type) {
+            BlockController.Type.START -> {
+                jsonBlock.put("type", "start")
+
+                val value = JSONObject()
+                value.put("name", name)
+
+                jsonBlock.put("content", value)
+            }
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
@@ -763,6 +783,8 @@ open class BlockController(
 
     public fun edit() {
         when (type) {
+            Type.START -> {
+            }
             Type.DELAY ->
                 editDelay()
 
