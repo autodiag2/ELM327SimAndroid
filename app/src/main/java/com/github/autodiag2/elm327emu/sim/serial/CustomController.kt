@@ -1653,24 +1653,76 @@ private class SerialScriptOverlayEmu(
         response: ByteArray,
         timeoutMs: Long
     ): Int = ioMutex.withLock {
-        if (scriptEmu.canHandle(request, size)) {
-            val n = scriptEmu.transact(
-                request,
-                size,
-                response,
-                timeoutMs
-            )
-            if (n > 0) {
-                return@withLock n
+        var requestOffset = 0
+        var responseSize = 0
+
+        while (requestOffset < size && responseSize < response.size) {
+            var requestEnd = requestOffset
+            while (
+                requestEnd < size &&
+                request[requestEnd] != '\r'.code.toByte()
+            ) {
+                requestEnd++
             }
+
+            if (requestEnd < size) {
+                requestEnd++
+                if (
+                    requestEnd < size &&
+                    request[requestEnd] == '\n'.code.toByte()
+                ) {
+                    requestEnd++
+                }
+            }
+
+            val command = request.copyOfRange(requestOffset, requestEnd)
+            val commandResponse = ByteArray(response.size - responseSize)
+            val scriptHandlesCommand =
+                scriptEmu.canHandle(command, command.size)
+
+            var n = if (scriptHandlesCommand) {
+                scriptEmu.transact(
+                    command,
+                    command.size,
+                    commandResponse,
+                    timeoutMs
+                )
+            } else {
+                0
+            }
+
+            if (n <= 0) {
+                n = managedEmu.transact(
+                    command,
+                    command.size,
+                    commandResponse,
+                    timeoutMs
+                )
+            }
+
+            if (n <= 0) {
+                break
+            }
+
+            if (n > commandResponse.size) {
+                throw IndexOutOfBoundsException(
+                    "Response size $n exceeds buffer size ${commandResponse.size}"
+                )
+            }
+
+            System.arraycopy(
+                commandResponse,
+                0,
+                response,
+                responseSize,
+                n
+            )
+
+            responseSize += n
+            requestOffset = requestEnd
         }
 
-        managedEmu.transact(
-            request,
-            size,
-            response,
-            timeoutMs
-        )
+        responseSize
     }
 
     override fun send(
