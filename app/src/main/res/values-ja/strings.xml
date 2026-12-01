@@ -101,7 +101,10 @@
     <string name="sim_custom_serial_script_share_script_title">スクリプトを共有</string>
     <string name="sim_custom_serial_script_export_share">共有</string>
     <string name="sim_custom_serial_script_clear_emu_running">シリアルスクリプトが実行中です。先に停止してください</string>
+    <string name="sim_custom_serial_script_no_entry_title">スクリプトに開始位置がありません</string>
+    <string name="sim_custom_serial_script_no_entry_message">このスクリプトには開始位置がありません。開始ブロックを追加してループに接続するか、入力リンクのないブロックを少なくとも1つ残してください。</string>
     <string name="sim_custom_serial_script_clear_confirm">スクリプトが完全に削除されます。よろしいですか？</string>
+    <string name="sim_custom_serial_script_block_name_start">開始</string>
     <string name="sim_custom_serial_script_block_name_container">コンテナ</string>
     <string name="sim_custom_serial_script_block_name_delay">遅延</string>
     <string name="sim_custom_serial_script_block_name_send">送信</string>
@@ -128,6 +131,7 @@
     <string name="sim_custom_serial_script_add_delay">遅延</string>
     <string name="sim_custom_serial_script_add_recv">受信</string>
     <string name="sim_custom_serial_script_add_send">送信</string>
+    <string name="sim_custom_serial_script_add_start">開始</string>
     <string name="sim_custom_serial_script_add_container">コンテナ</string>
     <string name="sim_custom_serial_script_clear">クリア</string>
     <string name="sim_custom_serial_script_delay">遅延</string>
