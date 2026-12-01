@@ -63,6 +63,9 @@ class StateMachine(
     private val paths =
         mutableListOf<Path>()
 
+    @Volatile
+    private var receiveMatchers: List<BlockController> = emptyList()
+
     private var stateJob: Job? = null
     private var inputJob: Job? = null
 
@@ -102,6 +105,57 @@ class StateMachine(
 
     @Volatile
     private var running = false
+
+    fun canHandle(buffer: ByteArray, size: Int): Boolean {
+        if (!running || size <= 0 || size > buffer.size) {
+            return false
+        }
+
+        val matchers = receiveMatchers
+        var index = 0
+        var start = 0
+
+        while (index < size) {
+            if (buffer[index] != '\r'.code.toByte()) {
+                index++
+                continue
+            }
+
+            var end = index + 1
+            if (end < size && buffer[end] == '\n'.code.toByte()) {
+                end++
+            }
+
+            val message = buffer.copyOfRange(start, end)
+            if (matchers.any { matcher ->
+                    try {
+                        matcher.recvMatches(message)
+                    } catch (_: Exception) {
+                        false
+                    }
+                }) {
+                return true
+            }
+
+            start = end
+            index = end
+        }
+
+        return false
+    }
+
+    private fun refreshReceiveMatchers() {
+        receiveMatchers = if (running) {
+            paths
+                .filter {
+                    it.state == State.WAIT &&
+                        it.block.type == BlockController.Type.RECV
+                }
+                .map { it.block }
+        } else {
+            emptyList()
+        }
+    }
 
     init {
         stateJob =
@@ -655,6 +709,7 @@ class StateMachine(
         inputJob = null
 
         paths.clear()
+        refreshReceiveMatchers()
         nextPathId = 1
 
         sendQueue.clear()
@@ -971,8 +1026,11 @@ class StateMachine(
                 State.FINISHED
         }
 
+        refreshReceiveMatchers()
+
         if (paths.isEmpty()) {
             running = false
+            refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
 
             inputJob?.cancel()
@@ -1459,8 +1517,11 @@ class StateMachine(
             it.state == State.FINISHED
         }
 
+        refreshReceiveMatchers()
+
         if (paths.isEmpty()) {
             running = false
+            refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
 
             inputJob?.cancel()
@@ -1514,8 +1575,11 @@ class StateMachine(
             it.state == State.FINISHED
         }
 
+        refreshReceiveMatchers()
+
         if (paths.isEmpty()) {
             running = false
+            refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
 
             inputJob?.cancel()

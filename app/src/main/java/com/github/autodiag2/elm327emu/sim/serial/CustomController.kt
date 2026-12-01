@@ -39,7 +39,9 @@ import android.widget.ImageButton
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
 import android.os.Handler
 import android.os.Looper
+import kotlinx.coroutines.sync.withLock
 
+const val PREF_CUSTOM_SERIAL_OVERLAY = "elm_custom_serial_overlay"
 const val SCHEMA = "autodiag/sim/elm327/serialscript"
 const val VERSION = 1.0
 
@@ -70,6 +72,7 @@ class CustomController(
 
     val logReplay = LogReplayController(emuProvider = stateMachine, service = service, scope = scope)
     val logPanel = LogPanel(this)
+    private var managedEmu: EmuInterface? = null
 
     private val replayToolbar = ReplayToolbar(service = service, this, scope)
     public val blocks = mutableListOf<BlockController>()
@@ -239,11 +242,28 @@ class CustomController(
     private fun start() {
         scope.launch {
             val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
-            val scriptEmu = stateMachine as EmuInterface
-            emuProvider.setEmu(scriptEmu)
+            if (managedEmu == null) {
+                managedEmu = emuProvider.getEmu()
+            }
+            updateEmuMode()
             stateMachine.start()
             replayToolbar.replayUpdatePlayPause()
         }
+    }
+
+    fun updateEmuMode() {
+        val managed = managedEmu ?: return
+        val emuProvider = service.bridgeOrchestrator as? EmuInterface.Provider ?: return
+        val overlayEnabled = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, false)
+
+        emuProvider.setEmu(
+            if (overlayEnabled) {
+                SerialScriptOverlayEmu(stateMachine, managed)
+            } else {
+                stateMachine
+            }
+        )
     }
 
     private fun stop() {
@@ -252,6 +272,7 @@ class CustomController(
             stateMachine.stop()
             val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
             emuProvider.resetEmu()
+            managedEmu = null
             replayToolbar.replayUpdatePlayPause()
         }
     }
@@ -1618,5 +1639,104 @@ class CustomController(
         logDebug(
             "================================"
         )
+    }
+}
+
+private class SerialScriptOverlayEmu(
+    private val scriptEmu: StateMachine,
+    private val managedEmu: EmuInterface
+) : EmuInterface(LOG_TAG = "sim.serial.Overlay") {
+
+    override suspend fun transact(
+        request: ByteArray,
+        size: Int,
+        response: ByteArray,
+        timeoutMs: Long
+    ): Int = ioMutex.withLock {
+        var requestOffset = 0
+        var responseSize = 0
+
+        while (requestOffset < size && responseSize < response.size) {
+            var requestEnd = requestOffset
+            while (
+                requestEnd < size &&
+                request[requestEnd] != '\r'.code.toByte()
+            ) {
+                requestEnd++
+            }
+
+            if (requestEnd < size) {
+                requestEnd++
+                if (
+                    requestEnd < size &&
+                    request[requestEnd] == '\n'.code.toByte()
+                ) {
+                    requestEnd++
+                }
+            }
+
+            val command = request.copyOfRange(requestOffset, requestEnd)
+            val commandResponse = ByteArray(response.size - responseSize)
+            val scriptHandlesCommand =
+                scriptEmu.canHandle(command, command.size)
+
+            var n = if (scriptHandlesCommand) {
+                scriptEmu.transact(
+                    command,
+                    command.size,
+                    commandResponse,
+                    timeoutMs
+                )
+            } else {
+                0
+            }
+
+            if (n <= 0) {
+                n = managedEmu.transact(
+                    command,
+                    command.size,
+                    commandResponse,
+                    timeoutMs
+                )
+            }
+
+            if (n <= 0) {
+                break
+            }
+
+            if (n > commandResponse.size) {
+                throw IndexOutOfBoundsException(
+                    "Response size $n exceeds buffer size ${commandResponse.size}"
+                )
+            }
+
+            System.arraycopy(
+                commandResponse,
+                0,
+                response,
+                responseSize,
+                n
+            )
+
+            responseSize += n
+            requestOffset = requestEnd
+        }
+
+        responseSize
+    }
+
+    override fun send(
+        buffer: ByteArray,
+        size: Int,
+        timeoutMs: Long
+    ) {
+        managedEmu.send(buffer, size, timeoutMs)
+    }
+
+    override fun recv(
+        buffer: ByteArray,
+        timeoutMs: Long
+    ): Int {
+        return managedEmu.recv(buffer, timeoutMs)
     }
 }

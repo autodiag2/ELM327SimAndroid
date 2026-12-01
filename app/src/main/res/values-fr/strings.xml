@@ -387,4 +387,6 @@
     <string name="settings_wifi_hotspot_gatewayIp_error_no_root">Aucun accès root installé</string>
     <string name="settings_wifi_hotspot_gatewayIp_error_root_denied">Permission root refusée</string>
     <string name="settings_bluetooth_le_name_too_large_warning">Le nom Bluetooth est trop long pour la réponse de scan BLE (maximum %1$d octets UTF-8)</string>
+    <string name="settings_elm_custom_serial_overlay">Superposition du script série personnalisé</string>
+    <string name="settings_elm_custom_serial_overlay_summary">Les requêtes correspondantes utilisent le script ; les autres restent traitées par les réponses gérées.</string>
 </resources>

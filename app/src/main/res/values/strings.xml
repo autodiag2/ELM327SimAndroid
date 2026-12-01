@@ -428,4 +428,6 @@
     <string name="settings_ip_copied_clipboard">IP address copied to clipboard</string>
     <string name="settings_ip_title">IP address</string>
     <string name="settings_bluetooth_le_name_too_large_warning">Bluetooth name is too long for BLE scan response (maximum %1$d UTF-8 bytes)</string>
+    <string name="settings_elm_custom_serial_overlay">Custom serial script overlay</string>
+    <string name="settings_elm_custom_serial_overlay_summary">Matching requests use the custom script; unmatched requests keep managed responses.</string>
 </resources>

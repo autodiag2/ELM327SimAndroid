@@ -51,6 +51,7 @@ import androidx.core.app.ActivityCompat
 import android.os.Handler
 import android.os.Looper
 import com.github.autodiag2.elm327emu.com.tpms.TeslaTpmsEncoder
+import com.github.autodiag2.elm327emu.sim.serial.PREF_CUSTOM_SERIAL_OVERLAY
 
 private const val PREFS = "app_prefs"
 
@@ -627,6 +628,20 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 (newValue as String).toInt()
             )
 
+            true
+        }
+
+        val customSerialOverlay =
+            findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)!!
+        customSerialOverlay.isChecked =
+            prefs.getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, false)
+        customSerialOverlay.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue is Boolean) {
+                prefs.edit()
+                    .putBoolean(PREF_CUSTOM_SERIAL_OVERLAY, newValue)
+                    .apply()
+                activityMain.service?.sim?.customSerialScreen?.updateEmuMode()
+            }
             true
         }
     }
