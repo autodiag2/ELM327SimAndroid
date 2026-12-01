@@ -269,6 +269,20 @@ class CustomController(
         )
     }
 
+    fun showNoExecutionEntryError() {
+        val activity = view?.context as? MainActivity ?: return
+
+        Handler(Looper.getMainLooper()).post {
+            if (!activity.isFinishing) {
+                AlertDialog.Builder(activity)
+                    .setTitle(R.string.sim_custom_serial_script_no_entry_title)
+                    .setMessage(R.string.sim_custom_serial_script_no_entry_message)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
+    }
+
     private fun stop() {
         scope.launch {
             logReplay.stop()
@@ -576,6 +590,10 @@ class CustomController(
         if (name.isEmpty()) {
             blockName =
                 when (type) {
+                    BlockController.Type.START ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_start
+                        )
                     BlockController.Type.LOG -> getString(
                             R.string.sim_custom_serial_script_block_name_log
                         )
@@ -867,6 +885,12 @@ class CustomController(
         logPanel.appendLog(
             text,
             level
+        )
+    }
+
+    public fun onAddStart() {
+        addBlock(
+            BlockController.Type.START
         )
     }
 
