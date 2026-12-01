@@ -269,6 +269,9 @@ open class BlockView(
 
     private fun getSummary(maxLines: Int = summaryMaxLines): List<String> {
         val summary = when (model!!.type) {
+            BlockController.Type.START ->
+                ""
+
             BlockController.Type.DELAY ->
                 "${model!!.timeoutMs}ms"
 
