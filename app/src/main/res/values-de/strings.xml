@@ -101,7 +101,10 @@
     <string name="sim_custom_serial_script_share_script_title">Skript teilen</string>
     <string name="sim_custom_serial_script_export_share">Teilen</string>
     <string name="sim_custom_serial_script_clear_emu_running">Serielles Skript wird ausgeführt. Bitte zuerst stoppen.</string>
+    <string name="sim_custom_serial_script_no_entry_title">Kein Einstiegspunkt im Skript</string>
+    <string name="sim_custom_serial_script_no_entry_message">Dieses Skript hat keinen Einstiegspunkt. Fügen Sie einen Start-Block hinzu und verbinden Sie ihn mit der Schleife, oder lassen Sie mindestens einen Block ohne eingehenden Link.</string>
     <string name="sim_custom_serial_script_clear_confirm">Ihr Skript wird vollständig gelöscht. Sind Sie sicher?</string>
+    <string name="sim_custom_serial_script_block_name_start">Start</string>
     <string name="sim_custom_serial_script_block_name_container">Container</string>
     <string name="sim_custom_serial_script_block_name_delay">Verzögerung</string>
     <string name="sim_custom_serial_script_block_name_send">Senden</string>
@@ -128,6 +131,7 @@
     <string name="sim_custom_serial_script_add_delay">Verzögerung</string>
     <string name="sim_custom_serial_script_add_recv">Empfangen</string>
     <string name="sim_custom_serial_script_add_send">Senden</string>
+    <string name="sim_custom_serial_script_add_start">Start</string>
     <string name="sim_custom_serial_script_add_container">Container</string>
     <string name="sim_custom_serial_script_clear">Löschen</string>
     <string name="sim_custom_serial_script_delay">Verzögerung</string>
