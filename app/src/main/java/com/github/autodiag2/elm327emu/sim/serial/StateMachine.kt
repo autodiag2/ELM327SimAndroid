@@ -240,11 +240,24 @@ class StateMachine(
                                 BlockController.State.SUCCESS
                     }
 
+                    val hasActiveChildSuccessor =
+                        paths.any { path ->
+                            path.state != State.FINISHED &&
+                                path.block.parent == block &&
+                                controller.links.any { link ->
+                                    link.from == path.block.id &&
+                                        controller.blocks.any { target ->
+                                            target.id == link.to &&
+                                                target.parent == block
+                                        }
+                                }
+                        }
+
                     when {
-                        allSuccess ->
+                        allSuccess && !hasActiveChildSuccessor ->
                             BlockController.State.SUCCESS
 
-                        atLeastOneInProgress ->
+                        atLeastOneInProgress || hasActiveChildSuccessor ->
                             BlockController.State.IN_PROGRESS
 
                         atLeastOneFailed ->
@@ -660,19 +673,56 @@ class StateMachine(
     fun containerGetRootBlocks(
         container: BlockController? = null
     ): List<BlockController> {
+        val scopedBlocks =
+            controller.blocks.filter {
+                it.parent == container
+            }
+
+        val startBlocks =
+            scopedBlocks.filter {
+                it.type == BlockController.Type.START
+            }
+
+        if (startBlocks.isNotEmpty()) {
+            return startBlocks
+        }
+
+        val scopedBlockIds =
+            scopedBlocks.map {
+                it.id
+            }.toSet()
 
         val linkedBlockIds =
             controller.links
+                .filter {
+                    it.from in scopedBlockIds &&
+                        it.to in scopedBlockIds
+                }
                 .map {
                     it.to
                 }
                 .toSet()
 
-        return controller.blocks
-            .filter { block ->
-                block.id !in linkedBlockIds &&
-                    block.parent == container
-            }
+        return scopedBlocks.filter {
+            it.id !in linkedBlockIds
+        }
+    }
+
+    private fun hasIncomingLink(block: BlockController): Boolean {
+        val siblingBlockIds =
+            controller.blocks
+                .filter {
+                    it.parent == block.parent
+                }
+                .map {
+                    it.id
+                }
+                .toSet()
+
+        return controller.links.any {
+            it.to == block.id &&
+                it.from in siblingBlockIds
+        }
     }
 
     private suspend fun handleStart() {
@@ -689,7 +739,13 @@ class StateMachine(
                 }
         )
 
-        running = initialBlocks.isNotEmpty()
+        if (initialBlocks.isEmpty()) {
+            controller.showNoExecutionEntryError()
+            listener?.onRunStateChanged(false)
+            return
+        }
+
+        running = true
 
         for (block in initialBlocks) {
             createPath(block)
@@ -886,50 +942,29 @@ class StateMachine(
 
             when (path.state) {
                 State.WAIT -> {
-                    if (
-                        block.type !=
-                        BlockController.Type.DELAY
-                    ) {
-                        path.state =
-                            State.READY
+                    when (block.type) {
+                        BlockController.Type.DELAY -> {
+                            path.wakeTime =
+                                now + block.timeoutMs
+                        }
+                        BlockController.Type.RECV -> {
+                            path.wakeTime =
+                                if (hasIncomingLink(block)) {
+                                    now + block.timeoutMs
+                                } else {
+                                    Long.MAX_VALUE
+                                }
+                        }
+                        else -> {
+                            path.state = State.READY
+                            path.wakeTime = 0L
 
-                        path.wakeTime = 0L
-
-                        setBlockState(
-                            block,
-                            BlockController.State.IDLE
-                        )
-
-                        continue
+                            setBlockState(
+                                block,
+                                BlockController.State.IDLE
+                            )
+                        }
                     }
-
-                    if (
-                        block.type !=
-                        BlockController.Type.RECV
-                    ) {
-                        path.state =
-                            State.READY
-
-                        path.wakeTime = 0L
-
-                        setBlockState(
-                            block,
-                            BlockController.State.IDLE
-                        )
-
-                        continue
-                    }
-
-                    path.wakeTime =
-                        now +
-                            block.timeoutMs
-
-                    logDebug(
-                        "Updated DELAY path=" +
-                            "${path.id} " +
-                            "block=${block.id} " +
-                            "wakeTime=${path.wakeTime}"
-                    )
                 }
 
                 State.READY,
@@ -1240,6 +1275,14 @@ class StateMachine(
 
         try {
             when (blockType) {
+                BlockController.Type.START -> {
+                    setBlockState(
+                        block,
+                        BlockController.State.SUCCESS
+                    )
+
+                    advance(path)
+                }
                 BlockController.Type.LOG -> {
                     appendLogToPanel(block.text, block.logLevel)
 
@@ -1297,15 +1340,7 @@ class StateMachine(
                 }
 
                 BlockController.Type.RECV -> {
-                    val linkedBlockIds =
-                        controller.links
-                            .map {
-                                it.to
-                            }
-                            .toSet()
-
-                    val isRoot =
-                        block.id !in linkedBlockIds
+                    val isRoot = !hasIncomingLink(block)
 
                     if (isRoot) {
                         path.wakeTime =
@@ -1325,20 +1360,32 @@ class StateMachine(
                         BlockController.State.IN_PROGRESS
                     )
 
+                    val childBlocks =
+                        controller.blocks.filter {
+                            it.parent == block
+                        }
+
                     val childRoots = containerGetRootBlocks(block)
 
-                    if (childRoots.isEmpty()) {
-                        setBlockState(
-                            block,
-                            BlockController.State.SUCCESS
-                        )
+                    when {
+                        childBlocks.isEmpty() -> {
+                            setBlockState(
+                                block,
+                                BlockController.State.SUCCESS
+                            )
 
-                        advance(path)
-                    } else {
-                        for (child in childRoots) {
-                            createPath(child)
+                            advance(path)
                         }
-                        path.state = State.WAIT
+                        childRoots.isEmpty() -> {
+                            controller.showNoExecutionEntryError()
+                            failBlock(path)
+                        }
+                        else -> {
+                            for (child in childRoots) {
+                                createPath(child)
+                            }
+                            path.state = State.WAIT
+                        }
                     }
                 }
                 BlockController.Type.AND,
@@ -1489,16 +1536,7 @@ class StateMachine(
 
                 advance(path)
             } else {
-                val linkedBlockIds =
-                    controller.links
-                        .map {
-                            it.to
-                        }
-                        .toSet()
-
-                val isRoot =
-                    path.block.id !in
-                        linkedBlockIds
+                val isRoot = !hasIncomingLink(path.block)
 
                 if (isRoot) {
                     setBlockState(
