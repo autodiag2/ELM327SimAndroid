@@ -255,7 +255,10 @@ class CustomController(
         val managed = managedEmu ?: return
         val emuProvider = service.bridgeOrchestrator as? EmuInterface.Provider ?: return
         val overlayEnabled = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-            .getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, false)
+            .getBoolean(
+                PREF_CUSTOM_SERIAL_OVERLAY,
+                service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+            )
 
         emuProvider.setEmu(
             if (overlayEnabled) {

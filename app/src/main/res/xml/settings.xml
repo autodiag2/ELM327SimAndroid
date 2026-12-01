@@ -57,7 +57,7 @@
             android:key="elm_custom_serial_overlay"
             android:title="@string/settings_elm_custom_serial_overlay"
             android:summary="@string/settings_elm_custom_serial_overlay_summary"
-            android:defaultValue="false" />
+            android:defaultValue="@bool/elm_custom_serial_overlay_default" />
 
         <SwitchPreferenceCompat
             android:key="com_bt_enabled"

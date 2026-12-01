@@ -634,7 +634,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val customSerialOverlay =
             findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)!!
         customSerialOverlay.isChecked =
-            prefs.getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, false)
+            prefs.getBoolean(
+                PREF_CUSTOM_SERIAL_OVERLAY,
+                requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+            )
         customSerialOverlay.setOnPreferenceChangeListener { _, newValue ->
             if (newValue is Boolean) {
                 prefs.edit()
