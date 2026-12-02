@@ -273,6 +273,16 @@ class EcuGui(
                 this.vin = newVin
             }
             guiView.post {
+                guiView.ecuName.setText(ecuName)
+                guiView.vin.setText(vin)
+                guiView.milState.isChecked = milState
+                guiView.dtcClearedCheck.isChecked = dtcClearedChecked
+
+                guiView.onClearDTCs()
+                for (dtc in dtcs) {
+                    guiView.addDtcByCode(dtc)
+                }
+
                 for(signal_entry in signals) {
                     val signal = allSignals.find { it.path == signal_entry.key }
                     if ( signal == null ) {
