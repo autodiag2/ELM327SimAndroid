@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.ImageView
+import android.widget.Toast
 import com.github.autodiag2.elm327emu.com.LocalHotspotManager
 import com.github.autodiag2.elm327emu.com.BLEBridge
 import com.github.autodiag2.elm327emu.com.Bridge
@@ -26,6 +27,7 @@ import com.github.autodiag2.elm327emu.com.ble.TpmsService
 import com.github.autodiag2.elm327emu.com.tpms.TpmsManufacturerEncoders
 import com.github.autodiag2.elm327emu.com.tpms.TpmsSensorConfiguration
 import com.github.autodiag2.elm327emu.settings.generateQrBitmap
+import com.github.autodiag2.approuter.AppRouterQrCode
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.log.LogLevel_DEFAULT
@@ -120,6 +122,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private lateinit var prefs: android.content.SharedPreferences
 
     private var hotspotManager: LocalHotspotManager? = null
+    private var activeHotspotInfo: LocalHotspotManager.HotspotInfo? = null
 
     private companion object {
         const val REQUEST_BLUETOOTH_CONNECT = 1001
@@ -894,6 +897,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val hotspot = findPreference<Preference>("wifi_hotspot")!!
         val qr = findPreference<WifiQrCodePreference>("wifi_qrcode")!!
         val ip_addr = findPreference<Preference>("wifi_ip_addr")!!
+        val generateAppRouterQr = findPreference<Preference>("generate")!!
+        val appRouterQr = findPreference<AppRouterQrCodePreference>("approuter_qrcode")!!
 
         hotspot.setOnPreferenceClickListener {
             if (hotspotManager == null) {
@@ -902,6 +907,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
             hotspotManager?.start(
                 onStarted = { info ->
+                    activeHotspotInfo = info
+                    appRouterQr.setQrCode(null)
                     activityMain.appendLog(
                         getString(
                             R.string.log_wifi_hotspot_started,
@@ -927,6 +934,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
                 },
                 onFailed = { _, reasonStr ->
+                    activeHotspotInfo = null
+                    appRouterQr.setQrCode(null)
                     activityMain.appendLog(
                         reasonStr,
                         LogLevel.ERROR
@@ -940,6 +949,51 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             )
 
+            true
+        }
+
+        generateAppRouterQr.setOnPreferenceClickListener {
+            val info = activeHotspotInfo
+            if (info == null) {
+                Toast.makeText(requireContext(), "Start the Wi-Fi hotspot first.", Toast.LENGTH_LONG).show()
+                return@setOnPreferenceClickListener true
+            }
+            val port = activityMain.service?.bridgeOrchestrator?.ntBridge?.boundPort
+            if (port == null) {
+                Toast.makeText(requireContext(), "The TCP network bridge is not running. Enable Network in settings and retry.", Toast.LENGTH_LONG).show()
+                return@setOnPreferenceClickListener true
+            }
+            val context = requireContext().applicationContext
+            activityMain.lifecycleScope.launch {
+                val ipResult = withContext(Dispatchers.IO) {
+                    LocalHotspotManager.findHotspotIp(true, context)
+                }
+                if (!isAdded) return@launch
+                if (ipResult !is LocalHotspotManager.HotspotIpResult.Success) {
+                    Toast.makeText(requireContext(), "Could not detect the hotspot IP address. Check hotspot permissions and use Detect ELM327 emulator IP.", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                try {
+                    val protocolName = libautodiag.getProtocols()
+                        .getOrNull(libautodiag.getProtocol() - 1)
+                        ?.lowercase()
+                        ?.replace(Regex("[^a-z0-9._-]+"), "-")
+                        ?.trim('-')
+                        ?.ifBlank { "auto" }
+                        ?: "auto"
+                    val uri = AppRouterQrCode.buildWifiTcpUri(
+                        ssid = info.ssid,
+                        password = info.password?.takeIf { it.isNotBlank() },
+                        host = ipResult.ip,
+                        port = port,
+                        obdProtocol = protocolName
+                    )
+                    appRouterQr.setQrCode(AppRouterQrCode.createBitmap(uri))
+                } catch (error: Exception) {
+                    appRouterQr.setQrCode(null)
+                    Toast.makeText(requireContext(), error.message ?: "Could not generate AppRouter QR code.", Toast.LENGTH_LONG).show()
+                }
+            }
             true
         }
 
