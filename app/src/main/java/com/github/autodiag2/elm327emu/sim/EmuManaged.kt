@@ -81,7 +81,7 @@ class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
                         }
                     }
                 } catch (e: Exception) {
-                    logDebug("submit failed: \${e.message}")
+                    logDebug("submit failed: ${e.message}")
                 }
             }
         }
