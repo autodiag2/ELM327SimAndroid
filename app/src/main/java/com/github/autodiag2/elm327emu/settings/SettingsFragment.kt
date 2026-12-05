@@ -14,7 +14,6 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.ImageView
@@ -692,20 +691,20 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun showBluetoothDeviceNameDialog(name: EditTextPreference) {
         val context = requireContext()
         val density = context.resources.displayMetrics.density
-        val container = FrameLayout(context).apply {
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding((16 * density).toInt(), 0, (8 * density).toInt(), 0)
+        }
+
+        val inputRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
 
         val editText = EditText(context).apply {
             setSingleLine(true)
             minWidth = 0
             minimumWidth = 0
-            setPaddingRelative(
-                paddingStart,
-                paddingTop,
-                (56 * density).toInt(),
-                paddingBottom
-            )
             hint = getString(R.string.settings_btHint)
             setText(activityMain.service?.btAdapter?.name ?: "")
             setSelection(text.length)
@@ -720,19 +719,71 @@ class SettingsFragment : PreferenceFragmentCompat() {
             setBackgroundResource(android.R.drawable.list_selector_background)
         }
 
-        container.addView(
+        inputRow.addView(
             editText,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        inputRow.addView(
+            reset,
+            LinearLayout.LayoutParams(
+                (48 * density).toInt(),
+                (48 * density).toInt()
             )
         )
         container.addView(
-            reset,
-            FrameLayout.LayoutParams(
-                (48 * density).toInt(),
-                (48 * density).toInt(),
-                Gravity.END or Gravity.CENTER_VERTICAL
+            inputRow,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        val presetLabel = TextView(context).apply {
+            text = getString(R.string.settings_bt_name_presets)
+            setPadding(0, (8 * density).toInt(), 0, 0)
+        }
+        container.addView(presetLabel)
+
+        val presetNames = listOf(
+            getString(R.string.settings_bt_name_preset_hint),
+            "OBDII",
+            "OBD2",
+            "ELM327",
+            "V-LINK",
+            "Vgate",
+            "VIECAR",
+            "KONNWEI",
+            "OBDLink"
+        )
+        val presetSpinner = Spinner(context).apply {
+            adapter = ArrayAdapter(
+                context,
+                android.R.layout.simple_spinner_item,
+                presetNames
+            ).also {
+                it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    if (position > 0) {
+                        editText.setText(presetNames[position])
+                        editText.setSelection(editText.text.length)
+                    }
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
+        }
+        container.addView(
+            presetSpinner,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
 
