@@ -23,82 +23,136 @@ class NetworkBridge(
 
     private var serverSocket: ServerSocket? = null
     private var clientSocket: Socket? = null
-    private val requestQueue = Channel<ByteArray>(Channel.UNLIMITED)
-
     private var netInput: InputStream? = null
     private var netOutput: OutputStream? = null
 
     override suspend fun accept() {
         var clientIdentifier = ""
+
         try {
             clientSocket = serverSocket!!.accept()
+            val connection = clientSocket!!
+
             appendLog(
-                getString(R.string.log_network_client_connected, clientSocket!!.inetAddress.hostAddress, clientSocket!!.port),
+                getString(
+                    R.string.log_network_client_connected,
+                    connection.inetAddress.hostAddress,
+                    connection.port
+                ),
                 LogLevel.INFO
             )
-            clientIdentifier = "${clientSocket!!.inetAddress.hostAddress}:${clientSocket!!.port}"
+
+            clientIdentifier = "${connection.inetAddress.hostAddress}:${connection.port}"
             listener?.onClientConnect(clientIdentifier, this)
 
-            netInput = clientSocket!!.getInputStream()
-            netOutput = clientSocket!!.getOutputStream()
+            val input = connection.getInputStream()
+            val output = connection.getOutputStream()
 
-            val reader = scope.launch {
-                val bufferNet = ByteArray(1024)
-                while (isActive) {
-                    try {
-                        val n = netInput?.read(bufferNet) ?: break
-                        if (n <= 0) break
-                        requestQueue.send(bufferNet.copyOf(n))
-                    } catch (e: Exception) {
-                        appendLog(getString(R.string.log_network_netToLoop_failed, e.message),
+            netInput = input
+            netOutput = output
+
+            val requestQueue = Channel<ByteArray>(Channel.UNLIMITED)
+            val responseQueue = Channel<ByteArray>(Channel.UNLIMITED)
+            val connectionScope =
+                CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+            val reader = connectionScope.launch {
+                try {
+                    val buffer = ByteArray(1024)
+
+                    while (isActive) {
+                        val count = input.read(buffer)
+
+                        if (count <= 0) {
+                            break
+                        }
+
+                        requestQueue.send(buffer.copyOf(count))
+                    }
+                } catch (e: Exception) {
+                    if (isActive) {
+                        appendLog(
+                            getString(
+                                R.string.log_network_netToLoop_failed,
+                                e.message
+                            ),
                             LogLevel.DEBUG
                         )
-                        break
                     }
+                } finally {
+                    requestQueue.close()
                 }
             }
 
-            val worker = scope.launch {
-                val bufferLoop = ByteArray(1024)
-
-                while (isActive) {
-                    try {
-                        val request = requestQueue.receive()
-
+            val worker = connectionScope.launch {
+                try {
+                    for (request in requestQueue) {
                         service.onDataReceived(request, request.size)
 
-                        val n = emuProvider.getEmu().transact(
+                        emuProvider.getEmu().submit(
                             request,
                             request.size,
-                            bufferLoop
+                            onOutput = { data ->
+                                responseQueue.trySend(data.copyOf())
+                            }
                         )
-                        if (n <= 0) break
+                    }
+                } catch (e: Exception) {
+                    appendLog(
+                        getString(
+                            R.string.log_network_loopToNet_failed,
+                            e.message
+                        ),
+                        LogLevel.DEBUG
+                    )
+                } finally {
+                    responseQueue.close()
+                }
+            }
 
-                        netOutput?.write(bufferLoop, 0, n)
-                        netOutput?.flush()
-
-                        service.onDataSent(bufferLoop, n)
-
-                    } catch (e: Exception) {
-                        appendLog(
-                            getString(R.string.log_network_loopToNet_failed, e.message),
-                            LogLevel.DEBUG
-                        )
-                        break
+            val writer = connectionScope.launch {
+                try {
+                    for (response in responseQueue) {
+                        output.write(response)
+                        output.flush()
+                        service.onDataSent(response, response.size)
+                    }
+                } catch (e: Exception) {
+                    appendLog(
+                        getString(
+                            R.string.log_network_loopToNet_failed,
+                            e.message
+                        ),
+                        LogLevel.DEBUG
+                    )
+                    try {
+                        connection.close()
+                    } catch (_: Exception) {
                     }
                 }
             }
 
             reader.join()
-            worker.cancel()
+            requestQueue.close()
+            worker.join()
+            responseQueue.close()
+            writer.join()
+            connectionScope.cancel()
 
         } catch (e: CancellationException) {
-            appendLog(getString(R.string.log_network_cancelled), LogLevel.DEBUG)
+            appendLog(
+                getString(R.string.log_network_cancelled),
+                LogLevel.DEBUG
+            )
             throw e
         } catch (e: Exception) {
-            appendLog(getString(R.string.log_network_error, e.message), LogLevel.DEBUG)
+            appendLog(
+                getString(R.string.log_network_error, e.message),
+                LogLevel.DEBUG
+            )
         } finally {
             listener?.onClientDisconnect(clientIdentifier, this)
+
             netInput?.close()
             netOutput?.close()
             clientSocket?.close()
@@ -107,7 +161,10 @@ class NetworkBridge(
             netOutput = null
             clientSocket = null
 
-            appendLog(getString(R.string.log_network_connection_closed), LogLevel.INFO)
+            appendLog(
+                getString(R.string.log_network_connection_closed),
+                LogLevel.INFO
+            )
         }
     }
 
