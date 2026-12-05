@@ -1,6 +1,7 @@
 package com.github.autodiag2.elm327emu.sim
 
 import android.net.LocalSocket
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.PipedInputStream
@@ -38,6 +39,10 @@ class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
         }
     }
 
+    private val pendingRequest = ByteArrayOutputStream()
+    private var pendingOutput: ((ByteArray) -> Unit)? = null
+
+    @Synchronized
     override fun submit(
         buffer: ByteArray,
         size: Int,
@@ -50,15 +55,55 @@ class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
 
         require(size <= buffer.size)
 
-        val submission =
-            Submission(
-                request = buffer.copyOf(size),
-                timeoutMs = timeoutMs,
-                onOutput = onOutput
-            )
+        if (pendingRequest.size() == 0) {
+            pendingOutput = onOutput
+        }
 
-        if (submissions.trySend(submission).isFailure) {
-            logDebug("submit queue is closed")
+        pendingRequest.write(buffer, 0, size)
+
+        val data = pendingRequest.toByteArray()
+        var commandStart = 0
+        var index = 0
+
+        while (index < data.size) {
+            if (data[index] != '\r'.code.toByte()) {
+                index++
+                continue
+            }
+
+            var commandEnd = index + 1
+            if (
+                commandEnd < data.size &&
+                data[commandEnd] == '\n'.code.toByte()
+            ) {
+                commandEnd++
+            }
+
+            val submission =
+                Submission(
+                    request = data.copyOfRange(commandStart, commandEnd),
+                    timeoutMs = timeoutMs,
+                    onOutput = pendingOutput ?: onOutput
+                )
+
+            if (submissions.trySend(submission).isFailure) {
+                logDebug("submit queue is closed")
+            }
+
+            commandStart = commandEnd
+            index = commandEnd
+        }
+
+        pendingRequest.reset()
+
+        if (commandStart < data.size) {
+            pendingRequest.write(
+                data,
+                commandStart,
+                data.size - commandStart
+            )
+        } else {
+            pendingOutput = null
         }
     }
 
@@ -79,15 +124,10 @@ class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
             outputStream.write(submission.request)
             outputStream.flush()
 
-            val expectedPrompts =
-                submission.request.count {
-                    it == '\r'.code.toByte()
-                }.coerceAtLeast(1)
-
             var promptCount = 0
             val readBuffer = ByteArray(1024)
 
-            while (promptCount < expectedPrompts) {
+            while (promptCount == 0) {
                 val count =
                     if (inputStream is PipedInputStream) {
                         runWithTimeout(submission.timeoutMs) {
