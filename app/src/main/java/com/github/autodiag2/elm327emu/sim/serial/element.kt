@@ -42,7 +42,7 @@ open class ElementController<V>(
 }
 
 open class ElementView<M>(
-    public val context: Context,
+    public var context: Context,
     var model: M? = null
 ) {
     fun modelLink(model_arg: M) {
