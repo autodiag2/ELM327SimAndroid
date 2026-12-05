@@ -393,4 +393,8 @@
     <string name="settings_bluetooth_le_name_too_large_warning">Il nome Bluetooth è troppo lungo per la risposta di scansione BLE (massimo %1$d byte UTF-8)</string>
     <string name="settings_elm_custom_serial_overlay">Overlay dello script seriale personalizzato</string>
     <string name="settings_elm_custom_serial_overlay_summary">Le richieste corrispondenti usano lo script; le altre continuano a usare le risposte gestite.</string>
+    <string name="settings_bt_factory_reset">Ripristina il nome Bluetooth predefinito</string>
+    <string name="settings_bt_factory_reset_failed">Impossibile ripristinare il nome Bluetooth</string>
+    <string name="settings_bt_name_presets">Nomi comuni degli adattatori</string>
+    <string name="settings_bt_name_preset_hint">Seleziona un nome predefinito</string>
 </resources>
