@@ -122,7 +122,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private lateinit var prefs: android.content.SharedPreferences
 
     private var hotspotManager: LocalHotspotManager? = null
-    private var activeHotspotInfo: LocalHotspotManager.HotspotInfo? = null
 
     private companion object {
         const val REQUEST_BLUETOOTH_CONNECT = 1001
@@ -902,12 +901,19 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         hotspot.setOnPreferenceClickListener {
             if (hotspotManager == null) {
-                hotspotManager = LocalHotspotManager(activityMain)
+                hotspotManager = LocalHotspotManager(activityMain).apply {
+                    onHotspotStopped = {
+                        if (isAdded) {
+                            appRouterQr.setQrCode(null)
+                            qr.setQrCode(null)
+                            hotspot.summary = getString(R.string.settings_wifi_hotspot_not_started)
+                        }
+                    }
+                }
             }
 
             hotspotManager?.start(
                 onStarted = { info ->
-                    activeHotspotInfo = info
                     appRouterQr.setQrCode(null)
                     activityMain.appendLog(
                         getString(
@@ -934,7 +940,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
                 },
                 onFailed = { _, reasonStr ->
-                    activeHotspotInfo = null
                     appRouterQr.setQrCode(null)
                     activityMain.appendLog(
                         reasonStr,
