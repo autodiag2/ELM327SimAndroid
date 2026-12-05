@@ -50,6 +50,16 @@ abstract class EmuInterface(
     )
 
     /**
+     * Submit input and deliver output whenever it becomes available.
+     */
+    abstract fun submit(
+        buffer: ByteArray,
+        size: Int,
+        timeoutMs: Long = 5000L,
+        onOutput: (ByteArray) -> Unit
+    )
+
+    /**
      * Receive to an emu interface (from the outside)
      */
     abstract fun recv(
