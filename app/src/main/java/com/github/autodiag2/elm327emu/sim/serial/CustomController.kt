@@ -1752,6 +1752,82 @@ private class SerialScriptOverlayEmu(
         responseSize
     }
 
+    private val pendingInput = ByteArrayOutputStream()
+    private var pendingOutput: ((ByteArray) -> Unit)? = null
+
+    @Synchronized
+    override fun submit(
+        buffer: ByteArray,
+        size: Int,
+        timeoutMs: Long,
+        onOutput: (ByteArray) -> Unit
+    ) {
+        if (size <= 0) {
+            return
+        }
+
+        require(size <= buffer.size)
+
+        if (pendingInput.size() == 0) {
+            pendingOutput = onOutput
+        }
+
+        pendingInput.write(buffer, 0, size)
+
+        val data = pendingInput.toByteArray()
+        var commandStart = 0
+        var index = 0
+
+        while (index < data.size) {
+            if (data[index] != '\r'.code.toByte()) {
+                index++
+                continue
+            }
+
+            var commandEnd = index + 1
+            if (
+                commandEnd < data.size &&
+                data[commandEnd] == '\n'.code.toByte()
+            ) {
+                commandEnd++
+            }
+
+            val command = data.copyOfRange(commandStart, commandEnd)
+            val output = pendingOutput ?: onOutput
+
+            if (scriptEmu.canHandle(command, command.size)) {
+                scriptEmu.submit(
+                    command,
+                    command.size,
+                    timeoutMs,
+                    output
+                )
+            } else {
+                managedEmu.submit(
+                    command,
+                    command.size,
+                    timeoutMs,
+                    output
+                )
+            }
+
+            commandStart = commandEnd
+            index = commandEnd
+        }
+
+        pendingInput.reset()
+
+        if (commandStart < data.size) {
+            pendingInput.write(
+                data,
+                commandStart,
+                data.size - commandStart
+            )
+        } else {
+            pendingOutput = null
+        }
+    }
+
     override fun send(
         buffer: ByteArray,
         size: Int,
