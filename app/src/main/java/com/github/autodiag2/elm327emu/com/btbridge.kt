@@ -194,11 +194,6 @@ class BluetoothBridge(
                 connectionScope.cancel()
 
             } finally {
-                try {
-                    acceptedSocket.close()
-                } catch (_: Exception) {
-                }
-
                 activeConnectionScope?.cancel()
                 activeConnectionScope = null
 
