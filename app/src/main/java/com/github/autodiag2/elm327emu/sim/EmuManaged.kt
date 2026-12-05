@@ -11,18 +11,32 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.channels.Channel
 
 class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
     var socket: LocalSocket? = null
     var input: InputStream? = null
     var output: OutputStream? = null
 
+    private data class Submission(
+        val request: ByteArray,
+        val timeoutMs: Long,
+        val onOutput: (ByteArray) -> Unit
+    )
+
     private val submitScope =
         CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private val submitMutex = Mutex()
+    private val submissions =
+        Channel<Submission>(Channel.UNLIMITED)
+
+    init {
+        submitScope.launch {
+            for (submission in submissions) {
+                processSubmission(submission)
+            }
+        }
+    }
 
     override fun submit(
         buffer: ByteArray,
@@ -36,54 +50,66 @@ class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
 
         require(size <= buffer.size)
 
-        val request = buffer.copyOf(size)
+        val submission =
+            Submission(
+                request = buffer.copyOf(size),
+                timeoutMs = timeoutMs,
+                onOutput = onOutput
+            )
 
-        submitScope.launch {
-            submitMutex.withLock {
-                val inputStream = input ?: return@withLock
-                val outputStream = output ?: return@withLock
+        if (submissions.trySend(submission).isFailure) {
+            logDebug("submit queue is closed")
+        }
+    }
 
-                try {
-                    socket?.setSoTimeout(
-                        timeoutMs.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
-                    )
+    private fun processSubmission(
+        submission: Submission
+    ) {
+        val inputStream = input ?: return
+        val outputStream = output ?: return
 
-                    outputStream.write(request)
-                    outputStream.flush()
+        try {
+            socket?.setSoTimeout(
+                submission.timeoutMs.coerceIn(
+                    1L,
+                    Int.MAX_VALUE.toLong()
+                ).toInt()
+            )
 
-                    val expectedPrompts =
-                        request.count {
-                            it == '\r'.code.toByte()
-                        }.coerceAtLeast(1)
+            outputStream.write(submission.request)
+            outputStream.flush()
 
-                    var promptCount = 0
-                    val readBuffer = ByteArray(1024)
+            val expectedPrompts =
+                submission.request.count {
+                    it == '\r'.code.toByte()
+                }.coerceAtLeast(1)
 
-                    while (promptCount < expectedPrompts) {
-                        val count =
-                            if (inputStream is PipedInputStream) {
-                                runWithTimeout(timeoutMs) {
-                                    inputStream.read(readBuffer)
-                                }
-                            } else {
-                                inputStream.read(readBuffer)
-                            }
+            var promptCount = 0
+            val readBuffer = ByteArray(1024)
 
-                        if (count <= 0) {
-                            break
+            while (promptCount < expectedPrompts) {
+                val count =
+                    if (inputStream is PipedInputStream) {
+                        runWithTimeout(submission.timeoutMs) {
+                            inputStream.read(readBuffer)
                         }
-
-                        val data = readBuffer.copyOf(count)
-                        onOutput(data)
-
-                        promptCount += data.count {
-                            it == '>'.code.toByte()
-                        }
+                    } else {
+                        inputStream.read(readBuffer)
                     }
-                } catch (e: Exception) {
-                    logDebug("submit failed: ${e.message}")
+
+                if (count <= 0) {
+                    break
+                }
+
+                val data = readBuffer.copyOf(count)
+                submission.onOutput(data)
+
+                promptCount += data.count {
+                    it == '>'.code.toByte()
                 }
             }
+        } catch (e: Exception) {
+            logDebug("submit failed: " + e.message)
         }
     }
 
