@@ -13,9 +13,7 @@ import java.net.NetworkInterface
 import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.R
-import android.net.wifi.SoftApConfiguration
 import android.net.wifi.WifiManager
-import android.net.wifi.WifiSsid
 import java.io.IOException
 import android.location.LocationManager
 import android.provider.Settings
