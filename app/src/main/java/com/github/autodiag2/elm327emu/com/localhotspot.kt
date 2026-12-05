@@ -284,30 +284,7 @@ public class LocalHotspotManager(
             }
         }
     }
-    fun getSystemManagedHotspotInfo(): HotspotInfo? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-
-        return try {
-            val config = wifiManager.softApConfiguration
-            val ssid = (
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    config.wifiSsid?.toString()
-                } else {
-                    config.ssid
-                } ?: ""
-            ).replace("\"", "")
-            if (ssid.isBlank()) return null
-
-            val password = config.passphrase?.takeIf { it.isNotBlank() }
-            HotspotInfo(
-                ssid = ssid,
-                password = password,
-                wifiQr = buildWifiQr(ssid, password)
-            )
-        } catch (_: Exception) {
-            null
-        }
-    }
+    fun getSystemManagedHotspotInfo(): HotspotInfo? = null
 
     private var _hotspotInfo: HotspotInfo? = null
     val currentInfo: HotspotInfo? get() = _hotspotInfo
