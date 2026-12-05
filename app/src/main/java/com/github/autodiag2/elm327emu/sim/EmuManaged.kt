@@ -7,11 +7,85 @@ import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.net.SocketTimeoutException
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class EmuManaged: EmuInterface(LOG_TAG = "EmuManaged") {
     var socket: LocalSocket? = null
     var input: InputStream? = null
     var output: OutputStream? = null
+
+    private val submitScope =
+        CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private val submitMutex = Mutex()
+
+    override fun submit(
+        buffer: ByteArray,
+        size: Int,
+        timeoutMs: Long,
+        onOutput: (ByteArray) -> Unit
+    ) {
+        if (size <= 0) {
+            return
+        }
+
+        require(size <= buffer.size)
+
+        val request = buffer.copyOf(size)
+
+        submitScope.launch {
+            submitMutex.withLock {
+                val inputStream = input ?: return@withLock
+                val outputStream = output ?: return@withLock
+
+                try {
+                    socket?.setSoTimeout(
+                        timeoutMs.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+                    )
+
+                    outputStream.write(request)
+                    outputStream.flush()
+
+                    val expectedPrompts =
+                        request.count {
+                            it == '\r'.code.toByte()
+                        }.coerceAtLeast(1)
+
+                    var promptCount = 0
+                    val readBuffer = ByteArray(1024)
+
+                    while (promptCount < expectedPrompts) {
+                        val count =
+                            if (inputStream is PipedInputStream) {
+                                runWithTimeout(timeoutMs) {
+                                    inputStream.read(readBuffer)
+                                }
+                            } else {
+                                inputStream.read(readBuffer)
+                            }
+
+                        if (count <= 0) {
+                            break
+                        }
+
+                        val data = readBuffer.copyOf(count)
+                        onOutput(data)
+
+                        promptCount += data.count {
+                            it == '>'.code.toByte()
+                        }
+                    }
+                } catch (e: Exception) {
+                    logDebug("submit failed: \${e.message}")
+                }
+            }
+        }
+    }
 
     override fun send(
         buffer: ByteArray,
