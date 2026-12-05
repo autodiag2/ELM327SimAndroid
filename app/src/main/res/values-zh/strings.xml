@@ -393,4 +393,8 @@
     <string name="settings_bluetooth_le_name_too_large_warning">蓝牙名称对于 BLE 扫描响应而言过长（最多 %1$d 个 UTF-8 字节）</string>
     <string name="settings_elm_custom_serial_overlay">将自定义串口脚本作为覆盖层</string>
     <string name="settings_elm_custom_serial_overlay_summary">匹配的请求使用脚本；未匹配的请求仍使用托管响应。</string>
+    <string name="settings_bt_factory_reset">恢复蓝牙设备出厂名称</string>
+    <string name="settings_bt_factory_reset_failed">无法重置蓝牙设备名称</string>
+    <string name="settings_bt_name_presets">常见适配器名称</string>
+    <string name="settings_bt_name_preset_hint">选择预设名称</string>
 </resources>
