@@ -579,18 +579,17 @@ class BLEBridge(
     }
 
     override suspend fun accept() {
-        val buffer = ByteArray(512)
         val request = requestQueue.receive()
+
         try {
             appendLog(
-                getString(R.string.log_ble_request_processing, request.value.size),
+                getString(
+                    R.string.log_ble_request_processing,
+                    request.value.size
+                ),
                 LogLevel.DEBUG
             )
-            val n = emuProvider.getEmu().transact(
-                request.value,
-                request.value.size,
-                buffer
-            )
+
             if (request.responseNeeded) {
                 gattServer.sendResponse(
                     request.device,
@@ -600,14 +599,20 @@ class BLEBridge(
                     null
                 )
             }
-            if (n > 0) {
-                if ( ! sendTx(request.device, buffer.copyOf(n)) ) {
-                    service.log.append(getString(R.string.log_ble_failed_to_send_2))
+
+            emuProvider.getEmu().submit(
+                request.value,
+                request.value.size,
+                onOutput = { data ->
+                    if (!sendTx(request.device, data)) {
+                        service.log.append(
+                            getString(R.string.log_ble_failed_to_send_2)
+                        )
+                    }
+
+                    service.onDataSent(data, data.size)
                 }
-                service.onDataSent(buffer, n)
-            } else {
-                service.log.append(getString(R.string.log_ble_nothing_received), LogLevel.ERROR)
-            }
+            )
         } catch (e: Exception) {
             appendLog(
                 getString(
