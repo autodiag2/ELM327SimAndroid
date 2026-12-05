@@ -25,7 +25,7 @@ open class LinkController(
 open class LinkView(
     context: Context,
     model: LinkController? = null,
-    protected val parentView: CustomView
+    public var parentView: CustomView
 ) : ElementView<LinkController>(model = model, context = context) {
 
     companion object {
