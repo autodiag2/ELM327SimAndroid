@@ -1,0 +1,1 @@
+Vendored from https://github.com/autodiag2/AppRouter-integration/tree/dev at commit 6f0054ee2dbd89215139aa167b5161cb7b6bb926.
