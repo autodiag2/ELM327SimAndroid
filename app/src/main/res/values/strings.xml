@@ -53,6 +53,8 @@
     <string name="settings_btHint">OBD II</string>
     <string name="settings_bt_factory_reset">Reset Bluetooth device name to factory default</string>
     <string name="settings_bt_factory_reset_failed">Unable to reset Bluetooth device name</string>
+    <string name="settings_bt_name_presets">Common adapter names</string>
+    <string name="settings_bt_name_preset_hint">Choose a preset name</string>
     <string name="settings_logLevelLabel">Log level</string>
     <string name="settings_log_timestamp">Show timestamp in log</string>
     <string name="settings_networkLabel">Networking mode</string>
