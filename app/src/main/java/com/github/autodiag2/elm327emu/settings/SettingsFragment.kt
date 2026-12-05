@@ -1,7 +1,6 @@
 package com.github.autodiag2.elm327emu.settings
 
 import android.os.Bundle
-import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -127,7 +126,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
 
-        val name = findPreference<androidx.preference.EditTextPreference>("com_bt_name")
+        val name = findPreference<Preference>("com_bt_name")
             ?: return
 
         val enabled = activityMain.isPermissionsGranted()
@@ -135,7 +134,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         name.isEnabled = enabled
 
         if (enabled) {
-            name.text = activityMain.service?.btAdapter?.getName() ?: ""
+            name.summary = activityMain.service?.btAdapter?.getName() ?: ""
         }
     }
 
@@ -649,7 +648,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     fun setupBluetooth() {
-        val name = findPreference<EditTextPreference>(PREF_BT_NAME)!!
+        val name = findPreference<Preference>(PREF_BT_NAME)!!
 
         val adapterName =
             if (activityMain.isPermissionsGranted()) {
@@ -658,7 +657,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 getString(R.string.settings_missing_permission)
             }
 
-        name.text = adapterName
+        name.summary = adapterName
         name.isEnabled = activityMain.isPermissionsGranted()
 
         name.setOnPreferenceClickListener {
@@ -688,7 +687,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun showBluetoothDeviceNameDialog(name: EditTextPreference) {
+    private fun showBluetoothDeviceNameDialog(name: Preference) {
         val context = requireContext()
         val density = context.resources.displayMetrics.density
         val container = LinearLayout(context).apply {
@@ -840,7 +839,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 prefs.edit()
                     .remove(PREF_BT_NAME)
                     .apply()
-                name.text = factoryName
+                name.summary = factoryName
                 editText.setText(factoryName)
                 editText.setSelection(editText.text.length)
                 activityMain.service?.bridgeOrchestrator?.setupBleBridge()
@@ -854,7 +853,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val newName = editText.text.toString().trim()
                 if (newName.isNotEmpty() && name.callChangeListener(newName)) {
-                    name.text = newName
+                    name.summary = newName
                     dialog.dismiss()
                 }
             }
