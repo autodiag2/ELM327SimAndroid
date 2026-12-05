@@ -953,7 +953,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
 
         generateAppRouterQr.setOnPreferenceClickListener {
-            val info = activeHotspotInfo
+            val info = hotspotManager?.currentInfo
             if (info == null) {
                 Toast.makeText(requireContext(), "Start the Wi-Fi hotspot first.", Toast.LENGTH_LONG).show()
                 return@setOnPreferenceClickListener true
