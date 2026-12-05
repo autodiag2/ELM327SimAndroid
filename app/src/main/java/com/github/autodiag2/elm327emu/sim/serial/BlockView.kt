@@ -37,7 +37,7 @@ open class BlockView(
     var width: Float = 260f,
     var height: Float = 100f,
     model: BlockController? = null,
-    public val parentView: CustomView
+    public var parentView: CustomView
 ) : ElementView<BlockController>(model = model, context = context) {
 
     companion object {
