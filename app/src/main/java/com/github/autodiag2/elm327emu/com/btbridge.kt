@@ -75,6 +75,8 @@ class BluetoothBridge(
             LogLevel.INFO
         )
 
+        var activeConnectionScope: CoroutineScope? = null
+
         try {
             val acceptedSocket = acceptedSockets.receive()
             socket = acceptedSocket
@@ -107,6 +109,7 @@ class BluetoothBridge(
                 val responseQueue = Channel<ByteArray>(Channel.UNLIMITED)
                 val connectionScope =
                     CoroutineScope(Dispatchers.IO + SupervisorJob())
+                activeConnectionScope = connectionScope
 
                 val reader = connectionScope.launch {
                     try {
@@ -191,6 +194,14 @@ class BluetoothBridge(
                 connectionScope.cancel()
 
             } finally {
+                try {
+                    acceptedSocket.close()
+                } catch (_: Exception) {
+                }
+
+                activeConnectionScope?.cancel()
+                activeConnectionScope = null
+
                 listener?.onClientDisconnect(
                     clientIdentifier,
                     this@BluetoothBridge
