@@ -393,4 +393,8 @@
     <string name="settings_bluetooth_le_name_too_large_warning">Bluetooth名がBLEスキャン応答には長すぎます（最大%1$d UTF-8バイト）</string>
     <string name="settings_elm_custom_serial_overlay">カスタムシリアルスクリプトをオーバーレイとして使用</string>
     <string name="settings_elm_custom_serial_overlay_summary">一致するリクエストにはスクリプトを使用し、一致しないリクエストには管理対象の応答を使用します。</string>
+    <string name="settings_bt_factory_reset">Bluetooth デバイス名を工場出荷時の設定に戻す</string>
+    <string name="settings_bt_factory_reset_failed">Bluetooth デバイス名をリセットできませんでした</string>
+    <string name="settings_bt_name_presets">一般的なアダプター名</string>
+    <string name="settings_bt_name_preset_hint">プリセット名を選択</string>
 </resources>
