@@ -692,21 +692,27 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun showBluetoothDeviceNameDialog(name: EditTextPreference) {
         val context = requireContext()
         val density = context.resources.displayMetrics.density
-        val container = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val container = FrameLayout(context).apply {
             setPadding((16 * density).toInt(), 0, (8 * density).toInt(), 0)
         }
 
         val editText = EditText(context).apply {
             setSingleLine(true)
+            minWidth = 0
+            minimumWidth = 0
+            setPaddingRelative(
+                paddingStart,
+                paddingTop,
+                (56 * density).toInt(),
+                paddingBottom
+            )
             hint = getString(R.string.settings_btHint)
             setText(activityMain.service?.btAdapter?.name ?: "")
             setSelection(text.length)
         }
 
         val reset = ImageView(context).apply {
-            setImageResource(android.R.drawable.ic_menu_revert)
+            setImageResource(R.drawable.ic_bt_name_reset)
             contentDescription = getString(R.string.settings_bt_factory_reset)
             scaleType = ImageView.ScaleType.CENTER
             isClickable = true
@@ -716,13 +722,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         container.addView(
             editText,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            )
         )
         container.addView(
             reset,
-            LinearLayout.LayoutParams(
+            FrameLayout.LayoutParams(
                 (48 * density).toInt(),
-                (48 * density).toInt()
+                (48 * density).toInt(),
+                Gravity.END or Gravity.CENTER_VERTICAL
             )
         )
 
