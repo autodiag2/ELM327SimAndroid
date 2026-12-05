@@ -892,6 +892,117 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun generateAppRouterQrCode(
+        ssid: String,
+        password: String?,
+        appRouterQr: AppRouterQrCodePreference
+    ) {
+        val context = requireContext().applicationContext
+        activityMain.lifecycleScope.launch {
+            val ipResult = withContext(Dispatchers.IO) {
+                LocalHotspotManager.findHotspotIp(true, context)
+            }
+            if (!isAdded) return@launch
+
+            val detectedIp = (ipResult as? LocalHotspotManager.HotspotIpResult.Success)?.ip
+            val detectedPort = activityMain.service?.bridgeOrchestrator?.ntBridge?.boundPort
+            val host = detectedIp ?: "192.168.43.1"
+            val port = detectedPort ?: 35000
+
+            try {
+                val protocolName = when (libautodiag.getProtocol()) {
+                    1 -> "auto"
+                    2 -> "sae-j1850-pwm"
+                    3 -> "sae-j1850-vpw"
+                    4 -> "iso9141-2"
+                    5 -> "iso14230-4-5baud"
+                    6 -> "iso14230-4-fast"
+                    7 -> "iso15765-4-can-11bit-500k"
+                    8 -> "iso15765-4-can-29bit-500k"
+                    9 -> "iso15765-4-can-11bit-250k"
+                    10 -> "iso15765-4-can-29bit-250k"
+                    else -> "user-defined"
+                }
+                val uri = AppRouterQrCode.buildWifiTcpUri(
+                    ssid = ssid,
+                    password = password?.takeIf { it.isNotBlank() },
+                    host = host,
+                    port = port,
+                    obdProtocol = protocolName
+                )
+                appRouterQr.setQrCode(AppRouterQrCode.createBitmap(uri))
+                if (detectedIp == null || detectedPort == null) {
+                    Toast.makeText(
+                        requireContext(),
+                        "QR generated with placeholder address $host:$port. Verify the IP and port for your hotspot and TCP bridge.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (error: Exception) {
+                appRouterQr.setQrCode(null)
+                Toast.makeText(
+                    requireContext(),
+                    error.message ?: "Could not generate AppRouter QR code.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun showSystemManagedHotspotCredentialsDialog(
+        appRouterQr: AppRouterQrCodePreference
+    ) {
+        val density = resources.displayMetrics.density
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                (24 * density).toInt(),
+                (8 * density).toInt(),
+                (24 * density).toInt(),
+                0
+            )
+        }
+        val ssid = EditText(requireContext()).apply {
+            hint = "Hotspot SSID"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+        }
+        val password = EditText(requireContext()).apply {
+            hint = "Hotspot password (leave empty for an open network)"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        container.addView(
+            ssid,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+        container.addView(
+            password,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Use system-managed hotspot")
+            .setMessage("Make sure the Android hotspot is already enabled. Enter the credentials shown in Android hotspot settings.")
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton("Generate") { _, _ ->
+                val ssidValue = ssid.text.toString().trim()
+                val passwordValue = password.text.toString().takeIf { it.isNotBlank() }
+                if (ssidValue.isBlank()) {
+                    Toast.makeText(requireContext(), "Hotspot SSID is required.", Toast.LENGTH_LONG).show()
+                } else {
+                    generateAppRouterQrCode(ssidValue, passwordValue, appRouterQr)
+                }
+            }
+            .show()
+    }
+
     private fun setupWifi() {
         val hotspot = findPreference<Preference>("wifi_hotspot")!!
         val qr = findPreference<WifiQrCodePreference>("wifi_qrcode")!!
@@ -959,52 +1070,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         generateAppRouterQr.setOnPreferenceClickListener {
             appRouterQr.setQrCode(null)
-            val info = hotspotManager?.currentInfo
-            if (info == null) {
-                Toast.makeText(requireContext(), "Start the Wi-Fi hotspot first.", Toast.LENGTH_LONG).show()
-                return@setOnPreferenceClickListener true
-            }
-            val port = activityMain.service?.bridgeOrchestrator?.ntBridge?.boundPort
-            if (port == null) {
-                Toast.makeText(requireContext(), "The TCP network bridge is not running. Enable Network in settings and retry.", Toast.LENGTH_LONG).show()
-                return@setOnPreferenceClickListener true
-            }
-            val context = requireContext().applicationContext
-            activityMain.lifecycleScope.launch {
-                val ipResult = withContext(Dispatchers.IO) {
-                    LocalHotspotManager.findHotspotIp(true, context)
-                }
-                if (!isAdded) return@launch
-                if (ipResult !is LocalHotspotManager.HotspotIpResult.Success) {
-                    Toast.makeText(requireContext(), "Could not detect the hotspot IP address. Check hotspot permissions and use Detect ELM327 emulator IP.", Toast.LENGTH_LONG).show()
-                    return@launch
-                }
-                try {
-                    val protocolName = when (libautodiag.getProtocol()) {
-                        1 -> "auto"
-                        2 -> "sae-j1850-pwm"
-                        3 -> "sae-j1850-vpw"
-                        4 -> "iso9141-2"
-                        5 -> "iso14230-4-5baud"
-                        6 -> "iso14230-4-fast"
-                        7 -> "iso15765-4-can-11bit-500k"
-                        8 -> "iso15765-4-can-29bit-500k"
-                        9 -> "iso15765-4-can-11bit-250k"
-                        10 -> "iso15765-4-can-29bit-250k"
-                        else -> "user-defined"
-                    }
-                    val uri = AppRouterQrCode.buildWifiTcpUri(
-                        ssid = info.ssid,
-                        password = info.password?.takeIf { it.isNotBlank() },
-                        host = ipResult.ip,
-                        port = port,
-                        obdProtocol = protocolName
-                    )
-                    appRouterQr.setQrCode(AppRouterQrCode.createBitmap(uri))
-                } catch (error: Exception) {
-                    appRouterQr.setQrCode(null)
-                    Toast.makeText(requireContext(), error.message ?: "Could not generate AppRouter QR code.", Toast.LENGTH_LONG).show()
-                }
+            val manager = hotspotManager ?: LocalHotspotManager(activityMain)
+            val info = manager.currentInfo ?: manager.getSystemManagedHotspotInfo()
+            if (info != null) {
+                generateAppRouterQrCode(info.ssid, info.password, appRouterQr)
+            } else {
+                showSystemManagedHotspotCredentialsDialog(appRouterQr)
             }
             true
         }
