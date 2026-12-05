@@ -41,6 +41,14 @@ Available with [releases](https://github.com/autodiag2/ELM327SimAndroid/releases
 
 **Compatibility**: The application supports Android 5.1 (API 22) and newer. However, the embedded Godot engine requires Android 7.0 (API 24) or later, so Godot-based features are available only on devices running Android 7.0+. For older devices prefer `com.github.autodiag2.elm327emu.apk`. For full featured app prefer `com.github.autodiag2.elm327emu-full.apk`.
 
+## AppRouter Wi-Fi handoff
+
+Enable the Network bridge and start the Wi-Fi hotspot from Settings → Wi-Fi. Select **Generate AppRouter QR code** to display a connection QR code for the active hotspot, TCP port and current ELM327 protocol. Scan it with AppRouter on the scan-tool device.
+
+The QR code includes the hotspot SSID and passphrase. Treat it as a credential and only share it with the intended scan-tool device. On Android 10 and newer, AppRouter submits a Wi-Fi network suggestion; Android controls network selection and may ask the user to approve the suggestion. The scan tool opens after AppRouter receives confirmation that the requested Wi-Fi network connected.
+
+The scan-tool application must implement the AppRouter integration receiver to receive the endpoint and ELM327 settings automatically. Without that integration, AppRouter can connect Wi-Fi and open the selected application, but cannot configure that application's connection settings.
+
 ## Dev
 See [this](/doc/DEV.md)
 
