@@ -946,7 +946,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         ip_addr.setOnPreferenceClickListener {
             val context = requireContext().applicationContext
             activityMain.lifecycleScope.launch(Dispatchers.IO) {
-                val result = LocalHotspotManager.findHotspotIp(true, context)
+                val result = hotspotManager?.findHotspotIp(true, context)
+                    ?: LocalHotspotManager.findHotspotIp(true, context)
 
                 withContext(Dispatchers.Main) {
                     ip_addr.summary = when (result) {
