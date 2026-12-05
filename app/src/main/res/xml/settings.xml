@@ -147,6 +147,15 @@
             android:key="wifi_qrcode"
             android:title="@null" />
 
+        <Preference
+            android:key="generate"
+            android:title="@string/settings_approuter_qrcode_generate"
+            android:summary="@string/settings_approuter_qrcode_generate_summary" />
+
+        <com.github.autodiag2.elm327emu.settings.AppRouterQrCodePreference
+            android:key="approuter_qrcode"
+            android:title="@null" />
+
         <com.github.autodiag2.elm327emu.settings.CopyableIpPreference
             android:key="wifi_ip_addr"
             android:title="@string/settings_wifi_hotspot_gatewayIpBtn" />
