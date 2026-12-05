@@ -1424,7 +1424,7 @@ class StateMachine(
                         }
                         else -> {
                             for (child in childRoots) {
-                                createPath(child)
+                                createPath(child, path.outputHandler)
                             }
                             path.state = State.WAIT
                         }
@@ -1752,7 +1752,7 @@ class StateMachine(
 
                     evaluateGatePath(existingPath)
                 } else {
-                    createPath(block)
+                    createPath(block, path.outputHandler)
                 }
             } else {
                 createPath(block, path.outputHandler)
