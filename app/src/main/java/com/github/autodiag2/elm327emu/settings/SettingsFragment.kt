@@ -974,13 +974,19 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     return@launch
                 }
                 try {
-                    val protocolName = libautodiag.getProtocols()
-                        .getOrNull(libautodiag.getProtocol() - 1)
-                        ?.lowercase()
-                        ?.replace(Regex("[^a-z0-9._-]+"), "-")
-                        ?.trim('-')
-                        ?.ifBlank { "auto" }
-                        ?: "auto"
+                    val protocolName = when (libautodiag.getProtocol()) {
+                        1 -> "auto"
+                        2 -> "sae-j1850-pwm"
+                        3 -> "sae-j1850-vpw"
+                        4 -> "iso9141-2"
+                        5 -> "iso14230-4-5baud"
+                        6 -> "iso14230-4-fast"
+                        7 -> "iso15765-4-can-11bit-500k"
+                        8 -> "iso15765-4-can-29bit-500k"
+                        9 -> "iso15765-4-can-11bit-250k"
+                        10 -> "iso15765-4-can-29bit-250k"
+                        else -> "user-defined"
+                    }
                     val uri = AppRouterQrCode.buildWifiTcpUri(
                         ssid = info.ssid,
                         password = info.password?.takeIf { it.isNotBlank() },
