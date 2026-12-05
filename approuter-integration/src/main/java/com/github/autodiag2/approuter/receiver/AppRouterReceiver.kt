@@ -34,9 +34,8 @@ data class AppRouterPayload(
 
 abstract class AppRouterReceiver : BroadcastReceiver() {
     final override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_CONNECT || Build.VERSION.SDK_INT < 19) return
-        val uid = getSendingUid()
-        if (uid < 0 || APP_ROUTER_PACKAGE !in (context.packageManager.getPackagesForUid(uid) ?: return)) return
+        if (intent.action != ACTION_CONNECT || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        if (getSentFromPackage() != APP_ROUTER_PACKAGE) return
         val extras = intent.extras ?: return
         val payload = try {
             AppRouterPayload(
