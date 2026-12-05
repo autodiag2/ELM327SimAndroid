@@ -37,9 +37,6 @@ class BluetoothBridge(
     private val classicalBtUUID =
         UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
-    private val requestQueue =
-        Channel<ByteArray>(Channel.UNLIMITED)
-
     private val acceptedSockets =
         Channel<BluetoothSocket>(Channel.UNLIMITED)
 
@@ -79,24 +76,13 @@ class BluetoothBridge(
         )
 
         try {
-
-            /*
-             * This receive is the only thing accept() does.
-             *
-             * Secure and insecure server sockets are independently
-             * accepting connections in bluetoothScope.
-             */
-            val acceptedSocket =
-                acceptedSockets.receive()
-
+            val acceptedSocket = acceptedSockets.receive()
             socket = acceptedSocket
 
             var clientIdentifier = ""
 
             try {
-
-                clientIdentifier =
-                    acceptedSocket.remoteDevice.address
+                clientIdentifier = acceptedSocket.remoteDevice.address
 
                 appendLog(
                     getString(
@@ -111,48 +97,31 @@ class BluetoothBridge(
                     this@BluetoothBridge
                 )
 
-                val input =
-                    acceptedSocket.inputStream
-
-                val output =
-                    acceptedSocket.outputStream
+                val input = acceptedSocket.inputStream
+                val output = acceptedSocket.outputStream
 
                 bt_input = input
                 bt_output = output
 
-                /*
-                 * These are children of the independent Bluetooth scope,
-                 * NOT BridgeOrchestrator.scope.
-                 */
+                val requestQueue = Channel<ByteArray>(Channel.UNLIMITED)
+                val responseQueue = Channel<ByteArray>(Channel.UNLIMITED)
                 val connectionScope =
-                    CoroutineScope(
-                        Dispatchers.IO + SupervisorJob()
-                    )
+                    CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-                val reader =
-                    connectionScope.launch {
+                val reader = connectionScope.launch {
+                    try {
+                        while (isActive) {
+                            val bufferBT = ByteArray(1024)
+                            val count = input.read(bufferBT)
 
-                        try {
-
-                            while (isActive) {
-
-                                val bufferBT =
-                                    ByteArray(1024)
-
-                                val n =
-                                    input.read(bufferBT)
-
-                                if (n <= 0) {
-                                    break
-                                }
-
-                                requestQueue.send(
-                                    bufferBT.copyOf(n)
-                                )
+                            if (count <= 0) {
+                                break
                             }
 
-                        } catch (e: Exception) {
-
+                            requestQueue.send(bufferBT.copyOf(count))
+                        }
+                    } catch (e: Exception) {
+                        if (isActive) {
                             appendLog(
                                 getString(
                                     R.string.log_bt_btToLoop_failed,
@@ -161,76 +130,67 @@ class BluetoothBridge(
                                 LogLevel.DEBUG
                             )
                         }
+                    } finally {
+                        requestQueue.close()
                     }
+                }
 
-                val worker =
-                    connectionScope.launch {
+                val worker = connectionScope.launch {
+                    try {
+                        for (request in requestQueue) {
+                            service.onDataReceived(request, request.size)
 
-                        val bufferLoop =
-                            ByteArray(1024)
-
-                        try {
-
-                            while (isActive) {
-
-                                val request =
-                                    requestQueue.receive()
-
-                                service.onDataReceived(
-                                    request,
-                                    request.size
-                                )
-
-                                val n =
-                                    emuProvider.getEmu().transact(
-                                        request,
-                                        request.size,
-                                        bufferLoop
-                                    )
-
-                                if (n <= 0) {
-                                    break
+                            emuProvider.getEmu().submit(
+                                request,
+                                request.size,
+                                onOutput = { data ->
+                                    responseQueue.trySend(data.copyOf())
                                 }
-
-                                output.write(
-                                    bufferLoop,
-                                    0,
-                                    n
-                                )
-
-                                output.flush()
-
-                                service.onDataSent(
-                                    bufferLoop,
-                                    n
-                                )
-                            }
-
-                        } catch (e: Exception) {
-
-                            appendLog(
-                                getString(
-                                    R.string.log_bt_loopToBt_failed,
-                                    e.message
-                                ),
-                                LogLevel.DEBUG
                             )
                         }
+                    } catch (e: Exception) {
+                        appendLog(
+                            getString(
+                                R.string.log_bt_loopToBt_failed,
+                                e.message
+                            ),
+                            LogLevel.DEBUG
+                        )
+                    } finally {
+                        responseQueue.close()
                     }
+                }
+
+                val writer = connectionScope.launch {
+                    try {
+                        for (response in responseQueue) {
+                            output.write(response)
+                            output.flush()
+                            service.onDataSent(response, response.size)
+                        }
+                    } catch (e: Exception) {
+                        appendLog(
+                            getString(
+                                R.string.log_bt_loopToBt_failed,
+                                e.message
+                            ),
+                            LogLevel.DEBUG
+                        )
+                        try {
+                            acceptedSocket.close()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
 
                 reader.join()
-
-                /*
-                 * Only the connectionScope is cancelled.
-                 *
-                 * BridgeOrchestrator.scope is untouched.
-                 */
+                requestQueue.close()
+                worker.join()
+                responseQueue.close()
+                writer.join()
                 connectionScope.cancel()
 
-                worker.join()
-
             } finally {
-
                 listener?.onClientDisconnect(
                     clientIdentifier,
                     this@BluetoothBridge
@@ -249,24 +209,18 @@ class BluetoothBridge(
                 socket = null
 
                 appendLog(
-                    getString(
-                        R.string.log_bt_connection_closed
-                    ),
+                    getString(R.string.log_bt_connection_closed),
                     LogLevel.INFO
                 )
             }
 
         } catch (e: CancellationException) {
-
             appendLog(
                 getString(R.string.log_bt_cancelled),
                 LogLevel.DEBUG
             )
-
             throw e
-
         } catch (e: Exception) {
-
             appendLog(
                 getString(
                     R.string.log_bt_error,
