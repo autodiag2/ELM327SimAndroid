@@ -28,6 +28,7 @@ class NetworkBridge(
 
     override suspend fun accept() {
         var clientIdentifier = ""
+        var activeConnectionScope: CoroutineScope? = null
 
         try {
             clientSocket = serverSocket!!.accept()
@@ -55,6 +56,7 @@ class NetworkBridge(
             val responseQueue = Channel<ByteArray>(Channel.UNLIMITED)
             val connectionScope =
                 CoroutineScope(Dispatchers.IO + SupervisorJob())
+            activeConnectionScope = connectionScope
 
             val reader = connectionScope.launch {
                 try {
@@ -151,6 +153,13 @@ class NetworkBridge(
                 LogLevel.DEBUG
             )
         } finally {
+            netInput?.close()
+            netOutput?.close()
+            clientSocket?.close()
+
+            activeConnectionScope?.cancel()
+            activeConnectionScope = null
+
             listener?.onClientDisconnect(clientIdentifier, this)
 
             netInput?.close()
