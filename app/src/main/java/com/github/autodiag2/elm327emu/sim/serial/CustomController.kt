@@ -87,6 +87,18 @@ class CustomController(
     fun attachView(view: CustomView?) {
         this.view = view
         if ( view != null ) {
+            for (block in blocks) {
+                block.view?.let {
+                    it.context = view.context
+                    it.parentView = view
+                }
+            }
+            for (link in links) {
+                link.view?.let {
+                    it.context = view.context
+                    it.parentView = view
+                }
+            }
             replayToolbar.setupReplayToolbar()
             logPanel.setup()
         }
