@@ -665,31 +665,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
         name.setOnPreferenceClickListener {
             if (!activityMain.isPermissionsGranted()) {
                 activityMain.requestPermissions()
-                true
             } else {
-                false
+                showBluetoothDeviceNameDialog(name)
             }
-        }
-
-        name.setOnBindEditTextListener { editText ->
-            fun updateNameWarning() {
-                val nameSize =
-                    editText.text.toString()
-                        .toByteArray(Charsets.UTF_8)
-                        .size
-
-                if (nameSize > BLEBridge.getScanResponseAvailableSpace) {
-                    editText.error = getString(R.string.settings_bluetooth_le_name_too_large_warning, BLEBridge.getScanResponseAvailableSpace)
-                } else {
-                    editText.error = null
-                }
-            }
-
-            editText.doAfterTextChanged {
-                updateNameWarning()
-            }
-
-            updateNameWarning()
+            true
         }
 
         name.setOnPreferenceChangeListener { _, newValue ->
@@ -708,6 +687,100 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 true
             }
         }
+    }
+
+    private fun showBluetoothDeviceNameDialog(name: EditTextPreference) {
+        val context = requireContext()
+        val density = context.resources.displayMetrics.density
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((16 * density).toInt(), 0, (8 * density).toInt(), 0)
+        }
+
+        val editText = EditText(context).apply {
+            setSingleLine(true)
+            hint = getString(R.string.settings_btHint)
+            setText(activityMain.service?.btAdapter?.name ?: "")
+            setSelection(text.length)
+        }
+
+        val reset = ImageView(context).apply {
+            setImageResource(android.R.drawable.ic_menu_revert)
+            contentDescription = getString(R.string.settings_bt_factory_reset)
+            scaleType = ImageView.ScaleType.CENTER
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(android.R.drawable.list_selector_background)
+        }
+
+        container.addView(
+            editText,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        container.addView(
+            reset,
+            LinearLayout.LayoutParams(
+                (48 * density).toInt(),
+                (48 * density).toInt()
+            )
+        )
+
+        fun updateNameWarning() {
+            val nameSize = editText.text.toString()
+                .toByteArray(Charsets.UTF_8)
+                .size
+
+            editText.error =
+                if (nameSize > BLEBridge.getScanResponseAvailableSpace) {
+                    getString(
+                        R.string.settings_bluetooth_le_name_too_large_warning,
+                        BLEBridge.getScanResponseAvailableSpace
+                    )
+                } else {
+                    null
+                }
+        }
+
+        editText.doAfterTextChanged {
+            updateNameWarning()
+        }
+        updateNameWarning()
+
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(R.string.settings_btLabel)
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+
+        reset.setOnClickListener {
+            val adapter = activityMain.service?.btAdapter
+            if (adapter?.setName(null) == true) {
+                val factoryName = adapter.name ?: ""
+                prefs.edit()
+                    .remove(PREF_BT_NAME)
+                    .apply()
+                name.text = factoryName
+                editText.setText(factoryName)
+                editText.setSelection(editText.text.length)
+                activityMain.service?.bridgeOrchestrator?.setupBleBridge()
+                activityMain.service?.bridgeOrchestrator?.setupBluetoothBridge()
+            } else {
+                editText.error = getString(R.string.settings_bt_factory_reset_failed)
+            }
+        }
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val newName = editText.text.toString().trim()
+                if (newName.isNotEmpty() && name.callChangeListener(newName)) {
+                    name.text = newName
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun setupTpms() {
