@@ -22,6 +22,7 @@ class NetworkBridge(
 ): Bridge(emuProvider = emuProvider, scope = scope, service = service, LOG_TAG = "NT", listener = listener) {
 
     private var serverSocket: ServerSocket? = null
+    val boundPort: Int? get() = serverSocket?.localPort
     private var clientSocket: Socket? = null
     private val requestQueue = Channel<ByteArray>(Channel.UNLIMITED)
 
