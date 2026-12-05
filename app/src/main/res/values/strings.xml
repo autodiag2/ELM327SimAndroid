@@ -51,6 +51,8 @@
     <string name="settings_log_signal_value">Decode data and print signals values</string>
     <string name="settings_btLabel">Bluetooth device name</string>
     <string name="settings_btHint">OBD II</string>
+    <string name="settings_bt_factory_reset">Reset Bluetooth device name to factory default</string>
+    <string name="settings_bt_factory_reset_failed">Unable to reset Bluetooth device name</string>
     <string name="settings_logLevelLabel">Log level</string>
     <string name="settings_log_timestamp">Show timestamp in log</string>
     <string name="settings_networkLabel">Networking mode</string>
