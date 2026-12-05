@@ -84,7 +84,7 @@ abstract class AppRouterReceiver : BroadcastReceiver() {
             )
             else -> throw IllegalArgumentException("Unsupported transport")
         }
-        require((payload.transport.ssid == null) == (payload.transport.password == null))
+        require(payload.transport.password == null || payload.transport.ssid != null)
         listOfNotNull(payload.transport.serviceUuid, payload.transport.characteristicUuid).forEach {
             UUID.fromString(it)
         }
