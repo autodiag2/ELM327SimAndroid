@@ -285,6 +285,7 @@ public class LocalHotspotManager(
         }
     }
     private var _hotspotInfo: HotspotInfo? = null
+    val currentInfo: HotspotInfo? get() = _hotspotInfo
 
     fun getString(resId: Int, vararg formatArgs: Any?): String {
         return activity.getString(resId, *formatArgs.map { it ?: "" }.toTypedArray())
@@ -407,6 +408,7 @@ public class LocalHotspotManager(
 
                     override fun onStopped() {
                         reservation = null
+                        _hotspotInfo = null
                         removeCommonElmAliases()
                     }
 
@@ -445,6 +447,7 @@ public class LocalHotspotManager(
     fun stop() {
         reservation?.close()
         reservation = null
+        _hotspotInfo = null
     }
 
     private fun buildWifiQr(
