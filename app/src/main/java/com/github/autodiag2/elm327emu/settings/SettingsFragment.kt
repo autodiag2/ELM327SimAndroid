@@ -756,8 +756,26 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         reset.setOnClickListener {
             val adapter = activityMain.service?.btAdapter
-            if (adapter?.setName(null) == true) {
-                val factoryName = adapter.name ?: ""
+            val factoryName = (
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                    Settings.Global.getString(
+                        context.contentResolver,
+                        Settings.Global.DEVICE_NAME
+                    )
+                } else {
+                    null
+                }
+            )?.takeIf { it.isNotBlank() }
+                ?: Build.MODEL.takeIf { it.isNotBlank() }
+                ?: "Android"
+
+            val resetSucceeded = try {
+                adapter?.setName(factoryName) == true
+            } catch (_: Exception) {
+                false
+            }
+
+            if (resetSucceeded) {
                 prefs.edit()
                     .remove(PREF_BT_NAME)
                     .apply()
