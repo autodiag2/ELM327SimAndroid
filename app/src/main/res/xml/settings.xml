@@ -116,12 +116,9 @@
     <PreferenceCategory
         android:title="@string/settings_section_bluetooth">
 
-        <EditTextPreference
+        <Preference
             android:key="com_bt_name"
-            android:title="@string/settings_btLabel"
-            android:dialogTitle="@string/settings_btLabel"
-            app:useSimpleSummaryProvider="true"
-            android:hint="@string/settings_btHint" />
+            android:title="@string/settings_btLabel" />
 
     </PreferenceCategory>
 
