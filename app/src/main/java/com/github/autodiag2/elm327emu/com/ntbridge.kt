@@ -153,10 +153,6 @@ class NetworkBridge(
                 LogLevel.DEBUG
             )
         } finally {
-            netInput?.close()
-            netOutput?.close()
-            clientSocket?.close()
-
             activeConnectionScope?.cancel()
             activeConnectionScope = null
 
