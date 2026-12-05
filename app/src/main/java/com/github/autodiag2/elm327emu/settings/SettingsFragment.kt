@@ -134,8 +134,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
         name.isEnabled = enabled
 
         if (enabled) {
-            name.summary = activityMain.service?.btAdapter?.getName() ?: ""
+            getBluetoothDeviceName()?.let {
+                name.summary = it
+            }
         }
+    }
+
+    private fun getBluetoothDeviceName(): String? {
+        return activityMain.service?.btAdapter?.name
+            ?.takeIf { it.isNotBlank() }
+            ?: prefs.getString(PREF_BT_NAME, null)?.takeIf { it.isNotBlank() }
     }
 
     override fun onCreatePreferences(
@@ -652,7 +660,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         val adapterName =
             if (activityMain.isPermissionsGranted()) {
-                activityMain.service?.btAdapter?.getName() ?: ""
+                getBluetoothDeviceName() ?: name.summary?.toString().orEmpty()
             } else {
                 getString(R.string.settings_missing_permission)
             }
