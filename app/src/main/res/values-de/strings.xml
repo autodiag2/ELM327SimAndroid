@@ -393,4 +393,8 @@
     <string name="settings_bluetooth_le_name_too_large_warning">Bluetooth-Name ist zu lang für die BLE-Scan-Antwort (maximal %1$d UTF-8-Bytes)</string>
     <string name="settings_elm_custom_serial_overlay">Benutzerdefiniertes serielles Skript als Overlay</string>
     <string name="settings_elm_custom_serial_overlay_summary">Passende Anfragen verwenden das Skript; alle anderen verwenden weiterhin die verwalteten Antworten.</string>
+    <string name="settings_bt_factory_reset">Bluetooth-Gerätenamen auf Werkseinstellung zurücksetzen</string>
+    <string name="settings_bt_factory_reset_failed">Bluetooth-Gerätename konnte nicht zurückgesetzt werden</string>
+    <string name="settings_bt_name_presets">Gängige Adapter-Namen</string>
+    <string name="settings_bt_name_preset_hint">Vorgegebenen Namen auswählen</string>
 </resources>
