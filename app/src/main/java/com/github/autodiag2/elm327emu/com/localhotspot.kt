@@ -10,6 +10,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.util.Collections
 import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.R
@@ -60,6 +61,18 @@ public class LocalHotspotManager(
         data class Exception(
             val cause: Throwable
         ) : HotspotIpResult()
+    }
+
+    fun findHotspotIp(
+        preferCommonIp: Boolean = false,
+        context: Context? = null
+    ): HotspotIpResult {
+        reservation?.let {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                findLocalOnlyHotspotIp(it, preferCommonIp)?.let { result -> return result }
+            }
+        }
+        return Companion.findHotspotIp(preferCommonIp, context)
     }
 
     companion object {
@@ -170,6 +183,54 @@ public class LocalHotspotManager(
             }
             return true
         }
+        @RequiresApi(Build.VERSION_CODES.O)
+        private fun findLocalOnlyHotspotIp(
+            reservation: WifiManager.LocalOnlyHotspotReservation,
+            preferCommonIp: Boolean
+        ): HotspotIpResult? {
+            try {
+                val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
+                    .filter { it.isUp && !it.isLoopback }
+                    .mapNotNull { networkInterface ->
+                        val addresses = Collections.list(networkInterface.inetAddresses)
+                            .filterIsInstance<Inet4Address>()
+                            .filter {
+                                it.isSiteLocalAddress && !it.isLoopbackAddress && !it.isLinkLocalAddress
+                            }
+                            .mapNotNull { it.hostAddress }
+                            .distinct()
+                        if (addresses.isEmpty()) null else networkInterface.name to addresses
+                    }
+                val apInterfaces = interfaces.filter { (name, _) ->
+                    val normalized = name.lowercase()
+                    normalized.startsWith("ap") || normalized.contains("softap") || normalized.startsWith("swlan")
+                }.ifEmpty {
+                    interfaces.filter { (name, _) -> name.lowercase().startsWith("wlan") }
+                }
+                if (apInterfaces.size == 1) {
+                    val (interfaceName, addresses) = apInterfaces.first()
+                    val commonIps = listOf(
+                        "192.168.0.10",
+                        "192.168.0.123",
+                        "192.168.1.10",
+                        "192.168.1.123"
+                    )
+                    val ip = if (preferCommonIp) {
+                        commonIps.firstOrNull { it in addresses } ?: addresses.first()
+                    } else {
+                        addresses.first()
+                    }
+                    return HotspotIpResult.Success(interfaceName, ip)
+                }
+                if (apInterfaces.size > 1) {
+                    return HotspotIpResult.MultipleApInterfaces(apInterfaces.map { it.first })
+                }
+                return HotspotIpResult.NoApInterface
+            } catch (e: Throwable) {
+                return HotspotIpResult.Exception(e)
+            }
+        }
+
         private fun findPublicHotspotIp(context: Context, preferCommonIp: Boolean): HotspotIpResult? {
             try {
                 if (Build.VERSION.SDK_INT >= 35) {
