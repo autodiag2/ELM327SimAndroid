@@ -7,7 +7,8 @@ pluginManagement {
 }
 
 rootProject.name = "ELM327 Emulator"
-include(":app")
+include(":app", ":approuter-integration")
+project(":approuter-integration").projectDir = file("approuter-integration")
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
