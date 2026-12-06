@@ -94,6 +94,35 @@ class LogRepository(private val context: Context) {
         val modified: LogEntry?
     )
 
+    private fun samePayload(first: LogEntry, second: LogEntry): Boolean {
+        if (first.data.isNotEmpty() || second.data.isNotEmpty()) {
+            return first.data.contentEquals(second.data)
+        }
+        if (first.serial.isNotEmpty() || second.serial.isNotEmpty()) {
+            return first.serial.contentEquals(second.serial)
+        }
+        return first.text == second.text
+    }
+
+    private fun samePayload(
+        entry: LogEntry,
+        data: ByteArray?,
+        dataLength: Int,
+        serial: ByteArray?,
+        serialLength: Int,
+        text: String
+    ): Boolean {
+        val incomingData = data?.copyOf(dataLength) ?: ByteArray(0)
+        if (entry.data.isNotEmpty() || incomingData.isNotEmpty()) {
+            return entry.data.contentEquals(incomingData)
+        }
+        val incomingSerial = serial?.copyOf(serialLength) ?: ByteArray(0)
+        if (entry.serial.isNotEmpty() || incomingSerial.isNotEmpty()) {
+            return entry.serial.contentEquals(incomingSerial)
+        }
+        return entry.text == text
+    }
+
     suspend fun append(
         text: String,
         level: LogLevel = LogLevel.DEBUG,
@@ -147,11 +176,8 @@ class LogRepository(private val context: Context) {
                         }
                         val previousRecv = buffer[i]
                         val previousSent = buffer[sent_idx]
-                        if ((text != "" && previousSent.text != "" &&
-                                previousRecv.text != "" && currentRecv.text != "" &&
-                                previousRecv.text == currentRecv.text &&
-                                previousSent.text == text) ||
-                            previousSent.serial.contentEquals(serial?.copyOf(serial_size) ?: ByteArray(0))
+                        if (samePayload(previousRecv, currentRecv) &&
+                            samePayload(previousSent, data, size_used, serial, serial_size, text)
                         ) {
                             deleted = buffer.removeAt(currentRecvIdx)
                             previousRecv.count++
