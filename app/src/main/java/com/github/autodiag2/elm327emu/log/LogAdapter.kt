@@ -5,16 +5,18 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.view.GestureDetector
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.content.res.AppCompatResources
@@ -58,8 +60,8 @@ class LogAdapter(
     private val selectedEntryIds = LinkedHashSet<Long>()
 
     var onSelectionChanged: (() -> Unit)? = null
-    var onExchangeLongPress: ((Long) -> Unit)? = null
-    var onExchangeClick: ((Long) -> Unit)? = null
+    var onEntryLongPress: ((Long) -> Unit)? = null
+    var onEntryClick: ((Long) -> Unit)? = null
     private var searchRecordCache: Map<Long, SearchableEntry> = emptyMap()
     private val dirtyEntryIds = LinkedHashSet<Long>()
     private val deletedEntryIds = LinkedHashSet<Long>()
@@ -165,13 +167,6 @@ class LogAdapter(
         val hasAppendedEntries: Boolean = false
     )
 
-    private data class CardViews(
-        val count: TextView,
-        val badge: TextView,
-        val timestamp: TextView,
-        val content: TextView
-    )
-
     private companion object {
         const val FIELD_BADGE = 1
         const val FIELD_TIMESTAMP = 2
@@ -179,92 +174,34 @@ class LogAdapter(
         const val FIELD_COUNT = 4
     }
 
-    fun hasExchangeSelection(): Boolean = selectedEntryIds.isNotEmpty()
+    fun hasSelection(): Boolean = selectedEntryIds.isNotEmpty()
 
-    fun toggleExchangeSelection(entryId: Long) {
-        val exchange = exchangeEntries(entryId)
-        if (exchange.isEmpty()) return
-        val ids = exchange.map { it.id }
-        if (ids.any { selectedEntryIds.contains(it) }) {
-            selectedEntryIds.removeAll(ids.toSet())
-        } else {
-            selectedEntryIds.addAll(ids)
+    fun toggleEntrySelection(entryId: Long) {
+        if (positionById[entryId] == null) return
+        if (!selectedEntryIds.add(entryId)) {
+            selectedEntryIds.remove(entryId)
         }
-        notifyExchangeSelectionChanged(ids)
+        notifyEntrySelectionChanged(listOf(entryId))
     }
 
-    fun unselectExchange(entryId: Long) {
-        val ids = exchangeEntries(entryId)
-            .map { it.id }
-            .filter { selectedEntryIds.contains(it) }
-        if (ids.isEmpty()) return
-        selectedEntryIds.removeAll(ids.toSet())
-        notifyExchangeSelectionChanged(ids)
+    fun unselectEntry(entryId: Long) {
+        if (!selectedEntryIds.remove(entryId)) return
+        notifyEntrySelectionChanged(listOf(entryId))
     }
 
-    fun clearExchangeSelection() {
+    fun clearSelection() {
         if (selectedEntryIds.isEmpty()) return
         val selected = selectedEntryIds.toList()
         selectedEntryIds.clear()
-        notifyExchangeSelectionChanged(selected)
+        notifyEntrySelectionChanged(selected)
     }
 
-    fun selectedExchangeAscii(): String {
+    fun selectedLogAscii(): String {
         return items
             .filter { selectedEntryIds.contains(it.id) }
             .map { asciiText(it) }
             .filter { it.isNotEmpty() }
             .joinToString("\n")
-    }
-
-    private fun exchangeEntries(entryId: Long): List<LogEntry> {
-        val position = positionById[entryId] ?: return emptyList()
-        if (items[position].type != LogEntryType.RECV &&
-            items[position].type != LogEntryType.SENT
-        ) {
-            return emptyList()
-        }
-
-        var start = position
-        if (items[position].type == LogEntryType.SENT) {
-            start--
-            while (start >= 0 && items[start].type != LogEntryType.RECV) {
-                start--
-            }
-            if (start < 0) {
-                start = position
-            }
-        }
-
-        while (start > 0) {
-            var previous = start - 1
-            while (previous >= 0 && items[previous].type == LogEntryType.NONE) {
-                previous--
-            }
-            if (previous < 0 || items[previous].type == LogEntryType.SENT) {
-                break
-            }
-            if (items[previous].type == LogEntryType.RECV) {
-                start = previous
-            } else {
-                break
-            }
-        }
-
-        var end = start
-        var hasResponse = false
-        while (end < items.size) {
-            when (items[end].type) {
-                LogEntryType.RECV -> if (hasResponse) break
-                LogEntryType.SENT -> hasResponse = true
-                else -> Unit
-            }
-            end++
-        }
-
-        return items.subList(start, end).filter {
-            it.type == LogEntryType.RECV || it.type == LogEntryType.SENT
-        }
     }
 
     private fun asciiText(entry: LogEntry): String {
@@ -278,7 +215,7 @@ class LogAdapter(
         return decoded.trim().trimEnd('>').trim()
     }
 
-    private fun notifyExchangeSelectionChanged(ids: Collection<Long>) {
+    private fun notifyEntrySelectionChanged(ids: Collection<Long>) {
         for (id in ids) {
             positionById[id]?.let { notifyItemChanged(it) }
         }
@@ -343,99 +280,28 @@ class LogAdapter(
 
         if (viewType == 2) {
             val density = context.resources.displayMetrics.density
-            val horizontalPadding = (12 * density).toInt()
-            val verticalPadding = (8 * density).toInt()
-            val marginHorizontal = (8 * density).toInt()
-            val marginVertical = (4 * density).toInt()
-
-            val container = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
+            val card = TextView(parent.context).apply {
+                setTextIsSelectable(true)
+                textSize = 12f
                 setPadding(
-                    horizontalPadding,
-                    verticalPadding,
-                    horizontalPadding,
-                    verticalPadding
+                    (12 * density).toInt(),
+                    (8 * density).toInt(),
+                    (12 * density).toInt(),
+                    (8 * density).toInt()
                 )
                 layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     setMargins(
-                        marginHorizontal,
-                        marginVertical,
-                        marginHorizontal,
-                        marginVertical
+                        (8 * density).toInt(),
+                        (4 * density).toInt(),
+                        (8 * density).toInt(),
+                        (4 * density).toInt()
                     )
                 }
             }
-
-            val header = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-            }
-
-            val badge = TextView(context).apply {
-                setTextIsSelectable(true)
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(
-                    (8 * density).toInt(),
-                    (3 * density).toInt(),
-                    (8 * density).toInt(),
-                    (3 * density).toInt()
-                )
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    1f
-                )
-            }
-
-            val count = TextView(context).apply {
-                setTextIsSelectable(true)
-                textSize = 11f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                setPadding(
-                    (4 * density).toInt(),
-                    (3 * density).toInt(),
-                    (4 * density).toInt(),
-                    (3 * density).toInt()
-                )
-                layoutParams = LinearLayout.LayoutParams(
-                    (40 * density).toInt(),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            }
-
-            val timestamp = TextView(context).apply {
-                setTextIsSelectable(true)
-                textSize = 11f
-                alpha = 0.7f
-                gravity = Gravity.TOP or Gravity.END
-                maxLines = 1
-                includeFontPadding = false
-                layoutParams = LinearLayout.LayoutParams(
-                    (100 * density).toInt(),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            }
-
-            header.addView(badge)
-            header.addView(count)
-            header.addView(timestamp)
-
-            val content = TextView(context).apply {
-                typeface = Typeface.MONOSPACE
-                textSize = 12f
-                setTextIsSelectable(true)
-                setPadding(0, (6 * density).toInt(), 0, 0)
-            }
-
-            container.addView(header)
-            container.addView(content)
-            container.tag = CardViews(count, badge, timestamp, content)
-            return VH(container)
+            return VH(card)
         }
 
         val tv = TextView(parent.context).apply {
@@ -534,38 +400,27 @@ class LogAdapter(
         val contentText = displayText(item)
         val timestamp = timestampText(item)
 
-        if (viewType == 2 && view is LinearLayout) {
-            val cardViews = view.tag as CardViews
+        if (viewType == 2 && view is TextView) {
             val gestureDetector = GestureDetector(
                 context,
                 object : GestureDetector.SimpleOnGestureListener() {
                     override fun onDown(event: MotionEvent): Boolean = true
 
                     override fun onLongPress(event: MotionEvent) {
-                        onExchangeLongPress?.invoke(item.id)
+                        onEntryLongPress?.invoke(item.id)
                     }
 
                     override fun onSingleTapUp(event: MotionEvent): Boolean {
-                        onExchangeClick?.invoke(item.id)
+                        onEntryClick?.invoke(item.id)
                         return false
                     }
                 }
             )
-            val textTouchListener = View.OnTouchListener { _, event ->
+            view.setOnTouchListener { _, event ->
                 gestureDetector.onTouchEvent(event)
                 false
             }
-            view.setOnClickListener {
-                onExchangeClick?.invoke(item.id)
-            }
-            view.setOnLongClickListener {
-                onExchangeLongPress?.invoke(item.id)
-                true
-            }
-            cardViews.count.setOnTouchListener(textTouchListener)
-            cardViews.badge.setOnTouchListener(textTouchListener)
-            cardViews.timestamp.setOnTouchListener(textTouchListener)
-            cardViews.content.setOnTouchListener(textTouchListener)
+
             val isReceived = item.type == LogEntryType.RECV
             val accentColor = ContextCompat.getColor(
                 context,
@@ -575,34 +430,74 @@ class LogAdapter(
                 LogRepository.PREF_LOG_GROUP,
                 LogRepository.PREF_LOG_GROUP_DEFAULT
             )
-            cardViews.count.text = highlightedText(
-                if (showCount) "${item.count}" else "",
-                item.id,
-                FIELD_COUNT
-            )
-            cardViews.count.isVisible = showCount
-            cardViews.count.setTextColor(resolveColor(android.R.attr.textColorSecondary))
-            cardViews.badge.text = highlightedText(
-                badgeText(item),
-                item.id,
-                FIELD_BADGE
-            )
-            cardViews.badge.setOnTouchListener(textTouchListener)
-            cardViews.timestamp.setOnTouchListener(textTouchListener)
-            cardViews.content.setOnTouchListener(textTouchListener)
-            cardViews.badge.setTextColor(accentColor)
-            cardViews.badge.background = null
-            cardViews.timestamp.text = highlightedText(
-                timestamp,
-                item.id,
-                FIELD_TIMESTAMP
-            )
-            cardViews.timestamp.isVisible = timestamp.isNotEmpty()
-            cardViews.content.text = highlightedText(
-                contentText,
-                item.id,
-                FIELD_CONTENT
-            )
+            val styledText = SpannableStringBuilder()
+            val badgeStart = styledText.length
+            styledText.append(badgeText(item))
+            if (styledText.length > badgeStart) {
+                styledText.setSpan(
+                    ForegroundColorSpan(accentColor),
+                    badgeStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                styledText.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    badgeStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+
+            if (showCount) {
+                val countStart = styledText.length
+                styledText.append("  ×${item.count}")
+                styledText.setSpan(
+                    ForegroundColorSpan(resolveColor(android.R.attr.textColorSecondary)),
+                    countStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                styledText.setSpan(
+                    AbsoluteSizeSpan(11, true),
+                    countStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+
+            if (timestamp.isNotEmpty()) {
+                val timestampStart = styledText.length
+                styledText.append("  $timestamp")
+                styledText.setSpan(
+                    ForegroundColorSpan(
+                        ColorUtils.setAlphaComponent(
+                            resolveColor(android.R.attr.textColorSecondary),
+                            180
+                        )
+                    ),
+                    timestampStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                styledText.setSpan(
+                    AbsoluteSizeSpan(11, true),
+                    timestampStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+
+            styledText.append('\n')
+            val contentStart = styledText.length
+            styledText.append(highlightedText(contentText, item.id, FIELD_CONTENT))
+            if (styledText.length > contentStart) {
+                styledText.setSpan(
+                    TypefaceSpan("monospace"),
+                    contentStart,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
 
             val textColor = when (item.level) {
                 LogLevel.INFO -> resolveColor(android.R.attr.textColorPrimary)
@@ -614,7 +509,8 @@ class LogAdapter(
                     160
                 )
             }
-            cardViews.content.setTextColor(textColor)
+            view.setTextColor(textColor)
+            view.text = styledText
 
             val selected = selectedEntryIds.contains(item.id)
             val backgroundColor = resolveColor(android.R.attr.colorBackground)
@@ -664,26 +560,13 @@ class LogAdapter(
     }
 
     fun append(entry: LogEntry) {
-        val previousSize = items.size
         val index = findInsertPosition(entry.id)
         items.add(index, entry)
-        val selectedExchange = if (
-            entry.type == LogEntryType.RECV || entry.type == LogEntryType.SENT
-        ) {
-            exchangeEntries(entry.id).any {
-                it.id != entry.id && selectedEntryIds.contains(it.id)
-            }
-        } else {
-            false
-        }
-        if (selectedExchange) {
-            selectedEntryIds.add(entry.id)
-        }
         rebuildPositions(index)
         if (needsSearchIndexTracking()) {
             dirtyEntryIds.add(entry.id)
         }
-        if (index == previousSize) {
+        if (index == items.lastIndex) {
             appendSequence++
             if (activeSearchAppendSequence != null) {
                 appendedAfterActiveSearch.add(entry.id)
@@ -692,7 +575,6 @@ class LogAdapter(
             structuralRevision++
         }
         notifyItemInserted(index)
-        if (selectedExchange) onSelectionChanged?.invoke()
     }
 
     fun remove(entry: LogEntry) {
