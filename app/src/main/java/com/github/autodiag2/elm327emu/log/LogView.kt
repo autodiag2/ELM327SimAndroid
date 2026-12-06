@@ -50,6 +50,7 @@ class LogView(
 
     var onSearchChanged: ((search: String) -> Unit)? = null
     var onWidthChanged: (() -> Unit)? = null
+    var onSelectionChanged: (() -> Unit)? = null
     lateinit var btnSearch: EditText
 
     val logAdapter = LogAdapter(context)
@@ -222,6 +223,15 @@ class LogView(
 
         rv.layoutManager = LinearLayoutManager(context)
         rv.adapter = logAdapter
+        logAdapter.onExchangeLongPress = { entryId ->
+            logAdapter.toggleExchangeSelection(entryId)
+        }
+        logAdapter.onExchangeClick = { entryId ->
+            logAdapter.unselectExchange(entryId)
+        }
+        logAdapter.onSelectionChanged = {
+            onSelectionChanged?.invoke()
+        }
         rv.itemAnimator = null
 
         rv.setOnTouchListener { _, event ->
@@ -282,6 +292,14 @@ class LogView(
         logAdapter.clearSearch()
         updateMatchNavigationState()
     }
+
+    fun hasExchangeSelection(): Boolean = logAdapter.hasExchangeSelection()
+
+    fun unselectAllExchanges() {
+        logAdapter.clearExchangeSelection()
+    }
+
+    fun selectedExchangeAscii(): String = logAdapter.selectedExchangeAscii()
 
     private fun scheduleSearch(
         text: String,
@@ -410,28 +428,26 @@ class LogView(
     }
 
     fun refresh(result: AppendResult? = null, entries: List<LogEntry>? = null) {
-        mainScope.launch {
-            if (entries != null) {
-                logAdapter.replace(entries)
-            } else if (result != null) {
-                if (result.deleted != null) {
-                    logAdapter.remove(result.deleted)
-                }
-                if (result.modified != null) {
-                    logAdapter.notifyChanged(result.modified)
-                }
-                if (result.inserted) {
-                    logAdapter.append(result.entry)
-                } else {
-                    logAdapter.notifyChanged(result.entry)
-                }
+        if (entries != null) {
+            logAdapter.replace(entries)
+        } else if (result != null) {
+            if (result.deleted != null) {
+                logAdapter.remove(result.deleted)
             }
-            updateMatchNavigationState()
-            if (searchText.isNotBlank()) {
-                refreshSearch()
-            } else if (stickToBottom && !userTouching) {
-                scrollToBottomSafe()
+            if (result.modified != null) {
+                logAdapter.notifyChanged(result.modified)
             }
+            if (result.inserted) {
+                logAdapter.append(result.entry)
+            } else {
+                logAdapter.notifyChanged(result.entry)
+            }
+        }
+        updateMatchNavigationState()
+        if (searchText.isNotBlank()) {
+            refreshSearch()
+        } else if (stickToBottom && !userTouching) {
+            scrollToBottomSafe()
         }
     }
 }

@@ -6,9 +6,11 @@ import com.github.autodiag2.elm327emu.log.LogRepository.AppendResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class LogController(private val context: Context) {
@@ -16,13 +18,57 @@ class LogController(private val context: Context) {
     val model = LogRepository(context)
     var view: LogView? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val mainScope = CoroutineScope(Dispatchers.Main)
+    private val operations = Channel<LogOperation>(Channel.UNLIMITED)
     var filename = "elm327emu_log.txt"
     private val pendingSignalMutex = Mutex()
     var pendingSignal: Pair<SimSignal, Double>? = null
         set(value) {
             field = value
         }
+
+    private sealed class LogOperation {
+        data class Append(
+            val text: Any,
+            val level: LogLevel,
+            val data: ByteArray?,
+            val serial: ByteArray?,
+            val type: LogEntryType
+        ) : LogOperation()
+
+        data class Data(
+            val type: LogEntryType,
+            val data: ByteArray
+        ) : LogOperation()
+
+        data class Refresh(val result: AppendResult?) : LogOperation()
+        object Clear : LogOperation()
+    }
+
+    init {
+        scope.launch {
+            for (operation in operations) {
+                try {
+                    when (operation) {
+                        is LogOperation.Append -> processAppend(operation)
+                        is LogOperation.Data -> processData(operation)
+                        is LogOperation.Refresh -> {
+                            if (operation.result == null) {
+                                refreshView(entries = model.snapshot())
+                            } else {
+                                refreshView(result = operation.result)
+                            }
+                        }
+                        LogOperation.Clear -> {
+                            model.clear()
+                            refreshView(entries = emptyList())
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("LogController", "Failed to process log operation", e)
+                }
+            }
+        }
+    }
 
     suspend fun setPendingSignal(signal: Pair<SimSignal, Double>?) {
         pendingSignalMutex.withLock {
@@ -39,36 +85,15 @@ class LogController(private val context: Context) {
         serial_size: Int = serial?.size ?: 0,
         type: LogEntryType = LogEntryType.NONE
     ) {
-        scope.launch {
-            val decodedText = when (text) {
-                is Int -> context.getString(text)
-                is String -> text
-                else -> ""
-            }
-            val signal = if (type == LogEntryType.SENT) {
-                pendingSignalMutex.withLock {
-                    this@LogController.pendingSignal.also {
-                        this@LogController.pendingSignal = null
-                    }
-                }
-            } else {
-                null
-            }
-            val result: AppendResult? = model.append(
-                decodedText,
+        operations.trySend(
+            LogOperation.Append(
+                text,
                 level,
-                data,
-                size_used,
-                serial,
-                serial_size,
-                type,
-                signal
+                data?.copyOf(size_used),
+                serial?.copyOf(serial_size),
+                type
             )
-            if (result == null || this@LogController.view == null) {
-                return@launch
-            }
-            refresh(result)
-        }
+        )
     }
 
     fun logData(
@@ -76,28 +101,67 @@ class LogController(private val context: Context) {
         data: ByteArray,
         length: Int = data.size
     ) {
-        scope.launch {
-            val signal = if (type == LogEntryType.SENT) {
-                pendingSignalMutex.withLock {
-                    this@LogController.pendingSignal.also {
-                        this@LogController.pendingSignal = null
-                    }
+        operations.trySend(
+            LogOperation.Data(
+                type,
+                data.copyOf(length)
+            )
+        )
+    }
+
+    private suspend fun processAppend(operation: LogOperation.Append) {
+        val decodedText = when (val text = operation.text) {
+            is Int -> context.getString(text)
+            is String -> text
+            else -> ""
+        }
+        val signal = if (operation.type == LogEntryType.SENT) {
+            pendingSignalMutex.withLock {
+                this@LogController.pendingSignal.also {
+                    this@LogController.pendingSignal = null
                 }
-            } else {
-                null
             }
-            val result = model.logData(type, data, length, signal)
-            if (result != null) {
-                refresh(result)
+        } else {
+            null
+        }
+        val result = model.append(
+            decodedText,
+            operation.level,
+            operation.data,
+            operation.data?.size ?: 0,
+            operation.serial,
+            operation.serial?.size ?: 0,
+            operation.type,
+            signal
+        )
+        if (result != null) {
+            refreshView(result)
+        }
+    }
+
+    private suspend fun processData(operation: LogOperation.Data) {
+        val signal = if (operation.type == LogEntryType.SENT) {
+            pendingSignalMutex.withLock {
+                this@LogController.pendingSignal.also {
+                    this@LogController.pendingSignal = null
+                }
             }
+        } else {
+            null
+        }
+        val result = model.logData(
+            operation.type,
+            operation.data,
+            operation.data.size,
+            signal
+        )
+        if (result != null) {
+            refreshView(result)
         }
     }
 
     fun clear() {
-        scope.launch {
-            model.clear()
-            refresh()
-        }
+        operations.trySend(LogOperation.Clear)
     }
 
     fun logAsText(): String {
@@ -127,13 +191,16 @@ class LogController(private val context: Context) {
     }
 
     fun refresh(result: AppendResult? = null) {
+        operations.trySend(LogOperation.Refresh(result))
+    }
+
+    private suspend fun refreshView(
+        result: AppendResult? = null,
+        entries: List<LogEntry>? = null
+    ) {
         val currentView = view ?: return
-        scope.launch {
-            val entries = if (result == null) model.snapshot() else null
-            mainScope.launch {
-                if (this@LogController.view !== currentView) {
-                    return@launch
-                }
+        withContext(Dispatchers.Main.immediate) {
+            if (this@LogController.view === currentView) {
                 currentView.refresh(result, entries)
             }
         }

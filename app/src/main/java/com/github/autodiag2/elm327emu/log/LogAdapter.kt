@@ -53,6 +53,11 @@ class LogAdapter(
 
     private val items = ArrayList<LogEntry>()
     private val positionById = HashMap<Long, Int>()
+    private val selectedEntryIds = LinkedHashSet<Long>()
+
+    var onSelectionChanged: (() -> Unit)? = null
+    var onExchangeLongPress: ((Long) -> Unit)? = null
+    var onExchangeClick: ((Long) -> Unit)? = null
     private var searchRecordCache: Map<Long, SearchableEntry> = emptyMap()
     private val dirtyEntryIds = LinkedHashSet<Long>()
     private val deletedEntryIds = LinkedHashSet<Long>()
@@ -172,6 +177,112 @@ class LogAdapter(
         const val FIELD_COUNT = 4
     }
 
+    fun hasExchangeSelection(): Boolean = selectedEntryIds.isNotEmpty()
+
+    fun toggleExchangeSelection(entryId: Long) {
+        val exchange = exchangeEntries(entryId)
+        if (exchange.isEmpty()) return
+        val ids = exchange.map { it.id }
+        if (ids.any { selectedEntryIds.contains(it) }) {
+            selectedEntryIds.removeAll(ids.toSet())
+        } else {
+            selectedEntryIds.addAll(ids)
+        }
+        notifyExchangeSelectionChanged(ids)
+    }
+
+    fun unselectExchange(entryId: Long) {
+        val ids = exchangeEntries(entryId)
+            .map { it.id }
+            .filter { selectedEntryIds.contains(it) }
+        if (ids.isEmpty()) return
+        selectedEntryIds.removeAll(ids.toSet())
+        notifyExchangeSelectionChanged(ids)
+    }
+
+    fun clearExchangeSelection() {
+        if (selectedEntryIds.isEmpty()) return
+        val selected = selectedEntryIds.toList()
+        selectedEntryIds.clear()
+        notifyExchangeSelectionChanged(selected)
+    }
+
+    fun selectedExchangeAscii(): String {
+        return items
+            .filter { selectedEntryIds.contains(it.id) }
+            .map { asciiText(it) }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+    }
+
+    private fun exchangeEntries(entryId: Long): List<LogEntry> {
+        val position = positionById[entryId] ?: return emptyList()
+        if (items[position].type != LogEntryType.RECV &&
+            items[position].type != LogEntryType.SENT
+        ) {
+            return emptyList()
+        }
+
+        var start = position
+        if (items[position].type == LogEntryType.SENT) {
+            start--
+            while (start >= 0 && items[start].type != LogEntryType.RECV) {
+                start--
+            }
+            if (start < 0) {
+                start = position
+            }
+        }
+
+        while (start > 0) {
+            var previous = start - 1
+            while (previous >= 0 && items[previous].type == LogEntryType.NONE) {
+                previous--
+            }
+            if (previous < 0 || items[previous].type == LogEntryType.SENT) {
+                break
+            }
+            if (items[previous].type == LogEntryType.RECV) {
+                start = previous
+            } else {
+                break
+            }
+        }
+
+        var end = start
+        var hasResponse = false
+        while (end < items.size) {
+            when (items[end].type) {
+                LogEntryType.RECV -> if (hasResponse) break
+                LogEntryType.SENT -> hasResponse = true
+                else -> Unit
+            }
+            end++
+        }
+
+        return items.subList(start, end).filter {
+            it.type == LogEntryType.RECV || it.type == LogEntryType.SENT
+        }
+    }
+
+    private fun asciiText(entry: LogEntry): String {
+        if (entry.serial.isEmpty()) return ""
+        val decoded = String(entry.serial, Charsets.ISO_8859_1)
+            .replace("\r\n", "\n")
+            .replace('\r', '\n')
+            .filter {
+                it == '\n' || it == '\t' || it.code in 0x20..0x7E
+            }
+        return decoded.trim().trimEnd('>').trim()
+    }
+
+    private fun notifyExchangeSelectionChanged(ids: Collection<Long>) {
+        for (id in ids) {
+            positionById[id]?.let { notifyItemChanged(it) }
+        }
+        onSelectionChanged?.invoke()
+    }
+
     fun notifyChanged(entry: LogEntry) {
         val index = positionById[entry.id] ?: return
         if (needsSearchIndexTracking()) {
@@ -182,6 +293,8 @@ class LogAdapter(
     }
 
     fun replace(entries: List<LogEntry>) {
+        val hadSelection = selectedEntryIds.isNotEmpty()
+        selectedEntryIds.clear()
         items.clear()
         items.addAll(entries)
         positionById.clear()
@@ -199,6 +312,7 @@ class LogAdapter(
         currentMatchIndex = -1
         indexedStructuralRevision = -1L
         notifyDataSetChanged()
+        if (hadSelection) onSelectionChanged?.invoke()
     }
 
     override fun getItemViewType(position: Int): Int =
@@ -259,6 +373,7 @@ class LogAdapter(
             }
 
             val badge = TextView(context).apply {
+                setTextIsSelectable(true)
                 textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(
@@ -275,6 +390,7 @@ class LogAdapter(
             }
 
             val count = TextView(context).apply {
+                setTextIsSelectable(true)
                 textSize = 11f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -291,6 +407,7 @@ class LogAdapter(
             }
 
             val timestamp = TextView(context).apply {
+                setTextIsSelectable(true)
                 textSize = 11f
                 alpha = 0.7f
                 gravity = Gravity.TOP or Gravity.END
@@ -320,6 +437,7 @@ class LogAdapter(
         }
 
         val tv = TextView(parent.context).apply {
+            setTextIsSelectable(true)
             setPadding(16, 8, 16, 8)
             typeface = Typeface.MONOSPACE
         }
@@ -416,6 +534,18 @@ class LogAdapter(
 
         if (viewType == 2 && view is LinearLayout) {
             val cardViews = view.tag as CardViews
+            val clickListener = View.OnClickListener {
+                onExchangeClick?.invoke(item.id)
+            }
+            view.setOnClickListener(clickListener)
+            view.setOnLongClickListener {
+                onExchangeLongPress?.invoke(item.id)
+                true
+            }
+            cardViews.count.setOnClickListener(clickListener)
+            cardViews.badge.setOnClickListener(clickListener)
+            cardViews.timestamp.setOnClickListener(clickListener)
+            cardViews.content.setOnClickListener(clickListener)
             val isReceived = item.type == LogEntryType.RECV
             val accentColor = ContextCompat.getColor(
                 context,
@@ -463,12 +593,23 @@ class LogAdapter(
             }
             cardViews.content.setTextColor(textColor)
 
+            val selected = selectedEntryIds.contains(item.id)
+            val backgroundColor = resolveColor(android.R.attr.colorBackground)
+            val selectionColor = ContextCompat.getColor(context, R.color.sol_blue)
+            val density = context.resources.displayMetrics.density
+            view.isSelected = selected
             view.background = GradientDrawable().apply {
-                cornerRadius = 10 * context.resources.displayMetrics.density
-                setColor(resolveColor(android.R.attr.colorBackground))
+                cornerRadius = 10 * density
+                setColor(
+                    if (selected) {
+                        ColorUtils.blendARGB(backgroundColor, selectionColor, 0.12f)
+                    } else {
+                        backgroundColor
+                    }
+                )
                 setStroke(
-                    (context.resources.displayMetrics.density).toInt().coerceAtLeast(1),
-                    accentColor
+                    (if (selected) 3 * density else density).toInt().coerceAtLeast(1),
+                    if (selected) selectionColor else accentColor
                 )
             }
             return
@@ -503,6 +644,18 @@ class LogAdapter(
         val previousSize = items.size
         val index = findInsertPosition(entry.id)
         items.add(index, entry)
+        val selectedExchange = if (
+            entry.type == LogEntryType.RECV || entry.type == LogEntryType.SENT
+        ) {
+            exchangeEntries(entry.id).any {
+                it.id != entry.id && selectedEntryIds.contains(it.id)
+            }
+        } else {
+            false
+        }
+        if (selectedExchange) {
+            selectedEntryIds.add(entry.id)
+        }
         rebuildPositions(index)
         if (needsSearchIndexTracking()) {
             dirtyEntryIds.add(entry.id)
@@ -516,10 +669,12 @@ class LogAdapter(
             structuralRevision++
         }
         notifyItemInserted(index)
+        if (selectedExchange) onSelectionChanged?.invoke()
     }
 
     fun remove(entry: LogEntry) {
         val index = positionById[entry.id] ?: return
+        val selectionChanged = selectedEntryIds.remove(entry.id)
         items.removeAt(index)
         positionById.remove(entry.id)
         dirtyEntryIds.remove(entry.id)
@@ -529,9 +684,12 @@ class LogAdapter(
         rebuildPositions(index)
         structuralRevision++
         notifyItemRemoved(index)
+        if (selectionChanged) onSelectionChanged?.invoke()
     }
 
     fun clear() {
+        val hadSelection = selectedEntryIds.isNotEmpty()
+        selectedEntryIds.clear()
         items.clear()
         positionById.clear()
         searchRecordCache = emptyMap()
@@ -547,6 +705,7 @@ class LogAdapter(
         currentMatchIndex = -1
         structuralRevision++
         notifyDataSetChanged()
+        if (hadSelection) onSelectionChanged?.invoke()
     }
 
     fun clearSearch() {

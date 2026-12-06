@@ -16,6 +16,10 @@
     <string name="logview_download">Enregistrer</string>
     <string name="logview_download_as">Enregistrer sous</string>
     <string name="logview_clear">Effacer</string>
+    <string name="logview_unselect_all">Tout désélectionner</string>
+    <string name="logview_copy">Copier</string>
+    <string name="logview_copy_content_title">Échange OBD</string>
+    <string name="logview_copy_success">Échange copié</string>
     <string name="logview_saved_as">Enregistré sous %1$s</string>
     <string name="settings_autostart">Démarrer automatiquement l’émulateur au lancement de l’application</string>
     <string name="settings_section_general">Paramètres généraux</string>

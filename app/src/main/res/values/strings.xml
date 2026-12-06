@@ -21,6 +21,10 @@
     <string name="logview_download_as">Save as</string>
     <string name="logview_saved_as">Saved as %1$s</string>
     <string name="logview_clear">Clear</string>
+    <string name="logview_unselect_all">Unselect all</string>
+    <string name="logview_copy">Copy</string>
+    <string name="logview_copy_content_title">OBD exchange</string>
+    <string name="logview_copy_success">Exchange copied</string>
     <string name="settings_autostart">Autostart emulator on app launch</string>
     <string name="settings_section_tpms">TPMS</string>
     <string name="settings_title_tpms_enabled">Enabled</string>

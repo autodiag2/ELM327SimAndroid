@@ -47,6 +47,16 @@
 
     </group>
 
+    <group android:id="@+id/action_menu_group_logview_selection">
+        <item
+            android:id="@+id/logview_unselect_all"
+            android:title="@string/logview_unselect_all" />
+
+        <item
+            android:id="@+id/logview_copy"
+            android:title="@string/logview_copy" />
+    </group>
+
     <group android:id="@+id/action_menu_group_sim_ecu_gui_default">
         <item
             android:id="@+id/sim_ecu_gui_menu_start_godot"

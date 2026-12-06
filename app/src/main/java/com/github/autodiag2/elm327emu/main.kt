@@ -319,6 +319,9 @@ class MainActivity : AppCompatActivity() {
         menu.setGroupVisible(R.id.action_menu_group_logview,
             activeScreen is LogView
         )
+        menu.setGroupVisible(R.id.action_menu_group_logview_selection,
+            activeScreen is LogView && logView.hasExchangeSelection()
+        )
         var simCustomSerialScreenIsSomeSelection = false
         if ( activeScreen is CustomViewContainer ) {
             val simCustomSerialScreenContainer = activeScreen as CustomViewContainer
@@ -432,6 +435,9 @@ class MainActivity : AppCompatActivity() {
         // ---- Views ----
         simView = SimView(this)
         logView = LogView(this)
+        logView.onSelectionChanged = {
+            invalidateOptionsMenu()
+        }
         settingsFragment = SettingsFragment()
         statsView = StatsView(this)
         simListView = SimList(this) { file ->
@@ -697,6 +703,23 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.logview_clear -> {
                 logController.clear()
+                true
+            }
+            R.id.logview_unselect_all -> {
+                logView.unselectAllExchanges()
+                true
+            }
+            R.id.logview_copy -> {
+                val text = logView.selectedExchangeAscii()
+                if (text.isNotEmpty()) {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    val clip = android.content.ClipData.newPlainText(
+                        getString(R.string.logview_copy_content_title),
+                        text
+                    )
+                    clipboard.setPrimaryClip(clip)
+                    Toast.makeText(this, R.string.logview_copy_success, Toast.LENGTH_SHORT).show()
+                }
                 true
             }
             else -> super.onOptionsItemSelected(item)
