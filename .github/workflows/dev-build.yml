@@ -1,6 +1,6 @@
 name: Build Dev APK
 
-run-name: Dev build #${{ github.run_number }}
+run-name: 'Dev build #${{ github.run_number }}'
 
 on:
   workflow_dispatch:
