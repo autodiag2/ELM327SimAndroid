@@ -320,10 +320,6 @@ class EcuGui(
         dtcs.remove(code)
     }
 
-    override fun loadStateFromGeneratorWhenShowing() {
-        // leave empty state stored externally
-    }
-
     fun getECUName(): String {
         return ecuName
     }
