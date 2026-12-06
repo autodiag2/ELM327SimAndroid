@@ -431,73 +431,48 @@ class LogAdapter(
                 LogRepository.PREF_LOG_GROUP_DEFAULT
             )
             val styledText = SpannableStringBuilder()
-            val badgeStart = styledText.length
-            styledText.append(badgeText(item))
-            if (styledText.length > badgeStart) {
-                styledText.setSpan(
-                    ForegroundColorSpan(accentColor),
-                    badgeStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                styledText.setSpan(
-                    StyleSpan(Typeface.BOLD),
-                    badgeStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
+            appendHighlightedText(
+                styledText,
+                badgeText(item),
+                item.id,
+                FIELD_BADGE,
+                accentColor,
+                bold = true
+            )
 
+            val secondaryTextColor = resolveColor(android.R.attr.textColorSecondary)
             if (showCount) {
-                val countStart = styledText.length
-                styledText.append("  ×${item.count}")
-                styledText.setSpan(
-                    ForegroundColorSpan(resolveColor(android.R.attr.textColorSecondary)),
-                    countStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                styledText.setSpan(
-                    AbsoluteSizeSpan(11, true),
-                    countStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                styledText.append("  ×")
+                appendHighlightedText(
+                    styledText,
+                    "${item.count}",
+                    item.id,
+                    FIELD_COUNT,
+                    secondaryTextColor,
+                    textSizeSp = 11
                 )
             }
 
             if (timestamp.isNotEmpty()) {
-                val timestampStart = styledText.length
-                styledText.append("  $timestamp")
-                styledText.setSpan(
-                    ForegroundColorSpan(
-                        ColorUtils.setAlphaComponent(
-                            resolveColor(android.R.attr.textColorSecondary),
-                            180
-                        )
-                    ),
-                    timestampStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                styledText.setSpan(
-                    AbsoluteSizeSpan(11, true),
-                    timestampStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                styledText.append("  ")
+                appendHighlightedText(
+                    styledText,
+                    timestamp,
+                    item.id,
+                    FIELD_TIMESTAMP,
+                    ColorUtils.setAlphaComponent(secondaryTextColor, 180),
+                    textSizeSp = 11
                 )
             }
 
             styledText.append('\n')
-            val contentStart = styledText.length
-            styledText.append(highlightedText(contentText, item.id, FIELD_CONTENT))
-            if (styledText.length > contentStart) {
-                styledText.setSpan(
-                    TypefaceSpan("monospace"),
-                    contentStart,
-                    styledText.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
+            appendHighlightedText(
+                styledText,
+                contentText,
+                item.id,
+                FIELD_CONTENT,
+                typeface = "monospace"
+            )
 
             val textColor = when (item.level) {
                 LogLevel.INFO -> resolveColor(android.R.attr.textColorPrimary)
@@ -963,6 +938,78 @@ class LogAdapter(
 
     private fun currentMatchPosition(): Int? {
         return matches.getOrNull(currentMatchIndex)?.let { positionById[it.entryId] }
+    }
+
+    private fun appendHighlightedText(
+        destination: SpannableStringBuilder,
+        text: String,
+        entryId: Long,
+        field: Int,
+        baseColor: Int? = null,
+        bold: Boolean = false,
+        typeface: String? = null,
+        textSizeSp: Int? = null
+    ) {
+        val start = destination.length
+        destination.append(text)
+        val end = destination.length
+        if (start == end) return
+
+        if (baseColor != null) {
+            destination.setSpan(
+                ForegroundColorSpan(baseColor),
+                start,
+                end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        if (bold) {
+            destination.setSpan(
+                StyleSpan(Typeface.BOLD),
+                start,
+                end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        if (typeface != null) {
+            destination.setSpan(
+                TypefaceSpan(typeface),
+                start,
+                end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        if (textSizeSp != null) {
+            destination.setSpan(
+                AbsoluteSizeSpan(textSizeSp, true),
+                start,
+                end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+
+        val relevant = highlights[HighlightFieldKey(entryId, field)] ?: return
+        val backgroundColor = resolveColor(android.R.attr.textColorPrimary)
+        val foregroundColor = resolveColor(android.R.attr.colorBackground)
+        val currentColor = ColorUtils.blendARGB(backgroundColor, Color.BLACK, 0.25f)
+        for (range in relevant) {
+            val rangeStart = start + range.start.coerceAtLeast(0)
+            val rangeEnd = start + range.endExclusive.coerceAtMost(text.length)
+            if (rangeStart >= rangeEnd) continue
+            val selected = range.matchIndex == currentMatchIndex
+            destination.setSpan(
+                BackgroundColorSpan(if (selected) currentColor else backgroundColor),
+                rangeStart,
+                rangeEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            destination.setSpan(
+                ForegroundColorSpan(foregroundColor),
+                rangeStart,
+                rangeEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
     }
 
     private fun highlightedText(
