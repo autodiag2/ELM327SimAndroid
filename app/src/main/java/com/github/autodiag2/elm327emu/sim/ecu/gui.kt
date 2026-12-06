@@ -237,8 +237,8 @@ class EcuGui(
     val signals: MutableMap<String, Double> = linkedMapOf()
 
     var dtcClearedChecked: Boolean = false
-    var ecuName: String = ""
-    var vin: String = ""
+    var ecuName: String = getString(R.string.sim_ecu_gui_ecu_name)
+    var vin: String = getString(R.string.sim_ecu_gui_vin_entry)
     var milState: Boolean = false
 
     init {
@@ -246,6 +246,10 @@ class EcuGui(
         SimGeneratorGuiManager.add(address, this)
         libautodiag.setResponseGuiByAddress(address)
         libautodiag.registerOnSignalReceived(address, signalHandler)
+    }
+
+    fun getString(resId: Int, vararg formatArgs: Any?): String {
+        return service.getString(resId, *formatArgs.map { it ?: "" }.toTypedArray())
     }
 
     override fun attachView(view: EcuView?) {
