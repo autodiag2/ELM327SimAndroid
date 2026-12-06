@@ -223,11 +223,11 @@ class LogView(
 
         rv.layoutManager = LinearLayoutManager(context)
         rv.adapter = logAdapter
-        logAdapter.onExchangeLongPress = { entryId ->
-            logAdapter.toggleExchangeSelection(entryId)
+        logAdapter.onEntryLongPress = { entryId ->
+            logAdapter.toggleEntrySelection(entryId)
         }
-        logAdapter.onExchangeClick = { entryId ->
-            logAdapter.unselectExchange(entryId)
+        logAdapter.onEntryClick = { entryId ->
+            logAdapter.unselectEntry(entryId)
         }
         logAdapter.onSelectionChanged = {
             onSelectionChanged?.invoke()
@@ -293,13 +293,13 @@ class LogView(
         updateMatchNavigationState()
     }
 
-    fun hasExchangeSelection(): Boolean = logAdapter.hasExchangeSelection()
+    fun hasSelection(): Boolean = logAdapter.hasSelection()
 
-    fun unselectAllExchanges() {
-        logAdapter.clearExchangeSelection()
+    fun unselectAll() {
+        logAdapter.clearSelection()
     }
 
-    fun selectedExchangeAscii(): String = logAdapter.selectedExchangeAscii()
+    fun selectedLogAscii(): String = logAdapter.selectedLogAscii()
 
     private fun scheduleSearch(
         text: String,
