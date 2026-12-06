@@ -224,7 +224,9 @@ class LogView(
         rv.layoutManager = LinearLayoutManager(context)
         rv.adapter = logAdapter
         logAdapter.onEntryLongPress = { entryId ->
-            logAdapter.toggleEntrySelection(entryId)
+            if (rv.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+                logAdapter.toggleEntrySelection(entryId)
+            }
         }
         logAdapter.onEntryClick = { entryId ->
             logAdapter.unselectEntry(entryId)
