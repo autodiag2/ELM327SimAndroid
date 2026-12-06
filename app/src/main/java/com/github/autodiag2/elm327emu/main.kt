@@ -320,7 +320,7 @@ class MainActivity : AppCompatActivity() {
             activeScreen is LogView
         )
         menu.setGroupVisible(R.id.action_menu_group_logview_selection,
-            activeScreen is LogView && logView.hasExchangeSelection()
+            activeScreen is LogView && logView.hasSelection()
         )
         var simCustomSerialScreenIsSomeSelection = false
         if ( activeScreen is CustomViewContainer ) {
@@ -706,11 +706,11 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.logview_unselect_all -> {
-                logView.unselectAllExchanges()
+                logView.unselectAll()
                 true
             }
             R.id.logview_copy -> {
-                val text = logView.selectedExchangeAscii()
+                val text = logView.selectedLogAscii()
                 if (text.isNotEmpty()) {
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     val clip = android.content.ClipData.newPlainText(
