@@ -8,7 +8,9 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -534,18 +536,36 @@ class LogAdapter(
 
         if (viewType == 2 && view is LinearLayout) {
             val cardViews = view.tag as CardViews
-            val clickListener = View.OnClickListener {
+            val gestureDetector = GestureDetector(
+                context,
+                object : GestureDetector.SimpleOnGestureListener() {
+                    override fun onDown(event: MotionEvent): Boolean = true
+
+                    override fun onLongPress(event: MotionEvent) {
+                        onExchangeLongPress?.invoke(item.id)
+                    }
+
+                    override fun onSingleTapUp(event: MotionEvent): Boolean {
+                        onExchangeClick?.invoke(item.id)
+                        return false
+                    }
+                }
+            )
+            val textTouchListener = View.OnTouchListener { _, event ->
+                gestureDetector.onTouchEvent(event)
+                false
+            }
+            view.setOnClickListener {
                 onExchangeClick?.invoke(item.id)
             }
-            view.setOnClickListener(clickListener)
             view.setOnLongClickListener {
                 onExchangeLongPress?.invoke(item.id)
                 true
             }
-            cardViews.count.setOnClickListener(clickListener)
-            cardViews.badge.setOnClickListener(clickListener)
-            cardViews.timestamp.setOnClickListener(clickListener)
-            cardViews.content.setOnClickListener(clickListener)
+            cardViews.count.setOnTouchListener(textTouchListener)
+            cardViews.badge.setOnTouchListener(textTouchListener)
+            cardViews.timestamp.setOnTouchListener(textTouchListener)
+            cardViews.content.setOnTouchListener(textTouchListener)
             val isReceived = item.type == LogEntryType.RECV
             val accentColor = ContextCompat.getColor(
                 context,
@@ -567,6 +587,9 @@ class LogAdapter(
                 item.id,
                 FIELD_BADGE
             )
+            cardViews.badge.setOnTouchListener(textTouchListener)
+            cardViews.timestamp.setOnTouchListener(textTouchListener)
+            cardViews.content.setOnTouchListener(textTouchListener)
             cardViews.badge.setTextColor(accentColor)
             cardViews.badge.background = null
             cardViews.timestamp.text = highlightedText(
