@@ -69,13 +69,26 @@ jobs:
             echo "DEFAULT_APK=$DEFAULT_OUT"
           } >> "$GITHUB_ENV"
 
-      - name: Upload APK artifacts
-        uses: actions/upload-artifact@v4
+      - name: Upload full APK
+        uses: actions/upload-artifact@v7
         with:
-          name: dev-apks
-          path: |
-            ${{ env.FULL_APK }}
-            ${{ env.LITE_APK }}
-            ${{ env.DEFAULT_APK }}
+          path: ${{ env.FULL_APK }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload lite APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.LITE_APK }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload default APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.DEFAULT_APK }}
+          archive: false
           if-no-files-found: error
           retention-days: 14
