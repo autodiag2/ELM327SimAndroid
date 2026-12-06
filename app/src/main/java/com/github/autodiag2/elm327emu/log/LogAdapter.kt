@@ -5,18 +5,16 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
-import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.content.res.AppCompatResources
@@ -167,6 +165,13 @@ class LogAdapter(
         val hasAppendedEntries: Boolean = false
     )
 
+    private data class CardViews(
+        val count: TextView,
+        val badge: TextView,
+        val timestamp: TextView,
+        val content: TextView
+    )
+
     private companion object {
         const val FIELD_BADGE = 1
         const val FIELD_TIMESTAMP = 2
@@ -205,14 +210,11 @@ class LogAdapter(
     }
 
     private fun asciiText(entry: LogEntry): String {
-        if (entry.serial.isEmpty()) return ""
-        val decoded = String(entry.serial, Charsets.ISO_8859_1)
-            .replace("\r\n", "\n")
-            .replace('\r', '\n')
-            .filter {
-                it == '\n' || it == '\t' || it.code in 0x20..0x7E
-            }
-        return decoded.trim().trimEnd('>').trim()
+        val data = if (entry.serial.isEmpty()) entry.data else entry.serial
+        if (data.isEmpty()) return ""
+        val decoded = StringBuilder(data.size)
+        LogEntry.formatDataToString(decoded, data)
+        return decoded.toString().trimEnd('>').trim()
     }
 
     private fun notifyEntrySelectionChanged(ids: Collection<Long>) {
@@ -280,28 +282,95 @@ class LogAdapter(
 
         if (viewType == 2) {
             val density = context.resources.displayMetrics.density
-            val card = TextView(parent.context).apply {
-                setTextIsSelectable(true)
-                textSize = 12f
+            val horizontalPadding = (12 * density).toInt()
+            val verticalPadding = (8 * density).toInt()
+            val marginHorizontal = (8 * density).toInt()
+            val marginVertical = (4 * density).toInt()
+
+            val container = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
                 setPadding(
-                    (12 * density).toInt(),
-                    (8 * density).toInt(),
-                    (12 * density).toInt(),
-                    (8 * density).toInt()
+                    horizontalPadding,
+                    verticalPadding,
+                    horizontalPadding,
+                    verticalPadding
                 )
                 layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     setMargins(
-                        (8 * density).toInt(),
-                        (4 * density).toInt(),
-                        (8 * density).toInt(),
-                        (4 * density).toInt()
+                        marginHorizontal,
+                        marginVertical,
+                        marginHorizontal,
+                        marginVertical
                     )
                 }
             }
-            return VH(card)
+
+            val header = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+            }
+
+            val badge = TextView(context).apply {
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(
+                    (8 * density).toInt(),
+                    (3 * density).toInt(),
+                    (8 * density).toInt(),
+                    (3 * density).toInt()
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
+            }
+
+            val count = TextView(context).apply {
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                setPadding(
+                    (4 * density).toInt(),
+                    (3 * density).toInt(),
+                    (4 * density).toInt(),
+                    (3 * density).toInt()
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    (40 * density).toInt(),
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+
+            val timestamp = TextView(context).apply {
+                textSize = 11f
+                alpha = 0.7f
+                gravity = Gravity.TOP or Gravity.END
+                maxLines = 1
+                includeFontPadding = false
+                layoutParams = LinearLayout.LayoutParams(
+                    (100 * density).toInt(),
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+
+            header.addView(badge)
+            header.addView(count)
+            header.addView(timestamp)
+
+            val content = TextView(context).apply {
+                typeface = Typeface.MONOSPACE
+                textSize = 12f
+                setPadding(0, (6 * density).toInt(), 0, 0)
+            }
+
+            container.addView(header)
+            container.addView(content)
+            container.tag = CardViews(count, badge, timestamp, content)
+            return VH(container)
         }
 
         val tv = TextView(parent.context).apply {
@@ -400,7 +469,8 @@ class LogAdapter(
         val contentText = displayText(item)
         val timestamp = timestampText(item)
 
-        if (viewType == 2 && view is TextView) {
+        if (viewType == 2 && view is LinearLayout) {
+            val cardViews = view.tag as CardViews
             val gestureDetector = GestureDetector(
                 context,
                 object : GestureDetector.SimpleOnGestureListener() {
@@ -412,14 +482,25 @@ class LogAdapter(
 
                     override fun onSingleTapUp(event: MotionEvent): Boolean {
                         onEntryClick?.invoke(item.id)
-                        return false
+                        return true
                     }
                 }
             )
-            view.setOnTouchListener { _, event ->
+            val textTouchListener = View.OnTouchListener { _, event ->
                 gestureDetector.onTouchEvent(event)
-                false
+                true
             }
+            view.setOnClickListener {
+                onEntryClick?.invoke(item.id)
+            }
+            view.setOnLongClickListener {
+                onEntryLongPress?.invoke(item.id)
+                true
+            }
+            cardViews.count.setOnTouchListener(textTouchListener)
+            cardViews.badge.setOnTouchListener(textTouchListener)
+            cardViews.timestamp.setOnTouchListener(textTouchListener)
+            cardViews.content.setOnTouchListener(textTouchListener)
 
             val isReceived = item.type == LogEntryType.RECV
             val accentColor = ContextCompat.getColor(
@@ -430,48 +511,30 @@ class LogAdapter(
                 LogRepository.PREF_LOG_GROUP,
                 LogRepository.PREF_LOG_GROUP_DEFAULT
             )
-            val styledText = SpannableStringBuilder()
-            appendHighlightedText(
-                styledText,
+            cardViews.count.text = highlightedText(
+                if (showCount) "${item.count}" else "",
+                item.id,
+                FIELD_COUNT
+            )
+            cardViews.count.isVisible = showCount
+            cardViews.count.setTextColor(resolveColor(android.R.attr.textColorSecondary))
+            cardViews.badge.text = highlightedText(
                 badgeText(item),
                 item.id,
-                FIELD_BADGE,
-                accentColor,
-                bold = true
+                FIELD_BADGE
             )
-
-            val secondaryTextColor = resolveColor(android.R.attr.textColorSecondary)
-            if (showCount) {
-                styledText.append("  ×")
-                appendHighlightedText(
-                    styledText,
-                    "${item.count}",
-                    item.id,
-                    FIELD_COUNT,
-                    secondaryTextColor,
-                    textSizeSp = 11
-                )
-            }
-
-            if (timestamp.isNotEmpty()) {
-                styledText.append("  ")
-                appendHighlightedText(
-                    styledText,
-                    timestamp,
-                    item.id,
-                    FIELD_TIMESTAMP,
-                    ColorUtils.setAlphaComponent(secondaryTextColor, 180),
-                    textSizeSp = 11
-                )
-            }
-
-            styledText.append('\n')
-            appendHighlightedText(
-                styledText,
+            cardViews.badge.setTextColor(accentColor)
+            cardViews.badge.background = null
+            cardViews.timestamp.text = highlightedText(
+                timestamp,
+                item.id,
+                FIELD_TIMESTAMP
+            )
+            cardViews.timestamp.isVisible = timestamp.isNotEmpty()
+            cardViews.content.text = highlightedText(
                 contentText,
                 item.id,
-                FIELD_CONTENT,
-                typeface = "monospace"
+                FIELD_CONTENT
             )
 
             val textColor = when (item.level) {
@@ -484,8 +547,7 @@ class LogAdapter(
                     160
                 )
             }
-            view.setTextColor(textColor)
-            view.text = styledText
+            cardViews.content.setTextColor(textColor)
 
             val selected = selectedEntryIds.contains(item.id)
             val backgroundColor = resolveColor(android.R.attr.colorBackground)
@@ -938,78 +1000,6 @@ class LogAdapter(
 
     private fun currentMatchPosition(): Int? {
         return matches.getOrNull(currentMatchIndex)?.let { positionById[it.entryId] }
-    }
-
-    private fun appendHighlightedText(
-        destination: SpannableStringBuilder,
-        text: String,
-        entryId: Long,
-        field: Int,
-        baseColor: Int? = null,
-        bold: Boolean = false,
-        typeface: String? = null,
-        textSizeSp: Int? = null
-    ) {
-        val start = destination.length
-        destination.append(text)
-        val end = destination.length
-        if (start == end) return
-
-        if (baseColor != null) {
-            destination.setSpan(
-                ForegroundColorSpan(baseColor),
-                start,
-                end,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        if (bold) {
-            destination.setSpan(
-                StyleSpan(Typeface.BOLD),
-                start,
-                end,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        if (typeface != null) {
-            destination.setSpan(
-                TypefaceSpan(typeface),
-                start,
-                end,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        if (textSizeSp != null) {
-            destination.setSpan(
-                AbsoluteSizeSpan(textSizeSp, true),
-                start,
-                end,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-
-        val relevant = highlights[HighlightFieldKey(entryId, field)] ?: return
-        val backgroundColor = resolveColor(android.R.attr.textColorPrimary)
-        val foregroundColor = resolveColor(android.R.attr.colorBackground)
-        val currentColor = ColorUtils.blendARGB(backgroundColor, Color.BLACK, 0.25f)
-        for (range in relevant) {
-            val rangeStart = start + range.start.coerceAtLeast(0)
-            val rangeEnd = start + range.endExclusive.coerceAtMost(text.length)
-            if (rangeStart >= rangeEnd) continue
-            val selected = range.matchIndex == currentMatchIndex
-            destination.setSpan(
-                BackgroundColorSpan(if (selected) currentColor else backgroundColor),
-                rangeStart,
-                rangeEnd,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            destination.setSpan(
-                ForegroundColorSpan(foregroundColor),
-                rangeStart,
-                rangeEnd,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
     }
 
     private fun highlightedText(
