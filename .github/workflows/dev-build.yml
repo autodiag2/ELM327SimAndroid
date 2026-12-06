@@ -1,0 +1,81 @@
+name: Build Dev APK
+
+run-name: Dev build #${{ github.run_number }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install fixed NDK (side-by-side)
+        run: |
+          sdkmanager --install "ndk;29.0.14206865"
+
+      - name: Submodule update
+        run: git submodule update --init --recursive || true
+
+      - name: Build debug APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug \
+            -Pandroid.ndkVersion=29.0.14206865
+
+      - name: Rename APKs
+        run: |
+          NS=$(sed -nE 's/^\s*namespace\s+"([^"]+)".*/\1/p' app/build.gradle | head -n1)
+          if [ -z "$NS" ]; then
+            echo "namespace not found in app/build.gradle"
+            exit 1
+          fi
+
+          FULL_APK=$(find app/build/outputs/apk/full/debug -name "*.apk" | head -n1)
+          LITE_APK=$(find app/build/outputs/apk/lite/debug -name "*.apk" | head -n1)
+
+          if [ -z "$FULL_APK" ] || [ -z "$LITE_APK" ]; then
+            echo "Debug APK(s) not found"
+            exit 1
+          fi
+
+          FULL_OUT="$(dirname "$FULL_APK")/${NS}-full-dev.apk"
+          LITE_OUT="$(dirname "$LITE_APK")/${NS}-lite-dev.apk"
+          DEFAULT_OUT="$(dirname "$LITE_APK")/${NS}-dev.apk"
+
+          mv "$FULL_APK" "$FULL_OUT"
+          mv "$LITE_APK" "$LITE_OUT"
+          cp "$LITE_OUT" "$DEFAULT_OUT"
+
+          {
+            echo "FULL_APK=$FULL_OUT"
+            echo "LITE_APK=$LITE_OUT"
+            echo "DEFAULT_APK=$DEFAULT_OUT"
+          } >> "$GITHUB_ENV"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-apks
+          path: |
+            ${{ env.FULL_APK }}
+            ${{ env.LITE_APK }}
+            ${{ env.DEFAULT_APK }}
+          if-no-files-found: error
+          retention-days: 14
