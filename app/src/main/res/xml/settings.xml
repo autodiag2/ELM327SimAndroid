@@ -6,7 +6,7 @@
     <PreferenceCategory
         android:title="@string/settings_section_general">
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="app_emu_autostart"
             android:title="@string/settings_autostart"
             android:defaultValue="true" />
@@ -19,12 +19,12 @@
             app:useSimpleSummaryProvider="true"
             android:defaultValue="DEBUG" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="log_timestamp"
             android:title="@string/settings_log_timestamp"
             android:defaultValue="false" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="log_exchange_dup_search"
             android:title="@string/settings_log_exchange_dup_search"
             android:defaultValue="false" />
@@ -36,7 +36,7 @@
             android:defaultValue="5"
             android:inputType="number" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="log_signal_value"
             android:title="@string/settings_log_signal_value"
             android:defaultValue="false" />
@@ -53,21 +53,21 @@
             android:entryValues="@array/elm_protocol_values"
             app:useSimpleSummaryProvider="true" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="elm_custom_serial_overlay"
             android:title="@string/settings_elm_custom_serial_overlay"
             android:summary="@string/settings_elm_custom_serial_overlay_summary"
             android:defaultValue="@bool/elm_custom_serial_overlay_default" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="com_bt_enabled"
             android:title="@string/settings_network_bluetooth" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="com_nt_enabled"
             android:title="@string/settings_network_network" />
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="com_ble_elm_enabled"
             android:title="@string/settings_network_ble" />
 
@@ -88,7 +88,7 @@
     <PreferenceCategory
         android:title="@string/settings_section_tpms">
 
-        <SwitchPreferenceCompat
+        <com.github.autodiag2.elm327emu.settings.MultilineSwitchPreference
             android:key="com_ble_tpms_enabled"
             android:title="@string/settings_title_tpms_enabled" />
 
