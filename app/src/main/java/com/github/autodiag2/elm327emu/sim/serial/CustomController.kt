@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.Job
@@ -110,6 +111,24 @@ class CustomController(
 
     fun isRunning(): Boolean {
         return stateMachine.isRunning()
+    }
+
+    fun loadScript(
+        desc: JSONObject,
+        parseErrorHandler: ((String) -> Unit)? = null
+    ) {
+        scope.launch {
+            if (stateMachine.isRunning()) {
+                stopAndWait()
+            }
+
+            withContext(Dispatchers.Main) {
+                fromJson(
+                    desc,
+                    parseErrorHandler
+                )
+            }
+        }
     }
 
     // ------------ Replay ------------
@@ -297,13 +316,17 @@ class CustomController(
 
     private fun stop() {
         scope.launch {
-            logReplay.stop()
-            stateMachine.stop()
-            val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
-            emuProvider.resetEmu()
-            managedEmu = null
-            replayToolbar.replayUpdatePlayPause()
+            stopAndWait()
         }
+    }
+
+    private suspend fun stopAndWait() {
+        logReplay.stop()
+        stateMachine.stopAndWait()
+        val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
+        emuProvider.resetEmu()
+        managedEmu = null
+        replayToolbar.replayUpdatePlayPause()
     }
 
     // ------------ End StateMachine ------------

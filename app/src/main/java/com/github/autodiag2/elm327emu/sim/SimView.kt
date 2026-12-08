@@ -459,9 +459,6 @@ class SimView(private val context: Context): FrameLayout(context) {
                     position: Int,
                     id: Long
                 ) {
-                    if ( isRunning.invoke() ) {
-                        return
-                    }
                     val example =
                         customSerialExamples.getOrNull(position)
                             ?: return

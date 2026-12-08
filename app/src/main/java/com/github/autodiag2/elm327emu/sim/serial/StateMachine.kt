@@ -37,6 +37,7 @@ class StateMachine(
     private sealed class Event {
         data object Start : Event()
         data object Stop : Event()
+        data class StopAndWait(val completion: CompletableDeferred<Unit>) : Event()
         data object ModelChanged : Event()
         data class Receive(
             val bytes: ByteArray,
@@ -622,6 +623,12 @@ class StateMachine(
         )
     }
 
+    suspend fun stopAndWait() {
+        val completion = CompletableDeferred<Unit>()
+        events.send(Event.StopAndWait(completion))
+        completion.await()
+    }
+
     fun customModelChanged() {
         events.trySend(
             Event.ModelChanged
@@ -686,6 +693,11 @@ class StateMachine(
 
                 Event.Stop -> {
                     handleStop()
+                }
+
+                is Event.StopAndWait -> {
+                    handleStop()
+                    event.completion.complete(Unit)
                 }
 
                 Event.ModelChanged -> {

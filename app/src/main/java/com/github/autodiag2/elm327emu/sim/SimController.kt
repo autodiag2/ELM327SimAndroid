@@ -288,7 +288,7 @@ class Sim(
             val json =
                 JSONObject(text)
 
-            customSerialScreen.fromJson(json) { error ->
+            customSerialScreen.loadScript(json) { error ->
                 appendLog(
                     "Custom serial script: $error",
                     LogLevel.ERROR
