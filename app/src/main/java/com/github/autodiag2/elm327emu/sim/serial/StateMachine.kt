@@ -310,6 +310,24 @@ class StateMachine(
         }
     }
 
+    private fun resetContainerChildren(container: BlockController) {
+        for (childId in container.children) {
+            val child = resolveBlock(childId)
+
+            if (child.state != BlockController.State.IDLE) {
+                child.state = BlockController.State.IDLE
+                listener?.onBlockStateChanged(
+                    child,
+                    BlockController.State.IDLE
+                )
+            }
+
+            if (child.type == BlockController.Type.CONTAINER) {
+                resetContainerChildren(child)
+            }
+        }
+    }
+
     private fun setBlockState(
         block: BlockController,
         state: BlockController.State
@@ -1321,6 +1339,10 @@ class StateMachine(
             block.type
 
         logDebug("EXEC $blockType($blockId) path=${path.id}")
+
+        if (blockType == BlockController.Type.CONTAINER) {
+            resetContainerChildren(block)
+        }
 
         setBlockState(
             block,
