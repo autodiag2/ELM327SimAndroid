@@ -78,18 +78,13 @@ done
 
 log "Preparing release notes"
 
-last_version=0
+version_code=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*$/\1/p' app/build.gradle | head -n1)
+[[ "$version_code" =~ ^[0-9]+$ ]] || fail "versionCode not found in app/build.gradle."
 
-for tag in $(git tag); do
-    if [[ "$tag" =~ ^v([0-9]+)$ ]] && (( BASH_REMATCH[1] > last_version )); then
-        last_version=${BASH_REMATCH[1]}
-    fi
-done
-
-next_version=$((last_version + 1))
+next_version=$((version_code + 1))
 changelog_file="$CHANGELOG_DIR/${next_version}.txt"
 
-echo "Last version: v${last_version}"
+echo "Current versionCode: ${version_code}"
 echo "Next version: v${next_version}.txt"
 
 log "Copying release notes"
