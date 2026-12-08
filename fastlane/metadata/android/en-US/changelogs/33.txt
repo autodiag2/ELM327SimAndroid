@@ -1,0 +1,10 @@
+- starting android 15 no root required to get hotspot ip address
+- add possibility to overlay managed responses with a custom serial script
+- fix loops behaviour and add a start block for cases where there is only loops
+- remove the need on .transact, emu may send data without a previous recv (eg KWP2000 BUS INIT...OK)
+- add heuristic to retrieve hotspot ip address
+- missing leading 4X from legacy dtc responses
+- add possibility to factory reset phone adapter name after messing with it
+- improve reliability of the log when grouping entries
+- add possibility to select and export exchanges selectively
+- fix state machine loops
