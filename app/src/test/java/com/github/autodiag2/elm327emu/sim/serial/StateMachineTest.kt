@@ -8,7 +8,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,16 +92,16 @@ class StateMachineTest {
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        val commandSeq1 = "06AA011011031F 4\\r"
-        val commandSeq2 = "06AA01292A1C15 4\\r"
-        val responseSeq1 = "5E81078000044448000\\r\\n" +
-            "5E8116346534D483F29\\r\\n" +
-            "5E80300000000000041\\r\\n" +
-            "5E81F3C333100008F49\\r\\n>"
-        val responseSeq2 = "5E82946070744448000\\r\\n" +
-            "5E82A6346534D483700\\r\\n" +
-            "5E81C000000008E1241\\r\\n" +
-            "5E8153C333100008F49\\r\\n>"
+        val commandSeq1 = "06AA011011031F 4\r"
+        val commandSeq2 = "06AA01292A1C15 4\r"
+        val responseSeq1 = "5E81078000044448000\r\n" +
+            "5E8116346534D483F29\r\n" +
+            "5E80300000000000041\r\n" +
+            "5E81F3C333100008F49\r\n>"
+        val responseSeq2 = "5E82946070744448000\r\n" +
+            "5E82A6346534D483700\r\n" +
+            "5E81C000000008E1241\r\n" +
+            "5E8153C333100008F49\r\n>"
 
         awaitReceive(commandSeq1)
         sendCommand(commandSeq1)
@@ -123,7 +122,9 @@ class StateMachineTest {
         awaitReceive(commandSeq1)
 
         assertTrue(stateMachine.isRunning())
-        assertEquals(BlockController.State.SUCCESS, containerSeq1.state)
+        assertEquals(BlockController.State.IN_PROGRESS, containerSeq1.state)
+        assertEquals(BlockController.State.IN_PROGRESS, receiveSeq1.state)
+        assertEquals(BlockController.State.IDLE, sendSeq1.state)
         assertEquals(BlockController.State.SUCCESS, containerSeq2.state)
         assertEquals(0, host.noExecutionEntryErrors)
     }
@@ -145,10 +146,10 @@ class StateMachineTest {
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        val expected = "0100\\r"
+        val expected = "0100\r"
         awaitReceive(expected)
 
-        sendCommand("UNRELATED\\r")
+        sendCommand("UNRELATED\r")
         delay(100)
 
         assertTrue(stateMachine.isRunning())
@@ -156,7 +157,7 @@ class StateMachineTest {
         assertEquals(BlockController.State.IN_PROGRESS, receive.state)
 
         sendCommand(expected)
-        assertEquals("OK\\r\\n>", receiveReply())
+        assertEquals("OK\r\n>", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
 
         assertEquals(BlockController.State.SUCCESS, receive.state)
