@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -143,6 +144,47 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, containerSeq2.state)
         assertEquals(BlockController.State.SUCCESS, innerSeq2.state)
         assertEquals(0, host.noExecutionEntryErrors)
+    }
+
+    @Test
+    fun cyclicContainerGraphWithoutStartBlockDoesNotRun() = runBlocking {
+        host = TestHost()
+        val container1 = BlockController(
+            type = BlockController.Type.CONTAINER,
+            children = mutableListOf(11),
+            id = 1
+        )
+        val receive1 = receiveBlock(
+            id = 11,
+            parent = container1,
+            text = "FIRST\\r"
+        )
+        val container2 = BlockController(
+            type = BlockController.Type.CONTAINER,
+            children = mutableListOf(21),
+            id = 2
+        )
+        val receive2 = receiveBlock(
+            id = 21,
+            parent = container2,
+            text = "SECOND\\r"
+        )
+        host.blocks.addAll(listOf(container1, receive1, container2, receive2))
+        host.links.addAll(
+            listOf(
+                LinkController(1, 2),
+                LinkController(2, 1)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { host.noExecutionEntryErrors == 1 }
+
+        assertFalse(stateMachine.isRunning())
+        assertEquals(BlockController.State.IDLE, receive1.state)
+        assertEquals(BlockController.State.IDLE, receive2.state)
     }
 
     @Test
