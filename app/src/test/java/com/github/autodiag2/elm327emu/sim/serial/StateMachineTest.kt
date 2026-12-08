@@ -33,17 +33,23 @@ class StateMachineTest {
         )
         val containerSeq1 = BlockController(
             type = BlockController.Type.CONTAINER,
-            children = mutableListOf(51, 61),
+            children = mutableListOf(50),
             id = 41
+        )
+        val innerSeq1 = BlockController(
+            type = BlockController.Type.CONTAINER,
+            children = mutableListOf(51, 61),
+            parent = containerSeq1,
+            id = 50
         )
         val receiveSeq1 = receiveBlock(
             id = 51,
-            parent = containerSeq1,
+            parent = innerSeq1,
             text = "06AA011011031F 4\\r"
         )
         val sendSeq1 = sendBlock(
             id = 61,
-            parent = containerSeq1,
+            parent = innerSeq1,
             text = "5E81078000044448000\\r\\n" +
                 "5E8116346534D483F29\\r\\n" +
                 "5E80300000000000041\\r\\n" +
@@ -51,17 +57,23 @@ class StateMachineTest {
         )
         val containerSeq2 = BlockController(
             type = BlockController.Type.CONTAINER,
-            children = mutableListOf(52, 62),
+            children = mutableListOf(60),
             id = 42
+        )
+        val innerSeq2 = BlockController(
+            type = BlockController.Type.CONTAINER,
+            children = mutableListOf(52, 62),
+            parent = containerSeq2,
+            id = 60
         )
         val receiveSeq2 = receiveBlock(
             id = 52,
-            parent = containerSeq2,
+            parent = innerSeq2,
             text = "06AA01292A1C15 4\\r"
         )
         val sendSeq2 = sendBlock(
             id = 62,
-            parent = containerSeq2,
+            parent = innerSeq2,
             text = "5E82946070744448000\\r\\n" +
                 "5E82A6346534D483700\\r\\n" +
                 "5E81C000000008E1241\\r\\n" +
@@ -72,9 +84,11 @@ class StateMachineTest {
             listOf(
                 start,
                 containerSeq1,
+                innerSeq1,
                 receiveSeq1,
                 sendSeq1,
                 containerSeq2,
+                innerSeq2,
                 receiveSeq2,
                 sendSeq2
             )
@@ -123,9 +137,11 @@ class StateMachineTest {
 
         assertTrue(stateMachine.isRunning())
         assertEquals(BlockController.State.IN_PROGRESS, containerSeq1.state)
+        assertEquals(BlockController.State.IN_PROGRESS, innerSeq1.state)
         assertEquals(BlockController.State.IN_PROGRESS, receiveSeq1.state)
         assertEquals(BlockController.State.IDLE, sendSeq1.state)
         assertEquals(BlockController.State.SUCCESS, containerSeq2.state)
+        assertEquals(BlockController.State.SUCCESS, innerSeq2.state)
         assertEquals(0, host.noExecutionEntryErrors)
     }
 
