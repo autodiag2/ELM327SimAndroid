@@ -14,10 +14,21 @@ import java.util.concurrent.TimeUnit
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 
 class StateMachine(
-    private val controller: CustomController,
+    private val controller: Host,
     private val listener: Listener? = null,
     LOG_TAG: String = "sim.serial.StateMachine"
 ) : EmuInterface(LOG_TAG = LOG_TAG), EmuInterface.Provider {
+
+    interface Host {
+        val blocks: MutableList<BlockController>
+        val links: MutableList<LinkController>
+
+        fun getString(resId: Int, vararg formatArgs: Any?): String
+        fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG)
+        fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO)
+        fun resetBlockStates()
+        fun showNoExecutionEntryError()
+    }
 
     enum class State {
         READY,

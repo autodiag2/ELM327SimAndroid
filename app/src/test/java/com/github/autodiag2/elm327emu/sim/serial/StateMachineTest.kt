@@ -1,0 +1,293 @@
+package com.github.autodiag2.elm327emu.sim.serial
+
+import com.github.autodiag2.elm327emu.log.LogLevel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StateMachineTest {
+
+    private lateinit var host: TestHost
+    private lateinit var stateMachine: StateMachine
+
+    @After
+    fun tearDown() {
+        if (::stateMachine.isInitialized) {
+            stateMachine.destroy()
+        }
+    }
+
+    @Test
+    fun containerLoopCanRepeatThroughBothReceiveSendSequences() = runBlocking {
+        host = TestHost()
+
+        val start = BlockController(
+            type = BlockController.Type.START,
+            id = 40
+        )
+        val containerSeq1 = BlockController(
+            type = BlockController.Type.CONTAINER,
+            children = mutableListOf(51, 61),
+            id = 41
+        )
+        val receiveSeq1 = receiveBlock(
+            id = 51,
+            parent = containerSeq1,
+            text = "06AA011011031F 4\\r"
+        )
+        val sendSeq1 = sendBlock(
+            id = 61,
+            parent = containerSeq1,
+            text = "5E81078000044448000\\r\\n" +
+                "5E8116346534D483F29\\r\\n" +
+                "5E80300000000000041\\r\\n" +
+                "5E81F3C333100008F49\\r\\n>"
+        )
+        val containerSeq2 = BlockController(
+            type = BlockController.Type.CONTAINER,
+            children = mutableListOf(52, 62),
+            id = 42
+        )
+        val receiveSeq2 = receiveBlock(
+            id = 52,
+            parent = containerSeq2,
+            text = "06AA01292A1C15 4\\r"
+        )
+        val sendSeq2 = sendBlock(
+            id = 62,
+            parent = containerSeq2,
+            text = "5E82946070744448000\\r\\n" +
+                "5E82A6346534D483700\\r\\n" +
+                "5E81C000000008E1241\\r\\n" +
+                "5E8153C333100008F49\\r\\n>"
+        )
+
+        host.blocks.addAll(
+            listOf(
+                start,
+                containerSeq1,
+                receiveSeq1,
+                sendSeq1,
+                containerSeq2,
+                receiveSeq2,
+                sendSeq2
+            )
+        )
+        host.links.addAll(
+            listOf(
+                LinkController(40, 41),
+                LinkController(41, 42),
+                LinkController(42, 41),
+                LinkController(51, 61),
+                LinkController(52, 62)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        val commandSeq1 = "06AA011011031F 4\\r"
+        val commandSeq2 = "06AA01292A1C15 4\\r"
+        val responseSeq1 = "5E81078000044448000\\r\\n" +
+            "5E8116346534D483F29\\r\\n" +
+            "5E80300000000000041\\r\\n" +
+            "5E81F3C333100008F49\\r\\n>"
+        val responseSeq2 = "5E82946070744448000\\r\\n" +
+            "5E82A6346534D483700\\r\\n" +
+            "5E81C000000008E1241\\r\\n" +
+            "5E8153C333100008F49\\r\\n>"
+
+        awaitReceive(commandSeq1)
+        sendCommand(commandSeq1)
+        assertEquals(responseSeq1, receiveReply())
+
+        awaitReceive(commandSeq2)
+        sendCommand(commandSeq2)
+        assertEquals(responseSeq2, receiveReply())
+
+        awaitReceive(commandSeq1)
+        sendCommand(commandSeq1)
+        assertEquals(responseSeq1, receiveReply())
+
+        awaitReceive(commandSeq2)
+        sendCommand(commandSeq2)
+        assertEquals(responseSeq2, receiveReply())
+
+        awaitReceive(commandSeq1)
+
+        assertTrue(stateMachine.isRunning())
+        assertEquals(BlockController.State.SUCCESS, containerSeq1.state)
+        assertEquals(BlockController.State.SUCCESS, containerSeq2.state)
+        assertEquals(0, host.noExecutionEntryErrors)
+    }
+
+    @Test
+    fun rootReceiveKeepsWaitingAfterUnmatchedInput() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(
+            id = 1,
+            text = "0100\\r"
+        )
+        val send = sendBlock(
+            id = 2,
+            text = "OK\\r\\n>"
+        )
+        host.blocks.addAll(listOf(receive, send))
+        host.links.add(LinkController(1, 2))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        val expected = "0100\\r"
+        awaitReceive(expected)
+
+        sendCommand("UNRELATED\\r")
+        delay(100)
+
+        assertTrue(stateMachine.isRunning())
+        assertTrue(stateMachine.canHandle(expected.toByteArray(Charsets.ISO_8859_1), expected.length))
+        assertEquals(BlockController.State.IN_PROGRESS, receive.state)
+
+        sendCommand(expected)
+        assertEquals("OK\\r\\n>", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
+    fun nonRootReceiveTimesOutAndFailsItsPath() = runBlocking {
+        host = TestHost()
+        val start = BlockController(
+            type = BlockController.Type.START,
+            id = 10
+        )
+        val receive = receiveBlock(
+            id = 11,
+            text = "WAIT\\r",
+            timeoutMs = 80
+        )
+        val send = sendBlock(
+            id = 12,
+            text = "UNREACHED"
+        )
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(
+            listOf(
+                LinkController(10, 11),
+                LinkController(11, 12)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, receive.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+        assertEquals(1, host.logs.size)
+    }
+
+    private fun receiveBlock(
+        id: Int,
+        parent: BlockController? = null,
+        text: String,
+        timeoutMs: Int = 0
+    ) = BlockController(
+        type = BlockController.Type.RECV,
+        timeoutMs = timeoutMs,
+        text = text,
+        match = "exact",
+        ignoreCase = true,
+        parent = parent,
+        id = id
+    )
+
+    private fun sendBlock(
+        id: Int,
+        parent: BlockController? = null,
+        text: String
+    ) = BlockController(
+        type = BlockController.Type.SEND,
+        text = text,
+        parent = parent,
+        id = id
+    )
+
+    private fun sendCommand(command: String) {
+        val bytes = command.toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(bytes, bytes.size)
+    }
+
+    private suspend fun awaitReceive(command: String) {
+        val bytes = command.toByteArray(Charsets.ISO_8859_1)
+        awaitCondition {
+            stateMachine.canHandle(bytes, bytes.size)
+        }
+    }
+
+    private suspend fun receiveReply(): String = withTimeout(3000) {
+        withContext(Dispatchers.IO) {
+            val buffer = ByteArray(4096)
+            val size = stateMachine.recv(buffer, 2000)
+            assertTrue("Expected a reply from a SEND block", size > 0)
+            String(buffer, 0, size, Charsets.ISO_8859_1)
+        }
+    }
+
+    private suspend fun awaitCondition(
+        timeoutMs: Long = 3000,
+        condition: () -> Boolean
+    ) {
+        withTimeout(timeoutMs) {
+            while (!condition()) {
+                delay(10)
+            }
+        }
+    }
+
+    private class TestHost : StateMachine.Host {
+        override val blocks = mutableListOf<BlockController>()
+        override val links = mutableListOf<LinkController>()
+
+        val logs = mutableListOf<String>()
+        var noExecutionEntryErrors = 0
+
+        override fun getString(
+            resId: Int,
+            vararg formatArgs: Any?
+        ): String = resId.toString()
+
+        override fun appendLog(
+            text: String,
+            level: LogLevel
+        ) {
+            logs.add(text)
+        }
+
+        override fun onExecutionLog(
+            text: String,
+            level: LogLevel
+        ) {
+        }
+
+        override fun resetBlockStates() {
+            blocks.forEach {
+                it.resetState()
+            }
+        }
+
+        override fun showNoExecutionEntryError() {
+            noExecutionEntryErrors++
+        }
+    }
+}

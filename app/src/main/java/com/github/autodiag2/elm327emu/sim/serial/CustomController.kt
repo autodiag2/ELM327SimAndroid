@@ -51,7 +51,8 @@ class CustomController(
     private val listener: CustomController.Listener? = null
 ) : CustomView.Listener,
     JsonConfigurable,
-    StateMachine.Listener {
+    StateMachine.Listener,
+    StateMachine.Host {
 
     interface Listener {
         abstract fun customSerialOnRunStateChange(newState: Boolean)
@@ -76,8 +77,8 @@ class CustomController(
     private var managedEmu: EmuInterface? = null
 
     private val replayToolbar = ReplayToolbar(service = service, this, scope)
-    public val blocks = mutableListOf<BlockController>()
-    public val links = mutableListOf<LinkController>()
+    override val blocks = mutableListOf<BlockController>()
+    override val links = mutableListOf<LinkController>()
     val selectedBlocks = mutableSetOf<Int>()
     val selectedLinks = mutableSetOf<Pair<Int, Int>>()
 
@@ -163,7 +164,7 @@ class CustomController(
         }
     }
 
-    fun resetBlockStates() {
+    override fun resetBlockStates() {
         for(block in blocks) {
             block.resetState()
         }
@@ -300,7 +301,7 @@ class CustomController(
         )
     }
 
-    fun showNoExecutionEntryError() {
+    override fun showNoExecutionEntryError() {
         val activity = view?.context as? MainActivity ?: return
 
         Handler(Looper.getMainLooper()).post {
@@ -460,7 +461,7 @@ class CustomController(
         }
     }
 
-    fun getString(
+    override fun getString(
         resId: Int,
         vararg formatArgs: Any?
     ): String {
@@ -916,7 +917,7 @@ class CustomController(
         )
     }
 
-    public fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO) {
+    override fun onExecutionLog(text: String, level: LogLevel) {
         logPanel.appendLog(
             text,
             level
@@ -933,7 +934,7 @@ class CustomController(
         addBlock(BlockController.Type.LOG)
     }
 
-    public fun appendLog(message: String, level: LogLevel = LogLevel.DEBUG) {
+    override fun appendLog(message: String, level: LogLevel) {
         service.log.append(message, level)
     }
     public fun onAddClientConnected() {
