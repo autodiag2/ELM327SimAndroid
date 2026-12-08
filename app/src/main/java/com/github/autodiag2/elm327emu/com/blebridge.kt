@@ -366,7 +366,10 @@ class BLEBridge(
                     indication.value = tpmsResponse
                     notifyIndicationCompat(device, indication, tpmsResponse)
                 }
-                appendLog("Tesla TPMS data requested (${value.size} bytes)", LogLevel.DEBUG)
+                appendLog(
+                    getString(R.string.log_ble_tpms_data_requested, value.size),
+                    LogLevel.DEBUG
+                )
                 return
             }
             if (characteristic.uuid != elm327Service.ELM_RX_UUID) {
@@ -442,7 +445,10 @@ class BLEBridge(
         gattServiceAddResult = null
         if (!gattServer.addService(gattService)) {
             pendingGattServiceUuid = null
-            appendLog("GATT addService() failed: ${gattService.uuid}", LogLevel.ERROR)
+            appendLog(
+                getString(R.string.log_ble_gatt_add_service_failed, gattService.uuid),
+                LogLevel.ERROR
+            )
             return false
         }
         return try {
@@ -451,7 +457,10 @@ class BLEBridge(
             }
             gattServiceAddResult == true
         } catch (_: TimeoutCancellationException) {
-            appendLog("Timed out adding GATT service ${gattService.uuid}", LogLevel.ERROR)
+            appendLog(
+                getString(R.string.log_ble_gatt_service_add_timeout, gattService.uuid),
+                LogLevel.ERROR
+            )
             false
         } finally {
             pendingGattServiceUuid = null
@@ -500,13 +509,19 @@ class BLEBridge(
                 val gattService = tpmsService.start()
 
                 if (gattService != null && !addGattService(gattService)) {
-                    appendLog("TPMS GATT service could not be added", LogLevel.ERROR)
+                    appendLog(
+                        getString(R.string.log_ble_tpms_gatt_service_add_failed),
+                        LogLevel.ERROR
+                    )
                 }
 
                 tpmsService.additionalGattServices.forEach { additionalService ->
                     if (!addGattService(additionalService)) {
                         appendLog(
-                            "Additional TPMS GATT service could not be added: ${additionalService.uuid}",
+                            getString(
+                                R.string.log_ble_tpms_additional_gatt_service_add_failed,
+                                additionalService.uuid
+                            ),
                             LogLevel.ERROR
                         )
                     }

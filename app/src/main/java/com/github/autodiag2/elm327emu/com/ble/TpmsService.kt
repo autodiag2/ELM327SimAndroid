@@ -242,7 +242,14 @@ class TpmsService(
             if (id.isNullOrBlank()) return@forEach
             val encoder = TpmsManufacturerEncoders.find(id)
             if (encoder == null) {
-                appendLog("Unsupported TPMS protocol for ${definition.position}: $id", LogLevel.ERROR)
+                appendLog(
+                    getString(
+                        R.string.log_ble_tpms_unsupported_protocol,
+                        definition.position,
+                        id
+                    ),
+                    LogLevel.ERROR
+                )
             } else {
                 selected[definition.position] = encoder
             }
@@ -286,7 +293,11 @@ class TpmsService(
                     previous.first == encoder.id -> previous.second
                     else -> {
                         appendLog(
-                            "Ignoring duplicate TPMS GATT service UUID ${profile.service.uuid} from ${encoder.id}",
+                            getString(
+                                R.string.log_ble_tpms_duplicate_gatt_service,
+                                profile.service.uuid,
+                                encoder.id
+                            ),
                             LogLevel.WARNING
                         )
                         null

@@ -290,13 +290,13 @@ class Sim(
 
             customSerialScreen.loadScript(json) { error ->
                 appendLog(
-                    "Custom serial script: $error",
+                    getString(R.string.log_sim_custom_serial_script_error, error),
                     LogLevel.ERROR
                 )
             }
         } catch (e: Exception) {
             appendLog(
-                "Cannot load custom serial script: ${e.message}",
+                getString(R.string.log_sim_custom_serial_script_load_failed, e.message),
                 LogLevel.ERROR
             )
         }

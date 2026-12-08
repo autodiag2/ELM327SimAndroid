@@ -265,6 +265,10 @@
     <string name="sim_list_save_validate">Validate</string>
     <string name="sim_list_save_cancel">Cancel</string>
     <string name="sim_list_log_save_success">Saved config: %1$s</string>
+    <string name="log_sim_custom_serial_script_error">Custom serial script: %1$s</string>
+    <string name="log_sim_custom_serial_script_load_failed">Cannot load custom serial script: %1$s</string>
+    <string name="log_sim_custom_serial_script_input_reader_error">Input reader error: %1$s</string>
+    <string name="log_sim_custom_serial_script_timeout">%1$s timeout for block=%2$d</string>
     <string name="sim_list_error_invalid">Invalid config: %1$s</string>
     <string name="sim_list_menu_delete">Delete</string>
     <string name="sim_list_menu_export">Export (clipboard)</string>
@@ -294,6 +298,13 @@
     <string name="log_ble_unknown_device_address">Unknown device address</string>
     <string name="log_ble_gatt_service_added">GATT service added</string>
     <string name="log_ble_gatt_service_add_failed">GATT service add failed: %1$d</string>
+    <string name="log_ble_tpms_unsupported_protocol">Unsupported TPMS protocol for %1$s: %2$s</string>
+    <string name="log_ble_tpms_duplicate_gatt_service">Ignoring duplicate TPMS GATT service UUID %1$s from %2$s</string>
+    <string name="log_ble_tpms_data_requested">Tesla TPMS data requested (%1$d bytes)</string>
+    <string name="log_ble_gatt_add_service_failed">GATT addService() failed: %1$s</string>
+    <string name="log_ble_gatt_service_add_timeout">Timed out adding GATT service %1$s</string>
+    <string name="log_ble_tpms_gatt_service_add_failed">TPMS GATT service could not be added</string>
+    <string name="log_ble_tpms_additional_gatt_service_add_failed">Additional TPMS GATT service could not be added: %1$s</string>
     <string name="log_ble_gatt_characteristic_write_failed">GATT characteristic write failed: %1$s</string>
     <string name="log_ble_server_started">BLE: Server started</string>
     <string name="log_ble_advertising_started">advertising started</string>
@@ -418,6 +429,7 @@
     <string name="signal_SAEJ1979_abs_switch">ABS Switch</string>
     <string name="log_wifi_error_no_channel">No available Wi-Fi channel</string>
     <string name="log_wifi_error_generic">Generic failure</string>
+    <string name="log_wifi_error_not_supported">Not supported</string>
     <string name="log_wifi_error_incompatible_mode">Another Wi-Fi mode is active, please set credentials by hand</string>
     <string name="log_wifi_error_unknown">Unknown error: %1$d</string>
     <string name="log_wifi_hotspot_started">Wi-Fi hotspot started: (SSID=%1$s Password=%2$s) find the IP address of the ELM327 emulator in settings</string>

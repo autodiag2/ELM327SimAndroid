@@ -10,7 +10,6 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 
 class StateMachine(
@@ -551,7 +550,7 @@ class StateMachine(
                     // Normal shutdown.
                 } catch (e: Exception) {
                     appendLog(
-                        "input reader error: ${e.message}",
+                        getString(R.string.log_sim_custom_serial_script_input_reader_error, e.message),
                         LogLevel.ERROR
                     )
 
@@ -1650,13 +1649,12 @@ class StateMachine(
             return
         }
 
-        val exception = TimeoutException(
-            "${path.block.type} timeout for block=${path.block.id}"
-        )
-
         appendLog(
-            exception.message
-                ?: "${path.block.type} timeout",
+            getString(
+                R.string.log_sim_custom_serial_script_timeout,
+                path.block.type,
+                path.block.id
+            ),
             LogLevel.ERROR
         )
 

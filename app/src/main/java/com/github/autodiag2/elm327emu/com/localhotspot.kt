@@ -413,7 +413,7 @@ public class LocalHotspotManager(
         onStarted: (HotspotInfo) -> Unit,
         onFailed: (Int, String) -> Unit
     ) {
-        onFailed(-1, "Not supported")
+        onFailed(-1, getString(R.string.log_wifi_error_not_supported))
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
