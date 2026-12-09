@@ -196,7 +196,8 @@ class CustomController(
 
     override fun onLinkToBlock(
         from: BlockView,
-        to: BlockView
+        to: BlockView,
+        routeSide: LinkRouter.Side
     ) {
         val existingLink = links.find {
             it.from == from.model!!.id &&
@@ -208,7 +209,8 @@ class CustomController(
         val linkModel =
             LinkController(
                 from.model!!.id,
-                to.model!!.id
+                to.model!!.id,
+                routeSide = routeSide
             )
 
         val view = this.view
@@ -1227,7 +1229,9 @@ class CustomController(
             val duplicateLink =
                 LinkController(
                     from = newFrom.id,
-                    to = newTo.id
+                    to = newTo.id,
+                    routeSide = link.routeSide,
+                    force = link.force
                 )
 
             val view = this.view
@@ -1372,6 +1376,16 @@ class CustomController(
             linkObject.put(
                 "to",
                 link.to
+            )
+
+            linkObject.put(
+                "side",
+                link.routeSide.name.lowercase()
+            )
+
+            linkObject.put(
+                "force",
+                link.force
             )
 
             jsonFlow.put(
@@ -1625,7 +1639,9 @@ class CustomController(
             val link =
                 LinkController(
                     from = from,
-                    to = to
+                    to = to,
+                    routeSide = LinkRouter.Side.from(jsonLink.optString("side", "right")),
+                    force = jsonLink.optDouble("force", 1.0).toFloat().coerceIn(0.1f, 8f)
                 )
 
             val view = this.view
