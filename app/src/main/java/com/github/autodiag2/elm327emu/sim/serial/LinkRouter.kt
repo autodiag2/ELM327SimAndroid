@@ -22,7 +22,8 @@ object LinkRouter {
         val x: Float,
         val y: Float,
         val width: Float,
-        val height: Float
+        val height: Float,
+        val obstacle: Boolean = true
     )
 
     data class Edge(
@@ -44,8 +45,9 @@ object LinkRouter {
         if (nodes.isEmpty() || edges.isEmpty()) return emptyMap()
 
         val nodesById = nodes.associateBy { it.id }
-        val leftBound = nodes.minOf { it.x }
-        val rightBound = nodes.maxOf { it.x + it.width }
+        val obstacleNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
+        val leftBound = obstacleNodes.minOf { it.x }
+        val rightBound = obstacleNodes.maxOf { it.x + it.width }
         val outgoing = edges.groupBy { it.from }.mapValues { entry ->
             entry.value.sortedWith(
                 compareBy<Edge> { nodesById[it.to]?.let { node -> node.x + node.width / 2f } ?: 0f }
@@ -88,7 +90,7 @@ object LinkRouter {
             }
 
             val blocked = direct.isEmpty() ||
-                pathHitsNodes(direct, nodes, edge.from, edge.to, clearance * 0.35f) ||
+                pathHitsNodes(direct, obstacleNodes, edge.from, edge.to, clearance * 0.35f) ||
                 pathConflicts(direct, edge, placed, clearance * 0.75f)
 
             if (blocked) {
@@ -123,8 +125,9 @@ object LinkRouter {
                 }
                 val source = nodesById[edge.from] ?: continue
                 val target = nodesById[edge.to] ?: continue
-                val exitY = clearExitY(start, source, laneX, nodes, clearance)
-                val entryY = clearEntryY(end, target, laneX, nodes, clearance)
+                val routingNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
+                val exitY = clearExitY(start, source, laneX, routingNodes, clearance)
+                val entryY = clearEntryY(end, target, laneX, routingNodes, clearance)
                 val points = simplify(
                     listOf(
                         start,
@@ -151,8 +154,9 @@ object LinkRouter {
     ): List<Point> {
         val safeForce = force.coerceIn(0.1f, 8f)
         val clearance = 18f + safeForce * 12f
-        val leftBound = nodes.minOfOrNull { it.x } ?: min(start.x, end.x)
-        val rightBound = nodes.maxOfOrNull { it.x + it.width } ?: max(start.x, end.x)
+        val obstacleNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
+        val leftBound = obstacleNodes.minOfOrNull { it.x } ?: min(start.x, end.x)
+        val rightBound = obstacleNodes.maxOfOrNull { it.x + it.width } ?: max(start.x, end.x)
         val laneOffset = 42f + safeForce * 20f
         val laneX = if (side == Side.LEFT) {
             leftBound - laneOffset
@@ -183,7 +187,8 @@ object LinkRouter {
         val sourceBottom = source.y + source.height
         val rowBottom = nodes
             .filter { node ->
-                node.id != source.id &&
+                node.obstacle &&
+                    node.id != source.id &&
                     node.y < sourceBottom &&
                     node.y + node.height > source.y &&
                     node.x <= corridorRight &&
@@ -205,7 +210,8 @@ object LinkRouter {
         val targetBottom = target.y + target.height
         val rowTop = nodes
             .filter { node ->
-                node.id != target.id &&
+                node.obstacle &&
+                    node.id != target.id &&
                     node.y < targetBottom &&
                     node.y + node.height > target.y &&
                     node.x <= corridorRight &&
@@ -223,7 +229,7 @@ object LinkRouter {
         margin: Float
     ): Boolean {
         for (node in nodes) {
-            if (node.id == sourceId || node.id == targetId) continue
+            if (!node.obstacle || node.id == sourceId || node.id == targetId) continue
             for (index in 0 until points.lastIndex) {
                 if (segmentHitsNode(points[index], points[index + 1], node, margin)) {
                     return true
