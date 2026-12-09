@@ -671,6 +671,16 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_send
                         )
 
+                    BlockController.Type.SEND_OBD ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_send_obd
+                        )
+
+                    BlockController.Type.SEND_SIGNAL ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_send_signal
+                        )
+
                     BlockController.Type.VARIABLE_WRITE ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_variable_write
@@ -1006,6 +1016,18 @@ class CustomController(
     public fun onAddSend() {
         addBlock(
             BlockController.Type.SEND
+        )
+    }
+
+    public fun onAddSendObd() {
+        addBlock(
+            BlockController.Type.SEND_OBD
+        )
+    }
+
+    public fun onAddSendSignal() {
+        addBlock(
+            BlockController.Type.SEND_SIGNAL
         )
     }
 
