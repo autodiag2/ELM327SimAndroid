@@ -91,6 +91,7 @@ class CustomView(
     public var linkingFrom: BlockView? = null
     public var hoveredDestination: BlockView? = null
     private var linkingRouteSide = LinkRouter.Side.RIGHT
+    private var linkingRouteSideChosen = false
 
     private var linkX = 0f
     private var linkY = 0f
@@ -186,6 +187,7 @@ class CustomView(
                     if (source != null) {
                         linkingFrom = source
                         linkingRouteSide = LinkRouter.Side.RIGHT
+                        linkingRouteSideChosen = false
                         model?.onUnselectAll()
 
                         val point =
@@ -926,12 +928,32 @@ class CustomView(
         } else {
             LinkRouter.Point(linkX, linkY)
         }
-        val points = LinkRouter.preview(
-            start,
-            end,
-            getLinkRouterNodes(),
-            linkingRouteSide
-        )
+        val nodes = getLinkRouterNodes()
+        val targetId = target?.model?.id
+        val points = if (targetId != null) {
+            LinkRouter.route(
+                nodes,
+                listOf(
+                    LinkRouter.Edge(
+                        from.model!!.id,
+                        targetId,
+                        linkingRouteSide
+                    )
+                )
+            )[Pair(from.model!!.id, targetId)] ?: LinkRouter.preview(
+                start,
+                end,
+                nodes,
+                linkingRouteSide
+            )
+        } else {
+            LinkRouter.preview(
+                start,
+                end,
+                nodes,
+                linkingRouteSide
+            )
+        }
         if (points.size < 2) return
         val path = Path().apply {
             moveTo(points.first().x, points.first().y)
@@ -1223,10 +1245,13 @@ class CustomView(
                         val sourceCenterX = sourcePosition?.let {
                             it.x + (linkingFrom?.width ?: 0f) / 2f
                         } ?: point.first
-                        if (point.first < sourceCenterX - 24f) {
-                            linkingRouteSide = LinkRouter.Side.LEFT
-                        } else if (point.first > sourceCenterX + 24f) {
-                            linkingRouteSide = LinkRouter.Side.RIGHT
+                        if (!linkingRouteSideChosen && abs(point.first - sourceCenterX) > 24f) {
+                            linkingRouteSide = if (point.first < sourceCenterX) {
+                                LinkRouter.Side.LEFT
+                            } else {
+                                LinkRouter.Side.RIGHT
+                            }
+                            linkingRouteSideChosen = true
                         }
 
                         hoveredDestination =
@@ -1253,6 +1278,7 @@ class CustomView(
 
                     linkingFrom = null
                     hoveredDestination = null
+                    linkingRouteSideChosen = false
 
                     if (source != null &&
                         target != null &&
@@ -1273,6 +1299,7 @@ class CustomView(
                 MotionEvent.ACTION_CANCEL -> {
                     linkingFrom = null
                     hoveredDestination = null
+                    linkingRouteSideChosen = false
                     invalidate()
                     return true
                 }
