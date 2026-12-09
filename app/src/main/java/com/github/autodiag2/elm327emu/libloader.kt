@@ -49,6 +49,12 @@ object SimGeneratorGuiManager {
     }
 
     @Synchronized
+    fun getSignalValue(path: String): Double {
+        val ecu = ecus[0xE8.toByte()] ?: ecus.values.firstOrNull()
+        return ecu?.signals?.get(path) ?: Double.NaN
+    }
+
+    @Synchronized
     fun setSignalValue(path: String, value: Double) {
         val ecu = ecus[0xE8.toByte()] ?: ecus.values.firstOrNull()
         ecu?.setSignalValue(path, value)
