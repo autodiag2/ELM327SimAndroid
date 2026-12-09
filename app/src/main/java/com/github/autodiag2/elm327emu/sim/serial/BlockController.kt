@@ -1110,7 +1110,6 @@ open class BlockController(
         val maxValue = (signal.max * scale).toInt()
         val valueInt = (value.coerceIn(signal.min, signal.max) * scale).toInt()
         signalValue = valueInt.coerceIn(minValue, maxValue).toDouble() / scale
-        SimGeneratorGuiManager.setSignalValue(signalPath, signalValue)
         view?.parentView?.refresh()
     }
 
