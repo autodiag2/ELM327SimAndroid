@@ -826,37 +826,34 @@ open class BlockView(
         canvas: Canvas
     ) {
         val selected = isSelected()
-
         val colorAccent = getThemeColor(
             androidx.appcompat.R.attr.colorAccent
         )
-
         val nodeWorldPos = getWorldCoords()
+        val centerX = nodeWorldPos.x + width / 2f
 
-        portPaint.color =
-            if (portIsDestination() || selected) {
+        if (model!!.type != BlockController.Type.START) {
+            portPaint.color = if (portIsDestination() || selected) {
                 colorAccent
             } else {
                 0xff555555.toInt()
             }
+            canvas.drawCircle(
+                centerX,
+                nodeWorldPos.y,
+                portRadius,
+                portPaint
+            )
+        }
 
+        portPaint.color = if (portIsSource() || selected) {
+            colorAccent
+        } else {
+            0xff555555.toInt()
+        }
         canvas.drawCircle(
-            nodeWorldPos.x,
-            nodeWorldPos.y + height / 2f,
-            portRadius,
-            portPaint
-        )
-
-        portPaint.color =
-            if (portIsSource() || selected) {
-                colorAccent
-            } else {
-                0xff555555.toInt()
-            }
-
-        canvas.drawCircle(
-            nodeWorldPos.x + width,
-            nodeWorldPos.y + height / 2f,
+            centerX,
+            nodeWorldPos.y + height,
             portRadius,
             portPaint
         )
