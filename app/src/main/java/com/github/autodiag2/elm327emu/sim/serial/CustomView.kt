@@ -771,8 +771,8 @@ class CustomView(
 
         updateAllContainerBounds()
 
-        drawBlocks(canvas)
         drawLinks(canvas)
+        drawBlocks(canvas)
         drawLinkPreview(canvas)
 
         canvas.restore()
@@ -1010,6 +1010,7 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
+            if (isBlockHidden(block)) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
@@ -1048,6 +1049,7 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
+            if (isBlockHidden(block)) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
