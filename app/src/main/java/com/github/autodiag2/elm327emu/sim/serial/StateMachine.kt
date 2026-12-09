@@ -1395,13 +1395,16 @@ class StateMachine(
         val spaces = elm?.optBoolean("spaces", true) ?: true
         val headers = elm?.optBoolean("headers", false) ?: false
         val protocolName = try {
-            libautodiag.getProtocolString(protocol).orEmpty()
+            libautodiag.getProtocolString(protocol)?.takeIf { it.isNotBlank() }
+                ?: elm?.optString("protocolName", "")
+                ?: ""
         } catch (_: Throwable) {
             elm?.optString("protocolName", "") ?: ""
         }
 
         synchronized(variables) {
             variables["sim"] = snapshot?.toString() ?: "{}"
+            variables["sim_json"] = snapshot?.toString() ?: "{}"
             variables["sim_schema"] = snapshot?.optString("schema", "autodiag/sim/any") ?: "autodiag/sim/any"
             variables["sim_version"] = snapshot?.optDouble("version", 1.0) ?: 1.0
             variables["proto"] = protocol
