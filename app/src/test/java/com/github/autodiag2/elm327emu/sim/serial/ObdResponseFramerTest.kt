@@ -13,14 +13,14 @@ class ObdResponseFramerTest {
 
         assertEquals(1, frames.size)
         assertArrayEquals(
-            bytes(0x07, 0x01, 0x0C, 0x00, 0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte()),
+            bytes(0x07, 0x01, 0x0C, 0x00, 0xAA, 0xBB, 0xCC, 0xDD),
             frames[0]
         )
     }
 
     @Test
     fun canPayloadLargerThanSingleFrameUsesFirstAndConsecutiveFrames() {
-        val payload = ByteArray(14) { it.toByte() }
+        val payload = ByteArray(14) { it }
 
         val frames = ObdResponseFramer.split(payload, true)
 
@@ -38,7 +38,7 @@ class ObdResponseFramerTest {
 
     @Test
     fun regularObdPayloadIsSplitIntoIndependentSevenByteMessages() {
-        val payload = ByteArray(15) { it.toByte() }
+        val payload = ByteArray(15) { it }
 
         val frames = ObdResponseFramer.split(payload, false)
 
@@ -50,7 +50,7 @@ class ObdResponseFramerTest {
 
     @Test
     fun canConsecutiveFrameSequenceWrapsAtFifteen() {
-        val frames = ObdResponseFramer.split(ByteArray(120) { it.toByte() }, true)
+        val frames = ObdResponseFramer.split(ByteArray(120) { it }, true)
 
         assertEquals(18, frames.size)
         assertEquals(0x2F, frames[15][0].toInt() and 0xFF)
@@ -58,5 +58,5 @@ class ObdResponseFramerTest {
         assertEquals(0x21, frames[17][0].toInt() and 0xFF)
     }
 
-    private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
+    private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it] }
 }
