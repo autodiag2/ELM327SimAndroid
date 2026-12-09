@@ -10,7 +10,6 @@
           "name": "Send speed",
           "timeoutMs": 0,
           "text": "410C1234\\r\\n>",
-          "include_eol": false,
           "interpret_esc": true
         },
         "view": {

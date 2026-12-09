@@ -117,8 +117,9 @@
     <string name="sim_customserial_edit_log_text">Message:</string>
     <string name="sim_customserial_edit_log_hint">Enter the message to log</string>
     <string name="sim_customserial_edit_send_timeout_label">Timeout (ms):</string>
+    <string name="sim_customserial_edit_variable_write_name_label">Variable name:</string>
+    <string name="sim_customserial_edit_variable_write_value_label">Value expression:</string>
     <string name="sim_customserial_edit_send_text_label">ASCII text:</string>
-    <string name="sim_customserial_edit_send_eol">Automatically append EOL</string>
     <string name="sim_customserial_edit_send_interpret_escapes">Interpret \\r, \\n, \\xhh...</string>
     <string name="sim_customserial_edit_container_name_label">Name:</string>
     <string name="sim_customserial_edit_delay_timeout_label">Timeout (ms):</string>
@@ -145,6 +146,7 @@
     <string name="sim_custom_serial_script_block_name_container">Container</string>
     <string name="sim_custom_serial_script_block_name_delay">Delay</string>
     <string name="sim_custom_serial_script_block_name_send">Send</string>
+    <string name="sim_custom_serial_script_block_name_variable_write">Write variable</string>
     <string name="sim_custom_serial_script_block_name_recv">Receive</string>
     <string name="sim_custom_serial_script_block_name_and">AND</string>
     <string name="sim_custom_serial_script_block_name_or">OR</string>
@@ -171,6 +173,7 @@
     <string name="sim_custom_serial_script_add_delay">Delay</string>
     <string name="sim_custom_serial_script_add_recv">Recv</string>
     <string name="sim_custom_serial_script_add_send">Send</string>
+    <string name="sim_custom_serial_script_add_variable_write">Write variable</string>
     <string name="sim_custom_serial_script_add_start">Start</string>
     <string name="sim_custom_serial_script_add_container">Container</string>
     <string name="sim_custom_serial_script_clear">Clear</string>

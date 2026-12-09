@@ -30,12 +30,6 @@
         android:inputType="text|textMultiLine" />
 
     <CheckBox
-        android:id="@+id/sim_customserial_edit_send_eol"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/sim_customserial_edit_send_eol" />
-
-    <CheckBox
         android:id="@+id/sim_customserial_edit_send_interpret_escapes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

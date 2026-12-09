@@ -282,6 +282,8 @@ open class BlockView(
                 model!!.text
 
             BlockController.Type.LOG -> model!!.text
+            BlockController.Type.VARIABLE_WRITE ->
+                model!!.variableName + " = " + model!!.valueExpression
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,

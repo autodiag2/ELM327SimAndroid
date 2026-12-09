@@ -257,6 +257,44 @@ class StateMachineTest {
         assertEquals(1, host.logs.size)
     }
 
+    @Test
+    fun variableWriteInterpolatesSendTextAndCurrentEol() = runBlocking {
+        host = TestHost()
+        host.eol = "\r"
+
+        val start = BlockController(
+            type = BlockController.Type.START,
+            id = 31
+        )
+        val write = BlockController(
+            type = BlockController.Type.VARIABLE_WRITE,
+            variableName = "answer",
+            valueExpression = "40 + 2",
+            id = 32
+        )
+        val send = sendBlock(
+            id = 33,
+            text = "answer=\$answer\$eol"
+        )
+
+        host.blocks.addAll(listOf(start, write, send))
+        host.links.addAll(
+            listOf(
+                LinkController(31, 32),
+                LinkController(32, 33)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("answer=42\r", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, write.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
@@ -321,6 +359,9 @@ class StateMachineTest {
 
         val logs = mutableListOf<String>()
         var noExecutionEntryErrors = 0
+        var eol = "\r\n"
+
+        override fun getEol(): String = eol
 
         override fun getString(
             resId: Int,

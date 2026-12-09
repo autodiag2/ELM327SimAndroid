@@ -86,8 +86,9 @@
     <string name="sim_custom_serial_script_save_error_detail">无法保存脚本：%1$s</string>
     <string name="activity_export_file_success">导出成功</string>
     <string name="sim_customserial_edit_send_timeout_label">超时（毫秒）：</string>
+    <string name="sim_customserial_edit_variable_write_name_label">变量名：</string>
+    <string name="sim_customserial_edit_variable_write_value_label">值表达式：</string>
     <string name="sim_customserial_edit_send_text_label">ASCII 文本：</string>
-    <string name="sim_customserial_edit_send_eol">自动追加行尾</string>
     <string name="sim_customserial_edit_send_interpret_escapes">解释 \\r、\\n、\\xhh...</string>
     <string name="sim_customserial_edit_container_name_label">名称：</string>
     <string name="sim_customserial_edit_delay_timeout_label">超时（毫秒）：</string>
@@ -108,6 +109,7 @@
     <string name="sim_custom_serial_script_block_name_container">容器</string>
     <string name="sim_custom_serial_script_block_name_delay">延迟</string>
     <string name="sim_custom_serial_script_block_name_send">发送</string>
+    <string name="sim_custom_serial_script_block_name_variable_write">写入变量</string>
     <string name="sim_custom_serial_script_block_name_recv">接收</string>
     <string name="sim_custom_serial_script_block_name_and">AND</string>
     <string name="sim_custom_serial_script_block_name_or">OR</string>
@@ -131,6 +133,7 @@
     <string name="sim_custom_serial_script_add_delay">延迟</string>
     <string name="sim_custom_serial_script_add_recv">接收</string>
     <string name="sim_custom_serial_script_add_send">发送</string>
+    <string name="sim_custom_serial_script_add_variable_write">写入变量</string>
     <string name="sim_custom_serial_script_add_start">开始</string>
     <string name="sim_custom_serial_script_add_container">容器</string>
     <string name="sim_custom_serial_script_clear">清除</string>

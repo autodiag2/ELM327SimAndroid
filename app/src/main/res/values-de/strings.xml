@@ -86,8 +86,9 @@
     <string name="sim_custom_serial_script_save_error_detail">Skript kann nicht gespeichert werden: %1$s</string>
     <string name="activity_export_file_success">Export erfolgreich</string>
     <string name="sim_customserial_edit_send_timeout_label">Timeout (ms):</string>
+    <string name="sim_customserial_edit_variable_write_name_label">Variablenname:</string>
+    <string name="sim_customserial_edit_variable_write_value_label">Wertausdruck:</string>
     <string name="sim_customserial_edit_send_text_label">ASCII-Text:</string>
-    <string name="sim_customserial_edit_send_eol">Zeilenende automatisch anhängen</string>
     <string name="sim_customserial_edit_send_interpret_escapes">\\r, \\n, \\xhh... interpretieren</string>
     <string name="sim_customserial_edit_container_name_label">Name:</string>
     <string name="sim_customserial_edit_delay_timeout_label">Timeout (ms):</string>
@@ -108,6 +109,7 @@
     <string name="sim_custom_serial_script_block_name_container">Container</string>
     <string name="sim_custom_serial_script_block_name_delay">Verzögerung</string>
     <string name="sim_custom_serial_script_block_name_send">Senden</string>
+    <string name="sim_custom_serial_script_block_name_variable_write">Variable schreiben</string>
     <string name="sim_custom_serial_script_block_name_recv">Empfangen</string>
     <string name="sim_custom_serial_script_block_name_and">UND</string>
     <string name="sim_custom_serial_script_block_name_or">ODER</string>
@@ -131,6 +133,7 @@
     <string name="sim_custom_serial_script_add_delay">Verzögerung</string>
     <string name="sim_custom_serial_script_add_recv">Empfangen</string>
     <string name="sim_custom_serial_script_add_send">Senden</string>
+    <string name="sim_custom_serial_script_add_variable_write">Variable schreiben</string>
     <string name="sim_custom_serial_script_add_start">Start</string>
     <string name="sim_custom_serial_script_add_container">Container</string>
     <string name="sim_custom_serial_script_clear">Löschen</string>

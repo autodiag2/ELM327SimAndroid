@@ -86,8 +86,9 @@
     <string name="sim_custom_serial_script_save_error_detail">スクリプトを保存できません: %1$s</string>
     <string name="activity_export_file_success">エクスポート成功</string>
     <string name="sim_customserial_edit_send_timeout_label">タイムアウト (ms):</string>
+    <string name="sim_customserial_edit_variable_write_name_label">変数名:</string>
+    <string name="sim_customserial_edit_variable_write_value_label">値の式:</string>
     <string name="sim_customserial_edit_send_text_label">ASCII テキスト:</string>
-    <string name="sim_customserial_edit_send_eol">自動的に行末を追加</string>
     <string name="sim_customserial_edit_send_interpret_escapes">\\r、\\n、\\xhh... を解釈</string>
     <string name="sim_customserial_edit_container_name_label">名前:</string>
     <string name="sim_customserial_edit_delay_timeout_label">タイムアウト (ms):</string>
@@ -108,6 +109,7 @@
     <string name="sim_custom_serial_script_block_name_container">コンテナ</string>
     <string name="sim_custom_serial_script_block_name_delay">遅延</string>
     <string name="sim_custom_serial_script_block_name_send">送信</string>
+    <string name="sim_custom_serial_script_block_name_variable_write">変数に書き込む</string>
     <string name="sim_custom_serial_script_block_name_recv">受信</string>
     <string name="sim_custom_serial_script_block_name_and">AND</string>
     <string name="sim_custom_serial_script_block_name_or">OR</string>
@@ -131,6 +133,7 @@
     <string name="sim_custom_serial_script_add_delay">遅延</string>
     <string name="sim_custom_serial_script_add_recv">受信</string>
     <string name="sim_custom_serial_script_add_send">送信</string>
+    <string name="sim_custom_serial_script_add_variable_write">変数に書き込む</string>
     <string name="sim_custom_serial_script_add_start">開始</string>
     <string name="sim_custom_serial_script_add_container">コンテナ</string>
     <string name="sim_custom_serial_script_clear">クリア</string>

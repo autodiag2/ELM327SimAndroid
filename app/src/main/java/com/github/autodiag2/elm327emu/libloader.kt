@@ -143,6 +143,9 @@ object libautodiag {
     @JvmStatic
     external fun getIgnitionState(): Int
 
+    @JvmStatic
+    external fun getEol(): String
+
     fun getIgnitionStateAs(): IgnitionState {
         return IgnitionState.fromValue(getIgnitionState())
     }

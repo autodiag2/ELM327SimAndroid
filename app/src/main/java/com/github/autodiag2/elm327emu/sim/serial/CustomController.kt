@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import android.widget.ImageButton
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
+import com.github.autodiag2.elm327emu.libautodiag
 import android.os.Handler
 import android.os.Looper
 import kotlinx.coroutines.sync.withLock
@@ -473,6 +474,20 @@ class CustomController(
         )
     }
 
+    override fun getEol(): String {
+        val overlayEnabled = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getBoolean(
+                PREF_CUSTOM_SERIAL_OVERLAY,
+                service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+            )
+
+        return if (overlayEnabled) {
+            libautodiag.getEol().ifEmpty { "\r\n" }
+        } else {
+            "\r\n"
+        }
+    }
+
     private fun feedbackIfRunning(): Boolean {
         if ( stateMachine.isRunning() ) {
             AlertDialog.Builder(
@@ -654,6 +669,11 @@ class CustomController(
                     BlockController.Type.SEND ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_send
+                        )
+
+                    BlockController.Type.VARIABLE_WRITE ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_variable_write
                         )
 
                     BlockController.Type.CONTAINER ->
@@ -986,6 +1006,12 @@ class CustomController(
     public fun onAddSend() {
         addBlock(
             BlockController.Type.SEND
+        )
+    }
+
+    public fun onAddVariableWrite() {
+        addBlock(
+            BlockController.Type.VARIABLE_WRITE
         )
     }
 

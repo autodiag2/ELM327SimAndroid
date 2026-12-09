@@ -90,8 +90,9 @@
     <string name="sim_custom_serial_script_save_error_detail">Impossible d’enregistrer le script : %1$s</string>
     <string name="activity_export_file_success">Exportation réussie</string>
     <string name="sim_customserial_edit_send_timeout_label">Délai d’attente (ms) :</string>
+    <string name="sim_customserial_edit_variable_write_name_label">Nom de la variable :</string>
+    <string name="sim_customserial_edit_variable_write_value_label">Expression de la valeur :</string>
     <string name="sim_customserial_edit_send_text_label">Texte ASCII :</string>
-    <string name="sim_customserial_edit_send_eol">Ajouter automatiquement la fin de ligne</string>
     <string name="sim_customserial_edit_send_interpret_escapes">Interpréter \\r, \\n, \\xhh...</string>
     <string name="sim_customserial_edit_container_name_label">Nom :</string>
     <string name="sim_customserial_edit_delay_timeout_label">Délai d’attente (ms) :</string>
@@ -112,6 +113,7 @@
     <string name="sim_custom_serial_script_block_name_container">Conteneur</string>
     <string name="sim_custom_serial_script_block_name_delay">Délai</string>
     <string name="sim_custom_serial_script_block_name_send">Envoi</string>
+    <string name="sim_custom_serial_script_block_name_variable_write">Écrire une variable</string>
     <string name="sim_custom_serial_script_block_name_recv">Réception</string>
     <string name="sim_custom_serial_script_block_name_and">ET</string>
     <string name="sim_custom_serial_script_block_name_or">OU</string>
@@ -135,6 +137,7 @@
     <string name="sim_custom_serial_script_add_delay">Délai</string>
     <string name="sim_custom_serial_script_add_recv">Réception</string>
     <string name="sim_custom_serial_script_add_send">Envoi</string>
+    <string name="sim_custom_serial_script_add_variable_write">Écrire une variable</string>
     <string name="sim_custom_serial_script_add_start">Début</string>
     <string name="sim_custom_serial_script_add_container">Conteneur</string>
     <string name="sim_custom_serial_script_clear">Effacer</string>

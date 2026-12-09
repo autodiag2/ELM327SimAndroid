@@ -114,6 +114,10 @@
                     android:title="@string/sim_custom_serial_script_add_send" />
 
                 <item
+                    android:id="@+id/sim_custom_serial_script_add_variable_write"
+                    android:title="@string/sim_custom_serial_script_add_variable_write" />
+
+                <item
                     android:id="@+id/sim_custom_serial_script_add_container"
                     android:title="@string/sim_custom_serial_script_add_container" />
                 <item

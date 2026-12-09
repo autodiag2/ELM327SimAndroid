@@ -24,6 +24,7 @@ class StateMachine(
         val links: MutableList<LinkController>
 
         fun getString(resId: Int, vararg formatArgs: Any?): String
+        fun getEol(): String
         fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG)
         fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO)
         fun resetBlockStates()
@@ -78,6 +79,9 @@ class StateMachine(
 
     private val paths =
         mutableListOf<Path>()
+
+    private val variables = mutableMapOf<String, Any?>()
+    private val expressionEngine = SerialExpressionEngine(variables, controller::getEol)
 
     @Volatile
     private var receiveMatchers: List<BlockController> = emptyList()
@@ -150,7 +154,10 @@ class StateMachine(
             val message = buffer.copyOfRange(start, end)
             if (matchers.any { matcher ->
                     try {
-                        matcher.recvMatches(message)
+                        matcher.recvMatches(
+                            message,
+                            expressionEngine.interpolate(matcher.text)
+                        )
                     } catch (_: Exception) {
                         false
                     }
@@ -856,6 +863,7 @@ class StateMachine(
 
         recvCurrent = null
         recvCurrentOffset = 0
+        expressionEngine.clearVariables()
 
         logDebug("STOPPED")
         if ( listenerEvent ) {
@@ -1371,7 +1379,7 @@ class StateMachine(
                     advance(path)
                 }
                 BlockController.Type.LOG -> {
-                    appendLogToPanel(block.text, block.logLevel)
+                    appendLogToPanel(expressionEngine.interpolate(block.text), block.logLevel)
 
                     setBlockState(
                         block,
@@ -1379,6 +1387,20 @@ class StateMachine(
                     )
 
                     advance(path)
+                }
+                BlockController.Type.VARIABLE_WRITE -> {
+                    expressionEngine.setVariable(
+                        block.variableName,
+                        expressionEngine.evaluate(block.valueExpression)
+                    )
+
+                    setBlockState(
+                        block,
+                        BlockController.State.SUCCESS
+                    )
+
+                    advance(path)
+                    refreshReceiveMatchers()
                 }
                 BlockController.Type.CLIENT_CONNECTED,
                 BlockController.Type.CLIENT_DISCONNECTED -> {
@@ -1517,15 +1539,7 @@ class StateMachine(
         block: BlockController,
         onOutput: ((ByteArray) -> Unit)?
     ) {
-        var text =
-            block.text
-
-        if (
-            block.includeEol &&
-            !text.endsWith("\r\n")
-        ) {
-            text += "\r\n"
-        }
+        val text = expressionEngine.interpolate(block.text)
 
         val bytes =
             if (block.interpretEscapes) {
@@ -1613,9 +1627,18 @@ class StateMachine(
                 .toList()
 
         for (path in waitingPaths) {
+            val expectedText = try {
+                expressionEngine.interpolate(path.block.text)
+            } catch (e: Exception) {
+                logDebug("Cannot evaluate receive expression for block " + path.block.id + ": " + e.message)
+                failBlock(path)
+                continue
+            }
+
             if (
                 path.block.recvMatches(
-                    bytes
+                    bytes,
+                    expectedText
                 )
             ) {
                 path.outputHandler = onOutput

@@ -26,7 +26,6 @@ open class BlockController(
     var text: String = "",
     var match: String = "regex",
     var ignoreCase: Boolean = true,
-    var includeEol: Boolean = false,
     var interpretEscapes: Boolean = true,
     var name: String = "",
     view: BlockView? = null,
@@ -34,7 +33,9 @@ open class BlockController(
     var parent: BlockController? = null,
     id: Int? = null,
     var state: State = State.IDLE,
-    var logLevel: LogLevel = LogLevel.DEBUG
+    var logLevel: LogLevel = LogLevel.DEBUG,
+    var variableName: String = "",
+    var valueExpression: String = ""
 ) : ElementController<BlockView>(
     view = view,
     id = id
@@ -58,7 +59,8 @@ open class BlockController(
         NOT,
         CLIENT_CONNECTED,
         CLIENT_DISCONNECTED,
-        START
+        START,
+        VARIABLE_WRITE
     }
 
     companion object {
@@ -171,6 +173,7 @@ open class BlockController(
                     "client_connected" -> Type.CLIENT_CONNECTED
                     "client_disconnected" -> Type.CLIENT_DISCONNECTED
                     "start" -> Type.START
+                    "variable_write" -> Type.VARIABLE_WRITE
                     else -> {
                         parseErrorHandler?.invoke(
                             "Unknown block type: $typeString"
@@ -297,16 +300,21 @@ open class BlockController(
                                 "text",
                                 ""
                             ),
-                        includeEol =
-                            blockContent.optBoolean(
-                                "include_eol",
-                                false
-                            ),
                         interpretEscapes =
                             blockContent.optBoolean(
                                 "interpret_esc",
                                 true
                             ),
+                        id = id
+                    )
+                }
+
+                BlockController.Type.VARIABLE_WRITE -> {
+                    BlockController(
+                        type = type,
+                        name = blockContent.optString("name", "Write variable"),
+                        variableName = blockContent.optString("variable", ""),
+                        valueExpression = blockContent.optString("value", ""),
                         id = id
                     )
                 }
@@ -373,13 +381,14 @@ open class BlockController(
     }
 
     fun recvMatches(
-        received: ByteArray
+        received: ByteArray,
+        expectedText: String = text
     ): Boolean {
         val expected =
             if (interpretEscapes) {
-                parseEscapedBytes(text)
+                parseEscapedBytes(expectedText)
             } else {
-                text.toByteArray(
+                expectedText.toByteArray(
                     Charsets.ISO_8859_1
                 )
             }
@@ -406,12 +415,12 @@ open class BlockController(
                 "regex" -> {
                     val pattern =
                         if (interpretEscapes) {
-                            parseEscapedBytes(text)
+                            parseEscapedBytes(expectedText)
                                 .toString(
                                     Charsets.ISO_8859_1
                                 )
                         } else {
-                            text
+                            expectedText
                         }
 
                     Regex(
@@ -664,11 +673,6 @@ open class BlockController(
                 )
 
                 value.put(
-                    "include_eol",
-                    includeEol
-                )
-
-                value.put(
                     "interpret_esc",
                     interpretEscapes
                 )
@@ -677,6 +681,17 @@ open class BlockController(
                     "content",
                     value
                 )
+            }
+
+            BlockController.Type.VARIABLE_WRITE -> {
+                jsonBlock.put("type", "variable_write")
+
+                val value = JSONObject()
+                value.put("name", name)
+                value.put("variable", variableName)
+                value.put("value", valueExpression)
+
+                jsonBlock.put("content", value)
             }
 
             BlockController.Type.CONTAINER -> {
@@ -794,6 +809,9 @@ open class BlockController(
 
             Type.SEND ->
                 editSend()
+
+            Type.VARIABLE_WRITE ->
+                editVariableWrite()
 
             Type.CONTAINER ->
                 editContainer()
@@ -1047,14 +1065,6 @@ open class BlockController(
             this@BlockController.text
         )
 
-        val eol =
-            layout.findViewById<CheckBox>(
-                R.id.sim_customserial_edit_send_eol
-            )
-
-        eol.isChecked =
-            includeEol
-
         val escapes =
             layout.findViewById<CheckBox>(
                 R.id.sim_customserial_edit_send_interpret_escapes
@@ -1083,9 +1093,6 @@ open class BlockController(
                 text =
                     initial_text.text.toString()
 
-                includeEol =
-                    eol.isChecked
-
                 interpretEscapes =
                     escapes.isChecked
 
@@ -1095,6 +1102,41 @@ open class BlockController(
                 android.R.string.cancel,
                 null
             )
+            .show()
+    }
+
+    private fun editVariableWrite() {
+        val layout =
+            android.view.LayoutInflater
+                .from(view!!.context)
+                .inflate(
+                    R.layout.sim_customserial_edit_variable_write,
+                    null
+                )
+
+        val variable =
+            layout.findViewById<EditText>(
+                R.id.sim_customserial_edit_variable_write_name
+            )
+
+        variable.setText(variableName)
+
+        val value =
+            layout.findViewById<EditText>(
+                R.id.sim_customserial_edit_variable_write_value
+            )
+
+        value.setText(valueExpression)
+
+        android.app.AlertDialog.Builder(view!!.context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_variable_write)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                variableName = variable.text.toString().trim()
+                valueExpression = value.text.toString()
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
