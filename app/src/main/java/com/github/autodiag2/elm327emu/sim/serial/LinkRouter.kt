@@ -123,8 +123,8 @@ object LinkRouter {
                 } else {
                     rightBound + laneOffset
                 }
-                val source = nodesById[edge.from] ?: continue
-                val target = nodesById[edge.to] ?: continue
+                val source = nodesById[edge.from] ?: return@forEachIndexed
+                val target = nodesById[edge.to] ?: return@forEachIndexed
                 val routingNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
                 val exitY = clearExitY(start, source, laneX, routingNodes, clearance)
                 val entryY = clearEntryY(end, target, laneX, routingNodes, clearance)
