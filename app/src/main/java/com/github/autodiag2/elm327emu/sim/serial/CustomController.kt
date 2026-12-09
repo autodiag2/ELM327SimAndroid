@@ -712,7 +712,8 @@ class CustomController(
         val block =
             BlockController(
                 type = type,
-                name = blockName
+                name = blockName,
+                interpretEscapes = type != BlockController.Type.SEND_OBD
             )
 
         val view = this.view
