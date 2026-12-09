@@ -710,11 +710,24 @@ class CustomController(
         }
 
         val block =
-            BlockController(
-                type = type,
-                name = blockName,
-                interpretEscapes = type != BlockController.Type.SEND_OBD
-            )
+            when (type) {
+                BlockController.Type.SEND_OBD ->
+                    ObdResponseBlockController(
+                        name = blockName
+                    )
+
+                BlockController.Type.SEND_SIGNAL ->
+                    SignalSendBlockController(
+                        name = blockName
+                    )
+
+                else ->
+                    BlockController(
+                        type = type,
+                        name = blockName,
+                        interpretEscapes = type != BlockController.Type.SEND_OBD
+                    )
+            }
 
         val view = this.view
         if ( view != null ) {
