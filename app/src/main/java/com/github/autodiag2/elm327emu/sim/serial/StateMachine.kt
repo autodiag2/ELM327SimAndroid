@@ -1557,7 +1557,7 @@ class StateMachine(
             val framePrefix = if (!headers && frameData.size > 1 && (can11Bits || can29Bits)) "$index:" else ""
             val header = if (headers) {
                 val formatted = headerBytes.toHexString(spaces)
-                if (can11Bits) formatted.removePrefix("0") else formatted
+                if (can11Bits) formatted.removePrefix("0").replaceFirst(" ", "") else formatted
             } else {
                 ""
             }
