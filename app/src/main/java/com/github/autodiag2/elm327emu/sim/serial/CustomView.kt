@@ -87,6 +87,7 @@ class CustomView(
     private var offsetY = 0f
 
     private var draggingBlock: BlockView? = null
+    private var signalSliderBlock: BlockView? = null
     public var linkingFrom: BlockView? = null
     public var hoveredDestination: BlockView? = null
 
@@ -123,7 +124,8 @@ class CustomView(
                     event: MotionEvent
                 ): Boolean {
                     if (movedDuringGesture ||
-                        linkingFrom != null
+                        linkingFrom != null ||
+                        signalSliderBlock != null
                     ) {
                         return true
                     }
@@ -167,6 +169,8 @@ class CustomView(
                 override fun onLongPress(
                     event: MotionEvent
                 ) {
+                    if (signalSliderBlock != null) return
+
                     val source = findSourcePort(
                         event.x,
                         event.y
@@ -1155,6 +1159,7 @@ class CustomView(
 
             if (pointerCount > 1) {
                 draggingBlock = null
+                signalSliderBlock = null
                 movedDuringGesture = true
             }
 
@@ -1226,6 +1231,30 @@ class CustomView(
             return true
         }
 
+        if (signalSliderBlock != null) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    val point = screenToWorld(event.x, event.y)
+                    signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    movedDuringGesture = true
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> {
+                    val block = signalSliderBlock
+                    if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        val point = screenToWorld(event.x, event.y)
+                        block?.setSignalValueFromWorldX(point.first)
+                        block?.model?.onDataChanged()
+                    }
+                    signalSliderBlock = null
+                    invalidate()
+                    return true
+                }
+            }
+        }
+
         gestureDetector.onTouchEvent(event)
 
         when (event.actionMasked) {
@@ -1234,6 +1263,22 @@ class CustomView(
                 lastX = event.x
                 lastY = event.y
                 movedDuringGesture = false
+
+                val point = screenToWorld(event.x, event.y)
+                signalSliderBlock = model?.blocks
+                    ?.asReversed()
+                    ?.firstOrNull {
+                        !isBlockHidden(it) &&
+                            it.type == BlockController.Type.SEND_SIGNAL &&
+                            it.view?.containsSignalSlider(point.first, point.second) == true
+                    }?.view
+
+                if (signalSliderBlock != null) {
+                    signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    draggingBlock = null
+                    invalidate()
+                    return true
+                }
 
                 val block =
                     findBlock(
