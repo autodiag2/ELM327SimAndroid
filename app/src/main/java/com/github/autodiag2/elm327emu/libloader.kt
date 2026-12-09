@@ -50,7 +50,8 @@ object SimGeneratorGuiManager {
 
     @Synchronized
     fun setSignalValue(path: String, value: Double) {
-        ecus.values.forEach { it.setSignalValue(path, value) }
+        val ecu = ecus[0xE8.toByte()] ?: ecus.values.firstOrNull()
+        ecu?.setSignalValue(path, value)
     }
 }
 
