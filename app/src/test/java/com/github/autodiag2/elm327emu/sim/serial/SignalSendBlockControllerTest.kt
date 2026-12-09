@@ -1,6 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
 import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,6 +26,18 @@ class SignalSendBlockControllerTest {
         assertTrue(block is ObdResponseBlockController)
         assertEquals("SAEJ1979.engine_speed", block?.signalPath)
         assertEquals(1000.0, block?.signalValue ?: 0.0, 0.0)
+    }
+
+    @Test
+    fun obdResponseBlockBuildsPayloadBeforeProtocolFormatting() {
+        val block = ObdResponseBlockController(text = "41 0C 0F A0")
+
+        val payload = block.buildResponsePayload { it }
+
+        assertArrayEquals(
+            byteArrayOf(0x41, 0x0C, 0x0F, 0xA0.toByte()),
+            payload
+        )
     }
 
     @Test
