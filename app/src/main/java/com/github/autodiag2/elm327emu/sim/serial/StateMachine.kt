@@ -83,6 +83,8 @@ class StateMachine(
     private val paths =
         mutableListOf<Path>()
 
+    private val startedRootIds = mutableSetOf<Int>()
+
     private val variables = mutableMapOf<String, Any?>()
     private val expressionEngine = SerialExpressionEngine(variables, controller::getEol)
 
@@ -842,6 +844,7 @@ class StateMachine(
         running = true
 
         for (block in initialBlocks) {
+            startedRootIds.add(block.id)
             createPath(block)
         }
 
@@ -859,6 +862,7 @@ class StateMachine(
         inputJob = null
 
         paths.clear()
+        startedRootIds.clear()
         refreshReceiveMatchers()
         nextPathId = 1
 
@@ -961,39 +965,18 @@ class StateMachine(
          *
          * A root is a block with no incoming execution link.
          */
-        val linkedBlockIds =
-            controller.links
-                .map {
-                    it.to
-                }
-                .toSet()
+        startedRootIds.retainAll(currentBlocks.keys)
 
-        val rootBlocks =
-            controller.blocks
-                .filter {
-                    it.id !in linkedBlockIds
-                }
+        val rootBlocks = containerGetRootBlocks()
 
         /*
-         * Add roots which do not currently have a path.
-         *
-         * This is important when a new block is added, or when
-         * removing an incoming link turns an existing block into
-         * a root.
+         * Start each execution root at most once per run. An active
+         * path moves away from its root block, so checking whether
+         * the root itself currently has a path would restart it on
+         * every model change.
          */
-        val pathBlockIds =
-            paths
-                .map {
-                    it.block.id
-                }
-                .toMutableSet()
-
         for (root in rootBlocks) {
-            if (
-                pathBlockIds.add(
-                    root.id
-                )
-            ) {
+            if (startedRootIds.add(root.id)) {
                 logDebug(
                     "Model change added execution root: " +
                         "block=${root.id}"
