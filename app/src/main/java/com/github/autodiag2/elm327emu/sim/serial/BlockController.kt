@@ -1253,12 +1253,20 @@ open class BlockController(
 
         escapes.isChecked =
             interpretEscapes
+        if (type == Type.SEND_OBD) {
+            timeout.visibility = android.view.View.GONE
+            escapes.visibility = android.view.View.GONE
+        }
 
         android.app.AlertDialog.Builder(
             view!!.context
         )
             .setTitle(
-                R.string.sim_custom_serial_script_send
+                if (type == Type.SEND_OBD) {
+                    R.string.sim_custom_serial_script_block_name_send_obd
+                } else {
+                    R.string.sim_custom_serial_script_send
+                }
             )
             .setView(layout)
             .setPositiveButton(
