@@ -47,6 +47,11 @@ object SimGeneratorGuiManager {
     fun remove(address: EcuAddress) {
         ecus.remove(address)
     }
+
+    @Synchronized
+    fun setSignalValue(path: String, value: Double) {
+        ecus.values.forEach { it.setSignalValue(path, value) }
+    }
 }
 
 object MainActivityRef {
@@ -103,6 +108,12 @@ object libautodiag {
     external fun setProtocol(protocol: Int)
     @JvmStatic
     external fun getProtocol(): Int
+
+    @JvmStatic
+    external fun getProtocolString(protocol: Int): String?
+
+    @JvmStatic
+    external fun simToJson(): String?
 
     @JvmStatic
     external fun getSimSignals(): Array<SimSignal>
