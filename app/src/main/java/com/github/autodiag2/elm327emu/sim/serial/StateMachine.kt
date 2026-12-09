@@ -1458,9 +1458,7 @@ class StateMachine(
         onOutput: ((ByteArray) -> Unit)?
     ) {
         refreshEmulatorStateVariables()
-        val responseBlock = block
-            ?: throw IllegalArgumentException("Expected an OBD response block")
-        val payload = responseBlock.buildResponsePayload(expressionEngine::interpolate)
+        val payload = block.buildResponsePayload(expressionEngine::interpolate)
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
