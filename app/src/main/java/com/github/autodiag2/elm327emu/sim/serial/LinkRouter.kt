@@ -116,8 +116,8 @@ object LinkRouter {
                 val end = item.third
                 val force = edge.force.coerceIn(0.1f, 8f)
                 val clearance = 18f + force * 12f
-                val laneSpacing = 20f + force * 14f
-                val laneOffset = 28f + force * 18f + (sideDetours.size - index) * laneSpacing
+                val laneSpacing = 72f
+                val laneOffset = 28f + force * 2f + (sideDetours.size - index) * laneSpacing
                 val laneX = if (side == Side.LEFT) {
                     leftBound - laneOffset
                 } else {
