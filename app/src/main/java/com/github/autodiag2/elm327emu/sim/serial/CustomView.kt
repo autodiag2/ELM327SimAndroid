@@ -1161,9 +1161,12 @@ class CustomView(
                 draggingBlock = null
                 signalSliderBlock = null
                 movedDuringGesture = true
+                return true
             }
 
-            return true
+            if (event.actionMasked != MotionEvent.ACTION_DOWN) {
+                return true
+            }
         }
 
         if (linkingFrom != null) {
