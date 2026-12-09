@@ -954,8 +954,8 @@ class CustomController(
         addBlock(BlockController.Type.LOG)
     }
 
-    override fun appendLog(message: String, level: LogLevel) {
-        service.log.append(message, level)
+    override fun appendLog(text: String, level: LogLevel) {
+        service.log.append(text, level)
     }
     public fun onAddClientConnected() {
         addBlock(
