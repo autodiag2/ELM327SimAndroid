@@ -1454,25 +1454,13 @@ class StateMachine(
     }
 
     private fun executeSendObd(
-        block: BlockController,
+        block: ObdResponseBlockController,
         onOutput: ((ByteArray) -> Unit)?
     ) {
         refreshEmulatorStateVariables()
-        val payload = when (block) {
-            is SignalSendBlockController -> block.buildResponsePayload()
-            is ObdResponseBlockController -> {
-                val input = expressionEngine.interpolate(block.text)
-                    .replace("0x", "", ignoreCase = true)
-                    .replace(Regex("[\\s,;:_-]"), "")
-                require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
-                    "OBD data must contain an even number of hexadecimal characters"
-                }
-                ByteArray(input.length / 2) { index ->
-                    input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
-                }
-            }
-            else -> throw IllegalArgumentException("Expected an OBD response block")
-        }
+        val responseBlock = block
+            ?: throw IllegalArgumentException("Expected an OBD response block")
+        val payload = responseBlock.buildResponsePayload(expressionEngine::interpolate)
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
@@ -1664,7 +1652,7 @@ class StateMachine(
 
                 BlockController.Type.SEND_OBD,
                 BlockController.Type.SEND_SIGNAL -> {
-                    executeSendObd(block, path.outputHandler)
+                    executeSendObd(block as ObdResponseBlockController, path.outputHandler)
 
                     setBlockState(
                         block,
