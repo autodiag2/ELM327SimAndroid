@@ -469,4 +469,9 @@
     <string name="sim_custom_serial_script_block_name_send_obd">Envoi OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Signal</string>
     <string name="sim_custom_serial_script_signal_unavailable">Aucun signal n’est disponible.</string>
+
+    <string name="sim_custom_serial_script_edge_routing">Routage des connexions</string>
+    <string name="sim_custom_serial_script_edge_left">Gauche</string>
+    <string name="sim_custom_serial_script_edge_right">Droite</string>
+    <string name="sim_custom_serial_script_edge_force">Force de répulsion : %.1f</string>
 </resources>
