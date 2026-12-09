@@ -468,6 +468,5 @@
     <string name="sim_custom_serial_script_add_send_signal">Signal</string>
     <string name="sim_custom_serial_script_block_name_send_obd">Envoi OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Signal</string>
-    <string name="sim_custom_serial_script_signal_unavailable">Aucun signal n'est disponible.</string>
-
+    <string name="sim_custom_serial_script_signal_unavailable">Aucun signal n’est disponible.</string>
 </resources>
