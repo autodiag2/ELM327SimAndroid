@@ -283,6 +283,17 @@ object LinkRouter {
                     ) {
                         continue
                     }
+                    if (
+                        edge.from == other.edge.from &&
+                        isSharedBranchJunction(
+                            points[index],
+                            points[index + 1],
+                            other.points[otherIndex],
+                            other.points[otherIndex + 1]
+                        )
+                    ) {
+                        continue
+                    }
                     if (segmentsConflict(
                             points[index],
                             points[index + 1],
@@ -297,6 +308,25 @@ object LinkRouter {
             }
         }
         return false
+    }
+
+    private fun isSharedBranchJunction(
+        firstStart: Point,
+        firstEnd: Point,
+        secondStart: Point,
+        secondEnd: Point
+    ): Boolean {
+        val firstHorizontal = abs(firstStart.y - firstEnd.y) < 0.01f
+        val secondHorizontal = abs(secondStart.y - secondEnd.y) < 0.01f
+        if (firstHorizontal == secondHorizontal) return false
+        val horizontalStart = if (firstHorizontal) firstStart else secondStart
+        val verticalStart = if (firstHorizontal) secondStart else firstStart
+        val verticalEnd = if (firstHorizontal) secondEnd else firstEnd
+        val verticalX = verticalStart.x
+        val horizontalY = horizontalStart.y
+        return abs(horizontalStart.x - verticalX) < 0.01f &&
+            horizontalY >= min(verticalStart.y, verticalEnd.y) &&
+            horizontalY <= max(verticalStart.y, verticalEnd.y)
     }
 
     private fun segmentsConflict(
