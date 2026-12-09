@@ -275,8 +275,22 @@ open class BlockView(
             BlockController.Type.DELAY ->
                 "${model!!.timeoutMs}ms"
 
-            BlockController.Type.SEND ->
+            BlockController.Type.SEND,
+            BlockController.Type.SEND_OBD ->
                 model!!.text
+
+            BlockController.Type.SEND_SIGNAL -> {
+                val signal = model!!.getSignal()
+                if (signal == null) {
+                    model!!.signalPath
+                } else {
+                    val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
+                    val value = model!!.signalValue.let {
+                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                    }
+                    model!!.getSignalDisplayName(context) + "\n" + value + unit
+                }
+            }
 
             BlockController.Type.RECV ->
                 model!!.text
@@ -341,22 +355,26 @@ open class BlockView(
             ) +
             blockStandardContentPadding * 2f
 
+        val signalSliderHeight =
+            if (model!!.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+
         val requiredHeight =
             titleBounds.height() +
             lineSpacing +
             summaryBounds.sumOf { it.height() }.toFloat() +
             lineSpacing * (summary.size - 1).coerceAtLeast(0) +
-            blockStandardContentPadding * 2f
+            blockStandardContentPadding * 2f +
+            signalSliderHeight
 
         width =
             max(
-                260f,
+                if (model!!.type == BlockController.Type.SEND_SIGNAL) 300f else 260f,
                 requiredWidth
             )
 
         height =
             max(
-                100f,
+                if (model!!.type == BlockController.Type.SEND_SIGNAL) 180f else 100f,
                 requiredHeight
             )
     }
@@ -600,7 +618,8 @@ open class BlockView(
             val contentBottom =
                 nodeWorldPos.y +
                     height -
-                    blockStandardContentPadding
+                    blockStandardContentPadding -
+                    if (model!!.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
 
             val contentWidth =
                 max(
@@ -718,6 +737,10 @@ open class BlockView(
                 currentTop +=
                     bounds.height() + lineSpacing
             }
+
+            if (model!!.type == BlockController.Type.SEND_SIGNAL) {
+                drawSignalSlider(canvas, nodeWorldPos)
+            }
         }
 
         /*
@@ -750,6 +773,53 @@ open class BlockView(
                 )
             }
         }
+    }
+
+    private fun getSignalSliderBounds(nodeWorldPos: Coordinates = getWorldCoords()): RectF {
+        val left = nodeWorldPos.x + blockStandardContentPadding + 12f
+        val right = nodeWorldPos.x + width - blockStandardContentPadding - 12f
+        val centerY = nodeWorldPos.y + height - blockStandardContentPadding - 12f
+        return RectF(left, centerY - 18f, right, centerY + 18f)
+    }
+
+    fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
+        if (model?.type != BlockController.Type.SEND_SIGNAL) return false
+        return getSignalSliderBounds().contains(worldX, worldY)
+    }
+
+    fun setSignalValueFromWorldX(worldX: Float) {
+        val signal = model?.getSignal() ?: return
+        val bounds = getSignalSliderBounds()
+        val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
+        val value = signal.min + (signal.max - signal.min) * fraction
+        model?.updateSignalValue(value)
+        parentView.refresh()
+    }
+
+    private fun drawSignalSlider(canvas: Canvas, nodeWorldPos: Coordinates) {
+        val signal = model?.getSignal() ?: return
+        val bounds = getSignalSliderBounds(nodeWorldPos)
+        val centerY = bounds.centerY()
+        val fraction = if (signal.max > signal.min) {
+            ((model!!.signalValue - signal.min) / (signal.max - signal.min)).toFloat().coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        val thumbX = bounds.left + bounds.width() * fraction
+        val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
+        val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 10f
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.color = secondaryColor
+        canvas.drawLine(bounds.left, centerY, bounds.right, centerY, paint)
+
+        paint.color = accentColor
+        canvas.drawLine(bounds.left, centerY, thumbX, centerY, paint)
+
+        paint.style = Paint.Style.FILL
+        canvas.drawCircle(thumbX, centerY, 12f, paint)
     }
 
     private fun drawPorts(
