@@ -223,6 +223,55 @@ class StateMachineTest {
     }
 
     @Test
+    fun modelChangeDoesNotRestartRootAndDuplicateLoopResponses() = runBlocking {
+        host = TestHost()
+        val start = BlockController(
+            type = BlockController.Type.START,
+            id = 70
+        )
+        val receive = receiveBlock(
+            id = 71,
+            text = "010C\\r"
+        )
+        val send = sendBlock(
+            id = 72,
+            text = "41 0C 12 34\\r\\n>"
+        )
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(
+            listOf(
+                LinkController(70, 71),
+                LinkController(71, 72),
+                LinkController(72, 71)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        val command = "010C\\r"
+        val expected = "41 0C 12 34\\r\\n>"
+        awaitReceive(command)
+        sendCommand(command)
+        assertEquals(expected, receiveReply())
+
+        awaitReceive(command)
+        stateMachine.customModelChanged()
+        delay(100)
+
+        sendCommand(command)
+        assertEquals(expected, receiveReply())
+
+        val buffer = ByteArray(4096)
+        val extra = withContext(Dispatchers.IO) {
+            stateMachine.recv(buffer, 100)
+        }
+
+        assertEquals(0, extra)
+        assertTrue(stateMachine.isRunning())
+    }
+
+    @Test
     fun nonRootReceiveTimesOutAndFailsItsPath() = runBlocking {
         host = TestHost()
         val start = BlockController(
