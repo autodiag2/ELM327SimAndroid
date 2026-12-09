@@ -121,8 +121,10 @@ object LinkRouter {
                 } else {
                     rightBound + laneOffset
                 }
-                val exitY = start.y + clearance
-                val entryY = end.y - clearance
+                val source = nodesById[edge.from] ?: continue
+                val target = nodesById[edge.to] ?: continue
+                val exitY = clearExitY(start, source, laneX, nodes, clearance)
+                val entryY = clearEntryY(end, target, laneX, nodes, clearance)
                 val points = simplify(
                     listOf(
                         start,
@@ -167,6 +169,50 @@ object LinkRouter {
                 end
             )
         )
+    }
+
+    private fun clearExitY(
+        start: Point,
+        source: Node,
+        laneX: Float,
+        nodes: List<Node>,
+        clearance: Float
+    ): Float {
+        val corridorLeft = min(start.x, laneX)
+        val corridorRight = max(start.x, laneX)
+        val sourceBottom = source.y + source.height
+        val rowBottom = nodes
+            .filter { node ->
+                node.id != source.id &&
+                    node.y < sourceBottom &&
+                    node.y + node.height > source.y &&
+                    node.x <= corridorRight &&
+                    node.x + node.width >= corridorLeft
+            }
+            .maxOfOrNull { it.y + it.height } ?: start.y
+        return max(start.y, rowBottom) + clearance
+    }
+
+    private fun clearEntryY(
+        end: Point,
+        target: Node,
+        laneX: Float,
+        nodes: List<Node>,
+        clearance: Float
+    ): Float {
+        val corridorLeft = min(end.x, laneX)
+        val corridorRight = max(end.x, laneX)
+        val targetBottom = target.y + target.height
+        val rowTop = nodes
+            .filter { node ->
+                node.id != target.id &&
+                    node.y < targetBottom &&
+                    node.y + node.height > target.y &&
+                    node.x <= corridorRight &&
+                    node.x + node.width >= corridorLeft
+            }
+            .minOfOrNull { it.y } ?: end.y
+        return min(end.y, rowTop) - clearance
     }
 
     private fun pathHitsNodes(
