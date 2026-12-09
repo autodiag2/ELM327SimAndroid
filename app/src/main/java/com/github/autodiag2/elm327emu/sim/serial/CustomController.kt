@@ -199,6 +199,7 @@ class CustomController(
         to: BlockView,
         routeSide: LinkRouter.Side
     ) {
+        if (to.model!!.type == BlockController.Type.START) return
         val existingLink = links.find {
             it.from == from.model!!.id &&
                 it.to == to.model!!.id
