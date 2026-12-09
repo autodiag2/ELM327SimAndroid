@@ -1454,22 +1454,24 @@ class StateMachine(
     }
 
     private fun executeSendObd(
-        block: ObdResponseBlockController,
+        block: BlockController,
         onOutput: ((ByteArray) -> Unit)?
     ) {
         refreshEmulatorStateVariables()
-        val payload = if (block is SignalSendBlockController) {
-            block.buildResponsePayload()
-        } else {
-            val input = expressionEngine.interpolate(block.text)
-                .replace("0x", "", ignoreCase = true)
-                .replace(Regex("[\\s,;:_-]"), "")
-            require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
-                "OBD data must contain an even number of hexadecimal characters"
+        val payload = when (block) {
+            is SignalSendBlockController -> block.buildResponsePayload()
+            is ObdResponseBlockController -> {
+                val input = expressionEngine.interpolate(block.text)
+                    .replace("0x", "", ignoreCase = true)
+                    .replace(Regex("[\\s,;:_-]"), "")
+                require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
+                    "OBD data must contain an even number of hexadecimal characters"
+                }
+                ByteArray(input.length / 2) { index ->
+                    input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+                }
             }
-            ByteArray(input.length / 2) { index ->
-                input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
-            }
+            else -> throw IllegalArgumentException("Expected an OBD response block")
         }
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
@@ -1662,7 +1664,7 @@ class StateMachine(
 
                 BlockController.Type.SEND_OBD,
                 BlockController.Type.SEND_SIGNAL -> {
-                    executeSendObd(block as ObdResponseBlockController, path.outputHandler)
+                    executeSendObd(block, path.outputHandler)
 
                     setBlockState(
                         block,
