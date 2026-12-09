@@ -136,7 +136,7 @@
     <string name="sim_custom_serial_script_add_block">Ajouter un bloc</string>
     <string name="sim_custom_serial_script_add_delay">Délai</string>
     <string name="sim_custom_serial_script_add_recv">Réception</string>
-    <string name="sim_custom_serial_script_add_send">Envoi</string>
+    <string name="sim_custom_serial_script_add_send">Envoi brut</string>
     <string name="sim_custom_serial_script_add_variable_write">Écrire une variable</string>
     <string name="sim_custom_serial_script_add_start">Début</string>
     <string name="sim_custom_serial_script_add_container">Conteneur</string>
@@ -457,4 +457,17 @@
     <string name="log_wifi_error_not_supported">Non pris en charge</string>
     <string name="settings_ip_copied_clipboard">Adresse IP copiée dans le presse-papiers</string>
     <string name="settings_ip_title">Adresse IP</string>
+
+    <string name="sim_custom_serial_script_category_connection">Connexion</string>
+    <string name="sim_custom_serial_script_category_block_state">État des blocs</string>
+    <string name="sim_custom_serial_script_category_logic">Logique</string>
+    <string name="sim_custom_serial_script_category_misc">Divers</string>
+    <string name="sim_custom_serial_script_category_network">Réseau</string>
+    <string name="sim_custom_serial_script_category_other">Autres</string>
+    <string name="sim_custom_serial_script_add_send_obd">Envoi OBD</string>
+    <string name="sim_custom_serial_script_add_send_signal">Signal</string>
+    <string name="sim_custom_serial_script_block_name_send_obd">Envoi OBD</string>
+    <string name="sim_custom_serial_script_block_name_send_signal">Signal</string>
+    <string name="sim_custom_serial_script_signal_unavailable">Aucun signal n'est disponible.</string>
+
 </resources>
