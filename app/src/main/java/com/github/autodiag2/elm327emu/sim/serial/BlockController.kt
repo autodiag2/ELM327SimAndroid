@@ -1030,6 +1030,9 @@ open class BlockController(
 
         escapes.isChecked =
             interpretEscapes
+        if (type == Type.SEND_OBD) {
+            escapes.visibility = android.view.View.GONE
+        }
 
         android.app.AlertDialog.Builder(
             view!!.context
