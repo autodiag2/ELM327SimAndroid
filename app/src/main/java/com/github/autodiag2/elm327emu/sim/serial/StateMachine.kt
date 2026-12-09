@@ -1453,7 +1453,7 @@ class StateMachine(
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
-        val eol = controller.getEol().ifEmpty { "\\r\\n" }
+        val eol = controller.getEol().ifEmpty { "\r\n" }
         val state = try {
             JSONObject(variables["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
@@ -1498,8 +1498,9 @@ class StateMachine(
             }
         } else {
             var offset = 0
+            val framePayloadSize = if (protocol == 10) 8 else 7
             while (offset < payload.size) {
-                val count = minOf(7, payload.size - offset)
+                val count = minOf(framePayloadSize, payload.size - offset)
                 frameData.add(payload.copyOfRange(offset, offset + count))
                 offset += count
             }
@@ -1509,7 +1510,7 @@ class StateMachine(
             can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
             can29Bits -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
             else -> byteArrayOf(0x41, testerAddress.toByte(), ecuAddress.toByte())
-        } + if (extendedAddressing && can11Bits) byteArrayOf(extendedTarget.toByte()) else byteArrayOf()
+        } + if (extendedAddressing && (can11Bits || can29Bits)) byteArrayOf(extendedTarget.toByte()) else byteArrayOf()
 
         val lines = mutableListOf<String>()
         if (!headers && frameData.size > 1) {
@@ -1525,7 +1526,7 @@ class StateMachine(
                     else -> frame
                 }
             }
-            if (!isoTp && headers) {
+            if (!isoTp && !can11Bits && !can29Bits && headers) {
                 val dataWithChecksum = headerBytes + frame
                 val checksum = if (protocol in 1..2) {
                     byteArrayOf(j1850Checksum(dataWithChecksum))
@@ -1539,12 +1540,12 @@ class StateMachine(
             val framePrefix = if (!headers && frameData.size > 1 && (can11Bits || can29Bits)) "$index:" else ""
             val header = if (headers) {
                 val formatted = headerBytes.toHexString(spaces)
-                if (can11Bits) formatted.removePrefix(if (spaces) "0" else "0") else formatted
+                if (can11Bits) formatted.removePrefix("0") else formatted
             } else {
                 ""
             }
             val data = frame.toHexString(spaces)
-            lines.add(framePrefix + header + if (headers && spaces) " " else "" + data)
+            lines.add(framePrefix + header + (if (headers && spaces) " " else "") + data)
         }
 
         val output = (lines.joinToString(eol) + eol + ">").toByteArray(Charsets.ISO_8859_1)
