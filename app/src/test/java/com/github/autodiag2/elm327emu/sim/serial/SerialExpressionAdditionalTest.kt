@@ -131,7 +131,7 @@ class StateMachineExpressionTest {
     @Test
     fun variableWritesFeedTypedExpressionsIntoReceiveAndSendBlocks() = runBlocking {
         host = TestHost()
-        host.eol = "\r\n"
+        host.currentEol = "\r\n"
 
         val start = BlockController(type = BlockController.Type.START, id = 1)
         val expected = BlockController(
@@ -176,7 +176,7 @@ class StateMachineExpressionTest {
     @Test
     fun receiveMatcherUsesTheCurrentEolInsteadOfTheValueAtStartup() = runBlocking {
         host = TestHost()
-        host.eol = "\r"
+        host.currentEol = "\r"
 
         val receive = receiveBlock(id = 1, text = "PING\$eol")
         val send = sendBlock(id = 2, text = "DONE\$eol")
@@ -187,7 +187,7 @@ class StateMachineExpressionTest {
         stateMachine.start()
 
         awaitReceive("PING\r")
-        host.eol = "\r\n"
+        host.currentEol = "\r\n"
 
         val oldCommand = "PING\r".toByteArray(Charsets.ISO_8859_1)
         assertFalse(stateMachine.canHandle(oldCommand, oldCommand.size))
@@ -289,7 +289,7 @@ class StateMachineExpressionTest {
         override val blocks = mutableListOf<BlockController>()
         override val links = mutableListOf<LinkController>()
 
-        var eol = "\r\n"
+        var currentEol = "\r\n"
         val executionLogs = mutableListOf<String>()
 
         override fun getString(
@@ -297,7 +297,7 @@ class StateMachineExpressionTest {
             vararg formatArgs: Any?
         ): String = resId.toString()
 
-        override fun getEol(): String = eol
+        override fun getEol(): String = currentEol
 
         override fun appendLog(
             text: String,
