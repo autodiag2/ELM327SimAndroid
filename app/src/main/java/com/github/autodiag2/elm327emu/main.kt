@@ -641,6 +641,14 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddSend()
                 true
             }
+            R.id.sim_custom_serial_script_add_send_obd -> {
+                service!!.sim.customSerialScreen.onAddSendObd()
+                true
+            }
+            R.id.sim_custom_serial_script_add_send_signal -> {
+                service!!.sim.customSerialScreen.onAddSendSignal()
+                true
+            }
             R.id.sim_custom_serial_script_add_variable_write -> {
                 service!!.sim.customSerialScreen.onAddVariableWrite()
                 true
