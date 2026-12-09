@@ -632,9 +632,9 @@ class CustomController(
         type: BlockController.Type,
         to: BlockController? = null,
         name: String = ""
-    ) {
+    ): BlockController? {
         if ( feedbackIfRunning() ) {
-            return
+            return null
         }
         var blockName = name
 
@@ -743,6 +743,7 @@ class CustomController(
 
         debugBlockTree()
         onDataChanged()
+        return block
     }
 
     private fun getScriptName(): String {
@@ -1029,7 +1030,7 @@ class CustomController(
     public fun onAddSendSignal() {
         addBlock(
             BlockController.Type.SEND_SIGNAL
-        )
+        )?.edit()
     }
 
     public fun onAddVariableWrite() {
