@@ -23,7 +23,6 @@ import com.github.autodiag2.elm327emu.libautodiag
 import android.widget.SeekBar
 import android.widget.TextView
 import android.content.Context
-import kotlin.math.roundToInt
 
 private val DEFAULT_TIMEOUT_MS: Int = 0
 
@@ -1106,9 +1105,9 @@ open class BlockController(
         val signal = getSignal() ?: return
         val step = if (signal.step <= 0.0) 1.0 else signal.step
         val scale = (1.0 / step).toInt().coerceAtLeast(1)
-        val minValue = (signal.min * scale).roundToInt()
-        val maxValue = (signal.max * scale).roundToInt()
-        val valueInt = (value.coerceIn(signal.min, signal.max) * scale).roundToInt()
+        val minValue = (signal.min * scale).toInt()
+        val maxValue = (signal.max * scale).toInt()
+        val valueInt = (value.coerceIn(signal.min, signal.max) * scale).toInt()
         signalValue = valueInt.coerceIn(minValue, maxValue).toDouble() / scale
         SimGeneratorGuiManager.setSignalValue(signalPath, signalValue)
         view?.parentView?.refresh()
@@ -1159,8 +1158,8 @@ open class BlockController(
             selectedSignal = signal
             val step = if (signal.step <= 0.0) 1.0 else signal.step
             val scale = (1.0 / step).toInt().coerceAtLeast(1)
-            val minValue = (signal.min * scale).roundToInt()
-            val maxValue = (signal.max * scale).roundToInt()
+            val minValue = (signal.min * scale).toInt()
+            val maxValue = (signal.max * scale).toInt()
             val initial = if (signal.path == signalPath) signalValue else {
                 val current = try {
                     libautodiag.getSignalValue(0xE8.toByte(), signal.path)
@@ -1169,7 +1168,7 @@ open class BlockController(
                 }
                 if (current.isNaN()) signal.min else current
             }
-            val initialValue = (initial.coerceIn(signal.min, signal.max) * scale).roundToInt()
+            val initialValue = (initial.coerceIn(signal.min, signal.max) * scale).toInt()
             slider.max = (maxValue - minValue).coerceAtLeast(0)
             slider.progress = (initialValue - minValue).coerceIn(0, slider.max)
             selectedValue = (slider.progress + minValue).toDouble() / scale
