@@ -267,9 +267,22 @@ object LinkRouter {
         separation: Float
     ): Boolean {
         for (other in placed) {
-            if (edge.from == other.edge.from || edge.to == other.edge.to) continue
             for (index in 0 until points.lastIndex) {
                 for (otherIndex in 0 until other.points.lastIndex) {
+                    if (
+                        edge.from == other.edge.from &&
+                        index == 0 &&
+                        otherIndex == 0
+                    ) {
+                        continue
+                    }
+                    if (
+                        edge.to == other.edge.to &&
+                        index == points.lastIndex - 1 &&
+                        otherIndex == other.points.lastIndex - 1
+                    ) {
+                        continue
+                    }
                     if (segmentsConflict(
                             points[index],
                             points[index + 1],
