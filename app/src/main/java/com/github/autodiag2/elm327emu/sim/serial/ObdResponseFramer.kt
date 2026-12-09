@@ -5,9 +5,14 @@ internal object ObdResponseFramer {
         require(payload.isNotEmpty()) { "OBD data cannot be empty" }
 
         if (!canProtocol) {
-            return payload.asList()
-                .chunked(7)
-                .map { it.toByteArray() }
+            val messages = mutableListOf<ByteArray>()
+            var offset = 0
+            while (offset < payload.size) {
+                val count = minOf(7, payload.size - offset)
+                messages.add(payload.copyOfRange(offset, offset + count))
+                offset += count
+            }
+            return messages
         }
 
         require(payload.size <= 0xFFF) { "ISO-TP payload exceeds 4095 bytes" }
