@@ -1165,7 +1165,7 @@ open class BlockController(
             val maxValue = (signal.max * scale).toInt()
             val initial = if (signal.path == signalPath) signalValue else {
                 val current = try {
-                    libautodiag.getSignalValue(0xE8.toByte(), signal.path)
+                    SimGeneratorGuiManager.getSignalValue(signal.path)
                 } catch (_: Exception) {
                     Double.NaN
                 }
