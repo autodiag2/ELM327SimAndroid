@@ -1480,48 +1480,14 @@ class StateMachine(
         val testerAddress = state.optInt("testerAddress", 0xF1) and 0xFF
         val can11Bits = state.optBoolean("isCan11Bits", protocol == 6 || protocol == 8 || protocol == 11 || protocol == 12)
         val can29Bits = state.optBoolean("isCan29Bits", protocol == 7 || protocol == 9 || protocol == 10)
-        val isoTp = protocol in 6..9 || protocol == 11 || protocol == 12
         val can = state.optJSONObject("can") ?: JSONObject()
         val autoFormat = can.optBoolean("autoFormat", true)
         val extendedAddressing = can.optBoolean("extendedAddressing", false)
         val extendedTarget = can.optInt("extendedAddressingTargetAddress", 0) and 0xFF
         val priority = can.optInt("priority29Bits", 0x18) and 0xFF
 
-        val frameData = mutableListOf<ByteArray>()
-        if (isoTp) {
-            if (payload.size <= 7) {
-                val frame = ByteArray(payload.size + 1)
-                frame[0] = payload.size.toByte()
-                payload.copyInto(frame, 1)
-                frameData.add(frame)
-            } else {
-                require(payload.size <= 0xFFF) { "ISO-TP payload exceeds 4095 bytes" }
-                val first = ByteArray(8)
-                first[0] = (0x10 or (payload.size shr 8)).toByte()
-                first[1] = payload.size.toByte()
-                payload.copyInto(first, 2, 0, 6)
-                frameData.add(first)
-                var offset = 6
-                var sequence = 1
-                while (offset < payload.size) {
-                    val count = minOf(7, payload.size - offset)
-                    val frame = ByteArray(count + 1)
-                    frame[0] = (0x20 or (sequence and 0x0F)).toByte()
-                    payload.copyInto(frame, 1, offset, offset + count)
-                    frameData.add(frame)
-                    offset += count
-                    sequence = (sequence + 1) and 0x0F
-                }
-            }
-        } else {
-            var offset = 0
-            val framePayloadSize = if (protocol == 10) 8 else 7
-            while (offset < payload.size) {
-                val count = minOf(framePayloadSize, payload.size - offset)
-                frameData.add(payload.copyOfRange(offset, offset + count))
-                offset += count
-            }
-        }
+        val canProtocol = can11Bits || can29Bits
+        val frameData = ObdResponseFramer.split(payload, canProtocol)
 
         val headerBytes = when {
             can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
@@ -1536,14 +1502,14 @@ class StateMachine(
 
         frameData.forEachIndexed { index, originalFrame ->
             var frame = originalFrame
-            if (isoTp && !headers && autoFormat) {
+            if (canProtocol && !headers && autoFormat) {
                 frame = when ((frame.firstOrNull()?.toInt() ?: 0) and 0xF0) {
                     0x10 -> frame.copyOfRange(2, frame.size)
                     0x20, 0x00 -> frame.copyOfRange(1, frame.size)
                     else -> frame
                 }
             }
-            if (!isoTp && !can11Bits && !can29Bits && headers) {
+            if (!canProtocol && headers) {
                 val dataWithChecksum = headerBytes + frame
                 val checksum = if (protocol in 1..2) {
                     byteArrayOf(j1850Checksum(dataWithChecksum))
@@ -1554,7 +1520,7 @@ class StateMachine(
                 }
                 frame = frame + checksum
             }
-            val framePrefix = if (!headers && frameData.size > 1 && (can11Bits || can29Bits)) "$index:" else ""
+            val framePrefix = if (!headers && frameData.size > 1 && canProtocol) "$index:" else ""
             val header = if (headers) {
                 val formatted = headerBytes.toHexString(spaces)
                 if (can11Bits) formatted.removePrefix("0").replaceFirst(" ", "") else formatted
