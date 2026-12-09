@@ -1401,7 +1401,19 @@ open class ObdResponseBlockController(
     id = id,
     signalPath = signalPath,
     signalValue = signalValue
-)
+) {
+    open fun buildResponsePayload(interpolate: (String) -> String): ByteArray {
+        val input = interpolate(text)
+            .replace("0x", "", ignoreCase = true)
+            .replace(Regex("[\\s,;:_-]"), "")
+        require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
+            "OBD data must contain an even number of hexadecimal characters"
+        }
+        return ByteArray(input.length / 2) { index ->
+            input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
+    }
+}
 
 class SignalSendBlockController(
     name: String = "",
@@ -1419,7 +1431,7 @@ class SignalSendBlockController(
     signalPath = signalPath,
     signalValue = signalValue
 ) {
-    fun buildResponsePayload(): ByteArray {
+    override fun buildResponsePayload(interpolate: (String) -> String): ByteArray {
         require(getSignal() != null) {
             "Unknown signal: " + signalPath
         }
