@@ -7,13 +7,13 @@ import org.junit.Test
 class ObdResponseFramerTest {
     @Test
     fun canPayloadWithinSingleFrameGetsSingleFramePci() {
-        val payload = byteArrayOf(0x01, 0x0C, 0x00, 0xAA, 0xBB, 0xCC, 0xDD)
+        val payload = bytes(0x01, 0x0C, 0x00, 0xAA, 0xBB, 0xCC, 0xDD)
 
         val frames = ObdResponseFramer.split(payload, true)
 
         assertEquals(1, frames.size)
         assertArrayEquals(
-            byteArrayOf(0x07, 0x01, 0x0C, 0x00, 0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte()),
+            bytes(0x07, 0x01, 0x0C, 0x00, 0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte()),
             frames[0]
         )
     }
@@ -26,14 +26,14 @@ class ObdResponseFramerTest {
 
         assertEquals(3, frames.size)
         assertArrayEquals(
-            byteArrayOf(0x10, 0x0E, 0, 1, 2, 3, 4, 5),
+            bytes(0x10, 0x0E, 0, 1, 2, 3, 4, 5),
             frames[0]
         )
         assertArrayEquals(
-            byteArrayOf(0x21, 6, 7, 8, 9, 10, 11, 12),
+            bytes(0x21, 6, 7, 8, 9, 10, 11, 12),
             frames[1]
         )
-        assertArrayEquals(byteArrayOf(0x22, 13), frames[2])
+        assertArrayEquals(bytes(0x22, 13), frames[2])
     }
 
     @Test
@@ -43,9 +43,9 @@ class ObdResponseFramerTest {
         val frames = ObdResponseFramer.split(payload, false)
 
         assertEquals(3, frames.size)
-        assertArrayEquals(byteArrayOf(0, 1, 2, 3, 4, 5, 6), frames[0])
-        assertArrayEquals(byteArrayOf(7, 8, 9, 10, 11, 12, 13), frames[1])
-        assertArrayEquals(byteArrayOf(14), frames[2])
+        assertArrayEquals(bytes(0, 1, 2, 3, 4, 5, 6), frames[0])
+        assertArrayEquals(bytes(7, 8, 9, 10, 11, 12, 13), frames[1])
+        assertArrayEquals(bytes(14), frames[2])
     }
 
     @Test
@@ -57,4 +57,6 @@ class ObdResponseFramerTest {
         assertEquals(0x20, frames[16][0].toInt() and 0xFF)
         assertEquals(0x21, frames[17][0].toInt() and 0xFF)
     }
+
+    private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 }
