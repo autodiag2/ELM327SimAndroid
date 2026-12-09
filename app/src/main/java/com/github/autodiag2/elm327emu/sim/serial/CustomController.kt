@@ -1806,7 +1806,7 @@ private class SerialScriptOverlayEmu(
             val scriptHandlesCommand =
                 scriptEmu.canHandle(command, command.size)
 
-            var n = if (scriptHandlesCommand) {
+            val n = if (scriptHandlesCommand) {
                 scriptEmu.transact(
                     command,
                     command.size,
@@ -1814,11 +1814,7 @@ private class SerialScriptOverlayEmu(
                     timeoutMs
                 )
             } else {
-                0
-            }
-
-            if (n <= 0) {
-                n = managedEmu.transact(
+                managedEmu.transact(
                     command,
                     command.size,
                     commandResponse,
