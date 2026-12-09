@@ -17,6 +17,13 @@ import androidx.core.view.setPadding
 // end view imports
 
 import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.SimSignal
+import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
+import com.github.autodiag2.elm327emu.libautodiag
+import android.widget.SeekBar
+import android.widget.TextView
+import android.content.Context
+import kotlin.math.roundToInt
 
 private val DEFAULT_TIMEOUT_MS: Int = 0
 
@@ -35,7 +42,9 @@ open class BlockController(
     var state: State = State.IDLE,
     var logLevel: LogLevel = LogLevel.DEBUG,
     var variableName: String = "",
-    var valueExpression: String = ""
+    var valueExpression: String = "",
+    var signalPath: String = "",
+    var signalValue: Double = 0.0
 ) : ElementController<BlockView>(
     view = view,
     id = id
@@ -60,7 +69,9 @@ open class BlockController(
         CLIENT_CONNECTED,
         CLIENT_DISCONNECTED,
         START,
-        VARIABLE_WRITE
+        VARIABLE_WRITE,
+        SEND_OBD,
+        SEND_SIGNAL
     }
 
     companion object {
@@ -164,6 +175,8 @@ open class BlockController(
                     "delay" -> Type.DELAY
                     "recv" -> Type.RECV
                     "send" -> Type.SEND
+                    "send_obd" -> Type.SEND_OBD
+                    "send_signal" -> Type.SEND_SIGNAL
                     "container" -> Type.CONTAINER
                     "and" -> Type.AND
                     "or" -> Type.OR
@@ -315,6 +328,27 @@ open class BlockController(
                         name = blockContent.optString("name", "Write variable"),
                         variableName = blockContent.optString("variable", ""),
                         valueExpression = blockContent.optString("value", ""),
+                        id = id
+                    )
+                }
+
+                BlockController.Type.SEND_OBD -> {
+                    BlockController(
+                        type = type,
+                        timeoutMs = blockContent.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
+                        name = blockContent.optString("name", "Send OBD"),
+                        text = blockContent.optString("text", ""),
+                        interpretEscapes = blockContent.optBoolean("interpret_esc", false),
+                        id = id
+                    )
+                }
+
+                BlockController.Type.SEND_SIGNAL -> {
+                    BlockController(
+                        type = type,
+                        name = blockContent.optString("name", "Send signal"),
+                        signalPath = blockContent.optString("signalPath", ""),
+                        signalValue = blockContent.optDouble("signalValue", 0.0),
                         id = id
                     )
                 }
@@ -648,10 +682,11 @@ open class BlockController(
                 )
             }
 
-            BlockController.Type.SEND -> {
+            BlockController.Type.SEND,
+            BlockController.Type.SEND_OBD -> {
                 jsonBlock.put(
                     "type",
-                    "send"
+                    if (type == BlockController.Type.SEND_OBD) "send_obd" else "send"
                 )
 
                 val value =
@@ -681,6 +716,17 @@ open class BlockController(
                     "content",
                     value
                 )
+            }
+
+            BlockController.Type.SEND_SIGNAL -> {
+                jsonBlock.put("type", "send_signal")
+
+                val value = JSONObject()
+                value.put("name", name)
+                value.put("signalPath", signalPath)
+                value.put("signalValue", signalValue)
+
+                jsonBlock.put("content", value)
             }
 
             BlockController.Type.VARIABLE_WRITE -> {
@@ -807,8 +853,12 @@ open class BlockController(
             Type.RECV ->
                 editReceive()
 
-            Type.SEND ->
+            Type.SEND,
+            Type.SEND_OBD ->
                 editSend()
+
+            Type.SEND_SIGNAL ->
+                editSignal()
 
             Type.VARIABLE_WRITE ->
                 editVariableWrite()
@@ -1037,6 +1087,135 @@ open class BlockController(
         }
     }
     
+    fun getSignal(): SimSignal? {
+        return try {
+            libautodiag.getSimSignals().firstOrNull { it.path == signalPath }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun getSignalDisplayName(context: Context): String {
+        val signal = getSignal() ?: return signalPath
+        val resourceName = "signal_" + signal.path.replace(".", "_")
+        val resourceId = context.resources.getIdentifier(resourceName, "string", context.packageName)
+        return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
+    }
+
+    fun updateSignalValue(value: Double) {
+        val signal = getSignal() ?: return
+        val step = if (signal.step <= 0.0) 1.0 else signal.step
+        val scale = (1.0 / step).toInt().coerceAtLeast(1)
+        val minValue = (signal.min * scale).roundToInt()
+        val maxValue = (signal.max * scale).roundToInt()
+        val valueInt = (value.coerceIn(signal.min, signal.max) * scale).roundToInt()
+        signalValue = valueInt.coerceIn(minValue, maxValue).toDouble() / scale
+        SimGeneratorGuiManager.setSignalValue(signalPath, signalValue)
+        view?.parentView?.refresh()
+    }
+
+    private fun editSignal() {
+        val signals = try {
+            libautodiag.getSimSignals().sortedBy { it.name.lowercase() }
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        if (signals.isEmpty()) {
+            android.app.AlertDialog.Builder(view!!.context)
+                .setTitle(R.string.sim_custom_serial_script_block_name_send_signal)
+                .setMessage(R.string.sim_custom_serial_script_signal_unavailable)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+
+        val context = view!!.context
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24)
+        }
+        val choices = Spinner(context)
+        choices.adapter = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_item,
+            signals.map {
+                val label = getSignalDisplayNameFor(context, it)
+                if (it.unit.isNullOrBlank()) label else "$label (${it.unit})"
+            }
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val valueText = TextView(context)
+        val slider = SeekBar(context)
+        layout.addView(choices)
+        layout.addView(valueText)
+        layout.addView(slider)
+
+        var selectedSignal = signals.firstOrNull { it.path == signalPath } ?: signals.first()
+        var selectedValue = signalValue
+
+        fun configureSignal(signal: SimSignal) {
+            selectedSignal = signal
+            val step = if (signal.step <= 0.0) 1.0 else signal.step
+            val scale = (1.0 / step).toInt().coerceAtLeast(1)
+            val minValue = (signal.min * scale).roundToInt()
+            val maxValue = (signal.max * scale).roundToInt()
+            val initial = if (signal.path == signalPath) signalValue else {
+                val current = try {
+                    libautodiag.getSignalValue(0xE8.toByte(), signal.path)
+                } catch (_: Exception) {
+                    Double.NaN
+                }
+                if (current.isNaN()) signal.min else current
+            }
+            val initialValue = (initial.coerceIn(signal.min, signal.max) * scale).roundToInt()
+            slider.max = (maxValue - minValue).coerceAtLeast(0)
+            slider.progress = (initialValue - minValue).coerceIn(0, slider.max)
+            selectedValue = (slider.progress + minValue).toDouble() / scale
+            valueText.text = formatSignalValue(signal, selectedValue)
+            slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                    selectedValue = (progress + minValue).toDouble() / scale
+                    valueText.text = formatSignalValue(signal, selectedValue)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar) {}
+            })
+        }
+
+        choices.setSelection(signals.indexOf(selectedSignal).coerceAtLeast(0))
+        choices.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, item: android.view.View?, position: Int, id: Long) {
+                if (position in signals.indices) configureSignal(signals[position])
+            }
+        }
+        configureSignal(selectedSignal)
+
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_send_signal)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                signalPath = selectedSignal.path
+                updateSignalValue(selectedValue)
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun getSignalDisplayNameFor(context: Context, signal: SimSignal): String {
+        val resourceName = "signal_" + signal.path.replace(".", "_")
+        val resourceId = context.resources.getIdentifier(resourceName, "string", context.packageName)
+        return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
+    }
+
+    private fun formatSignalValue(signal: SimSignal, value: Double): String {
+        val shown = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+        return if (signal.unit.isNullOrBlank()) shown else "$shown ${signal.unit}"
+    }
+
     private fun editSend() {
         val layout =
             android.view.LayoutInflater
