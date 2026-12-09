@@ -260,7 +260,7 @@ class StateMachineTest {
     @Test
     fun variableWriteInterpolatesSendTextAndCurrentEol() = runBlocking {
         host = TestHost()
-        host.eol = "\r"
+        host.currentEol = "\r"
 
         val start = BlockController(
             type = BlockController.Type.START,
@@ -359,9 +359,9 @@ class StateMachineTest {
 
         val logs = mutableListOf<String>()
         var noExecutionEntryErrors = 0
-        var eol = "\r\n"
+        var currentEol = "\r\n"
 
-        override fun getEol(): String = eol
+        override fun getEol(): String = currentEol
 
         override fun getString(
             resId: Int,
