@@ -1072,7 +1072,7 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
-            if (isBlockHidden(block)) continue
+            if (isBlockHidden(block) || block.type == BlockController.Type.START) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
