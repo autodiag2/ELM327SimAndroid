@@ -204,6 +204,8 @@ class CustomController(
                 it.to == to.model!!.id
         }
         if (existingLink != null) {
+            existingLink.routeSide = routeSide
+            onDataChanged()
             return
         }
         val linkModel =
