@@ -456,7 +456,8 @@
     <string name="settings_ip_title">IP address</string>
     <string name="settings_bluetooth_le_name_too_large_warning">Bluetooth name is too long for BLE scan response (maximum %1$d UTF-8 bytes)</string>
     <string name="settings_elm_custom_serial_overlay">Custom serial script overlay</string>
-    <string name="settings_elm_custom_serial_overlay_summary">Matching requests use the custom script; unmatched requests keep managed responses.</stri
+    <string name="settings_elm_custom_serial_overlay_summary">Matching requests use the custom script; unmatched requests keep managed responses.</string>
+
     <string name="sim_custom_serial_script_category_connection">Connection</string>
     <string name="sim_custom_serial_script_category_block_state">Block state</string>
     <string name="sim_custom_serial_script_category_logic">Logic</string>
@@ -468,6 +469,4 @@
     <string name="sim_custom_serial_script_block_name_send_obd">Send OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Send signal</string>
     <string name="sim_custom_serial_script_signal_unavailable">No signals are available.</string>
-
-ng>
 </resources>
