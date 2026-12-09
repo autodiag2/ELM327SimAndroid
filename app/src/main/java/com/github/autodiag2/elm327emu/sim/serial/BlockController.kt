@@ -332,8 +332,7 @@ open class BlockController(
                 }
 
                 BlockController.Type.SEND_OBD -> {
-                    BlockController(
-                        type = type,
+                    ObdResponseBlockController(
                         timeoutMs = blockContent.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
                         name = blockContent.optString("name", "Send OBD"),
                         text = blockContent.optString("text", ""),
@@ -343,8 +342,7 @@ open class BlockController(
                 }
 
                 BlockController.Type.SEND_SIGNAL -> {
-                    BlockController(
-                        type = type,
+                    SignalSendBlockController(
                         name = blockContent.optString("name", "Send signal"),
                         signalPath = blockContent.optString("signalPath", ""),
                         signalValue = blockContent.optDouble("signalValue", 0.0),
@@ -1379,4 +1377,55 @@ open class BlockController(
             .dp(amount)
     }
     // End TEMP area
+}
+
+open class ObdResponseBlockController(
+    type: BlockController.Type = BlockController.Type.SEND_OBD,
+    timeoutMs: Int = DEFAULT_TIMEOUT_MS,
+    text: String = "",
+    interpretEscapes: Boolean = false,
+    name: String = "",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null,
+    signalPath: String = "",
+    signalValue: Double = 0.0
+) : BlockController(
+    type = type,
+    timeoutMs = timeoutMs,
+    text = text,
+    interpretEscapes = interpretEscapes,
+    name = name,
+    view = view,
+    parent = parent,
+    id = id,
+    signalPath = signalPath,
+    signalValue = signalValue
+)
+
+class SignalSendBlockController(
+    name: String = "",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null,
+    signalPath: String = "",
+    signalValue: Double = 0.0
+) : ObdResponseBlockController(
+    type = BlockController.Type.SEND_SIGNAL,
+    name = name,
+    view = view,
+    parent = parent,
+    id = id,
+    signalPath = signalPath,
+    signalValue = signalValue
+) {
+    fun buildResponsePayload(): ByteArray {
+        require(getSignal() != null) {
+            "Unknown signal: " + signalPath
+        }
+        updateSignalValue(signalValue)
+        return requireNotNull(libautodiag.getObdSignalResponse(signalPath, signalValue)) {
+            "Signal has no supported OBD response: " + signalPath
+        }
+    }
 }
