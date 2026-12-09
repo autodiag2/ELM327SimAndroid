@@ -1476,10 +1476,23 @@ class StateMachine(
         } catch (_: Exception) {
             JSONObject()
         }
+        val effectiveProtocol = if (protocol == 0) {
+            state.optInt("defaultProtocol", 6).takeIf { it != 0 } ?: 6
+        } else {
+            protocol
+        }
         val ecuAddress = state.optInt("ecuAddress", 0xE8) and 0xFF
         val testerAddress = state.optInt("testerAddress", 0xF1) and 0xFF
-        val can11Bits = state.optBoolean("isCan11Bits", protocol == 6 || protocol == 8 || protocol == 11 || protocol == 12)
-        val can29Bits = state.optBoolean("isCan29Bits", protocol == 7 || protocol == 9 || protocol == 10)
+        val can11Bits = if (protocol == 0) {
+            effectiveProtocol == 6 || effectiveProtocol == 8 || effectiveProtocol == 11 || effectiveProtocol == 12
+        } else {
+            state.optBoolean("isCan11Bits", effectiveProtocol == 6 || effectiveProtocol == 8 || effectiveProtocol == 11 || effectiveProtocol == 12)
+        }
+        val can29Bits = if (protocol == 0) {
+            effectiveProtocol == 7 || effectiveProtocol == 9 || effectiveProtocol == 10
+        } else {
+            state.optBoolean("isCan29Bits", effectiveProtocol == 7 || effectiveProtocol == 9 || effectiveProtocol == 10)
+        }
         val can = state.optJSONObject("can") ?: JSONObject()
         val autoFormat = can.optBoolean("autoFormat", true)
         val extendedAddressing = can.optBoolean("extendedAddressing", false)
@@ -1511,7 +1524,7 @@ class StateMachine(
             }
             if (!canProtocol && headers) {
                 val dataWithChecksum = headerBytes + frame
-                val checksum = if (protocol in 1..2) {
+                val checksum = if (effectiveProtocol in 1..2) {
                     byteArrayOf(j1850Checksum(dataWithChecksum))
                 } else {
                     byteArrayOf(dataWithChecksum.fold(0) { total, byte ->
