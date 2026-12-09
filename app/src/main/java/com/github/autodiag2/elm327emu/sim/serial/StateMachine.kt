@@ -12,6 +12,9 @@ import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import com.github.autodiag2.elm327emu.sim.EmuInterface
+import com.github.autodiag2.elm327emu.libautodiag
+import org.json.JSONArray
+import org.json.JSONObject
 
 class StateMachine(
     private val controller: Host,
@@ -820,6 +823,7 @@ class StateMachine(
 
         controller.resetBlockStates()
 
+        refreshEmulatorStateVariables()
         val initialBlocks = containerGetRootBlocks()
 
         logDebug(
@@ -1345,6 +1349,213 @@ class StateMachine(
         controller.onExecutionLog(text, level)
     }
 
+    private fun storeJsonVariables(prefix: String, value: JSONObject) {
+        val keys = value.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val variable = (prefix + "_" + key)
+                .replace(Regex("[^A-Za-z0-9_]"), "_")
+            when (val item = value.opt(key)) {
+                is JSONObject -> {
+                    synchronized(variables) {
+                        variables[variable] = item.toString()
+                    }
+                    storeJsonVariables(variable, item)
+                }
+                is JSONArray -> {
+                    synchronized(variables) {
+                        variables[variable] = item.toString()
+                    }
+                }
+                JSONObject.NULL -> synchronized(variables) {
+                    variables[variable] = null
+                }
+                else -> synchronized(variables) {
+                    variables[variable] = item
+                }
+            }
+        }
+    }
+
+    private fun refreshEmulatorStateVariables() {
+        val snapshot = try {
+            libautodiag.simToJson()?.let { JSONObject(it) }
+        } catch (_: Throwable) {
+            null
+        }
+        val content = snapshot?.optJSONObject("content")
+        val elm = content?.optJSONObject("elm327")
+        val protocol = elm?.optInt("protocol", -1)?.takeIf { it >= 0 } ?: run {
+            try {
+                libautodiag.getProtocol().takeIf { it >= 0 } ?: 6
+            } catch (_: Throwable) {
+                6
+            }
+        }
+        val spaces = elm?.optBoolean("spaces", true) ?: true
+        val headers = elm?.optBoolean("headers", false) ?: false
+        val protocolName = try {
+            libautodiag.getProtocolString(protocol).orEmpty()
+        } catch (_: Throwable) {
+            elm?.optString("protocolName", "") ?: ""
+        }
+
+        synchronized(variables) {
+            variables["sim"] = snapshot?.toString() ?: "{}"
+            variables["sim_schema"] = snapshot?.optString("schema", "autodiag/sim/any") ?: "autodiag/sim/any"
+            variables["sim_version"] = snapshot?.optDouble("version", 1.0) ?: 1.0
+            variables["proto"] = protocol
+            variables["spaces"] = spaces
+            variables["headers"] = headers
+            variables["protostr"] = protocolName
+            variables["sim_ignition"] = content?.optBoolean("ignition", false) ?: false
+            variables["sim_elm327"] = elm?.toString() ?: "{}"
+        }
+        if (content != null) {
+            storeJsonVariables("sim", content)
+        }
+    }
+
+    private fun ByteArray.toHexString(spaces: Boolean): String {
+        val separator = if (spaces) " " else ""
+        return joinToString(separator) { "%02X".format(it.toInt() and 0xFF) }
+    }
+
+    private fun j1850Checksum(bytes: ByteArray): Byte {
+        var crc = 0xFF
+        for (byte in bytes) {
+            crc = crc xor (byte.toInt() and 0xFF)
+            repeat(8) {
+                crc = if ((crc and 0x80) != 0) {
+                    ((crc shl 1) xor 0x1D) and 0xFF
+                } else {
+                    (crc shl 1) and 0xFF
+                }
+            }
+        }
+        return (crc xor 0xFF).toByte()
+    }
+
+    private fun executeSendObd(
+        block: BlockController,
+        onOutput: ((ByteArray) -> Unit)?
+    ) {
+        refreshEmulatorStateVariables()
+        val input = expressionEngine.interpolate(block.text)
+            .replace("0x", "", ignoreCase = true)
+            .replace(Regex("[\\s,;:_-]"), "")
+        require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
+            "OBD data must contain an even number of hexadecimal characters"
+        }
+        val payload = ByteArray(input.length / 2) { index ->
+            input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
+        val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
+        val spaces = variables["spaces"] as? Boolean ?: true
+        val headers = variables["headers"] as? Boolean ?: false
+        val eol = controller.getEol().ifEmpty { "\\r\\n" }
+        val state = try {
+            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val ecuAddress = state.optInt("ecuAddress", 0xE8) and 0xFF
+        val testerAddress = state.optInt("testerAddress", 0xF1) and 0xFF
+        val can11Bits = state.optBoolean("isCan11Bits", protocol == 6 || protocol == 8 || protocol == 11 || protocol == 12)
+        val can29Bits = state.optBoolean("isCan29Bits", protocol == 7 || protocol == 9 || protocol == 10)
+        val isoTp = protocol in 6..9 || protocol == 11 || protocol == 12
+        val can = state.optJSONObject("can") ?: JSONObject()
+        val autoFormat = can.optBoolean("autoFormat", true)
+        val extendedAddressing = can.optBoolean("extendedAddressing", false)
+        val extendedTarget = can.optInt("extendedAddressingTargetAddress", 0) and 0xFF
+        val priority = can.optInt("priority29Bits", 0x18) and 0xFF
+
+        val frameData = mutableListOf<ByteArray>()
+        if (isoTp) {
+            if (payload.size <= 7) {
+                val frame = ByteArray(payload.size + 1)
+                frame[0] = payload.size.toByte()
+                payload.copyInto(frame, 1)
+                frameData.add(frame)
+            } else {
+                require(payload.size <= 0xFFF) { "ISO-TP payload exceeds 4095 bytes" }
+                val first = ByteArray(8)
+                first[0] = (0x10 or (payload.size shr 8)).toByte()
+                first[1] = payload.size.toByte()
+                payload.copyInto(first, 2, 0, 6)
+                frameData.add(first)
+                var offset = 6
+                var sequence = 1
+                while (offset < payload.size) {
+                    val count = minOf(7, payload.size - offset)
+                    val frame = ByteArray(count + 1)
+                    frame[0] = (0x20 or (sequence and 0x0F)).toByte()
+                    payload.copyInto(frame, 1, offset, offset + count)
+                    frameData.add(frame)
+                    offset += count
+                    sequence = (sequence + 1) and 0x0F
+                }
+            }
+        } else {
+            var offset = 0
+            while (offset < payload.size) {
+                val count = minOf(7, payload.size - offset)
+                frameData.add(payload.copyOfRange(offset, offset + count))
+                offset += count
+            }
+        }
+
+        val headerBytes = when {
+            can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
+            can29Bits -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
+            else -> byteArrayOf(0x41, testerAddress.toByte(), ecuAddress.toByte())
+        } + if (extendedAddressing && can11Bits) byteArrayOf(extendedTarget.toByte()) else byteArrayOf()
+
+        val lines = mutableListOf<String>()
+        if (!headers && frameData.size > 1) {
+            lines.add("%03d".format(payload.size))
+        }
+
+        frameData.forEachIndexed { index, originalFrame ->
+            var frame = originalFrame
+            if (isoTp && !headers && autoFormat) {
+                frame = when ((frame.firstOrNull()?.toInt() ?: 0) and 0xF0) {
+                    0x10 -> frame.copyOfRange(2, frame.size)
+                    0x20, 0x00 -> frame.copyOfRange(1, frame.size)
+                    else -> frame
+                }
+            }
+            if (!isoTp && headers) {
+                val dataWithChecksum = headerBytes + frame
+                val checksum = if (protocol in 1..2) {
+                    byteArrayOf(j1850Checksum(dataWithChecksum))
+                } else {
+                    byteArrayOf(dataWithChecksum.fold(0) { total, byte ->
+                        (total + (byte.toInt() and 0xFF)) and 0xFF
+                    }.toByte())
+                }
+                frame = frame + checksum
+            }
+            val framePrefix = if (!headers && frameData.size > 1 && (can11Bits || can29Bits)) "$index:" else ""
+            val header = if (headers) {
+                val formatted = headerBytes.toHexString(spaces)
+                if (can11Bits) formatted.removePrefix(if (spaces) "0" else "0") else formatted
+            } else {
+                ""
+            }
+            val data = frame.toHexString(spaces)
+            lines.add(framePrefix + header + if (headers && spaces) " " else "" + data)
+        }
+
+        val output = (lines.joinToString(eol) + eol + ">").toByteArray(Charsets.ISO_8859_1)
+        if (onOutput != null) {
+            onOutput(output.copyOf())
+        } else {
+            recvQueue.put(output.copyOf())
+        }
+        logDebug("EXEC SEND OBD bytes=" + output.toDebugString())
+    }
+
     private suspend fun execute(
         path: Path
     ) {
@@ -1439,6 +1650,31 @@ class StateMachine(
 
                 BlockController.Type.SEND -> {
                     executeSend(block, path.outputHandler)
+
+                    setBlockState(
+                        block,
+                        BlockController.State.SUCCESS
+                    )
+
+                    advance(path)
+                }
+
+                BlockController.Type.SEND_OBD -> {
+                    executeSendObd(block, path.outputHandler)
+
+                    setBlockState(
+                        block,
+                        BlockController.State.SUCCESS
+                    )
+
+                    advance(path)
+                }
+
+                BlockController.Type.SEND_SIGNAL -> {
+                    require(block.getSignal() != null) {
+                        "Unknown signal: " + block.signalPath
+                    }
+                    block.updateSignalValue(block.signalValue)
 
                     setBlockState(
                         block,
