@@ -249,8 +249,8 @@ class StateMachineTest {
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        val command = "010C\\r"
-        val expected = "41 0C 12 34\\r\\n>"
+        val command = "010C\r"
+        val expected = "41 0C 12 34\r\n>"
         awaitReceive(command)
         sendCommand(command)
         assertEquals(expected, receiveReply())
