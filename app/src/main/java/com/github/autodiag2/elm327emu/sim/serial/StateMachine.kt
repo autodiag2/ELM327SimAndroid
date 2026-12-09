@@ -1454,18 +1454,22 @@ class StateMachine(
     }
 
     private fun executeSendObd(
-        block: BlockController,
+        block: ObdResponseBlockController,
         onOutput: ((ByteArray) -> Unit)?
     ) {
         refreshEmulatorStateVariables()
-        val input = expressionEngine.interpolate(block.text)
-            .replace("0x", "", ignoreCase = true)
-            .replace(Regex("[\\s,;:_-]"), "")
-        require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
-            "OBD data must contain an even number of hexadecimal characters"
-        }
-        val payload = ByteArray(input.length / 2) { index ->
-            input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        val payload = if (block is SignalSendBlockController) {
+            block.buildResponsePayload()
+        } else {
+            val input = expressionEngine.interpolate(block.text)
+                .replace("0x", "", ignoreCase = true)
+                .replace(Regex("[\\s,;:_-]"), "")
+            require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
+                "OBD data must contain an even number of hexadecimal characters"
+            }
+            ByteArray(input.length / 2) { index ->
+                input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+            }
         }
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
@@ -1656,22 +1660,9 @@ class StateMachine(
                     advance(path)
                 }
 
-                BlockController.Type.SEND_OBD -> {
-                    executeSendObd(block, path.outputHandler)
-
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
-                }
-
+                BlockController.Type.SEND_OBD,
                 BlockController.Type.SEND_SIGNAL -> {
-                    require(block.getSignal() != null) {
-                        "Unknown signal: " + block.signalPath
-                    }
-                    block.updateSignalValue(block.signalValue)
+                    executeSendObd(block as ObdResponseBlockController, path.outputHandler)
 
                     setBlockState(
                         block,
