@@ -20,20 +20,20 @@ class ObdResponseFramerTest {
 
     @Test
     fun canPayloadLargerThanSingleFrameUsesFirstAndConsecutiveFrames() {
-        val payload = ByteArray(13) { it.toByte() }
+        val payload = ByteArray(14) { it.toByte() }
 
         val frames = ObdResponseFramer.split(payload, true)
 
         assertEquals(3, frames.size)
         assertArrayEquals(
-            byteArrayOf(0x10, 0x0D, 0, 1, 2, 3, 4, 5),
+            byteArrayOf(0x10, 0x0E, 0, 1, 2, 3, 4, 5),
             frames[0]
         )
         assertArrayEquals(
             byteArrayOf(0x21, 6, 7, 8, 9, 10, 11, 12),
             frames[1]
         )
-        assertArrayEquals(byteArrayOf(0x22, 12), frames[2])
+        assertArrayEquals(byteArrayOf(0x22, 13), frames[2])
     }
 
     @Test
