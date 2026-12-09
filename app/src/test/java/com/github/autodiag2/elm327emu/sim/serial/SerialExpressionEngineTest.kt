@@ -13,7 +13,7 @@ class SerialExpressionEngineTest {
 
         assertEquals(BigDecimal("14"), engine.evaluate("\$count * 3 + 2"))
         assertEquals(true, engine.evaluate("\$count >= 4 && true"))
-        assertEquals(BigDecimal("8"), engine.evaluate("(2 + 2) ** 2"))
+        assertEquals(BigDecimal("16"), engine.evaluate("(2 + 2) ** 2"))
     }
 
     @Test
