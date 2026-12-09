@@ -73,7 +73,7 @@ open class LinkView(
             }
         }
         canvas.drawPath(path, pathPaint)
-        drawArrow(canvas, route[route.lastIndex - 1], route.last())
+        drawArrow(canvas, route)
     }
 
     public fun distanceToRoute(
@@ -174,22 +174,46 @@ open class LinkView(
 
     private fun drawArrow(
         canvas: Canvas,
-        previous: LinkRouter.Point,
-        end: LinkRouter.Point
+        route: List<LinkRouter.Point>
     ) {
-        val dx = end.x - previous.x
-        val dy = end.y - previous.y
-        val length = sqrt(dx * dx + dy * dy)
-        if (length <= 0.01f) return
-        val ux = dx / length
-        val uy = dy / length
-        val baseX = end.x - ux * ARROW_SIZE
-        val baseY = end.y - uy * ARROW_SIZE
-        val perpendicularX = -uy * ARROW_SIZE * 0.7f
-        val perpendicularY = ux * ARROW_SIZE * 0.7f
+        var totalLength = 0f
+        for (index in 0 until route.lastIndex) {
+            val dx = route[index + 1].x - route[index].x
+            val dy = route[index + 1].y - route[index].y
+            totalLength += sqrt(dx * dx + dy * dy)
+        }
+        var remaining = totalLength / 2f
+        for (index in 0 until route.lastIndex) {
+            val start = route[index]
+            val end = route[index + 1]
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val length = sqrt(dx * dx + dy * dy)
+            if (length <= 0.01f) continue
+            if (remaining <= length) {
+                val ratio = remaining / length
+                val tipX = start.x + dx * ratio
+                val tipY = start.y + dy * ratio
+                drawArrowTip(canvas, tipX, tipY, dx / length, dy / length)
+                return
+            }
+            remaining -= length
+        }
+    }
 
+    private fun drawArrowTip(
+        canvas: Canvas,
+        tipX: Float,
+        tipY: Float,
+        directionX: Float,
+        directionY: Float
+    ) {
+        val baseX = tipX - directionX * ARROW_SIZE
+        val baseY = tipY - directionY * ARROW_SIZE
+        val perpendicularX = -directionY * ARROW_SIZE * 0.7f
+        val perpendicularY = directionX * ARROW_SIZE * 0.7f
         val arrow = Path().apply {
-            moveTo(end.x, end.y)
+            moveTo(tipX, tipY)
             lineTo(baseX + perpendicularX, baseY + perpendicularY)
             lineTo(baseX - perpendicularX, baseY - perpendicularY)
             close()
