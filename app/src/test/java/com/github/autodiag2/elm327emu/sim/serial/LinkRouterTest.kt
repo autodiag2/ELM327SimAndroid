@@ -91,6 +91,31 @@ class LinkRouterTest {
     }
 
     @Test
+    fun siblingBranchesThatWouldCrossAreSeparated() {
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f),
+            LinkRouter.Node(2, 300f, 300f, 200f, 80f),
+            LinkRouter.Node(3, 500f, 300f, 200f, 80f)
+        )
+
+        val routes = LinkRouter.route(
+            nodes,
+            listOf(
+                LinkRouter.Edge(1, 2),
+                LinkRouter.Edge(1, 3)
+            )
+        )
+        val first = routes.getValue(Pair(1, 2))
+        val second = routes.getValue(Pair(1, 3))
+
+        assertTrue(second.any { it.x > 700f })
+        assertTrue(second.zipWithNext().all { (a, b) ->
+            a.x == b.x || a.y == b.y
+        })
+        assertTrue(first.none { it.x > 700f })
+    }
+
+    @Test
     fun higherForceIncreasesLaneClearance() {
         val nodes = listOf(
             LinkRouter.Node(1, 100f, 400f, 200f, 80f),
