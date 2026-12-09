@@ -133,11 +133,11 @@ open class LinkView(
         val forceSlider = SeekBar(context).apply {
             max = 100
             progress = (
-                (link.force.coerceIn(0.1f, 4f) - 0.1f) / 3.9f * 100f
+                (link.force.coerceIn(0.1f, 8f) - 0.1f) / 7.9f * 100f
             ).toInt()
         }
         fun updateForceLabel(progress: Int) {
-            val value = 0.1f + progress / 100f * 3.9f
+            val value = 0.1f + progress / 100f * 7.9f
             forceLabel.text = context.getString(
                 R.string.sim_custom_serial_script_edge_force,
                 value
@@ -164,7 +164,7 @@ open class LinkView(
                 } else {
                     LinkRouter.Side.RIGHT
                 }
-                link.force = 0.1f + forceSlider.progress / 100f * 3.9f
+                link.force = 0.1f + forceSlider.progress / 100f * 7.9f
                 parentView.model?.onDataChanged()
                 parentView.refresh()
             }
