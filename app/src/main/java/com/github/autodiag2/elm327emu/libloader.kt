@@ -126,6 +126,9 @@ object libautodiag {
     external fun getSimSignals(): Array<SimSignal>
 
     @JvmStatic
+    external fun getObdSignalResponse(path: String, value: Double): ByteArray?
+
+    @JvmStatic
     external fun setResponseByteArrayByAddress(
         address: EcuAddress,
         callback: EcuByteArrayHandler
