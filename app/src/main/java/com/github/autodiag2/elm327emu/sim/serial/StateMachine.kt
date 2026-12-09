@@ -1366,6 +1366,20 @@ class StateMachine(
                     synchronized(variables) {
                         variables[variable] = item.toString()
                     }
+                    for (index in 0 until item.length()) {
+                        when (val entry = item.opt(index)) {
+                            is JSONObject -> storeJsonVariables("${variable}_${index}", entry)
+                            is JSONArray -> synchronized(variables) {
+                                variables["${variable}_${index}"] = entry.toString()
+                            }
+                            JSONObject.NULL -> synchronized(variables) {
+                                variables["${variable}_${index}"] = null
+                            }
+                            else -> synchronized(variables) {
+                                variables["${variable}_${index}"] = entry
+                            }
+                        }
+                    }
                 }
                 JSONObject.NULL -> synchronized(variables) {
                     variables[variable] = null
