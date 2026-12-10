@@ -166,6 +166,7 @@ class PathRouterGraphTest {
             type = BlockController.Type.PATH_ROUTER,
             name = "Routes",
             disabledPathTargets = mutableSetOf(12, 14),
+            pathButtonLabels = mutableMapOf(12 to "init", 14 to "stop"),
             id = 10
         )
 
@@ -189,5 +190,6 @@ class PathRouterGraphTest {
         assertTrue(restored != null)
         assertEquals(BlockController.Type.PATH_ROUTER, restored!!.type)
         assertEquals(setOf(12, 14), restored.disabledPathTargets)
+        assertEquals(mapOf(12 to "init", 14 to "stop"), restored.pathButtonLabels)
     }
 }
