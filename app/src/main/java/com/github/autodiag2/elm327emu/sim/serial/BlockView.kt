@@ -280,9 +280,21 @@ open class BlockView(
             BlockController.Type.DELAY ->
                 "${content.timeoutMs}ms"
 
-            BlockController.Type.SEND,
-            BlockController.Type.SEND_OBD ->
+            BlockController.Type.SEND ->
                 content.text
+
+            BlockController.Type.SEND_OBD -> {
+                val config = content.customSignal
+                if (config == null) {
+                    content.text
+                } else {
+                    val value = content.signalValue.let {
+                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                    }
+                    content.text + "\n" + config.name + "\n" + value +
+                        config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                }
+            }
 
             BlockController.Type.SEND_SIGNAL -> {
                 val signal = content.getSignal()
@@ -303,6 +315,9 @@ open class BlockView(
             BlockController.Type.LOG -> content.text
             BlockController.Type.VARIABLE_WRITE ->
                 content.variableName + " = " + content.valueExpression
+            BlockController.Type.SIGNAL_MULTIPLEXER ->
+                "Merge " + (parentView.model?.links?.count { it.to == content.id } ?: 0) + " signals"
+
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
@@ -377,7 +392,7 @@ open class BlockView(
             blockStandardContentPadding * 2f
 
         val signalSliderHeight =
-            if (content.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+            if (content.hasSignalSlider()) 64f else 0f
 
         val requiredHeight =
             titleBounds.height() +
@@ -389,13 +404,13 @@ open class BlockView(
 
         width =
             max(
-                if (content.type == BlockController.Type.SEND_SIGNAL) 300f else 260f,
+                if (content.hasSignalSlider()) 300f else 260f,
                 requiredWidth
             )
 
         height =
             max(
-                if (content.type == BlockController.Type.SEND_SIGNAL) 180f else 100f,
+                if (content.hasSignalSlider()) 180f else 100f,
                 requiredHeight
             )
     }
@@ -654,7 +669,7 @@ open class BlockView(
                 nodeWorldPos.y +
                     height -
                     blockStandardContentPadding -
-                    if (content.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+                    if (content.hasSignalSlider()) 64f else 0f
 
             val contentWidth =
                 max(
@@ -773,7 +788,7 @@ open class BlockView(
                     bounds.height() + lineSpacing
             }
 
-                if (content.type == BlockController.Type.SEND_SIGNAL) {
+                if (content.hasSignalSlider()) {
                     drawSignalSlider(canvas, nodeWorldPos)
                 }
             }
@@ -936,27 +951,28 @@ open class BlockView(
     }
 
     fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
-        if (model?.contentBlock()?.type != BlockController.Type.SEND_SIGNAL) return false
+        if (model?.contentBlock()?.hasSignalSlider() != true) return false
         return getSignalSliderBounds().contains(worldX, worldY)
     }
 
     fun setSignalValueFromWorldX(worldX: Float) {
         val content = model?.contentBlock() ?: return
-        val signal = content.getSignal() ?: return
+        val minValue = content.getSignalMin() ?: return
+        val maxValue = content.getSignalMax() ?: return
         val bounds = getSignalSliderBounds()
         val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
-        val value = signal.min + (signal.max - signal.min) * fraction
-        content.updateSignalValue(value)
+        content.updateSignalValue(minValue + (maxValue - minValue) * fraction)
         parentView.refresh()
     }
 
     private fun drawSignalSlider(canvas: Canvas, nodeWorldPos: Coordinates) {
         val content = model?.contentBlock() ?: return
-        val signal = content.getSignal() ?: return
+        val minValue = content.getSignalMin() ?: return
+        val maxValue = content.getSignalMax() ?: return
         val bounds = getSignalSliderBounds(nodeWorldPos)
         val centerY = bounds.centerY()
-        val fraction = if (signal.max > signal.min) {
-            ((content.signalValue - signal.min) / (signal.max - signal.min)).toFloat().coerceIn(0f, 1f)
+        val fraction = if (maxValue > minValue) {
+            ((content.signalValue - minValue) / (maxValue - minValue)).toFloat().coerceIn(0f, 1f)
         } else {
             0f
         }
