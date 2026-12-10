@@ -45,6 +45,7 @@ open class BlockController(
     var signalPath: String = "",
     var signalValue: Double = 0.0,
     val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
+    val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
     var shadowTargetId: Int? = null
 ) : ElementController<BlockView>(
     view = view,
@@ -230,6 +231,16 @@ open class BlockController(
                             if (disabledPaths != null) {
                                 for (index in 0 until disabledPaths.length()) {
                                     add(disabledPaths.optInt(index))
+                                }
+                            }
+                        },
+                        pathButtonLabels = mutableMapOf<Int, String>().apply {
+                            val labels = blockContent.optJSONObject("buttonLabels")
+                            if (labels != null) {
+                                val keys = labels.keys()
+                                while (keys.hasNext()) {
+                                    val key = keys.next()
+                                    key.toIntOrNull()?.let { put(it, labels.optString(key)) }
                                 }
                             }
                         },
@@ -613,6 +624,11 @@ open class BlockController(
                 val disabledPaths = JSONArray()
                 disabledPathTargets.sorted().forEach(disabledPaths::put)
                 value.put("disabledPaths", disabledPaths)
+                val buttonLabels = JSONObject()
+                pathButtonLabels.toSortedMap().forEach { (targetId, label) ->
+                    buttonLabels.put(targetId.toString(), label)
+                }
+                value.put("buttonLabels", buttonLabels)
 
                 jsonBlock.put("content", value)
             }
@@ -966,12 +982,36 @@ open class BlockController(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
+        val buttonInputs = view!!.getPathRouterTargets().mapIndexed { index, target ->
+            val buttonInput = EditText(context).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                setSingleLine(true)
+                hint = "Button " + (index + 1)
+                setText(pathButtonLabels[target.id] ?: (index + 1).toString())
+            }
+            layout.addView(TextView(context).apply { text = "Outgoing path " + (index + 1) })
+            layout.addView(
+                buttonInput,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+            target.id to buttonInput
+        }
 
         android.app.AlertDialog.Builder(context)
             .setTitle(R.string.sim_custom_serial_script_block_name_path_router)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 name = input.text.toString()
+                pathButtonLabels.clear()
+                buttonInputs.forEachIndexed { index, (targetId, buttonInput) ->
+                    val label = buttonInput.text.toString().trim()
+                    if (label.isNotEmpty() && label != (index + 1).toString()) {
+                        pathButtonLabels[targetId] = label
+                    }
+                }
                 onDataChanged()
             }
             .setNegativeButton(android.R.string.cancel, null)
