@@ -478,4 +478,5 @@
     <string name="sim_custom_serial_script_category_routing">Routage</string>
     <string name="sim_custom_serial_script_add_path_router">Routeur de chemins</string>
     <string name="sim_custom_serial_script_block_name_path_router">Routeur de chemins</string>
+    <string name="sim_custom_serial_script_shadow_copy">Copie miroir</string>
 </resources>
