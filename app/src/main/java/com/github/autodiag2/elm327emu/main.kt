@@ -657,8 +657,8 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddSendObd()
                 true
             }
-            R.id.sim_custom_serial_script_add_send_signal -> {
-                service!!.sim.customSerialScreen.onAddSendSignal()
+            R.id.sim_custom_serial_script_add_define_signal -> {
+                service!!.sim.customSerialScreen.onAddDefineSignal()
                 true
             }
             R.id.sim_custom_serial_script_add_signal_multiplexer -> {
