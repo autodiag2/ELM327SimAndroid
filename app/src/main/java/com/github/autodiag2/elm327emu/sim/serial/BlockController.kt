@@ -52,7 +52,7 @@ open class BlockController(
     var customSignal: CustomSignalConfig? = null,
     var linkValidationError: String? = null,
     var linkValidationErrorFromAttempt: Boolean = false
-) : ElementController<BlockView>
+) : ElementController<BlockView>(
     view = view,
     id = id
 ) {
