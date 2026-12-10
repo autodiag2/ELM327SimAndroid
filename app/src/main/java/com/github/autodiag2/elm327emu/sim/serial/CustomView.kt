@@ -969,15 +969,13 @@ class CustomView(
             )[Pair(from.model!!.id, targetId)] ?: LinkRouter.preview(
                 start,
                 end,
-                nodes,
-                setOf(from.model!!.id, targetId)
+                nodes
             )
         } else {
             LinkRouter.preview(
                 start,
                 end,
-                nodes,
-                setOf(from.model!!.id)
+                nodes
             )
         }
         if (points.size < 2) return
