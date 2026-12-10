@@ -515,7 +515,10 @@ open class BlockView(
             if (isContainer) 18f else 14f
 
         val blockLayer = if (parentView.isBlockInactive(model!!)) {
-            canvas.saveLayerAlpha(rect, 88)
+            val inactiveBounds = RectF(rect).apply {
+                inset(-portRadius, -portRadius)
+            }
+            canvas.saveLayerAlpha(inactiveBounds, 88)
         } else {
             -1
         }
