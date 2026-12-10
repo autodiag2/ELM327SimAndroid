@@ -1232,9 +1232,15 @@ class CustomController(
             val original = blocks.find { it.id == originalId } ?: continue
             if (original.type != BlockController.Type.PATH_ROUTER) continue
             duplicate.disabledPathTargets.clear()
+            duplicate.pathButtonLabels.clear()
             for (targetId in original.disabledPathTargets) {
                 originalToDuplicate[targetId]?.id?.let {
                     duplicate.disabledPathTargets.add(it)
+                }
+            }
+            for ((targetId, label) in original.pathButtonLabels) {
+                originalToDuplicate[targetId]?.id?.let {
+                    duplicate.pathButtonLabels[it] = label
                 }
             }
         }
