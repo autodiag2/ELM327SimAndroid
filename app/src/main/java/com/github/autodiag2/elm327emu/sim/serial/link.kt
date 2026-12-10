@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import com.github.autodiag2.elm327emu.R
 import kotlin.math.sqrt
 
 open class LinkController(
