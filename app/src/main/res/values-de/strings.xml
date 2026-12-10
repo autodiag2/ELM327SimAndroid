@@ -457,4 +457,5 @@
     <string name="log_wifi_error_not_supported">Nicht unterstützt</string>
     <string name="settings_ip_copied_clipboard">IP-Adresse in die Zwischenablage kopiert</string>
     <string name="settings_ip_title">IP-Adresse</string>
+    <string name="sim_custom_serial_script_shadow_copy">Schattenkopie</string>
 </resources>
