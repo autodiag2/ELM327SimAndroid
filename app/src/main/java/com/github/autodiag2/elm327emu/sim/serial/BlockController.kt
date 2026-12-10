@@ -859,6 +859,7 @@ open class BlockController(
                         put("bitLength", config.bitLength)
                         put("factor", config.factor)
                         put("offset", config.offset)
+                        put("messageType", config.messageType)
                     })
                 }
 
@@ -2171,6 +2172,7 @@ class DefineSignalBlockController(
         val config = requireNotNull(customSignal) {
             "Configure the signal before sending its response."
         }
+        updateSignalValue(signalValue)
         return config.apply(buildBaseResponsePayload(interpolate), signalValue)
     }
 }
