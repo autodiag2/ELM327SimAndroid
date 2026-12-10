@@ -148,6 +148,7 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
         type == BlockController.Type.SEND_SIGNAL -> {
             val signal = getSignal()
                 ?: throw IllegalArgumentException("Unknown signal: $signalPath")
+            updateSignalValue(signalValue)
             val baseline = requireNotNull(libautodiag.getObdSignalResponse(signalPath, signal.min)) {
                 "Signal '$signalPath' has no supported OBD response."
             }
@@ -163,6 +164,7 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
             val obd = this as? ObdResponseBlockController
                 ?: throw IllegalArgumentException("Custom signals require an OBD send block.")
             val config = requireNotNull(customSignal)
+            updateSignalValue(signalValue)
             val baseline = obd.buildBaseResponsePayload(interpolate)
             val response = config.apply(baseline, signalValue)
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size))
