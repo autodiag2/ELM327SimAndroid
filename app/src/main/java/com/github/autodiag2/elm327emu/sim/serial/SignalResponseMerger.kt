@@ -25,7 +25,7 @@ data class CustomSignalConfig(
             val absoluteBit = bitOffset + bit
             val byteIndex = byteOffset + absoluteBit / 8
             require(byteIndex in result.indices) {
-                "Custom signal bit range exceeds the OBD response"
+                "Custom signal bit range exceeds the example response"
             }
             result[byteIndex] = (result[byteIndex].toInt() or (1 shl (absoluteBit % 8))).toByte()
         }
@@ -199,6 +199,7 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
             val config = requireNotNull(customSignal) {
                 "Configure a signal before linking it to a multiplexer."
             }
+            updateSignalValue(signalValue)
             val baseline = obd.buildBaseResponsePayload(interpolate)
             val response = config.apply(baseline, signalValue)
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
