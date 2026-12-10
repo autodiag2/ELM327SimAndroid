@@ -1,20 +1,11 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import java.util.PriorityQueue
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
 object LinkRouter {
-    enum class Side {
-        LEFT,
-        RIGHT;
-
-        companion object {
-            fun from(value: String?): Side =
-                if (value.equals("left", ignoreCase = true)) LEFT else RIGHT
-        }
-    }
-
     data class Point(val x: Float, val y: Float)
 
     data class Node(
@@ -28,337 +19,184 @@ object LinkRouter {
 
     data class Edge(
         val from: Int,
-        val to: Int,
-        val side: Side = Side.RIGHT,
-        val force: Float = 1f
+        val to: Int
     )
 
-    private data class PlacedEdge(
-        val edge: Edge,
-        val points: List<Point>
+    private data class Obstacle(
+        val left: Float,
+        val top: Float,
+        val right: Float,
+        val bottom: Float
     )
+
+    private data class Neighbor(
+        val index: Int,
+        val direction: Int,
+        val length: Double
+    )
+
+    private data class QueueEntry(
+        val state: Int,
+        val cost: Double
+    )
+
+    private const val CLEARANCE = 18f
+    private const val PORT_STUB = 18f
+    private const val TURN_COST = 24.0
 
     fun route(
         nodes: List<Node>,
         edges: List<Edge>
     ): Map<Pair<Int, Int>, List<Point>> {
         if (nodes.isEmpty() || edges.isEmpty()) return emptyMap()
-
         val nodesById = nodes.associateBy { it.id }
-        val obstacleNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
-        val leftBound = obstacleNodes.minOf { it.x }
-        val rightBound = obstacleNodes.maxOf { it.x + it.width }
-        val outgoing = edges.groupBy { it.from }.mapValues { entry ->
-            entry.value.sortedWith(
-                compareBy<Edge> { nodesById[it.to]?.let { node -> node.x + node.width / 2f } ?: 0f }
-                    .thenBy { it.to }
-            )
-        }
-        val output = linkedMapOf<Pair<Int, Int>, List<Point>>()
-        val placed = mutableListOf<PlacedEdge>()
-        val detours = mutableListOf<Triple<Edge, Point, Point>>()
-
-        val orderedEdges = edges.sortedWith(
-            compareBy<Edge> { nodesById[it.from]?.let { node -> node.y + node.height } ?: 0f }
-                .thenBy { it.from }
-                .thenBy { it.to }
-        )
-
-        for (edge in orderedEdges) {
-            val source = nodesById[edge.from] ?: continue
-            val target = nodesById[edge.to] ?: continue
+        return edges.mapNotNull { edge ->
+            val source = nodesById[edge.from] ?: return@mapNotNull null
+            val target = nodesById[edge.to] ?: return@mapNotNull null
             val start = Point(source.x + source.width / 2f, source.y + source.height)
             val end = Point(target.x + target.width / 2f, target.y)
-            val force = edge.force.coerceIn(0.1f, 8f)
-            val clearance = 16f + force * 10f
-            val verticalGap = end.y - start.y
-            val branchIndex = outgoing[edge.from]?.indexOf(edge)?.coerceAtLeast(0) ?: 0
-            val branchOffset = branchIndex * (8f + force * 6f)
-            val routeY = min(start.y + clearance + branchOffset, end.y - clearance)
-
-            val direct = if (verticalGap > clearance * 2f && routeY > start.y && routeY < end.y) {
-                simplify(
-                    listOf(
-                        start,
-                        Point(start.x, routeY),
-                        Point(end.x, routeY),
-                        end
-                    )
-                )
-            } else {
-                emptyList()
-            }
-
-            val blocked = direct.isEmpty() ||
-                pathHitsNodes(direct, obstacleNodes, edge.from, edge.to, clearance * 0.35f) ||
-                pathConflicts(direct, edge, placed, clearance * 0.75f)
-
-            if (blocked) {
-                detours.add(Triple(edge, start, end))
-            } else {
-                output[Pair(edge.from, edge.to)] = direct
-                placed.add(PlacedEdge(edge, direct))
-            }
-        }
-
-        for (side in Side.values()) {
-            val sideDetours = detours
-                .filter { it.first.side == side }
-                .sortedWith(
-                    compareByDescending<Triple<Edge, Point, Point>> {
-                        abs(it.third.y - it.second.y)
-                    }.thenBy { it.first.from }.thenBy { it.first.to }
-                )
-
-            sideDetours.forEachIndexed { index, item ->
-                val edge = item.first
-                val start = item.second
-                val end = item.third
-                val force = edge.force.coerceIn(0.1f, 8f)
-                val clearance = 18f + force * 12f
-                val laneSpacing = 72f
-                val laneOffset = 28f + force * 2f + (sideDetours.size - index) * laneSpacing
-                val laneX = if (side == Side.LEFT) {
-                    leftBound - laneOffset
-                } else {
-                    rightBound + laneOffset
-                }
-                val source = nodesById[edge.from] ?: return@forEachIndexed
-                val target = nodesById[edge.to] ?: return@forEachIndexed
-                val routingNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
-                val exitY = clearExitY(start, source, laneX, routingNodes, clearance)
-                val entryY = clearEntryY(end, target, laneX, routingNodes, clearance)
-                val points = simplify(
-                    listOf(
-                        start,
-                        Point(start.x, exitY),
-                        Point(laneX, exitY),
-                        Point(laneX, entryY),
-                        Point(end.x, entryY),
-                        end
-                    )
-                )
-                output[Pair(edge.from, edge.to)] = points
-            }
-        }
-
-        return output
+            val points = findRoute(start, end, nodes, setOf(edge.from, edge.to))
+            if (points.size < 2) null else Pair(edge.from to edge.to, points)
+        }.toMap()
     }
 
     fun preview(
         start: Point,
         end: Point,
         nodes: List<Node>,
-        side: Side,
-        force: Float = 1f
+        ignoredIds: Set<Int> = emptySet()
+    ): List<Point> = findRoute(start, end, nodes, ignoredIds)
+
+    private fun findRoute(
+        start: Point,
+        end: Point,
+        nodes: List<Node>,
+        ignoredIds: Set<Int>
     ): List<Point> {
-        val safeForce = force.coerceIn(0.1f, 8f)
-        val clearance = 18f + safeForce * 12f
-        val obstacleNodes = nodes.filter { it.obstacle }.ifEmpty { nodes }
-        val leftBound = obstacleNodes.minOfOrNull { it.x } ?: min(start.x, end.x)
-        val rightBound = obstacleNodes.maxOfOrNull { it.x + it.width } ?: max(start.x, end.x)
-        val laneOffset = 42f + safeForce * 20f
-        val laneX = if (side == Side.LEFT) {
-            leftBound - laneOffset
-        } else {
-            rightBound + laneOffset
+        val obstacles = nodes
+            .filter { it.obstacle && it.id !in ignoredIds }
+            .map {
+                Obstacle(
+                    it.x - CLEARANCE,
+                    it.y - CLEARANCE,
+                    it.x + it.width + CLEARANCE,
+                    it.y + it.height + CLEARANCE
+                )
+            }
+        val startStub = Point(start.x, start.y + PORT_STUB)
+        val endStub = Point(end.x, end.y - PORT_STUB)
+        val xs = (listOf(startStub.x, endStub.x) + obstacles.flatMap { listOf(it.left, it.right) })
+            .distinct().sorted()
+        val ys = (listOf(startStub.y, endStub.y) + obstacles.flatMap { listOf(it.top, it.bottom) })
+            .distinct().sorted()
+        val columns = xs.size
+        val pointCount = columns * ys.size
+        if (pointCount == 0) return emptyList()
+
+        fun pointIndex(x: Int, y: Int) = y * columns + x
+        fun pointAt(index: Int) = Point(xs[index % columns], ys[index / columns])
+        fun isBlocked(point: Point) = obstacles.any {
+            point.x > it.left && point.x < it.right &&
+                point.y > it.top && point.y < it.bottom
         }
-        return simplify(
-            listOf(
-                start,
-                Point(start.x, start.y + clearance),
-                Point(laneX, start.y + clearance),
-                Point(laneX, end.y - clearance),
-                Point(end.x, end.y - clearance),
-                end
-            )
-        )
-    }
-
-    private fun clearExitY(
-        start: Point,
-        source: Node,
-        laneX: Float,
-        nodes: List<Node>,
-        clearance: Float
-    ): Float {
-        val corridorLeft = min(start.x, laneX)
-        val corridorRight = max(start.x, laneX)
-        val sourceBottom = source.y + source.height
-        val rowBottom = nodes
-            .filter { node ->
-                node.obstacle &&
-                    node.id != source.id &&
-                    node.y < sourceBottom &&
-                    node.y + node.height > source.y &&
-                    node.x <= corridorRight &&
-                    node.x + node.width >= corridorLeft
+        fun segmentBlocked(a: Point, b: Point): Boolean {
+            for (obstacle in obstacles) {
+                if (abs(a.y - b.y) < 0.01f) {
+                    if (a.y > obstacle.top && a.y < obstacle.bottom &&
+                        max(min(a.x, b.x), obstacle.left) < min(max(a.x, b.x), obstacle.right)
+                    ) return true
+                } else if (abs(a.x - b.x) < 0.01f) {
+                    if (a.x > obstacle.left && a.x < obstacle.right &&
+                        max(min(a.y, b.y), obstacle.top) < min(max(a.y, b.y), obstacle.bottom)
+                    ) return true
+                }
             }
-            .maxOfOrNull { it.y + it.height } ?: start.y
-        return max(start.y, rowBottom) + clearance
-    }
+            return false
+        }
 
-    private fun clearEntryY(
-        end: Point,
-        target: Node,
-        laneX: Float,
-        nodes: List<Node>,
-        clearance: Float
-    ): Float {
-        val corridorLeft = min(end.x, laneX)
-        val corridorRight = max(end.x, laneX)
-        val targetBottom = target.y + target.height
-        val rowTop = nodes
-            .filter { node ->
-                node.obstacle &&
-                    node.id != target.id &&
-                    node.y < targetBottom &&
-                    node.y + node.height > target.y &&
-                    node.x <= corridorRight &&
-                    node.x + node.width >= corridorLeft
-            }
-            .minOfOrNull { it.y } ?: end.y
-        return min(end.y, rowTop) - clearance
-    }
+        val startX = xs.indexOf(startStub.x)
+        val startY = ys.indexOf(startStub.y)
+        val endX = xs.indexOf(endStub.x)
+        val endY = ys.indexOf(endStub.y)
+        if (startX < 0 || startY < 0 || endX < 0 || endY < 0) return emptyList()
 
-    private fun pathHitsNodes(
-        points: List<Point>,
-        nodes: List<Node>,
-        sourceId: Int,
-        targetId: Int,
-        margin: Float
-    ): Boolean {
-        for (node in nodes) {
-            if (!node.obstacle || node.id == sourceId || node.id == targetId) continue
-            for (index in 0 until points.lastIndex) {
-                if (segmentHitsNode(points[index], points[index + 1], node, margin)) {
-                    return true
+        val startIndex = pointIndex(startX, startY)
+        val endIndex = pointIndex(endX, endY)
+        val adjacency = Array(pointCount) { mutableListOf<Neighbor>() }
+
+        for (y in ys.indices) {
+            for (x in 0 until columns - 1) {
+                val first = pointIndex(x, y)
+                val second = pointIndex(x + 1, y)
+                val a = pointAt(first)
+                val b = pointAt(second)
+                if (!isBlocked(a) && !isBlocked(b) && !segmentBlocked(a, b)) {
+                    val length = abs(b.x - a.x).toDouble()
+                    adjacency[first].add(Neighbor(second, 1, length))
+                    adjacency[second].add(Neighbor(first, 1, length))
                 }
             }
         }
-        return false
-    }
 
-    private fun segmentHitsNode(
-        start: Point,
-        end: Point,
-        node: Node,
-        margin: Float
-    ): Boolean {
-        val left = node.x - margin
-        val right = node.x + node.width + margin
-        val top = node.y - margin
-        val bottom = node.y + node.height + margin
-        return if (abs(start.x - end.x) < 0.01f) {
-            start.x in left..right &&
-                max(start.y, end.y) >= top &&
-                min(start.y, end.y) <= bottom
-        } else {
-            start.y in top..bottom &&
-                max(start.x, end.x) >= left &&
-                min(start.x, end.x) <= right
-        }
-    }
-
-    private fun pathConflicts(
-        points: List<Point>,
-        edge: Edge,
-        placed: List<PlacedEdge>,
-        separation: Float
-    ): Boolean {
-        for (other in placed) {
-            for (index in 0 until points.lastIndex) {
-                for (otherIndex in 0 until other.points.lastIndex) {
-                    if (
-                        edge.from == other.edge.from &&
-                        index == 0 &&
-                        otherIndex == 0
-                    ) {
-                        continue
-                    }
-                    if (
-                        edge.to == other.edge.to &&
-                        index == points.lastIndex - 1 &&
-                        otherIndex == other.points.lastIndex - 1
-                    ) {
-                        continue
-                    }
-                    if (
-                        edge.from == other.edge.from &&
-                        isSharedBranchJunction(
-                            points[index],
-                            points[index + 1],
-                            other.points[otherIndex],
-                            other.points[otherIndex + 1]
-                        )
-                    ) {
-                        continue
-                    }
-                    if (segmentsConflict(
-                            points[index],
-                            points[index + 1],
-                            other.points[otherIndex],
-                            other.points[otherIndex + 1],
-                            separation
-                        )
-                    ) {
-                        return true
-                    }
+        for (x in xs.indices) {
+            for (y in 0 until ys.size - 1) {
+                val first = pointIndex(x, y)
+                val second = pointIndex(x, y + 1)
+                val a = pointAt(first)
+                val b = pointAt(second)
+                if (!isBlocked(a) && !isBlocked(b) && !segmentBlocked(a, b)) {
+                    val length = abs(b.y - a.y).toDouble()
+                    adjacency[first].add(Neighbor(second, 2, length))
+                    adjacency[second].add(Neighbor(first, 2, length))
                 }
             }
         }
-        return false
-    }
 
-    private fun isSharedBranchJunction(
-        firstStart: Point,
-        firstEnd: Point,
-        secondStart: Point,
-        secondEnd: Point
-    ): Boolean {
-        val firstHorizontal = abs(firstStart.y - firstEnd.y) < 0.01f
-        val secondHorizontal = abs(secondStart.y - secondEnd.y) < 0.01f
-        if (firstHorizontal == secondHorizontal) return false
-        val horizontalStart = if (firstHorizontal) firstStart else secondStart
-        val verticalStart = if (firstHorizontal) secondStart else firstStart
-        val verticalEnd = if (firstHorizontal) secondEnd else firstEnd
-        val verticalX = verticalStart.x
-        val horizontalY = horizontalStart.y
-        return abs(horizontalStart.x - verticalX) < 0.01f &&
-            horizontalY >= min(verticalStart.y, verticalEnd.y) &&
-            horizontalY <= max(verticalStart.y, verticalEnd.y)
-    }
+        val stateCount = pointCount * 3
+        val distances = DoubleArray(stateCount) { Double.POSITIVE_INFINITY }
+        val previous = IntArray(stateCount) { -1 }
+        val queue = PriorityQueue(compareBy<QueueEntry> { it.cost })
+        val initialState = startIndex * 3
+        distances[initialState] = 0.0
+        queue.add(QueueEntry(initialState, 0.0))
+        var bestState = -1
+        var bestCost = Double.POSITIVE_INFINITY
 
-    private fun segmentsConflict(
-        a: Point,
-        b: Point,
-        c: Point,
-        d: Point,
-        separation: Float
-    ): Boolean {
-        val firstHorizontal = abs(a.y - b.y) < 0.01f
-        val secondHorizontal = abs(c.y - d.y) < 0.01f
-        if (firstHorizontal && secondHorizontal) {
-            val overlap = max(min(a.x, b.x), min(c.x, d.x)) <=
-                min(max(a.x, b.x), max(c.x, d.x))
-            return overlap && abs(a.y - c.y) < separation
-        }
-        if (!firstHorizontal && !secondHorizontal) {
-            val overlap = max(min(a.y, b.y), min(c.y, d.y)) <=
-                min(max(a.y, b.y), max(c.y, d.y))
-            return overlap && abs(a.x - c.x) < separation
+        while (queue.isNotEmpty()) {
+            val current = queue.poll()
+            if (current.cost != distances[current.state]) continue
+            val currentPoint = current.state / 3
+            val previousDirection = current.state % 3
+            if (currentPoint == endIndex) {
+                bestState = current.state
+                bestCost = current.cost
+                break
+            }
+            for (neighbor in adjacency[currentPoint]) {
+                val turnCost = if (previousDirection == 0 || previousDirection == neighbor.direction) 0.0 else TURN_COST
+                val nextCost = current.cost + neighbor.length + turnCost
+                val nextState = neighbor.index * 3 + neighbor.direction
+                if (nextCost < distances[nextState]) {
+                    distances[nextState] = nextCost
+                    previous[nextState] = current.state
+                    queue.add(QueueEntry(nextState, nextCost))
+                }
+            }
         }
 
-        val horizontalStart = if (firstHorizontal) a else c
-        val horizontalEnd = if (firstHorizontal) b else d
-        val verticalStart = if (firstHorizontal) c else a
-        val verticalEnd = if (firstHorizontal) d else b
-        val horizontalY = horizontalStart.y
-        val verticalX = verticalStart.x
-        return horizontalY >= min(verticalStart.y, verticalEnd.y) - separation &&
-            horizontalY <= max(verticalStart.y, verticalEnd.y) + separation &&
-            verticalX >= min(horizontalStart.x, horizontalEnd.x) - separation &&
-            verticalX <= max(horizontalStart.x, horizontalEnd.x) + separation
+        if (bestState < 0 || bestCost.isInfinite()) {
+            return simplify(listOf(start, startStub, endStub, end))
+        }
+
+        val indices = mutableListOf<Int>()
+        var state = bestState
+        while (state >= 0) {
+            indices.add(state / 3)
+            state = previous[state]
+        }
+        indices.reverse()
+        val path = indices.map(::pointAt)
+        return simplify(listOf(start, startStub) + path.drop(1).dropLast(1) + listOf(endStub, end))
     }
 
     private fun simplify(points: List<Point>): List<Point> {
