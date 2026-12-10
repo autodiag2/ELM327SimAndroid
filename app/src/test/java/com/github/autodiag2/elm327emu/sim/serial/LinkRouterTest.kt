@@ -62,6 +62,42 @@ class LinkRouterTest {
     }
 
     @Test
+    fun routeAvoidsContainerBoundsAsAnIntermediateObstacle() {
+        val container = LinkRouter.Node(3, 100f, 150f, 200f, 100f)
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f),
+            LinkRouter.Node(2, 100f, 400f, 200f, 80f),
+            container
+        )
+
+        val route = LinkRouter.route(
+            nodes,
+            listOf(LinkRouter.Edge(1, 2))
+        ).getValue(Pair(1, 2))
+
+        assertTrue(route.any { it.x == 82f || it.x == 318f })
+        assertTrue(route.zipWithNext().all { (a, b) ->
+            a.x == b.x || a.y == b.y
+        })
+    }
+
+    @Test
+    fun containerCanBeSourceOrDestinationWithoutRoutingFailure() {
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f),
+            LinkRouter.Node(2, 100f, 200f, 200f, 100f)
+        )
+
+        val route = LinkRouter.route(
+            nodes,
+            listOf(LinkRouter.Edge(1, 2), LinkRouter.Edge(2, 1))
+        )
+
+        assertEquals(2, route.size)
+        assertTrue(route.values.all { it.size >= 2 })
+    }
+
+    @Test
     fun independentEdgesNoLongerRequireDifferentUserConfiguredLanes() {
         val nodes = listOf(
             LinkRouter.Node(1, 100f, 0f, 200f, 80f),
