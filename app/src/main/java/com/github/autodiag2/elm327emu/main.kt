@@ -323,13 +323,25 @@ class MainActivity : AppCompatActivity() {
             activeScreen is LogView && logView.hasSelection()
         )
         var simCustomSerialScreenIsSomeSelection = false
+        var simCustomSerialScreenCanShadowCopy = false
         if ( activeScreen is CustomViewContainer ) {
             val simCustomSerialScreenContainer = activeScreen as CustomViewContainer
             val simCustomSerialScreen = simCustomSerialScreenContainer.customView
-            simCustomSerialScreenIsSomeSelection = simCustomSerialScreen.model!!.isSomeSelection()
+            val customController = simCustomSerialScreen.model!!
+            simCustomSerialScreenIsSomeSelection = customController.isSomeSelection()
+            val selectedBlock = customController.selectedBlocks.singleOrNull()?.let { id ->
+                customController.blocks.find { it.id == id }
+            }
+            simCustomSerialScreenCanShadowCopy =
+                selectedBlock != null &&
+                    selectedBlock.type != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.SHADOW &&
+                    customController.selectedLinks.isEmpty()
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenIsSomeSelection
+        )
+        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_block_selected,
+            activeScreen is CustomViewContainer && simCustomSerialScreenCanShadowCopy
         )
 
         return super.onPrepareOptionsMenu(menu)
@@ -695,6 +707,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_dup -> {
                 service!!.sim.customSerialScreen.onDuplicate()
+                true
+            }
+            R.id.sim_custom_serial_script_shadow_copy -> {
+                service!!.sim.customSerialScreen.onShadowCopy()
                 true
             }
             R.id.sim_custom_serial_script_start -> {
