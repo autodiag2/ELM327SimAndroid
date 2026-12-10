@@ -55,7 +55,7 @@ class PathRouterGraphTest {
 
         val state = PathRouterGraph.evaluate(nodes, edges)
 
-        assertTrue(state.inactiveBlocks.isEmpty())
+        assertEquals(setOf(4), state.inactiveBlocks)
         assertEquals(setOf(Pair(1, 3)), state.inactiveLinks)
     }
 
@@ -110,9 +110,20 @@ class PathRouterGraphTest {
             id = 10
         )
 
-        val restored = BlockController.fromJson(router.toJson(), 10, null)!!
+        val json = router.toJson()
+        assertEquals("path_router", json.getString("type"))
+        assertEquals(
+            listOf(12, 14),
+            (0 until json.getJSONObject("content").getJSONArray("disabledPaths").length())
+                .map { json.getJSONObject("content").getJSONArray("disabledPaths").getInt(it) }
+        )
 
-        assertEquals(BlockController.Type.PATH_ROUTER, restored.type)
+        val restored = BlockController.fromJson(json, 10) {
+            throw IllegalStateException(it)
+        }
+
+        assertTrue(restored != null)
+        assertEquals(BlockController.Type.PATH_ROUTER, restored!!.type)
         assertEquals(setOf(12, 14), restored.disabledPathTargets)
     }
 }
