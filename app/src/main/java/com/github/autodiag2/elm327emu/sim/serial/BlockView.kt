@@ -312,13 +312,12 @@ open class BlockView(
             BlockController.Type.DEFINE_SIGNAL -> {
                 val config = content.customSignal
                 if (config == null) {
-                    content.text
+                    ""
                 } else {
                     val value = content.signalValue.let {
                         if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
                     }
-                    content.text + "\n" + config.name + "\n" + value +
-                        config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                    value + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
             }
 
@@ -374,7 +373,11 @@ open class BlockView(
             return
         }
 
-        val title = content.name
+        val title = if (content.type == BlockController.Type.DEFINE_SIGNAL) {
+            content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
+        } else {
+            content.name
+        }
         val summary = getSummary()
 
         val titlePaint = TextPaint(textPaint)
@@ -548,6 +551,7 @@ open class BlockView(
 
         paint.style = Paint.Style.FILL
         paint.color = colorPrimaryDark
+        paint.alpha = if (isContainer) 255 else 0
 
         val cornerRadius =
             if (isContainer) 18f else 14f
@@ -567,6 +571,7 @@ open class BlockView(
             cornerRadius,
             paint
         )
+        paint.alpha = 255
 
         drawExecutionIndicator(
             canvas,
@@ -664,7 +669,11 @@ open class BlockView(
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
-                val title = content.name
+                val title = if (content.type == BlockController.Type.DEFINE_SIGNAL) {
+                    content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
+                } else {
+                    content.name
+                }
                 val summaryLines = getSummary()
 
             logDebug(
