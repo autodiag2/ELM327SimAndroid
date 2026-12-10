@@ -161,6 +161,48 @@ class PathRouterGraphTest {
     }
 
     @Test
+    fun customObdSignalConfigurationAndSliderValueSurviveJsonRoundTrip() {
+        val config = CustomSignalConfig(
+            name = "Engine load",
+            unit = "%",
+            min = 0.0,
+            max = 100.0,
+            step = 0.5,
+            byteOffset = 3,
+            bitOffset = 2,
+            bitLength = 6,
+            factor = 0.5,
+            offset = 0.0
+        )
+        val block = ObdResponseBlockController(
+            name = "Custom OBD",
+            text = "41 0C 00 00",
+            customSignal = config,
+            signalValue = 42.5,
+            id = 10
+        )
+
+        val restored = BlockController.fromJson(block.toJson(), 10)
+
+        assertTrue(restored is ObdResponseBlockController)
+        assertEquals(config, restored!!.customSignal)
+        assertEquals(42.5, restored.signalValue, 0.0)
+    }
+
+    @Test
+    fun signalMultiplexerTypeSurvivesJsonRoundTrip() {
+        val block = SignalMultiplexerBlockController(
+            name = "Combined response",
+            id = 10
+        )
+
+        val restored = BlockController.fromJson(block.toJson(), 10)
+
+        assertTrue(restored is SignalMultiplexerBlockController)
+        assertEquals(BlockController.Type.SIGNAL_MULTIPLEXER, restored!!.type)
+    }
+
+    @Test
     fun pathRouterDisabledTargetsSurviveJsonRoundTrip() {
         val router = BlockController(
             type = BlockController.Type.PATH_ROUTER,
