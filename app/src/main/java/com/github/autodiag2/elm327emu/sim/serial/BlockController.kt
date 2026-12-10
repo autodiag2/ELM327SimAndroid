@@ -43,7 +43,8 @@ open class BlockController(
     var variableName: String = "",
     var valueExpression: String = "",
     var signalPath: String = "",
-    var signalValue: Double = 0.0
+    var signalValue: Double = 0.0,
+    val disabledPathTargets: MutableSet<Int> = mutableSetOf()
 ) : ElementController<BlockView>(
     view = view,
     id = id
@@ -68,6 +69,7 @@ open class BlockController(
         CLIENT_CONNECTED,
         CLIENT_DISCONNECTED,
         START,
+        PATH_ROUTER,
         VARIABLE_WRITE,
         SEND_OBD,
         SEND_SIGNAL
@@ -185,6 +187,7 @@ open class BlockController(
                     "client_connected" -> Type.CLIENT_CONNECTED
                     "client_disconnected" -> Type.CLIENT_DISCONNECTED
                     "start" -> Type.START
+                    "path_router" -> Type.PATH_ROUTER
                     "variable_write" -> Type.VARIABLE_WRITE
                     else -> {
                         parseErrorHandler?.invoke(
@@ -205,6 +208,21 @@ open class BlockController(
                             "name",
                             "Start"
                         ),
+                        id = id
+                    )
+                }
+                BlockController.Type.PATH_ROUTER -> {
+                    val disabledPaths = blockContent.optJSONArray("disabledPaths")
+                    BlockController(
+                        type = type,
+                        name = blockContent.optString("name", "Path router"),
+                        disabledPathTargets = mutableSetOf<Int>().apply {
+                            if (disabledPaths != null) {
+                                for (index in 0 until disabledPaths.length()) {
+                                    add(disabledPaths.optInt(index))
+                                }
+                            }
+                        },
                         id = id
                     )
                 }
@@ -559,6 +577,18 @@ open class BlockController(
 
                 jsonBlock.put("content", value)
             }
+            BlockController.Type.PATH_ROUTER -> {
+                jsonBlock.put("type", "path_router")
+
+                val value = JSONObject()
+                value.put("name", name)
+                val disabledPaths = JSONArray()
+                disabledPathTargets.sorted().forEach(disabledPaths::put)
+                value.put("disabledPaths", disabledPaths)
+
+                jsonBlock.put("content", value)
+            }
+
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
@@ -865,6 +895,7 @@ open class BlockController(
             Type.CLIENT_CONNECTED,
             Type.CLIENT_DISCONNECTED -> 
                 editClientConnectionState()
+            Type.PATH_ROUTER,
             Type.AND,
             Type.OR,
             Type.XOR,
