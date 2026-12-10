@@ -478,4 +478,5 @@
     <string name="sim_custom_serial_script_category_routing">Routing</string>
     <string name="sim_custom_serial_script_add_path_router">Path router</string>
     <string name="sim_custom_serial_script_block_name_path_router">Path router</string>
+    <string name="sim_custom_serial_script_shadow_copy">Shadow copy</string>
 </resources>
