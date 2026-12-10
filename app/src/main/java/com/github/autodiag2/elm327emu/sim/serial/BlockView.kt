@@ -327,7 +327,7 @@ open class BlockView(
             return
         }
 
-        if (block.type == BlockController.Type.PATH_ROUTER) {
+        if (content.type == BlockController.Type.PATH_ROUTER) {
             val buttonCount = getPathRouterTargets().size
             val buttonWidth = if (buttonCount > 0) {
                 buttonCount * 56f + (buttonCount - 1) * 12f + blockStandardContentPadding * 2f
@@ -628,7 +628,7 @@ open class BlockView(
              * Non-container blocks have a title and multiple summary lines.
              */
 
-            if (model!!.type == BlockController.Type.PATH_ROUTER) {
+            if (contentModel().type == BlockController.Type.PATH_ROUTER) {
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
@@ -816,7 +816,7 @@ open class BlockView(
     }
 
     fun getPathRouterTargets(): List<BlockController> {
-        val router = model ?: return emptyList()
+        val router = model?.contentBlock() ?: return emptyList()
         if (router.type != BlockController.Type.PATH_ROUTER) return emptyList()
         val controller = parentView.model ?: return emptyList()
 
@@ -842,7 +842,7 @@ open class BlockView(
 
     private fun getPathRouterButtonBounds(index: Int): RectF? {
         val count = getPathRouterTargets().size
-        if (model?.type != BlockController.Type.PATH_ROUTER || index !in 0 until count) {
+        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER || index !in 0 until count) {
             return null
         }
 
@@ -860,7 +860,7 @@ open class BlockView(
     }
 
     fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
-        if (model?.type != BlockController.Type.PATH_ROUTER) return null
+        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER) return null
         for (index in getPathRouterTargets().indices) {
             if (getPathRouterButtonBounds(index)?.contains(worldX, worldY) == true) {
                 return index
@@ -871,7 +871,8 @@ open class BlockView(
 
     fun togglePathRouterButton(index: Int) {
         val target = getPathRouterTargets().getOrNull(index) ?: return
-        parentView.model?.togglePathRouterPath(model!!, target.id)
+        val router = model?.contentBlock() ?: return
+        parentView.model?.togglePathRouterPath(router, target.id)
     }
 
     private fun drawPathRouterContent(
@@ -879,13 +880,14 @@ open class BlockView(
         nodeWorldPos: Coordinates,
         textColor: Int
     ) {
-        if (model?.type != BlockController.Type.PATH_ROUTER) return
+        val router = contentModel()
+        if (router.type != BlockController.Type.PATH_ROUTER) return
         val routerTextPaint = TextPaint(textPaint).apply {
             color = textColor
             textSize = getTextSize()
         }
         val title = TextUtils.ellipsize(
-            model!!.name,
+            router.name,
             routerTextPaint,
             width - blockStandardContentPadding * 2f,
             TextUtils.TruncateAt.END
@@ -904,7 +906,7 @@ open class BlockView(
         val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
         for ((index, target) in getPathRouterTargets().withIndex()) {
             val bounds = getPathRouterButtonBounds(index) ?: continue
-            val enabled = target.id !in model!!.disabledPathTargets
+            val enabled = target.id !in router.disabledPathTargets
             paint.style = Paint.Style.FILL
             paint.color = if (enabled) accentColor else secondaryColor
             paint.alpha = if (enabled) 255 else 110
