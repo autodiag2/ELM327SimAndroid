@@ -212,6 +212,34 @@ class CustomController(
             onDataChanged()
             return
         }
+        if (to.model!!.type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+            val sourceBlocks = links
+                .filter { it.to == to.model!!.id }
+                .mapNotNull { link -> blocks.find { it.id == link.from } } + from.model!!
+            val error = try {
+                val unsupported = sourceBlocks.firstOrNull {
+                    it.type != BlockController.Type.SEND_SIGNAL &&
+                        !(it.type == BlockController.Type.SEND_OBD && it.customSignal != null)
+                }
+                if (unsupported != null) {
+                    "Block '${unsupported.name}' is not a signal source. Link a Send signal block or a Send OBD block with a custom signal."
+                } else {
+                    SignalResponseMerger.incompatibility(
+                        sourceBlocks.map { it.toSignalMergeSource { expression -> expression } }
+                    )
+                }
+            } catch (error: Exception) {
+                error.message ?: "The linked signals cannot be merged."
+            }
+            if (error != null) {
+                android.app.AlertDialog.Builder(from.context)
+                    .setTitle("Incompatible signals")
+                    .setMessage(error)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return
+            }
+        }
         val linkModel =
             LinkController(
                 from.model!!.id,
@@ -685,6 +713,11 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_send_signal
                         )
 
+                    BlockController.Type.SIGNAL_MULTIPLEXER ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_signal_multiplexer
+                        )
+
                     BlockController.Type.VARIABLE_WRITE ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_variable_write
@@ -727,6 +760,11 @@ class CustomController(
 
                 BlockController.Type.SEND_SIGNAL ->
                     SignalSendBlockController(
+                        name = blockName
+                    )
+
+                BlockController.Type.SIGNAL_MULTIPLEXER ->
+                    SignalMultiplexerBlockController(
                         name = blockName
                     )
 
@@ -1076,6 +1114,10 @@ class CustomController(
         addBlock(
             BlockController.Type.SEND_SIGNAL
         )?.edit()
+    }
+
+    public fun onAddSignalMultiplexer() {
+        addBlock(BlockController.Type.SIGNAL_MULTIPLEXER)
     }
 
     public fun onAddVariableWrite() {
