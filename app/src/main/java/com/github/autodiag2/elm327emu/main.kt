@@ -661,6 +661,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddSendSignal()
                 true
             }
+            R.id.sim_custom_serial_script_add_signal_multiplexer -> {
+                service!!.sim.customSerialScreen.onAddSignalMultiplexer()
+                true
+            }
             R.id.sim_custom_serial_script_add_variable_write -> {
                 service!!.sim.customSerialScreen.onAddVariableWrite()
                 true
