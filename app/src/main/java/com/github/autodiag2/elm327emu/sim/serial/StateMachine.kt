@@ -1404,13 +1404,13 @@ class StateMachine(
             variables["sim_json"] = snapshot?.toString() ?: "{}"
             variables["sim_schema"] = snapshot?.optString("schema", "autodiag/sim/any") ?: "autodiag/sim/any"
             variables["sim_version"] = snapshot?.optDouble("version", 1.0) ?: 1.0
-            variables["proto"] = protocol
-            variables["spaces"] = spaces
-            variables["headers"] = headers
-            variables["protostr"] = protocolName
             variables["sim_ignition"] = content?.optBoolean("ignition", false) ?: false
             variables["sim_elm327"] = elm?.toString() ?: "{}"
         }
+        expressionEngine.setManagedVariable("proto", protocol)
+        expressionEngine.setManagedVariable("spaces", spaces)
+        expressionEngine.setManagedVariable("headers", headers)
+        expressionEngine.setManagedVariable("protostr", protocolName)
         if (content != null) {
             storeJsonVariables("sim", content)
         }
@@ -1445,7 +1445,7 @@ class StateMachine(
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
-        val eol = controller.getEol().ifEmpty { "\r\n" }
+        val eol = expressionEngine.getEol().ifEmpty { "\r\n" }
         val state = try {
             JSONObject(variables["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
