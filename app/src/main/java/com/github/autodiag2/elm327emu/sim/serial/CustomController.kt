@@ -154,7 +154,7 @@ class CustomController(
             val sources = links
                 .filter { it.to == multiplexer.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } }
-            multiplexer.linkValidationError = if (sources.isEmpty()) {
+            val error = if (sources.isEmpty()) {
                 null
             } else {
                 try {
@@ -173,6 +173,12 @@ class CustomController(
                 } catch (error: Exception) {
                     error.message ?: "The linked signals cannot be merged."
                 }
+            }
+            if (error != null) {
+                multiplexer.linkValidationError = error
+                multiplexer.linkValidationErrorFromAttempt = false
+            } else if (!multiplexer.linkValidationErrorFromAttempt) {
+                multiplexer.linkValidationError = null
             }
         }
     }
@@ -263,10 +269,12 @@ class CustomController(
             }
             if (error != null) {
                 to.model!!.linkValidationError = error
+                to.model!!.linkValidationErrorFromAttempt = true
                 view?.refresh()
                 return
             }
             to.model!!.linkValidationError = null
+            to.model!!.linkValidationErrorFromAttempt = false
         }
         val linkModel =
             LinkController(
@@ -633,6 +641,12 @@ class CustomController(
 
         links.remove(linkm)
         blocks.find { it.id == linkm.from }?.disabledPathTargets?.remove(linkm.to)
+        blocks.find { it.id == linkm.to }
+            ?.takeIf { it.type == BlockController.Type.SIGNAL_MULTIPLEXER }
+            ?.let {
+                it.linkValidationError = null
+                it.linkValidationErrorFromAttempt = false
+            }
 
         onDataChanged()
     }
