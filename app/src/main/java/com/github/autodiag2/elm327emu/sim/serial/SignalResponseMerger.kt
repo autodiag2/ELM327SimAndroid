@@ -92,6 +92,14 @@ object SignalResponseMerger {
                 return "Signals target different OBD commands: ${firstPrefix.toHex()} and ${sourcePrefix.toHex()}."
             }
         }
+        for (source in sources) {
+            if (source.mask.size >= 2 &&
+                (source.mask[0].toInt() != 0 || source.mask[1].toInt() != 0)
+            ) {
+                return "Signal '${source.name}' targets the OBD response service or PID bytes. Multiplexed signals must target response data bytes."
+            }
+        }
+
         val combinedMask = ByteArray(first.mask.size)
         val owners = Array(first.mask.size) { arrayOfNulls<String>(8) }
         for (source in sources) {
