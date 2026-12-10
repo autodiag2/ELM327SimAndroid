@@ -1274,7 +1274,8 @@ open class BlockController(
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
-            BlockController.Type.NOT -> true
+            BlockController.Type.NOT,
+            BlockController.Type.SIGNAL_MULTIPLEXER -> true
 
             else -> false
         }
