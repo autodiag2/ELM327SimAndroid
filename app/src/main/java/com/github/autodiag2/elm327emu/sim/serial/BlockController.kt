@@ -1452,6 +1452,9 @@ open class BlockController(
             timeout.visibility = android.view.View.GONE
             escapes.visibility = android.view.View.GONE
         }
+        if (type == Type.SIGNAL_MULTIPLEXER) {
+            initial_text.visibility = android.view.View.GONE
+        }
 
         val builder = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
@@ -1496,7 +1499,7 @@ open class BlockController(
         }
         val enabled = CheckBox(context).apply {
             text = "Enable custom signal"
-            isChecked = customSignal != null
+            isChecked = true
         }
         layout.addView(enabled)
         val fields = linkedMapOf<String, EditText>()
@@ -1556,8 +1559,8 @@ open class BlockController(
                         require(config.factor != 0.0 && config.factor.isFinite() && config.offset.isFinite()) {
                             "Factor must be finite and non-zero; offset must be finite."
                         }
-                        require(config.byteOffset >= 2 && config.bitOffset in 0..7 && config.bitLength in 1..32) {
-                            "Response byte offset must be at least 2, bit offset 0-7 and bit length 1-32."
+                        require(config.byteOffset >= 0 && config.bitOffset in 0..7 && config.bitLength in 1..32) {
+                            "Response byte offset must be non-negative, bit offset 0-7 and bit length 1-32."
                         }
                         customSignal = config
                         updateSignalValue(if (previousConfig != null) signalValue else config.min)
