@@ -867,22 +867,24 @@ open class BlockView(
         nodeWorldPos: Coordinates,
         textColor: Int
     ) {
-        textPaint.color = textColor
-        textPaint.textSize = getTextSize()
+        val routerTextPaint = TextPaint(textPaint).apply {
+            color = textColor
+            textSize = getTextSize()
+        }
         val title = TextUtils.ellipsize(
             model!!.name,
-            textPaint,
+            routerTextPaint,
             width - blockStandardContentPadding * 2f,
             TextUtils.TruncateAt.END
         ).toString()
         val titleY = nodeWorldPos.y + 48f - (
-            textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent
+            routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
         ) / 2f
         canvas.drawText(
             title,
-            nodeWorldPos.x + (width - textPaint.measureText(title)) / 2f,
+            nodeWorldPos.x + (width - routerTextPaint.measureText(title)) / 2f,
             titleY,
-            textPaint
+            routerTextPaint
         )
 
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
@@ -897,15 +899,15 @@ open class BlockView(
             paint.alpha = 255
 
             val label = (index + 1).toString()
-            textPaint.color = if (enabled) 0xffffffff.toInt() else textColor
+            routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
             val labelY = bounds.centerY() - (
-                textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent
+                routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
             ) / 2f
             canvas.drawText(
                 label,
-                bounds.centerX() - textPaint.measureText(label) / 2f,
+                bounds.centerX() - routerTextPaint.measureText(label) / 2f,
                 labelY,
-                textPaint
+                routerTextPaint
             )
         }
     }
