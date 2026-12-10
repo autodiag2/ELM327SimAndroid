@@ -1951,7 +1951,6 @@ open class BlockController(
                 if (!refreshPreview()) return@setOnClickListener
                 val config = activeConfig ?: return@setOnClickListener
                 text = fields.getValue("example").text.toString()
-                name = fields.getValue("name").text.toString().trim().ifBlank { "Custom Vehicle Signal" }
                 customSignal = config
                 updateSignalValue(selectedValue)
                 linkValidationError = null
