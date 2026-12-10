@@ -304,7 +304,8 @@ open class BlockView(
             BlockController.Type.NOT,
             BlockController.Type.CLIENT_CONNECTED,
             BlockController.Type.CLIENT_DISCONNECTED,
-            BlockController.Type.CONTAINER ->
+            BlockController.Type.CONTAINER,
+            BlockController.Type.PATH_ROUTER ->
                 ""
         }
 
@@ -318,6 +319,21 @@ open class BlockView(
             model!!.type ==
             BlockController.Type.CONTAINER
         ) {
+            return
+        }
+
+        if (model!!.type == BlockController.Type.PATH_ROUTER) {
+            val buttonCount = getPathRouterTargets().size
+            val buttonWidth = if (buttonCount > 0) {
+                buttonCount * 40f + (buttonCount - 1) * 8f + blockStandardContentPadding * 2f
+            } else {
+                0f
+            }
+            width = max(
+                260f,
+                max(getTextWidth(model!!.name) + blockStandardContentPadding * 2f, buttonWidth)
+            )
+            height = 150f
             return
         }
 
@@ -498,6 +514,12 @@ open class BlockView(
         val cornerRadius =
             if (isContainer) 18f else 14f
 
+        val blockLayer = if (parentView.isBlockInactive(model!!)) {
+            canvas.saveLayerAlpha(rect, 88)
+        } else {
+            -1
+        }
+
         canvas.drawRoundRect(
             rect,
             cornerRadius,
@@ -597,8 +619,11 @@ open class BlockView(
              * Non-container blocks have a title and multiple summary lines.
              */
 
-            val title = model!!.name
-            val summaryLines = getSummary()
+            if (model!!.type == BlockController.Type.PATH_ROUTER) {
+                drawPathRouterContent(canvas, nodeWorldPos, textColor)
+            } else {
+                val title = model!!.name
+                val summaryLines = getSummary()
 
             logDebug(
                 "Block ${model!!.id} summary lines: ${summaryLines}"
@@ -738,8 +763,9 @@ open class BlockView(
                     bounds.height() + lineSpacing
             }
 
-            if (model!!.type == BlockController.Type.SEND_SIGNAL) {
-                drawSignalSlider(canvas, nodeWorldPos)
+                if (model!!.type == BlockController.Type.SEND_SIGNAL) {
+                    drawSignalSlider(canvas, nodeWorldPos)
+                }
             }
         }
 
@@ -752,6 +778,10 @@ open class BlockView(
         drawPorts(
             canvas
         )
+
+        if (blockLayer >= 0) {
+            canvas.restoreToCount(blockLayer)
+        }
 
         /*
          * ------------------------------------------------------------
@@ -772,6 +802,111 @@ open class BlockView(
                     drawn
                 )
             }
+        }
+    }
+
+    fun getPathRouterTargets(): List<BlockController> {
+        val router = model ?: return emptyList()
+        val controller = parentView.model ?: return emptyList()
+
+        return controller.links
+            .filter { it.from == router.id }
+            .mapNotNull { link ->
+                val target = controller.blocks.find { it.id == link.to } ?: return@mapNotNull null
+                val targetView = target.view ?: return@mapNotNull null
+                val position = targetView.getWorldCoords()
+                Triple(
+                    target,
+                    position.x + targetView.width / 2f,
+                    position.y + targetView.height / 2f
+                )
+            }
+            .sortedWith(
+                compareBy<Triple<BlockController, Float, Float>> { it.second }
+                    .thenBy { it.third }
+                    .thenBy { it.first.id }
+            )
+            .map { it.first }
+    }
+
+    private fun getPathRouterButtonBounds(index: Int): RectF? {
+        val count = getPathRouterTargets().size
+        if (model?.type != BlockController.Type.PATH_ROUTER || index !in 0 until count) {
+            return null
+        }
+
+        val nodeWorldPos = getWorldCoords()
+        val gap = 8f
+        val availableWidth = width - blockStandardContentPadding * 2f
+        val buttonWidth = ((availableWidth - gap * (count - 1)) / count)
+            .coerceIn(26f, 40f)
+        val totalWidth = buttonWidth * count + gap * (count - 1)
+        val left = nodeWorldPos.x + (width - totalWidth) / 2f + index * (buttonWidth + gap)
+        val centerY = nodeWorldPos.y + height - 48f
+
+        return RectF(left, centerY - 16f, left + buttonWidth, centerY + 16f)
+    }
+
+    fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
+        if (model?.type != BlockController.Type.PATH_ROUTER) return null
+        for (index in getPathRouterTargets().indices) {
+            if (getPathRouterButtonBounds(index)?.contains(worldX, worldY) == true) {
+                return index
+            }
+        }
+        return null
+    }
+
+    fun togglePathRouterButton(index: Int) {
+        val target = getPathRouterTargets().getOrNull(index) ?: return
+        parentView.model?.togglePathRouterPath(model!!, target.id)
+    }
+
+    private fun drawPathRouterContent(
+        canvas: Canvas,
+        nodeWorldPos: Coordinates,
+        textColor: Int
+    ) {
+        textPaint.color = textColor
+        textPaint.textSize = getTextSize()
+        val title = TextUtils.ellipsize(
+            model!!.name,
+            textPaint,
+            width - blockStandardContentPadding * 2f,
+            TextUtils.TruncateAt.END
+        ).toString()
+        val titleY = nodeWorldPos.y + 48f - (
+            textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent
+        ) / 2f
+        canvas.drawText(
+            title,
+            nodeWorldPos.x + (width - textPaint.measureText(title)) / 2f,
+            titleY,
+            textPaint
+        )
+
+        val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
+        for ((index, target) in getPathRouterTargets().withIndex()) {
+            val bounds = getPathRouterButtonBounds(index) ?: continue
+            val enabled = target.id !in model!!.disabledPathTargets
+            paint.style = Paint.Style.FILL
+            paint.color = if (enabled) accentColor else secondaryColor
+            paint.alpha = if (enabled) 255 else 110
+            canvas.drawRoundRect(bounds, 12f, 12f, paint)
+            paint.alpha = 255
+
+            val label = (index + 1).toString()
+            textPaint.color = if (enabled) 0xffffffff.toInt() else textColor
+            val labelY = bounds.centerY() - (
+                textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent
+            ) / 2f
+            canvas.drawText(
+                label,
+                bounds.centerX() - textPaint.measureText(label) / 2f,
+                labelY,
+                textPaint
+            )
         }
     }
 
