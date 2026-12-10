@@ -139,6 +139,28 @@ class PathRouterGraphTest {
     }
 
     @Test
+    fun shadowTargetSurvivesJsonRoundTripAndCloning() {
+        val shadow = BlockController(
+            type = BlockController.Type.SHADOW,
+            shadowTargetId = 12,
+            id = 10
+        )
+
+        val json = shadow.toJson()
+        assertEquals("shadow", json.optString("type"))
+        assertEquals(12, json.getJSONObject("content").getInt("targetId"))
+
+        val restored = BlockController.fromJson(json, 10, null)
+        assertTrue(restored != null)
+        assertEquals(BlockController.Type.SHADOW, restored!!.type)
+        assertEquals(12, restored.shadowTargetId)
+
+        val clone = BlockController.fromJson(json, 20, null)
+        assertTrue(clone != null)
+        assertEquals(12, clone!!.shadowTargetId)
+    }
+
+    @Test
     fun pathRouterDisabledTargetsSurviveJsonRoundTrip() {
         val router = BlockController(
             type = BlockController.Type.PATH_ROUTER,
