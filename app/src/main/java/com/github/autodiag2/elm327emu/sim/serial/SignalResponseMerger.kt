@@ -49,7 +49,7 @@ data class CustomSignalConfig(
             val absoluteBit = bitOffset + bit
             val byteIndex = byteOffset + absoluteBit / 8
             require(byteIndex in result.indices) {
-                "Custom signal bit range exceeds the OBD response"
+                "Custom signal bit range exceeds the example response"
             }
             val bitMask = 1 shl (absoluteBit % 8)
             val byteValue = result[byteIndex].toInt() and 0xFF
