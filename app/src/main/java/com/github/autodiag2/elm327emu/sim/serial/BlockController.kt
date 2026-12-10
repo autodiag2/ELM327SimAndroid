@@ -1738,6 +1738,7 @@ open class ObdResponseBlockController(
     ): ByteArray {
         val base = buildBaseResponsePayload(interpolate)
         val config = customSignal ?: return base
+        updateSignalValue(signalValue)
         return config.apply(base, signalValue)
     }
 }
