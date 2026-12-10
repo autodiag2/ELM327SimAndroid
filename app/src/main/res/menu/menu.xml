@@ -94,47 +94,34 @@
             android:title="@string/sim_custom_serial_script_add_block">
             <menu>
                 <item
-                    android:title="@string/sim_custom_serial_script_category_connection">
-                    <menu>
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_client_connected"
-                            android:title="@string/sim_custom_serial_script_add_client_connected" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_client_disconnected"
-                            android:title="@string/sim_custom_serial_script_add_client_disconnected" />
-                    </menu>
-                </item>
-                <item
-                    android:title="@string/sim_custom_serial_script_category_block_state">
-                    <menu>
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_and"
-                            android:title="@string/sim_custom_serial_script_add_and" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_or"
-                            android:title="@string/sim_custom_serial_script_add_or" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_xor"
-                            android:title="@string/sim_custom_serial_script_add_xor" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_not"
-                            android:title="@string/sim_custom_serial_script_add_not" />
-                    </menu>
-                </item>
-                <item
                     android:title="@string/sim_custom_serial_script_category_logic">
                     <menu>
                         <item
+                            android:title="@string/sim_custom_serial_script_category_block_state">
+                            <menu>
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_and"
+                                    android:title="@string/sim_custom_serial_script_add_and" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_or"
+                                    android:title="@string/sim_custom_serial_script_add_or" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_xor"
+                                    android:title="@string/sim_custom_serial_script_add_xor" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_not"
+                                    android:title="@string/sim_custom_serial_script_add_not" />
+                            </menu>
+                        </item>
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_variable_write"
                             android:title="@string/sim_custom_serial_script_add_variable_write" />
-                    </menu>
-                </item>
-                <item
-                    android:title="@string/sim_custom_serial_script_category_routing">
-                    <menu>
                         <item
                             android:id="@+id/sim_custom_serial_script_add_path_router"
                             android:title="@string/sim_custom_serial_script_add_path_router" />
+                        <item
+                            android:id="@+id/sim_custom_serial_script_add_start"
+                            android:title="@string/sim_custom_serial_script_add_start" />
                     </menu>
                 </item>
                 <item
@@ -164,21 +151,22 @@
                             android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
                             android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_send_signal"
+                            android:title="@string/sim_custom_serial_script_add_send_signal" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_recv"
                             android:title="@string/sim_custom_serial_script_add_recv" />
+                        <item
+                            android:id="@+id/sim_custom_serial_script_add_client_connected"
+                            android:title="@string/sim_custom_serial_script_add_client_connected" />
+                        <item
+                            android:id="@+id/sim_custom_serial_script_add_client_disconnected"
+                            android:title="@string/sim_custom_serial_script_add_client_disconnected" />
                     </menu>
                 </item>
                 <item
-                    android:title="@string/sim_custom_serial_script_category_other">
-                    <menu>
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_start"
-                            android:title="@string/sim_custom_serial_script_add_start" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_delay"
-                            android:title="@string/sim_custom_serial_script_add_delay" />
-                    </menu>
-                </item>
+                    android:id="@+id/sim_custom_serial_script_add_delay"
+                    android:title="@string/sim_custom_serial_script_add_delay" />
             </menu>
         </item>
         <item
