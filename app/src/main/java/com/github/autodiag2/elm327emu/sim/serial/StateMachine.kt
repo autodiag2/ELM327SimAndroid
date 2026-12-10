@@ -1174,7 +1174,8 @@ class StateMachine(
         return block.type == BlockController.Type.AND ||
             block.type == BlockController.Type.OR ||
             block.type == BlockController.Type.XOR ||
-            block.type == BlockController.Type.NOT
+            block.type == BlockController.Type.NOT ||
+            block.type == BlockController.Type.SIGNAL_MULTIPLEXER
     }
 
     private fun gateInputs(gate: BlockController): List<BlockController> {
@@ -1185,6 +1186,25 @@ class StateMachine(
                     it.id == link.from && it.type != BlockController.Type.SHADOW
                 }
             }
+    }
+
+    private fun evaluateSignalMultiplexerPath(path: Path) {
+        when (evaluateGate(path.block)) {
+            BlockController.State.SUCCESS -> {
+                path.state = State.READY
+                logDebug("SIGNAL MULTIPLEXER READY ${path.block.id}")
+            }
+            BlockController.State.FAILED -> {
+                setBlockState(path.block, BlockController.State.FAILED)
+                advance(path)
+            }
+            null -> {
+                path.state = State.WAIT
+                setBlockState(path.block, BlockController.State.IN_PROGRESS)
+                logDebug("SIGNAL MULTIPLEXER WAIT ${path.block.id}")
+            }
+            else -> {}
+        }
     }
 
     private fun evaluateGatePath(path: Path) {
@@ -1298,6 +1318,19 @@ class StateMachine(
                         BlockController.State.FAILED
 
                     failedCount > 0 ->
+                        BlockController.State.SUCCESS
+
+                    else ->
+                        null
+                }
+            }
+
+            BlockController.Type.SIGNAL_MULTIPLEXER -> {
+                when {
+                    inputs.isEmpty() || failedCount > 0 ->
+                        BlockController.State.FAILED
+
+                    successCount == inputs.size ->
                         BlockController.State.SUCCESS
 
                     else ->
@@ -1444,10 +1477,11 @@ class StateMachine(
 
     private fun executeSendObd(
         block: ObdResponseBlockController,
-        onOutput: ((ByteArray) -> Unit)?
+        onOutput: ((ByteArray) -> Unit)?,
+        signalSources: List<BlockController> = emptyList()
     ) {
         refreshEmulatorStateVariables()
-        val payload = block.buildResponsePayload(expressionEngine::interpolate)
+        val payload = block.buildResponsePayload(expressionEngine::interpolate, signalSources)
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
@@ -1647,7 +1681,16 @@ class StateMachine(
 
                 BlockController.Type.SEND_OBD,
                 BlockController.Type.SEND_SIGNAL -> {
-                    executeSendObd(block as ObdResponseBlockController, path.outputHandler)
+                    val isSignalSource = block.type == BlockController.Type.SEND_SIGNAL ||
+                        (block.type == BlockController.Type.SEND_OBD && block.customSignal != null)
+                    val isConsumedByMultiplexer = isSignalSource && controller.links.any { link ->
+                        link.from == block.id && controller.blocks.any { target ->
+                            target.id == link.to && target.type == BlockController.Type.SIGNAL_MULTIPLEXER
+                        }
+                    }
+                    if (!isConsumedByMultiplexer) {
+                        executeSendObd(block as ObdResponseBlockController, path.outputHandler)
+                    }
 
                     setBlockState(
                         block,
@@ -1655,6 +1698,26 @@ class StateMachine(
                     )
 
                     advance(path)
+                }
+
+                BlockController.Type.SIGNAL_MULTIPLEXER -> {
+                    when (evaluateGate(block)) {
+                        BlockController.State.SUCCESS -> {
+                            val sources = gateInputs(block)
+                            executeSendObd(block as ObdResponseBlockController, path.outputHandler, sources)
+                            setBlockState(block, BlockController.State.SUCCESS)
+                            advance(path)
+                        }
+                        BlockController.State.FAILED -> {
+                            setBlockState(block, BlockController.State.FAILED)
+                            advance(path)
+                        }
+                        null -> {
+                            path.state = State.WAIT
+                            setBlockState(block, BlockController.State.IN_PROGRESS)
+                        }
+                        else -> {}
+                    }
                 }
 
                 BlockController.Type.RECV -> {
@@ -2014,7 +2077,11 @@ class StateMachine(
                 )
 
                 path.state = State.FINISHED
-                evaluateGatePath(existingPath)
+                if (firstBlock.type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+                    evaluateSignalMultiplexerPath(existingPath)
+                } else {
+                    evaluateGatePath(existingPath)
+                }
                 return
             }
         }
