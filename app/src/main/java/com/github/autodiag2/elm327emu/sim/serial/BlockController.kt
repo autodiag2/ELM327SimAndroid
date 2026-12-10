@@ -1285,7 +1285,17 @@ open class BlockController(
         }
     }
 
+    fun hasSignalSlider(): Boolean =
+        (type == Type.SEND_SIGNAL && getSignal() != null) ||
+            (type == Type.SEND_OBD && customSignal != null)
+
+    fun getSignalMin(): Double? = getSignal()?.min ?: customSignal?.min
+    fun getSignalMax(): Double? = getSignal()?.max ?: customSignal?.max
+    fun getSignalStep(): Double? = getSignal()?.step ?: customSignal?.step
+    fun getSignalUnit(): String? = getSignal()?.unit ?: customSignal?.unit
+
     fun getSignalDisplayName(context: Context): String {
+        customSignal?.let { return it.name }
         val signal = getSignal() ?: return signalPath
         val resourceName = "signal_" + signal.path.replace(".", "_")
         val resourceId = context.resources.getIdentifier(resourceName, "string", context.packageName)
@@ -1293,13 +1303,11 @@ open class BlockController(
     }
 
     fun updateSignalValue(value: Double) {
-        val signal = getSignal() ?: return
-        val step = if (signal.step <= 0.0) 1.0 else signal.step
-        val scale = (1.0 / step).toInt().coerceAtLeast(1)
-        val minValue = (signal.min * scale).toInt()
-        val maxValue = (signal.max * scale).toInt()
-        val valueInt = (value.coerceIn(signal.min, signal.max) * scale).toInt()
-        signalValue = valueInt.coerceIn(minValue, maxValue).toDouble() / scale
+        val min = getSignalMin() ?: return
+        val max = getSignalMax() ?: return
+        val step = getSignalStep()?.takeIf { it > 0.0 } ?: 1.0
+        val clamped = value.coerceIn(min, max)
+        signalValue = (min + kotlin.math.round((clamped - min) / step) * step).coerceIn(min, max)
         view?.parentView?.refresh()
     }
 
