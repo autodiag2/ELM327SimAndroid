@@ -149,7 +149,36 @@ class CustomController(
      * This is deliberately separate from selection and runtime
      * state changes.
      */
+    private fun validateSignalMultiplexers() {
+        for (multiplexer in blocks.filter { it.type == BlockController.Type.SIGNAL_MULTIPLEXER }) {
+            val sources = links
+                .filter { it.to == multiplexer.id }
+                .mapNotNull { link -> blocks.find { it.id == link.from } }
+            multiplexer.linkValidationError = if (sources.isEmpty()) {
+                null
+            } else {
+                try {
+                    val unsupported = sources.firstOrNull {
+                        it.type != BlockController.Type.DEFINE_SIGNAL &&
+                            it.type != BlockController.Type.SEND_SIGNAL &&
+                            !(it.type == BlockController.Type.SEND_OBD && it.customSignal != null)
+                    }
+                    if (unsupported != null) {
+                        "Block '" + unsupported.name + "' is not a signal source. Link a Define signal block."
+                    } else {
+                        SignalResponseMerger.incompatibility(
+                            sources.map { it.toSignalMergeSource { expression -> expression } }
+                        )
+                    }
+                } catch (error: Exception) {
+                    error.message ?: "The linked signals cannot be merged."
+                }
+            }
+        }
+    }
+
     public fun onDataChanged() {
+        validateSignalMultiplexers()
         stateMachine.customModelChanged()
         view?.refresh()
     }
