@@ -231,8 +231,7 @@ class CustomController(
 
     override fun onLinkToBlock(
         from: BlockView,
-        to: BlockView,
-        routeSide: LinkRouter.Side
+        to: BlockView
     ) {
         if (from.model!!.type == BlockController.Type.SHADOW ||
             to.model!!.type == BlockController.Type.START ||
@@ -243,7 +242,6 @@ class CustomController(
                 it.to == to.model!!.id
         }
         if (existingLink != null) {
-            existingLink.routeSide = routeSide
             onDataChanged()
             return
         }
@@ -279,8 +277,7 @@ class CustomController(
         val linkModel =
             LinkController(
                 from.model!!.id,
-                to.model!!.id,
-                routeSide = routeSide
+                to.model!!.id
             )
 
         val view = this.view
@@ -1374,9 +1371,7 @@ class CustomController(
             val duplicateLink =
                 LinkController(
                     from = newFrom.id,
-                    to = newTo.id,
-                    routeSide = link.routeSide,
-                    force = link.force
+                    to = newTo.id
                 )
 
             val view = this.view
@@ -1542,16 +1537,6 @@ class CustomController(
             linkObject.put(
                 "to",
                 link.to
-            )
-
-            linkObject.put(
-                "side",
-                link.routeSide.name.lowercase()
-            )
-
-            linkObject.put(
-                "force",
-                link.force
             )
 
             jsonFlow.put(
@@ -1828,9 +1813,7 @@ class CustomController(
             val link =
                 LinkController(
                     from = from,
-                    to = to,
-                    routeSide = LinkRouter.Side.from(jsonLink.optString("side", "right")),
-                    force = jsonLink.optDouble("force", 1.0).toFloat().coerceIn(0.1f, 8f)
+                    to = to
                 )
 
             val view = this.view
