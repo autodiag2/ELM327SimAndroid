@@ -55,7 +55,7 @@ object LinkRouter {
             val target = nodesById[edge.to] ?: return@mapNotNull null
             val start = Point(source.x + source.width / 2f, source.y + source.height)
             val end = Point(target.x + target.width / 2f, target.y)
-            val points = findRoute(start, end, nodes, setOf(edge.from, edge.to))
+            val points = findRoute(start, end, nodes, emptySet())
             if (points.size < 2) null else Pair(edge.from to edge.to, points)
         }.toMap()
     }
@@ -85,10 +85,18 @@ object LinkRouter {
             }
         val startStub = Point(start.x, start.y + PORT_STUB)
         val endStub = Point(end.x, end.y - PORT_STUB)
-        val xs = (listOf(startStub.x, endStub.x) + obstacles.flatMap { listOf(it.left, it.right) })
-            .distinct().sorted()
-        val ys = (listOf(startStub.y, endStub.y) + obstacles.flatMap { listOf(it.top, it.bottom) })
-            .distinct().sorted()
+        val obstacleLeft = obstacles.minOfOrNull { it.left } ?: min(startStub.x, endStub.x)
+        val obstacleRight = obstacles.maxOfOrNull { it.right } ?: max(startStub.x, endStub.x)
+        val obstacleTop = obstacles.minOfOrNull { it.top } ?: min(startStub.y, endStub.y)
+        val obstacleBottom = obstacles.maxOfOrNull { it.bottom } ?: max(startStub.y, endStub.y)
+        val xs = (
+            listOf(startStub.x, endStub.x, obstacleLeft - CLEARANCE, obstacleRight + CLEARANCE) +
+                obstacles.flatMap { listOf(it.left, it.right) }
+            ).distinct().sorted()
+        val ys = (
+            listOf(startStub.y, endStub.y, obstacleTop - CLEARANCE, obstacleBottom + CLEARANCE) +
+                obstacles.flatMap { listOf(it.top, it.bottom) }
+            ).distinct().sorted()
         val columns = xs.size
         val pointCount = columns * ys.size
         if (pointCount == 0) return emptyList()
@@ -184,9 +192,7 @@ object LinkRouter {
             }
         }
 
-        if (bestState < 0 || bestCost.isInfinite()) {
-            return simplify(listOf(start, startStub, endStub, end))
-        }
+        if (bestState < 0 || bestCost.isInfinite()) return emptyList()
 
         val indices = mutableListOf<Int>()
         var state = bestState
