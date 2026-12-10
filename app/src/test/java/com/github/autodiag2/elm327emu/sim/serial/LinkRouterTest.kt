@@ -82,6 +82,56 @@ class LinkRouterTest {
     }
 
     @Test
+    fun routeIgnoresAncestorContainersOfSourceAndDestination() {
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f, parentId = 10),
+            LinkRouter.Node(2, 100f, 400f, 200f, 80f, parentId = 10),
+            LinkRouter.Node(10, 50f, -20f, 300f, 500f, isContainer = true)
+        )
+
+        val route = LinkRouter.route(
+            nodes,
+            listOf(LinkRouter.Edge(1, 2))
+        ).getValue(Pair(1, 2))
+
+        assertTrue(route.size >= 2)
+        assertTrue(route.all { it.x in 50f..350f })
+    }
+
+    @Test
+    fun routeStillAvoidsUnrelatedContainers() {
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f),
+            LinkRouter.Node(2, 100f, 400f, 200f, 80f),
+            LinkRouter.Node(10, 100f, 150f, 200f, 100f, isContainer = true)
+        )
+
+        val route = LinkRouter.route(
+            nodes,
+            listOf(LinkRouter.Edge(1, 2))
+        ).getValue(Pair(1, 2))
+
+        assertTrue(route.any { it.x == 82f || it.x == 318f })
+    }
+
+    @Test
+    fun nestedContainerAncestorsAreIgnoredForMemberLinks() {
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f, parentId = 11),
+            LinkRouter.Node(2, 100f, 400f, 200f, 80f, parentId = 11),
+            LinkRouter.Node(11, 70f, -10f, 260f, 460f, parentId = 10, isContainer = true),
+            LinkRouter.Node(10, 40f, -30f, 320f, 500f, isContainer = true)
+        )
+
+        val route = LinkRouter.route(
+            nodes,
+            listOf(LinkRouter.Edge(1, 2))
+        ).getValue(Pair(1, 2))
+
+        assertTrue(route.size >= 2)
+    }
+
+    @Test
     fun containerCanBeSourceOrDestinationWithoutRoutingFailure() {
         val nodes = listOf(
             LinkRouter.Node(1, 100f, 0f, 200f, 80f),
