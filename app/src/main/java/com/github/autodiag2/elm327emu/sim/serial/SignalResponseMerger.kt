@@ -78,8 +78,8 @@ object SignalResponseMerger {
             ) {
                 return "Signals produce responses with different lengths."
             }
-            val firstPrefix = first.baseline.take(2)
-            val sourcePrefix = source.baseline.take(2)
+            val firstPrefix = first.baseline.take(2).toByteArray()
+            val sourcePrefix = source.baseline.take(2).toByteArray()
             if (firstPrefix != sourcePrefix) {
                 return "Signals target different OBD commands: ${firstPrefix.toHex()} and ${sourcePrefix.toHex()}."
             }
@@ -156,7 +156,7 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
             val mask = requireNotNull(libautodiag.getObdSignalResponseMask(signalPath)) {
                 "Native library cannot determine the bit range for '$signalPath'."
             }
-            SignalMergeSource(getSignalDisplayNameForMerge(), response, baseline, mask)
+            SignalMergeSource(signal.name.ifBlank { signal.path }, response, baseline, mask)
         }
         type == BlockController.Type.SEND_OBD && customSignal != null -> {
             val obd = this as? ObdResponseBlockController
@@ -170,6 +170,3 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
     }
 }
 
-private fun BlockController.getSignalDisplayNameForMerge(): String =
-    getSignal()?.let { getSignalDisplayName(view?.context ?: throw IllegalStateException("Signal block has no view.")) }
-        ?: signalPath
