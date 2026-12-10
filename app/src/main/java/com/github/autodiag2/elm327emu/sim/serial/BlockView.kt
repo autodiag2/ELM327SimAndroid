@@ -267,37 +267,42 @@ open class BlockView(
         return getWorldCoordsRecurse(this)
     }
 
+    private fun contentModel(): BlockController {
+        return model!!.contentBlock()
+    }
+
     private fun getSummary(maxLines: Int = summaryMaxLines): List<String> {
-        val summary = when (model!!.type) {
+        val content = contentModel()
+        val summary = when (content.type) {
             BlockController.Type.START ->
                 ""
 
             BlockController.Type.DELAY ->
-                "${model!!.timeoutMs}ms"
+                "${content.timeoutMs}ms"
 
             BlockController.Type.SEND,
             BlockController.Type.SEND_OBD ->
-                model!!.text
+                content.text
 
             BlockController.Type.SEND_SIGNAL -> {
-                val signal = model!!.getSignal()
+                val signal = content.getSignal()
                 if (signal == null) {
-                    model!!.signalPath
+                    content.signalPath
                 } else {
                     val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
-                    val value = model!!.signalValue.let {
+                    val value = content.signalValue.let {
                         if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
                     }
-                    model!!.getSignalDisplayName(context) + "\n" + value + unit
+                    content.getSignalDisplayName(context) + "\n" + value + unit
                 }
             }
 
             BlockController.Type.RECV ->
-                model!!.text
+                content.text
 
-            BlockController.Type.LOG -> model!!.text
+            BlockController.Type.LOG -> content.text
             BlockController.Type.VARIABLE_WRITE ->
-                model!!.variableName + " = " + model!!.valueExpression
+                content.variableName + " = " + content.valueExpression
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
@@ -305,7 +310,8 @@ open class BlockView(
             BlockController.Type.CLIENT_CONNECTED,
             BlockController.Type.CLIENT_DISCONNECTED,
             BlockController.Type.CONTAINER,
-            BlockController.Type.PATH_ROUTER ->
+            BlockController.Type.PATH_ROUTER,
+            BlockController.Type.SHADOW ->
                 ""
         }
 
@@ -315,14 +321,13 @@ open class BlockView(
     }
 
     private fun updateBlockContentSize() {
-        if (
-            model!!.type ==
-            BlockController.Type.CONTAINER
-        ) {
+        val block = model!!
+        val content = contentModel()
+        if (block.type == BlockController.Type.CONTAINER) {
             return
         }
 
-        if (model!!.type == BlockController.Type.PATH_ROUTER) {
+        if (block.type == BlockController.Type.PATH_ROUTER) {
             val buttonCount = getPathRouterTargets().size
             val buttonWidth = if (buttonCount > 0) {
                 buttonCount * 56f + (buttonCount - 1) * 12f + blockStandardContentPadding * 2f
@@ -331,13 +336,13 @@ open class BlockView(
             }
             width = max(
                 260f,
-                max(getTextWidth(model!!.name) + blockStandardContentPadding * 2f, buttonWidth)
+                max(getTextWidth(content.name) + blockStandardContentPadding * 2f, buttonWidth)
             )
             height = 164f
             return
         }
 
-        val title = model!!.name
+        val title = content.name
         val summary = getSummary()
 
         val titlePaint = TextPaint(textPaint)
@@ -372,7 +377,7 @@ open class BlockView(
             blockStandardContentPadding * 2f
 
         val signalSliderHeight =
-            if (model!!.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+            if (content.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
 
         val requiredHeight =
             titleBounds.height() +
@@ -384,13 +389,13 @@ open class BlockView(
 
         width =
             max(
-                if (model!!.type == BlockController.Type.SEND_SIGNAL) 300f else 260f,
+                if (content.type == BlockController.Type.SEND_SIGNAL) 300f else 260f,
                 requiredWidth
             )
 
         height =
             max(
-                if (model!!.type == BlockController.Type.SEND_SIGNAL) 180f else 100f,
+                if (content.type == BlockController.Type.SEND_SIGNAL) 180f else 100f,
                 requiredHeight
             )
     }
@@ -407,12 +412,13 @@ open class BlockView(
         canvas: Canvas,
         nodeWorldPos: Coordinates
     ) {
-        if (model!!.state == BlockController.State.IDLE) {
+        val state = contentModel().state
+        if (state == BlockController.State.IDLE) {
             return
         }
 
         if (
-            model!!.state == BlockController.State.IN_PROGRESS &&
+            state == BlockController.State.IN_PROGRESS &&
             isRunning()
         ) {
             val phase =
@@ -424,7 +430,7 @@ open class BlockView(
         }
 
         val color =
-            when (model!!.state) {
+            when (state) {
                 BlockController.State.IDLE ->
                     return
 
@@ -625,7 +631,8 @@ open class BlockView(
             if (model!!.type == BlockController.Type.PATH_ROUTER) {
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
             } else {
-                val title = model!!.name
+                val content = contentModel()
+                val title = content.name
                 val summaryLines = getSummary()
 
             logDebug(
@@ -647,7 +654,7 @@ open class BlockView(
                 nodeWorldPos.y +
                     height -
                     blockStandardContentPadding -
-                    if (model!!.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+                    if (content.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
 
             val contentWidth =
                 max(
@@ -766,7 +773,7 @@ open class BlockView(
                     bounds.height() + lineSpacing
             }
 
-                if (model!!.type == BlockController.Type.SEND_SIGNAL) {
+                if (content.type == BlockController.Type.SEND_SIGNAL) {
                     drawSignalSlider(canvas, nodeWorldPos)
                 }
             }
@@ -925,25 +932,27 @@ open class BlockView(
     }
 
     fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
-        if (model?.type != BlockController.Type.SEND_SIGNAL) return false
+        if (model?.contentBlock()?.type != BlockController.Type.SEND_SIGNAL) return false
         return getSignalSliderBounds().contains(worldX, worldY)
     }
 
     fun setSignalValueFromWorldX(worldX: Float) {
-        val signal = model?.getSignal() ?: return
+        val content = model?.contentBlock() ?: return
+        val signal = content.getSignal() ?: return
         val bounds = getSignalSliderBounds()
         val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
         val value = signal.min + (signal.max - signal.min) * fraction
-        model?.updateSignalValue(value)
+        content.updateSignalValue(value)
         parentView.refresh()
     }
 
     private fun drawSignalSlider(canvas: Canvas, nodeWorldPos: Coordinates) {
-        val signal = model?.getSignal() ?: return
+        val content = model?.contentBlock() ?: return
+        val signal = content.getSignal() ?: return
         val bounds = getSignalSliderBounds(nodeWorldPos)
         val centerY = bounds.centerY()
         val fraction = if (signal.max > signal.min) {
-            ((model!!.signalValue - signal.min) / (signal.max - signal.min)).toFloat().coerceIn(0f, 1f)
+            ((content.signalValue - signal.min) / (signal.max - signal.min)).toFloat().coerceIn(0f, 1f)
         } else {
             0f
         }
@@ -967,6 +976,7 @@ open class BlockView(
     private fun drawPorts(
         canvas: Canvas
     ) {
+        if (model!!.type == BlockController.Type.SHADOW) return
         val selected = isSelected()
         val colorAccent = getThemeColor(
             androidx.appcompat.R.attr.colorAccent
