@@ -830,8 +830,6 @@ open class BlockController(
             )
         }
 
-        jsonBlock.put("type", type.name.lowercase())
-
         return jsonBlock
     }
     
