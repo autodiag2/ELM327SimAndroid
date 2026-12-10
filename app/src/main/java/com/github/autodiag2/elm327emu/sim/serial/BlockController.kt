@@ -1863,7 +1863,9 @@ open class BlockController(
                         validation["byteOffset"] = "OBD service and PID bytes cannot be modified"
                     }
                 } catch (error: Exception) {
-                    validation["bitLength"] = error.message ?: "Bit range exceeds the example response"
+                    val message = error.message ?: "Bit range exceeds the example response"
+                    val field = if (message.contains("exceeds")) "byteOffset" else "bitLength"
+                    validation[field] = message
                 }
             }
             for ((key, label) in errors) {
@@ -1878,23 +1880,25 @@ open class BlockController(
                 preview.text = "Unavailable"
                 return false
             }
-            activeConfig = config
-            activeBase = base
-            val count = kotlin.math.floor((config!!.max - config.min) / config.step + 1e-9)
+            val validConfig = config ?: return false
+            val validBase = base ?: return false
+            activeConfig = validConfig
+            activeBase = validBase
+            val count = kotlin.math.floor((validConfig.max - validConfig.min) / validConfig.step + 1e-9)
                 .toInt().coerceIn(0, 100000)
-            val clamped = selectedValue.coerceIn(config.min, config.max)
-            selectedValue = (config.min + kotlin.math.round((clamped - config.min) / config.step) * config.step)
-                .coerceIn(config.min, config.max)
+            val clamped = selectedValue.coerceIn(validConfig.min, validConfig.max)
+            selectedValue = (validConfig.min + kotlin.math.round((clamped - validConfig.min) / validConfig.step) * validConfig.step)
+                .coerceIn(validConfig.min, validConfig.max)
             updatingSlider = true
             slider.max = count
-            slider.progress = kotlin.math.round((selectedValue - config.min) / config.step)
+            slider.progress = kotlin.math.round((selectedValue - validConfig.min) / validConfig.step)
                 .toInt().coerceIn(0, count)
             slider.isEnabled = count > 0
             updatingSlider = false
             val shown = if (selectedValue == selectedValue.toLong().toDouble()) selectedValue.toLong().toString() else selectedValue.toString()
-            valueLabel.text = "Value: $shown" + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+            valueLabel.text = "Value: $shown" + validConfig.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
             preview.text = try {
-                config.apply(base, selectedValue).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                validConfig.apply(validBase, selectedValue).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
             } catch (error: Exception) {
                 "Invalid: " + (error.message ?: "Cannot build response")
             }
