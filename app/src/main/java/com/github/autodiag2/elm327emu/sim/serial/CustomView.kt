@@ -1370,7 +1370,11 @@ class CustomView(
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE -> return true
                 MotionEvent.ACTION_UP -> {
-                    pathRouterButtonBlock?.togglePathRouterButton(pathRouterButtonIndex)
+                    val point = screenToWorld(event.x, event.y)
+                    val block = pathRouterButtonBlock
+                    if (block?.findPathRouterButtonIndex(point.first, point.second) == pathRouterButtonIndex) {
+                        block.togglePathRouterButton(pathRouterButtonIndex)
+                    }
                     pathRouterButtonBlock = null
                     pathRouterButtonIndex = -1
                     invalidate()
