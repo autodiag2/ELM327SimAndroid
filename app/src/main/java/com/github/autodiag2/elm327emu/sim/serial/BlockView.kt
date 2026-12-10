@@ -551,7 +551,7 @@ open class BlockView(
 
         paint.style = Paint.Style.FILL
         paint.color = colorPrimaryDark
-        paint.alpha = if (isContainer) 255 else 0
+        paint.alpha = 0
 
         val cornerRadius =
             if (isContainer) 18f else 14f
