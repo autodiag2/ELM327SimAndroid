@@ -17,6 +17,16 @@
         android:inputType="text" />
 
     <TextView
+        android:id="@+id/sim_customserial_edit_variable_write_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/sim_customserial_edit_variable_write_special_warning"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/sim_customserial_edit_variable_write_value_label" />
