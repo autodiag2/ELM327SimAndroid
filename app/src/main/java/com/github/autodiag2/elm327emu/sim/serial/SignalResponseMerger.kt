@@ -32,10 +32,13 @@ data class CustomSignalConfig(
     }
 
     fun apply(payload: ByteArray, value: Double): ByteArray {
+        require(min.isFinite() && max.isFinite() && min <= max) { "Custom signal range is invalid" }
+        require(step > 0.0 && step.isFinite()) { "Custom signal step must be positive" }
         require(factor != 0.0 && factor.isFinite()) { "Custom signal factor must be finite and non-zero" }
         require(value.isFinite() && offset.isFinite()) { "Custom signal value and offset must be finite" }
         mask(payload.size)
-        val raw = ((value - offset) / factor).roundToLong()
+        val physicalValue = value.coerceIn(min, max)
+        val raw = ((physicalValue - offset) / factor).roundToLong()
         val maximumRaw = (1L shl bitLength) - 1L
         require(raw in 0L..maximumRaw) {
             "Custom signal value cannot be represented by its bit range"
