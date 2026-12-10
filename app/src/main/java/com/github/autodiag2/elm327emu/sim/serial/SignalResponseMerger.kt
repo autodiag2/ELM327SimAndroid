@@ -13,7 +13,8 @@ data class CustomSignalConfig(
     val bitOffset: Int = 0,
     val bitLength: Int = 8,
     val factor: Double = 1.0,
-    val offset: Double = 0.0
+    val offset: Double = 0.0,
+    val messageType: String = "OBD"
 ) {
     fun mask(size: Int): ByteArray {
         require(byteOffset >= 0 && bitOffset in 0..7 && bitLength in 1..32) {
@@ -67,14 +68,18 @@ data class SignalMergeSource(
     val name: String,
     val response: ByteArray,
     val baseline: ByteArray,
-    val mask: ByteArray
+    val mask: ByteArray,
+    val messageType: String = "OBD"
 )
 
 object SignalResponseMerger {
     fun incompatibility(sources: List<SignalMergeSource>): String? {
         if (sources.isEmpty()) return "The multiplexer has no linked signals."
         val first = sources.first()
-        if (first.response.size < 2) {
+        if (first.messageType !in setOf("OBD", "CAN")) {
+            return "Unsupported signal message type '" + first.messageType + "'."
+        }
+        if (first.messageType == "OBD" && first.response.size < 2) {
             return "OBD responses must include the service and PID bytes."
         }
         if (first.response.size != first.baseline.size || first.response.size != first.mask.size) {
@@ -89,17 +94,22 @@ object SignalResponseMerger {
             ) {
                 return "Signals produce responses with different lengths."
             }
-            val firstPrefix = first.baseline.take(2).toByteArray()
-            val sourcePrefix = source.baseline.take(2).toByteArray()
-            if (!firstPrefix.contentEquals(sourcePrefix)) {
-                return "Signals target different OBD commands: ${firstPrefix.toHex()} and ${sourcePrefix.toHex()}."
+            if (source.messageType != first.messageType) {
+                return "Signals use different message types: " + first.messageType + " and " + source.messageType + "."
+            }
+            if (first.messageType == "OBD") {
+                val firstPrefix = first.baseline.take(2).toByteArray()
+                val sourcePrefix = source.baseline.take(2).toByteArray()
+                if (!firstPrefix.contentEquals(sourcePrefix)) {
+                    return "Signals target different OBD commands: " + firstPrefix.toHex() + " and " + sourcePrefix.toHex() + "."
+                }
             }
         }
         for (source in sources) {
-            if (source.mask.size >= 2 &&
+            if (source.messageType == "OBD" && source.mask.size >= 2 &&
                 (source.mask[0].toInt() != 0 || source.mask[1].toInt() != 0)
             ) {
-                return "Signal '${source.name}' targets the OBD response service or PID bytes. Multiplexed signals must target response data bytes."
+                return "Signal '" + source.name + "' targets the OBD response service or PID bytes. Multiplexed OBD signals must target response data bytes."
             }
         }
 
@@ -172,7 +182,7 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
             val mask = requireNotNull(libautodiag.getObdSignalResponseMask(signalPath)) {
                 "Native library cannot determine the bit range for '$signalPath'."
             }
-            SignalMergeSource(signal.name.ifBlank { signal.path }, response, baseline, mask)
+            SignalMergeSource(signal.name.ifBlank { signal.path }, response, baseline, mask, "OBD")
         }
         type == BlockController.Type.SEND_OBD && customSignal != null -> {
             val obd = this as? ObdResponseBlockController
@@ -181,9 +191,19 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
             updateSignalValue(signalValue)
             val baseline = obd.buildBaseResponsePayload(interpolate)
             val response = config.apply(baseline, signalValue)
-            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size))
+            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
         }
-        else -> throw IllegalArgumentException("Only signal blocks and OBD blocks with a custom signal can be linked to a signal multiplexer.")
+        type == BlockController.Type.DEFINE_SIGNAL -> {
+            val obd = this as? DefineSignalBlockController
+                ?: throw IllegalArgumentException("Define signal blocks must use the OBD send pipeline.")
+            val config = requireNotNull(customSignal) {
+                "Configure a signal before linking it to a multiplexer."
+            }
+            val baseline = obd.buildBaseResponsePayload(interpolate)
+            val response = config.apply(baseline, signalValue)
+            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
+        }
+        else -> throw IllegalArgumentException("Only signal source blocks can be linked to a signal multiplexer.")
     }
 }
 
