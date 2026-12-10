@@ -225,4 +225,10 @@
             android:title="@string/sim_custom_serial_script_dup" />
     </group>
 
+    <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_block_selected">
+        <item
+            android:id="@+id/sim_custom_serial_script_shadow_copy"
+            android:title="@string/sim_custom_serial_script_shadow_copy" />
+    </group>
+
 </menu>
