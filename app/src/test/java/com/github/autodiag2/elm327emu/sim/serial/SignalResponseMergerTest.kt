@@ -63,6 +63,23 @@ class SignalResponseMergerTest {
     }
 
     @Test
+    fun rejectsSignalsThatOverlapObdServiceOrPidBytes() {
+        val sources = listOf(
+            SignalMergeSource(
+                "custom",
+                byteArrayOf(0x41, 0x0C, 0x01),
+                byteArrayOf(0x41, 0x0C, 0x00),
+                byteArrayOf(0x01, 0x00, 0x00)
+            )
+        )
+
+        val error = SignalResponseMerger.incompatibility(sources)
+
+        assertNotNull(error)
+        assertTrue(error!!.contains("service or PID"))
+    }
+
+    @Test
     fun customSignalWritesOnlyItsConfiguredBits() {
         val config = CustomSignalConfig(
             min = 0.0,
