@@ -104,19 +104,19 @@ class SerialExpressionEngineAdditionalTest {
         val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
 
         engine.setManagedVariable("proto", 6)
-        assertEquals(BigDecimal("6"), engine.evaluate("\$proto"))
+        assertEquals(6, engine.evaluate("\$proto"))
         engine.setManagedVariable("proto", 7)
-        assertEquals(BigDecimal("7"), engine.evaluate("\$proto"))
+        assertEquals(7, engine.evaluate("\$proto"))
 
         engine.setVariable("\$PROTO", 11)
         engine.setManagedVariable("proto", 8)
 
-        assertEquals(BigDecimal("11"), engine.evaluate("\$proto"))
+        assertEquals(11, engine.evaluate("\$proto"))
 
         engine.clearVariables()
         engine.setManagedVariable("proto", 9)
 
-        assertEquals(BigDecimal("9"), engine.evaluate("\$proto"))
+        assertEquals(9, engine.evaluate("\$proto"))
     }
 
     @Test
