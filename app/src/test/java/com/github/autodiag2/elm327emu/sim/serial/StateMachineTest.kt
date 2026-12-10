@@ -147,6 +147,25 @@ class StateMachineTest {
     }
 
     @Test
+    fun shadowBlocksAreNotExecutionRoots() {
+        host = TestHost()
+        val entry = BlockController(type = BlockController.Type.LOG, id = 1)
+        val target = sendBlock(id = 2, text = "TARGET")
+        val shadow = BlockController(
+            type = BlockController.Type.SHADOW,
+            shadowTargetId = target.id,
+            id = 3
+        )
+
+        host.blocks.addAll(listOf(entry, target, shadow))
+        host.links.add(LinkController(entry.id, target.id))
+
+        stateMachine = StateMachine(host)
+
+        assertEquals(listOf(entry), stateMachine.containerGetRootBlocks())
+    }
+
+    @Test
     fun pathRouterDoesNotExecuteDisabledOutgoingBranch() = runBlocking {
         host = TestHost()
         val start = BlockController(type = BlockController.Type.START, id = 1)
