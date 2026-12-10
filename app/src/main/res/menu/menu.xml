@@ -130,6 +130,14 @@
                     </menu>
                 </item>
                 <item
+                    android:title="@string/sim_custom_serial_script_category_routing">
+                    <menu>
+                        <item
+                            android:id="@+id/sim_custom_serial_script_add_path_router"
+                            android:title="@string/sim_custom_serial_script_add_path_router" />
+                    </menu>
+                </item>
+                <item
                     android:title="@string/sim_custom_serial_script_category_misc">
                     <menu>
                         <item
