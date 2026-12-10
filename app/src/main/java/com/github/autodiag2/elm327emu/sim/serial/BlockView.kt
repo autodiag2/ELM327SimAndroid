@@ -817,6 +817,7 @@ open class BlockView(
 
     fun getPathRouterTargets(): List<BlockController> {
         val router = model ?: return emptyList()
+        if (router.type != BlockController.Type.PATH_ROUTER) return emptyList()
         val controller = parentView.model ?: return emptyList()
 
         return controller.links
@@ -878,6 +879,7 @@ open class BlockView(
         nodeWorldPos: Coordinates,
         textColor: Int
     ) {
+        if (model?.type != BlockController.Type.PATH_ROUTER) return
         val routerTextPaint = TextPaint(textPaint).apply {
             color = textColor
             textSize = getTextSize()
