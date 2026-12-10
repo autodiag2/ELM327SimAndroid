@@ -250,8 +250,8 @@ class StateMachine(
                     var atLeastOneFailed = false
 
                     for (childId in block.children) {
-                        val child =
-                            resolveBlock(childId)
+                        val child = resolveBlock(childId)
+                        if (child.type == BlockController.Type.SHADOW) continue
 
                         if (
                             child.state ==
@@ -336,6 +336,7 @@ class StateMachine(
     private fun resetContainerChildren(container: BlockController) {
         for (childId in container.children) {
             val child = resolveBlock(childId)
+            if (child.type == BlockController.Type.SHADOW) continue
 
             if (child.state != BlockController.State.IDLE) {
                 child.state = BlockController.State.IDLE
@@ -770,7 +771,8 @@ class StateMachine(
     ): List<BlockController> {
         val scopedBlocks =
             controller.blocks.filter {
-                it.parent == container
+                it.parent == container &&
+                    it.type != BlockController.Type.SHADOW
             }
 
         val startBlocks =
@@ -807,7 +809,8 @@ class StateMachine(
         val siblingBlockIds =
             controller.blocks
                 .filter {
-                    it.parent == block.parent
+                    it.parent == block.parent &&
+                        it.type != BlockController.Type.SHADOW
                 }
                 .map {
                     it.id
@@ -906,9 +909,8 @@ class StateMachine(
          */
         val removedPaths =
             paths.filter {
-                !currentBlocks.containsKey(
-                    it.block.id
-                )
+                !currentBlocks.containsKey(it.block.id) ||
+                    it.block.type == BlockController.Type.SHADOW
             }
 
         for (path in removedPaths) {
@@ -1179,7 +1181,9 @@ class StateMachine(
         return controller.links
             .filter { it.to == gate.id }
             .mapNotNull { link ->
-                controller.blocks.find { it.id == link.from }
+                controller.blocks.find {
+                    it.id == link.from && it.type != BlockController.Type.SHADOW
+                }
             }
     }
 
@@ -1315,7 +1319,9 @@ class StateMachine(
         val hasGateAfter = controller.links
             .filter { it.from == path.block.id }
             .mapNotNull { link ->
-                controller.blocks.find { it.id == link.to }
+                controller.blocks.find {
+                    it.id == link.to && it.type != BlockController.Type.SHADOW
+                }
             }
             .any { isGate(it) }
 
@@ -1674,7 +1680,8 @@ class StateMachine(
 
                     val childBlocks =
                         controller.blocks.filter {
-                            it.parent == block
+                            it.parent == block &&
+                                it.type != BlockController.Type.SHADOW
                         }
 
                     val childRoots = containerGetRootBlocks(block)
@@ -1705,6 +1712,9 @@ class StateMachine(
                 BlockController.Type.XOR,
                 BlockController.Type.NOT -> {
                     evaluateGatePath(path)
+                }
+                BlockController.Type.SHADOW -> {
+                    path.state = State.FINISHED
                 }
             }
         } catch (
@@ -1965,7 +1975,7 @@ class StateMachine(
                 }
                 .mapNotNull { link ->
                     controller.blocks.find {
-                        it.id == link.to
+                        it.id == link.to && it.type != BlockController.Type.SHADOW
                     }
                 }
 
@@ -2071,6 +2081,7 @@ class StateMachine(
         outputHandler: ((ByteArray) -> Unit)? = null
     ) {
         val block = resolveBlock(blockAny)
+        if (block.type == BlockController.Type.SHADOW) return
         val path =
             Path(
                 id = nextPathId++,
