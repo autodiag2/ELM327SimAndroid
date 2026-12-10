@@ -1737,6 +1737,21 @@ open class BlockController(
             Triple("unit", "Unit", current.unit)
         )
         addFieldRow(Triple("example", "Example response", text.ifBlank { "410000" }))
+        val valueLabel = TextView(context).apply {
+            textSize = 14f
+        }
+        val slider = SeekBar(context)
+        val preview = TextView(context).apply {
+            textSize = 13f
+        }
+        layout.addView(valueLabel)
+        layout.addView(slider)
+        layout.addView(TextView(context).apply {
+            text = "Preview"
+            textSize = 12f
+        })
+        layout.addView(preview)
+
         val messageType = Spinner(context).apply {
             adapter = ArrayAdapter(
                 context,
@@ -1765,21 +1780,6 @@ open class BlockController(
             Triple("bitOffset", "Bit offset", current.bitOffset.toString()),
             Triple("bitLength", "Bit span", current.bitLength.toString())
         )
-
-        val valueLabel = TextView(context).apply {
-            textSize = 14f
-        }
-        val slider = SeekBar(context)
-        val preview = TextView(context).apply {
-            textSize = 13f
-        }
-        layout.addView(valueLabel)
-        layout.addView(slider)
-        layout.addView(TextView(context).apply {
-            text = "Preview"
-            textSize = 12f
-        })
-        layout.addView(preview)
 
         var selectedValue = signalValue
         var activeConfig: CustomSignalConfig? = null
