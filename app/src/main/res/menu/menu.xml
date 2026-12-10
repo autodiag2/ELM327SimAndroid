@@ -161,6 +161,9 @@
                             android:id="@+id/sim_custom_serial_script_add_send_signal"
                             android:title="@string/sim_custom_serial_script_add_send_signal" />
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
+                            android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_recv"
                             android:title="@string/sim_custom_serial_script_add_recv" />
                     </menu>
