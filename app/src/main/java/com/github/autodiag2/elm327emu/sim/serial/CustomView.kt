@@ -920,7 +920,7 @@ class CustomView(
                 position.y,
                 blockView.width,
                 blockView.height,
-                block.type != BlockController.Type.CONTAINER
+                true
             )
         }
     }
