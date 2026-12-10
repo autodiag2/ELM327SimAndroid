@@ -886,6 +886,12 @@ class CustomView(
     }
 
     fun isBlockInactive(block: BlockController): Boolean {
+        if (block.type == BlockController.Type.SHADOW) {
+            val target = model?.blocks?.find {
+                it.id == block.shadowTargetId && it.type != BlockController.Type.SHADOW
+            } ?: return true
+            return pathRouterState.isBlockInactive(target.id)
+        }
         return pathRouterState.isBlockInactive(block.id)
     }
 
@@ -897,7 +903,8 @@ class CustomView(
                 id = block.id,
                 parentId = block.parent?.id,
                 isStart = block.type == BlockController.Type.START,
-                isContainer = block.type == BlockController.Type.CONTAINER
+                isContainer = block.type == BlockController.Type.CONTAINER,
+                isShadow = block.type == BlockController.Type.SHADOW
             )
         }
         val edges = currentModel.links.map { link ->
@@ -1065,7 +1072,7 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
-            if (isBlockHidden(block)) continue
+            if (isBlockHidden(block) || block.type == BlockController.Type.SHADOW) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
@@ -1104,7 +1111,7 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
-            if (isBlockHidden(block) || block.type == BlockController.Type.START) continue
+            if (isBlockHidden(block) || block.type == BlockController.Type.START || block.type == BlockController.Type.SHADOW) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
@@ -1425,7 +1432,6 @@ class CustomView(
                     ?.asReversed()
                     ?.firstOrNull {
                         !isBlockHidden(it) &&
-                            it.type == BlockController.Type.SEND_SIGNAL &&
                             it.view?.containsSignalSlider(point.first, point.second) == true
                     }?.view
 
