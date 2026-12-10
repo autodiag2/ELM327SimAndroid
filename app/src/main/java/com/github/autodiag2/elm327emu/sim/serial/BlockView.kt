@@ -329,7 +329,11 @@ open class BlockView(
             BlockController.Type.VARIABLE_WRITE ->
                 content.variableName + " = " + content.valueExpression
             BlockController.Type.SIGNAL_MULTIPLEXER ->
-                "Merge " + (parentView.model?.links?.count { it.to == content.id } ?: 0) + " signals"
+                if (content.linkValidationError.isNullOrBlank()) {
+                    "Merge " + (parentView.model?.links?.count { it.to == content.id } ?: 0) + " signals"
+                } else {
+                    "Invalid signal links"
+                }
 
             BlockController.Type.AND,
             BlockController.Type.OR,
