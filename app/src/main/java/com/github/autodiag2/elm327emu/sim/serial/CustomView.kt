@@ -88,6 +88,9 @@ class CustomView(
 
     private var draggingBlock: BlockView? = null
     private var signalSliderBlock: BlockView? = null
+    private var pathRouterButtonBlock: BlockView? = null
+    private var pathRouterButtonIndex = -1
+    private var pathRouterState = PathRouterGraph.State(emptySet(), emptySet())
     public var linkingFrom: BlockView? = null
     public var hoveredDestination: BlockView? = null
     private var linkingRouteSide = LinkRouter.Side.RIGHT
@@ -772,6 +775,7 @@ class CustomView(
         canvas.clipRect(viewportRect)
 
         updateAllContainerBounds()
+        pathRouterState = calculatePathRouterGraphState()
 
         drawLinks(canvas)
         drawBlocks(canvas)
@@ -876,8 +880,36 @@ class CustomView(
                 continue
             }
 
-            link.view?.draw(canvas, route)
+            val alpha = if (pathRouterState.isLinkInactive(link.from, link.to)) 76 else 255
+            link.view?.draw(canvas, route, alpha)
         }
+    }
+
+    fun isBlockInactive(block: BlockController): Boolean {
+        return pathRouterState.isBlockInactive(block.id)
+    }
+
+    private fun calculatePathRouterGraphState(): PathRouterGraph.State {
+        val currentModel = model ?: return PathRouterGraph.State(emptySet(), emptySet())
+        val blocksById = currentModel.blocks.associateBy { it.id }
+        val nodes = currentModel.blocks.map { block ->
+            PathRouterGraph.Node(
+                id = block.id,
+                parentId = block.parent?.id,
+                isStart = block.type == BlockController.Type.START,
+                isContainer = block.type == BlockController.Type.CONTAINER
+            )
+        }
+        val edges = currentModel.links.map { link ->
+            val from = blocksById[link.from]
+            PathRouterGraph.Edge(
+                from = link.from,
+                to = link.to,
+                disabled = from?.type == BlockController.Type.PATH_ROUTER &&
+                    link.to in from.disabledPathTargets
+            )
+        }
+        return PathRouterGraph.evaluate(nodes, edges)
     }
 
     private fun getLinkRouterNodes(): List<LinkRouter.Node> {
@@ -1219,6 +1251,8 @@ class CustomView(
             if (pointerCount > 1) {
                 draggingBlock = null
                 signalSliderBlock = null
+                pathRouterButtonBlock = null
+                pathRouterButtonIndex = -1
                 movedDuringGesture = true
                 return true
             }
@@ -1329,6 +1363,47 @@ class CustomView(
                     invalidate()
                     return true
                 }
+            }
+        }
+
+        if (pathRouterButtonBlock != null) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> return true
+                MotionEvent.ACTION_UP -> {
+                    pathRouterButtonBlock?.togglePathRouterButton(pathRouterButtonIndex)
+                    pathRouterButtonBlock = null
+                    pathRouterButtonIndex = -1
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    pathRouterButtonBlock = null
+                    pathRouterButtonIndex = -1
+                    invalidate()
+                    return true
+                }
+            }
+            return true
+        }
+
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val point = screenToWorld(event.x, event.y)
+            val button = model?.blocks
+                ?.asReversed()
+                ?.firstNotNullOfOrNull { block ->
+                    if (isBlockHidden(block)) {
+                        null
+                    } else {
+                        block.view?.findPathRouterButtonIndex(point.first, point.second)
+                            ?.let { index -> Pair(block.view!!, index) }
+                    }
+                }
+            if (button != null) {
+                pathRouterButtonBlock = button.first
+                pathRouterButtonIndex = button.second
+                draggingBlock = null
+                movedDuringGesture = true
+                return true
             }
         }
 
