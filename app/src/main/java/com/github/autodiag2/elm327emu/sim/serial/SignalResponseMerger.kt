@@ -74,6 +74,9 @@ object SignalResponseMerger {
     fun incompatibility(sources: List<SignalMergeSource>): String? {
         if (sources.isEmpty()) return "The multiplexer has no linked signals."
         val first = sources.first()
+        if (first.response.size < 2) {
+            return "OBD responses must include the service and PID bytes."
+        }
         if (first.response.size != first.baseline.size || first.response.size != first.mask.size) {
             return "Signal response and bit mask sizes do not match."
         }
