@@ -913,7 +913,7 @@ open class BlockView(
             canvas.drawRoundRect(bounds, 12f, 12f, paint)
             paint.alpha = 255
 
-            val label = (index + 1).toString()
+            val label = router.pathButtonLabels[target.id] ?: (index + 1).toString()
             routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
             routerTextPaint.textSize = getTextSize() * 1.15f
             val labelY = bounds.centerY() - (
