@@ -44,7 +44,8 @@ open class BlockController(
     var valueExpression: String = "",
     var signalPath: String = "",
     var signalValue: Double = 0.0,
-    val disabledPathTargets: MutableSet<Int> = mutableSetOf()
+    val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
+    var shadowTargetId: Int? = null
 ) : ElementController<BlockView>(
     view = view,
     id = id
@@ -70,6 +71,7 @@ open class BlockController(
         CLIENT_DISCONNECTED,
         START,
         PATH_ROUTER,
+        SHADOW,
         VARIABLE_WRITE,
         SEND_OBD,
         SEND_SIGNAL
@@ -188,6 +190,7 @@ open class BlockController(
                     "client_disconnected" -> Type.CLIENT_DISCONNECTED
                     "start" -> Type.START
                     "path_router" -> Type.PATH_ROUTER
+                    "shadow" -> Type.SHADOW
                     "variable_write" -> Type.VARIABLE_WRITE
                     else -> {
                         parseErrorHandler?.invoke(
@@ -201,6 +204,13 @@ open class BlockController(
                 jsonBlock.getJSONObject("content")
 
             return when (type) {
+                BlockController.Type.SHADOW -> {
+                    BlockController(
+                        type = type,
+                        shadowTargetId = blockContent.optInt("targetId", -1).takeIf { it > 0 },
+                        id = id
+                    )
+                }
                 BlockController.Type.START -> {
                     BlockController(
                         type = type,
@@ -417,6 +427,18 @@ open class BlockController(
         }
     }
 
+    fun resolveShadowTarget(): BlockController? {
+        if (type != Type.SHADOW) return null
+        val targetId = shadowTargetId ?: return null
+        return view?.parentView?.model?.blocks?.find {
+            it.id == targetId && it.type != Type.SHADOW
+        }
+    }
+
+    fun contentBlock(): BlockController {
+        return resolveShadowTarget() ?: this
+    }
+
     fun resetState() {
         state = State.IDLE
     }
@@ -569,6 +591,12 @@ open class BlockController(
         )
 
         when (type) {
+            BlockController.Type.SHADOW -> {
+                jsonBlock.put("type", "shadow")
+                val value = JSONObject()
+                value.put("targetId", shadowTargetId)
+                jsonBlock.put("content", value)
+            }
             BlockController.Type.START -> {
                 jsonBlock.put("type", "start")
 
@@ -870,6 +898,10 @@ open class BlockController(
     }
 
     public fun edit() {
+        if (type == Type.SHADOW) {
+            resolveShadowTarget()?.edit()
+            return
+        }
         when (type) {
             Type.START -> {
             }
@@ -895,6 +927,7 @@ open class BlockController(
             Type.CLIENT_CONNECTED,
             Type.CLIENT_DISCONNECTED -> 
                 editClientConnectionState()
+            Type.SHADOW,
             Type.PATH_ROUTER,
             Type.AND,
             Type.OR,
