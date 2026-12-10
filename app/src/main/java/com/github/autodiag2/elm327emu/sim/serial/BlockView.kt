@@ -360,17 +360,17 @@ open class BlockView(
         }
 
         if (content.type == BlockController.Type.PATH_ROUTER) {
-            val buttonCount = getPathRouterTargets().size
-            val buttonWidth = if (buttonCount > 0) {
-                buttonCount * 56f + (buttonCount - 1) * 12f + blockStandardContentPadding * 2f
-            } else {
-                0f
-            }
+            val buttonWidths = getPathRouterButtonWidths()
+            val buttonTotalWidth = buttonWidths.sum() + (buttonWidths.size - 1).coerceAtLeast(0) * 12f
             width = max(
                 260f,
-                max(getTextWidth(content.name) + blockStandardContentPadding * 2f, buttonWidth)
+                max(
+                    getTextWidth(content.name) + blockStandardContentPadding * 2f,
+                    buttonTotalWidth + blockStandardContentPadding * 2f
+                )
             )
-            height = 164f
+            val buttonHeight = getPathRouterButtonHeight()
+            height = max(164f, 48f + 16f + buttonHeight + 24f)
             return
         }
 
@@ -872,23 +872,68 @@ open class BlockView(
             .map { it.first }
     }
 
+    private fun pathRouterButtonLabel(target: BlockController, index: Int): String {
+        val router = contentModel()
+        return router.pathButtonLabels[target.id] ?: (index + 1).toString()
+    }
+
+    private fun pathRouterLabelPaint(): TextPaint = TextPaint(textPaint).apply {
+        textSize = getTextSize() * 1.15f
+    }
+
+    private fun wrapPathRouterLabel(label: String, paint: TextPaint, maxWidth: Float): List<String> {
+        val lines = mutableListOf<String>()
+        val value = label.replace('\n', ' ').trim()
+        var start = 0
+        while (start < value.length) {
+            val count = paint.breakText(value, start, value.length, true, maxWidth, null).coerceAtLeast(1)
+            var end = (start + count).coerceAtMost(value.length)
+            if (end < value.length) {
+                val space = value.lastIndexOf(' ', end - 1)
+                if (space >= start) end = space
+            }
+            lines.add(value.substring(start, end).trim())
+            start = end
+            while (start < value.length && value[start].isWhitespace()) start++
+        }
+        return lines.ifEmpty { listOf("") }
+    }
+
+    private fun getPathRouterButtonWidths(): List<Float> {
+        val targets = getPathRouterTargets()
+        val paint = pathRouterLabelPaint()
+        return targets.mapIndexed { index, target ->
+            (paint.measureText(pathRouterButtonLabel(target, index)) + 24f).coerceIn(56f, 144f)
+        }
+    }
+
+    private fun getPathRouterButtonHeight(): Float {
+        val targets = getPathRouterTargets()
+        if (targets.isEmpty()) return 44f
+        val paint = pathRouterLabelPaint()
+        val maxLines = targets.mapIndexed { index, target ->
+            wrapPathRouterLabel(pathRouterButtonLabel(target, index), paint, 120f).size
+        }.maxOrNull() ?: 1
+        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
+        return max(44f, maxLines * lineHeight + 16f)
+    }
+
     private fun getPathRouterButtonBounds(index: Int): RectF? {
-        val count = getPathRouterTargets().size
-        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER || index !in 0 until count) {
+        val targets = getPathRouterTargets()
+        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER || index !in targets.indices) {
             return null
         }
 
         val nodeWorldPos = getWorldCoords()
         val gap = 12f
-        val horizontalPadding = blockStandardContentPadding + 8f
-        val availableWidth = width - horizontalPadding * 2f
-        val buttonWidth = ((availableWidth - gap * (count - 1)) / count)
-            .coerceAtLeast(56f)
-        val totalWidth = buttonWidth * count + gap * (count - 1)
-        val left = nodeWorldPos.x + (width - totalWidth) / 2f + index * (buttonWidth + gap)
-        val centerY = nodeWorldPos.y + height - 54f
+        val widths = getPathRouterButtonWidths()
+        val totalWidth = widths.sum() + gap * (widths.size - 1).coerceAtLeast(0)
+        val left = nodeWorldPos.x + (width - totalWidth) / 2f +
+            widths.take(index).sum() + gap * index
+        val buttonHeight = getPathRouterButtonHeight()
+        val centerY = nodeWorldPos.y + height - buttonHeight / 2f - 24f
 
-        return RectF(left, centerY - 22f, left + buttonWidth, centerY + 22f)
+        return RectF(left, centerY - buttonHeight / 2f, left + widths[index], centerY + buttonHeight / 2f)
     }
 
     fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
@@ -945,18 +990,22 @@ open class BlockView(
             canvas.drawRoundRect(bounds, 12f, 12f, paint)
             paint.alpha = 255
 
-            val label = router.pathButtonLabels[target.id] ?: (index + 1).toString()
+            val label = pathRouterButtonLabel(target, index)
             routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
             routerTextPaint.textSize = getTextSize() * 1.15f
-            val labelY = bounds.centerY() - (
-                routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
-            ) / 2f
-            canvas.drawText(
-                label,
-                bounds.centerX() - routerTextPaint.measureText(label) / 2f,
-                labelY,
-                routerTextPaint
-            )
+            val lines = wrapPathRouterLabel(label, routerTextPaint, bounds.width() - 24f)
+            val metrics = routerTextPaint.fontMetrics
+            val lineHeight = metrics.descent - metrics.ascent + 2f
+            val totalTextHeight = lineHeight * lines.size
+            val firstBaseline = bounds.centerY() - totalTextHeight / 2f - metrics.ascent
+            lines.forEachIndexed { lineIndex, line ->
+                canvas.drawText(
+                    line,
+                    bounds.centerX() - routerTextPaint.measureText(line) / 2f,
+                    firstBaseline + lineIndex * lineHeight,
+                    routerTextPaint
+                )
+            }
         }
     }
 
