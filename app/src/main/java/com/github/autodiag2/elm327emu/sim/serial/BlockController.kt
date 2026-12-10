@@ -1448,25 +1448,21 @@ open class BlockController(
 
         escapes.isChecked =
             interpretEscapes
-        if (type == Type.SEND_OBD) {
+        if (type == Type.SEND_OBD || type == Type.SIGNAL_MULTIPLEXER) {
             timeout.visibility = android.view.View.GONE
             escapes.visibility = android.view.View.GONE
         }
 
-        android.app.AlertDialog.Builder(
-            view!!.context
-        )
+        val builder = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
-                if (type == Type.SEND_OBD) {
-                    R.string.sim_custom_serial_script_block_name_send_obd
-                } else {
-                    R.string.sim_custom_serial_script_send
+                when (type) {
+                    Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
+                    Type.SIGNAL_MULTIPLEXER -> R.string.sim_custom_serial_script_block_name_signal_multiplexer
+                    else -> R.string.sim_custom_serial_script_send
                 }
             )
             .setView(layout)
-            .setPositiveButton(
-                android.R.string.ok
-            ) { _, _ ->
+            .setPositiveButton(android.R.string.ok) { _, _ ->
                 timeoutMs =
                     timeout.text
                         .toString()
@@ -1482,10 +1478,100 @@ open class BlockController(
 
                 onDataChanged()
             }
-            .setNegativeButton(
-                android.R.string.cancel,
-                null
-            )
+            .setNegativeButton(android.R.string.cancel, null)
+
+        if (type == Type.SEND_OBD) {
+            builder.setNeutralButton("Custom signal") { _, _ -> editCustomSignal() }
+        }
+        builder.show()
+    }
+
+    private fun editCustomSignal() {
+        val context = view!!.context
+        val current = customSignal ?: CustomSignalConfig()
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24)
+        }
+        val enabled = CheckBox(context).apply {
+            text = "Enable custom signal"
+            isChecked = customSignal != null
+        }
+        layout.addView(enabled)
+        val fields = linkedMapOf<String, EditText>()
+        fun addField(key: String, label: String, value: String, numeric: Boolean = true) {
+            layout.addView(TextView(context).apply { text = label })
+            val input = EditText(context).apply {
+                inputType = if (numeric) {
+                    InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+                } else {
+                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                }
+                setSingleLine(true)
+                setText(value)
+            }
+            fields[key] = input
+            layout.addView(input, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        addField("name", "Signal name", current.name, false)
+        addField("unit", "Unit", current.unit, false)
+        addField("min", "Minimum", current.min.toString())
+        addField("max", "Maximum", current.max.toString())
+        addField("step", "Slider step", current.step.toString())
+        addField("byteOffset", "Response byte offset (0-based)", current.byteOffset.toString())
+        addField("bitOffset", "Bit offset (LSB first, 0-7)", current.bitOffset.toString())
+        addField("bitLength", "Bit length (1-32)", current.bitLength.toString())
+        addField("factor", "Physical value = raw × factor + offset", current.factor.toString())
+        addField("offset", "Physical value offset", current.offset.toString())
+
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Custom OBD signal")
+            .setView(android.widget.ScrollView(context).apply { addView(layout) })
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (!enabled.isChecked) {
+                    customSignal = null
+                    signalValue = 0.0
+                } else {
+                    try {
+                        val config = CustomSignalConfig(
+                            name = fields.getValue("name").text.toString().trim().ifBlank { "Signal" },
+                            unit = fields.getValue("unit").text.toString().trim(),
+                            min = fields.getValue("min").text.toString().toDouble(),
+                            max = fields.getValue("max").text.toString().toDouble(),
+                            step = fields.getValue("step").text.toString().toDouble(),
+                            byteOffset = fields.getValue("byteOffset").text.toString().toInt(),
+                            bitOffset = fields.getValue("bitOffset").text.toString().toInt(),
+                            bitLength = fields.getValue("bitLength").text.toString().toInt(),
+                            factor = fields.getValue("factor").text.toString().toDouble(),
+                            offset = fields.getValue("offset").text.toString().toDouble()
+                        )
+                        require(config.min.isFinite() && config.max.isFinite() && config.min <= config.max) {
+                            "Minimum and maximum must be finite and minimum must not exceed maximum."
+                        }
+                        require(config.step > 0.0 && config.step.isFinite()) { "Slider step must be positive." }
+                        require(config.factor != 0.0 && config.factor.isFinite() && config.offset.isFinite()) {
+                            "Factor must be finite and non-zero; offset must be finite."
+                        }
+                        require(config.byteOffset >= 2 && config.bitOffset in 0..7 && config.bitLength in 1..32) {
+                            "Response byte offset must be at least 2, bit offset 0-7 and bit length 1-32."
+                        }
+                        customSignal = config
+                        updateSignalValue(if (customSignal == current) signalValue else config.min)
+                        onDataChanged()
+                    } catch (error: Exception) {
+                        android.app.AlertDialog.Builder(context)
+                            .setTitle("Invalid custom signal")
+                            .setMessage(error.message ?: "Invalid signal configuration.")
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show()
+                    }
+                }
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
@@ -1612,7 +1698,8 @@ open class ObdResponseBlockController(
     parent: BlockController? = null,
     id: Int? = null,
     signalPath: String = "",
-    signalValue: Double = 0.0
+    signalValue: Double = 0.0,
+    customSignal: CustomSignalConfig? = null
 ) : BlockController(
     type = type,
     timeoutMs = timeoutMs,
@@ -1623,9 +1710,10 @@ open class ObdResponseBlockController(
     parent = parent,
     id = id,
     signalPath = signalPath,
-    signalValue = signalValue
+    signalValue = signalValue,
+    customSignal = customSignal
 ) {
-    open fun buildResponsePayload(interpolate: (String) -> String): ByteArray {
+    fun buildBaseResponsePayload(interpolate: (String) -> String): ByteArray {
         val input = interpolate(text)
             .replace("0x", "", ignoreCase = true)
             .replace(Regex("[\\s,;:_-]"), "")
@@ -1635,6 +1723,15 @@ open class ObdResponseBlockController(
         return ByteArray(input.length / 2) { index ->
             input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
         }
+    }
+
+    open fun buildResponsePayload(
+        interpolate: (String) -> String,
+        signalSources: List<BlockController> = emptyList()
+    ): ByteArray {
+        val base = buildBaseResponsePayload(interpolate)
+        val config = customSignal ?: return base
+        return config.apply(base, signalValue)
     }
 }
 
@@ -1654,7 +1751,10 @@ class SignalSendBlockController(
     signalPath = signalPath,
     signalValue = signalValue
 ) {
-    override fun buildResponsePayload(interpolate: (String) -> String): ByteArray {
+    override fun buildResponsePayload(
+        interpolate: (String) -> String,
+        signalSources: List<BlockController>
+    ): ByteArray {
         require(getSignal() != null) {
             "Unknown signal: " + signalPath
         }
@@ -1662,5 +1762,27 @@ class SignalSendBlockController(
         return requireNotNull(libautodiag.getObdSignalResponse(signalPath, signalValue)) {
             "Signal has no supported OBD response: " + signalPath
         }
+    }
+}
+
+class SignalMultiplexerBlockController(
+    name: String = "",
+    text: String = "",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null
+) : ObdResponseBlockController(
+    type = BlockController.Type.SIGNAL_MULTIPLEXER,
+    name = name,
+    text = text,
+    view = view,
+    parent = parent,
+    id = id
+) {
+    override fun buildResponsePayload(
+        interpolate: (String) -> String,
+        signalSources: List<BlockController>
+    ): ByteArray {
+        return SignalResponseMerger.merge(signalSources.map { it.toSignalMergeSource(interpolate) })
     }
 }
