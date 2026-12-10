@@ -1307,6 +1307,32 @@ open class BlockController(
 
         variable.setText(variableName)
 
+        val warning =
+            layout.findViewById<TextView>(
+                R.id.sim_customserial_edit_variable_write_warning
+            )
+
+        fun updateWarning() {
+            warning.visibility = if (
+                SerialExpressionEngine.isManagedSpecialVariable(variable.text.toString())
+            ) {
+                android.view.View.VISIBLE
+            } else {
+                android.view.View.GONE
+            }
+        }
+
+        variable.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                updateWarning()
+            }
+
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        updateWarning()
+
         val value =
             layout.findViewById<EditText>(
                 R.id.sim_customserial_edit_variable_write_value
