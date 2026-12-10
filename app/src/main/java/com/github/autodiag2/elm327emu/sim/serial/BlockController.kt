@@ -50,7 +50,8 @@ open class BlockController(
     val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
     var shadowTargetId: Int? = null,
     var customSignal: CustomSignalConfig? = null,
-    var linkValidationError: String? = null
+    var linkValidationError: String? = null,
+    var linkValidationErrorFromAttempt: Boolean = false
 ) : ElementController<BlockView>
     view = view,
     id = id
@@ -1679,6 +1680,7 @@ open class BlockController(
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
                 linkValidationError = null
+                linkValidationErrorFromAttempt = false
                 onDataChanged()
             }
             .setNegativeButton(android.R.string.cancel, null)
