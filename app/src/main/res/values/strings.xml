@@ -475,4 +475,7 @@
     <string name="sim_custom_serial_script_edge_right">Right</string>
     <string name="sim_custom_serial_script_edge_force">Repulsion force: %.1f</string>
     <string name="sim_customserial_edit_variable_write_special_warning">Warning: This variable is normally updated from the ELM adapter. Writing to it overrides automatic updates for the current script run.</string>
+    <string name="sim_custom_serial_script_category_routing">Routing</string>
+    <string name="sim_custom_serial_script_add_path_router">Path router</string>
+    <string name="sim_custom_serial_script_block_name_path_router">Path router</string>
 </resources>
