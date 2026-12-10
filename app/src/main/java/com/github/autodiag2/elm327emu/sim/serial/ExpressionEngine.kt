@@ -9,14 +9,52 @@ internal class SerialExpressionEngine(
     private val variables: MutableMap<String, Any?>,
     private val eolProvider: () -> String
 ) {
-    fun setVariable(name: String, value: Any?) {
-        require(name.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) { "Invalid variable name: " + name }
-        require(!name.equals("eol", ignoreCase = true)) { "The name 'eol' is reserved" }
-        synchronized(variables) { variables[name] = value }
+    companion object {
+        private val MANAGED_SPECIAL_VARIABLES = setOf("eol", "proto", "spaces", "headers", "protostr")
+
+        fun isManagedSpecialVariable(name: String): Boolean {
+            return name.trim().removePrefix("\$").lowercase() in MANAGED_SPECIAL_VARIABLES
+        }
+
+        fun normalizeVariableName(name: String): String {
+            val normalized = name.trim().removePrefix("\$").let {
+                if (it.lowercase() in MANAGED_SPECIAL_VARIABLES) it.lowercase() else it
+            }
+            require(normalized.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) {
+                "Invalid variable name: " + name
+            }
+            return normalized
+        }
     }
 
+    private val scriptManagedVariables = mutableSetOf<String>()
+
+    fun setVariable(name: String, value: Any?) {
+        val normalized = normalizeVariableName(name)
+        synchronized(variables) {
+            variables[normalized] = value
+            if (isManagedSpecialVariable(normalized)) {
+                scriptManagedVariables.add(normalized)
+            }
+        }
+    }
+
+    fun setManagedVariable(name: String, value: Any?) {
+        val normalized = normalizeVariableName(name)
+        synchronized(variables) {
+            if (normalized !in scriptManagedVariables) {
+                variables[normalized] = value
+            }
+        }
+    }
+
+    fun getEol(): String = toText(resolveVariable("eol"))
+
     fun clearVariables() {
-        synchronized(variables) { variables.clear() }
+        synchronized(variables) {
+            variables.clear()
+            scriptManagedVariables.clear()
+        }
     }
 
     fun evaluate(expression: String): Any? {
@@ -77,10 +115,11 @@ internal class SerialExpressionEngine(
     }
 
     private fun resolveVariable(name: String): Any? {
-        if (name.equals("eol", ignoreCase = true)) return eolProvider()
+        val normalized = normalizeVariableName(name)
         synchronized(variables) {
-            if (variables.containsKey(name)) return variables[name]
+            if (variables.containsKey(normalized)) return variables[normalized]
         }
+        if (normalized == "eol") return eolProvider()
         throw IllegalArgumentException("Unknown variable: " + name)
     }
 
