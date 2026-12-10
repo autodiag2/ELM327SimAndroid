@@ -44,7 +44,7 @@ class SignalResponseMergerTest {
             ),
             SignalMergeSource(
                 "high",
-                byteArrayOf(0x3A, 0x55),
+                byteArrayOf(0xAA.toByte(), 0x55),
                 byteArrayOf(0x0A, 0x55),
                 byteArrayOf(0xF0.toByte(), 0x00),
                 "CAN"
@@ -53,7 +53,7 @@ class SignalResponseMergerTest {
 
         assertNull(SignalResponseMerger.incompatibility(sources))
         assertArrayEquals(
-            byteArrayOf(0xAA.toByte(), 0x55),
+            byteArrayOf(0xA5.toByte(), 0x55),
             SignalResponseMerger.merge(sources)
         )
     }
