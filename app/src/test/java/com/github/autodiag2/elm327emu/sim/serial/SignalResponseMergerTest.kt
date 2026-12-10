@@ -33,6 +33,32 @@ class SignalResponseMergerTest {
     }
 
     @Test
+    fun mergesDistinctBitsInCanPayloads() {
+        val sources = listOf(
+            SignalMergeSource(
+                "low",
+                byteArrayOf(0xA5.toByte(), 0x55),
+                byteArrayOf(0xA0.toByte(), 0x55),
+                byteArrayOf(0x0F, 0x00),
+                "CAN"
+            ),
+            SignalMergeSource(
+                "high",
+                byteArrayOf(0x3A, 0x55),
+                byteArrayOf(0x0A, 0x55),
+                byteArrayOf(0xF0.toByte(), 0x00),
+                "CAN"
+            )
+        )
+
+        assertNull(SignalResponseMerger.incompatibility(sources))
+        assertArrayEquals(
+            byteArrayOf(0xAA.toByte(), 0x55),
+            SignalResponseMerger.merge(sources)
+        )
+    }
+
+    @Test
     fun rejectsSignalsTargetingTheSameBit() {
         val sources = listOf(
             SignalMergeSource("first", byteArrayOf(0x41, 0x0C, 0x01), byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0, 0, 0x03)),
