@@ -14,7 +14,9 @@ object LinkRouter {
         val y: Float,
         val width: Float,
         val height: Float,
-        val obstacle: Boolean = true
+        val obstacle: Boolean = true,
+        val parentId: Int? = null,
+        val isContainer: Boolean = false
     )
 
     data class Edge(
@@ -55,7 +57,8 @@ object LinkRouter {
             val target = nodesById[edge.to] ?: return@mapNotNull null
             val start = Point(source.x + source.width / 2f, source.y + source.height)
             val end = Point(target.x + target.width / 2f, target.y)
-            val points = findRoute(start, end, nodes, emptySet())
+            val ignoredIds = ancestorContainerIds(source, nodes) + ancestorContainerIds(target, nodes)
+            val points = findRoute(start, end, nodes, ignoredIds)
             if (points.size < 2) null else Pair(edge.from to edge.to, points)
         }.toMap()
     }
@@ -66,6 +69,18 @@ object LinkRouter {
         nodes: List<Node>,
         ignoredIds: Set<Int> = emptySet()
     ): List<Point> = findRoute(start, end, nodes, ignoredIds)
+
+    fun ancestorContainerIds(node: Node, nodes: List<Node>): Set<Int> {
+        val nodesById = nodes.associateBy { it.id }
+        val containers = mutableSetOf<Int>()
+        var parentId = node.parentId
+        while (parentId != null) {
+            val parent = nodesById[parentId] ?: break
+            if (parent.isContainer) containers.add(parent.id)
+            parentId = parent.parentId
+        }
+        return containers
+    }
 
     private fun findRoute(
         start: Point,
