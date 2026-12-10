@@ -84,6 +84,42 @@ class SerialExpressionEngineAdditionalTest {
     }
 
     @Test
+    fun writingEolOverridesTheDynamicProviderUntilVariablesAreCleared() {
+        var currentEol = "\r"
+        val engine = SerialExpressionEngine(mutableMapOf(), { currentEol })
+
+        engine.setVariable("\$EOL", "\n")
+        currentEol = "\r\n"
+
+        assertEquals("\n", engine.evaluate("\$eol"))
+        assertEquals("line\n", engine.interpolate("line\$eol"))
+
+        engine.clearVariables()
+
+        assertEquals("\r\n", engine.evaluate("\$eol"))
+    }
+
+    @Test
+    fun writingManagedProtocolVariableStopsAutomaticRefresh() {
+        val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+
+        engine.setManagedVariable("proto", 6)
+        assertEquals(BigDecimal("6"), engine.evaluate("\$proto"))
+        engine.setManagedVariable("proto", 7)
+        assertEquals(BigDecimal("7"), engine.evaluate("\$proto"))
+
+        engine.setVariable("\$PROTO", 11)
+        engine.setManagedVariable("proto", 8)
+
+        assertEquals(BigDecimal("11"), engine.evaluate("\$proto"))
+
+        engine.clearVariables()
+        engine.setManagedVariable("proto", 9)
+
+        assertEquals(BigDecimal("9"), engine.evaluate("\$proto"))
+    }
+
+    @Test
     fun preservesEscapedDollarsAndConvertsSupportedValuesToText() {
         val engine = SerialExpressionEngine(mutableMapOf("answer" to 42), { "\r\n" })
 
@@ -103,9 +139,8 @@ class SerialExpressionEngineAdditionalTest {
         assertThrows(IllegalArgumentException::class.java) {
             engine.setVariable("not valid", 1)
         }
-        assertThrows(IllegalArgumentException::class.java) {
-            engine.setVariable("EOL", "custom")
-        }
+        engine.setVariable("\$EOL", "custom")
+        assertEquals("custom", engine.evaluate("\$eol"))
         assertThrows(IllegalArgumentException::class.java) {
             engine.evaluate("\$missing")
         }
