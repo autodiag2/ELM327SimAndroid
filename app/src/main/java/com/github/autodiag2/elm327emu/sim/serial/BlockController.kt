@@ -46,8 +46,9 @@ open class BlockController(
     var signalValue: Double = 0.0,
     val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
     val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
-    var shadowTargetId: Int? = null
-) : ElementController<BlockView>(
+    var shadowTargetId: Int? = null,
+    var customSignal: CustomSignalConfig? = null
+) : ElementController<BlockView>
     view = view,
     id = id
 ) {
@@ -75,7 +76,8 @@ open class BlockController(
         SHADOW,
         VARIABLE_WRITE,
         SEND_OBD,
-        SEND_SIGNAL
+        SEND_SIGNAL,
+        SIGNAL_MULTIPLEXER
     }
 
     companion object {
@@ -181,6 +183,7 @@ open class BlockController(
                     "send" -> Type.SEND
                     "send_obd" -> Type.SEND_OBD
                     "send_signal" -> Type.SEND_SIGNAL
+                    "signal_multiplexer" -> Type.SIGNAL_MULTIPLEXER
                     "container" -> Type.CONTAINER
                     "and" -> Type.AND
                     "or" -> Type.OR
@@ -376,6 +379,28 @@ open class BlockController(
                         name = blockContent.optString("name", "Send OBD"),
                         text = blockContent.optString("text", ""),
                         interpretEscapes = blockContent.optBoolean("interpret_esc", false),
+                        customSignal = blockContent.optJSONObject("customSignal")?.let { config ->
+                            CustomSignalConfig(
+                                name = config.optString("name", "Signal"),
+                                unit = config.optString("unit", ""),
+                                min = config.optDouble("min", 0.0),
+                                max = config.optDouble("max", 255.0),
+                                step = config.optDouble("step", 1.0),
+                                byteOffset = config.optInt("byteOffset", 2),
+                                bitOffset = config.optInt("bitOffset", 0),
+                                bitLength = config.optInt("bitLength", 8),
+                                factor = config.optDouble("factor", 1.0),
+                                offset = config.optDouble("offset", 0.0)
+                            )
+                        },
+                        id = id
+                    )
+                }
+
+                BlockController.Type.SIGNAL_MULTIPLEXER -> {
+                    SignalMultiplexerBlockController(
+                        name = blockContent.optString("name", "Signal multiplexer"),
+                        text = blockContent.optString("text", ""),
                         id = id
                     )
                 }
@@ -754,10 +779,15 @@ open class BlockController(
             }
 
             BlockController.Type.SEND,
-            BlockController.Type.SEND_OBD -> {
+            BlockController.Type.SEND_OBD,
+            BlockController.Type.SIGNAL_MULTIPLEXER -> {
                 jsonBlock.put(
                     "type",
-                    if (type == BlockController.Type.SEND_OBD) "send_obd" else "send"
+                    when (type) {
+                        BlockController.Type.SEND_OBD -> "send_obd"
+                        BlockController.Type.SIGNAL_MULTIPLEXER -> "signal_multiplexer"
+                        else -> "send"
+                    }
                 )
 
                 val value =
@@ -782,6 +812,21 @@ open class BlockController(
                     "interpret_esc",
                     interpretEscapes
                 )
+                if (type == BlockController.Type.SEND_OBD && customSignal != null) {
+                    val config = customSignal!!
+                    value.put("customSignal", JSONObject().apply {
+                        put("name", config.name)
+                        put("unit", config.unit)
+                        put("min", config.min)
+                        put("max", config.max)
+                        put("step", config.step)
+                        put("byteOffset", config.byteOffset)
+                        put("bitOffset", config.bitOffset)
+                        put("bitLength", config.bitLength)
+                        put("factor", config.factor)
+                        put("offset", config.offset)
+                    })
+                }
 
                 jsonBlock.put(
                     "content",
@@ -938,7 +983,8 @@ open class BlockController(
                 editReceive()
 
             Type.SEND,
-            Type.SEND_OBD ->
+            Type.SEND_OBD,
+            Type.SIGNAL_MULTIPLEXER ->
                 editSend()
 
             Type.SEND_SIGNAL ->
