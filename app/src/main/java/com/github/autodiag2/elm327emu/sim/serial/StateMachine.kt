@@ -2101,7 +2101,11 @@ class StateMachine(
                             "BLOCK ${block.id}"
                     )
 
-                    evaluateGatePath(existingPath)
+                    if (block.type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+                        evaluateSignalMultiplexerPath(existingPath)
+                    } else {
+                        evaluateGatePath(existingPath)
+                    }
                 } else {
                     createPath(block, path.outputHandler)
                 }
