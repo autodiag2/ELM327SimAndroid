@@ -474,5 +474,5 @@
     <string name="sim_custom_serial_script_edge_left">Gauche</string>
     <string name="sim_custom_serial_script_edge_right">Droite</string>
     <string name="sim_custom_serial_script_edge_force">Force de répulsion : %.1f</string>
-    <string name="sim_customserial_edit_variable_write_special_warning">Attention : cette variable est normalement mise à jour depuis l'adaptateur ELM. L'écrire désactive ces mises à jour pour l'exécution actuelle du script.</string>
+    <string name="sim_customserial_edit_variable_write_special_warning">Attention : cette variable est normalement mise à jour depuis l’adaptateur ELM. L’écrire désactive ces mises à jour pour l’exécution actuelle du script.</string>
 </resources>
