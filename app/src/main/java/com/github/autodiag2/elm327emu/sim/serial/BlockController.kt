@@ -934,10 +934,11 @@ open class BlockController(
             Type.CONTAINER ->
                 editContainer()
             Type.CLIENT_CONNECTED,
-            Type.CLIENT_DISCONNECTED -> 
+            Type.CLIENT_DISCONNECTED ->
                 editClientConnectionState()
+            Type.PATH_ROUTER ->
+                editPathRouter()
             Type.SHADOW,
-            Type.PATH_ROUTER,
             Type.AND,
             Type.OR,
             Type.XOR,
@@ -945,6 +946,36 @@ open class BlockController(
 
             }
         }
+    }
+
+    private fun editPathRouter() {
+        val context = view!!.context
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24)
+        }
+        val input = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine(true)
+            setText(name)
+        }
+        layout.addView(
+            input,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_path_router)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                name = input.text.toString()
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun editClientConnectionState() {
