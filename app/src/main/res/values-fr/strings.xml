@@ -465,6 +465,8 @@
     <string name="sim_custom_serial_script_category_network">Réseau</string>
     <string name="sim_custom_serial_script_category_other">Autres</string>
     <string name="sim_custom_serial_script_add_send_obd">Envoi OBD</string>
+    <string name="sim_custom_serial_script_add_define_signal">Définir un signal</string>
+    <string name="sim_custom_serial_script_block_name_define_signal">Signal véhicule personnalisé</string>
     <string name="sim_custom_serial_script_add_send_signal">Signal</string>
     <string name="sim_custom_serial_script_block_name_send_obd">Envoi OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Signal</string>
