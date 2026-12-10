@@ -374,25 +374,27 @@ open class BlockController(
                 }
 
                 BlockController.Type.SEND_OBD -> {
+                    val config = blockContent.optJSONObject("customSignal")?.let {
+                        CustomSignalConfig(
+                            name = it.optString("name", "Signal"),
+                            unit = it.optString("unit", ""),
+                            min = it.optDouble("min", 0.0),
+                            max = it.optDouble("max", 255.0),
+                            step = it.optDouble("step", 1.0),
+                            byteOffset = it.optInt("byteOffset", 2),
+                            bitOffset = it.optInt("bitOffset", 0),
+                            bitLength = it.optInt("bitLength", 8),
+                            factor = it.optDouble("factor", 1.0),
+                            offset = it.optDouble("offset", 0.0)
+                        )
+                    }
                     ObdResponseBlockController(
                         timeoutMs = blockContent.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
                         name = blockContent.optString("name", "Send OBD"),
                         text = blockContent.optString("text", ""),
                         interpretEscapes = blockContent.optBoolean("interpret_esc", false),
-                        customSignal = blockContent.optJSONObject("customSignal")?.let { config ->
-                            CustomSignalConfig(
-                                name = config.optString("name", "Signal"),
-                                unit = config.optString("unit", ""),
-                                min = config.optDouble("min", 0.0),
-                                max = config.optDouble("max", 255.0),
-                                step = config.optDouble("step", 1.0),
-                                byteOffset = config.optInt("byteOffset", 2),
-                                bitOffset = config.optInt("bitOffset", 0),
-                                bitLength = config.optInt("bitLength", 8),
-                                factor = config.optDouble("factor", 1.0),
-                                offset = config.optDouble("offset", 0.0)
-                            )
-                        },
+                        customSignal = config,
+                        signalValue = blockContent.optDouble("signalValue", config?.min ?: 0.0),
                         id = id
                     )
                 }
@@ -814,6 +816,7 @@ open class BlockController(
                 )
                 if (type == BlockController.Type.SEND_OBD && customSignal != null) {
                     val config = customSignal!!
+                    value.put("signalValue", signalValue)
                     value.put("customSignal", JSONObject().apply {
                         put("name", config.name)
                         put("unit", config.unit)
