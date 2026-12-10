@@ -309,6 +309,19 @@ open class BlockView(
                 }
             }
 
+            BlockController.Type.DEFINE_SIGNAL -> {
+                val config = content.customSignal
+                if (config == null) {
+                    content.text
+                } else {
+                    val value = content.signalValue.let {
+                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                    }
+                    content.text + "\n" + config.name + "\n" + value +
+                        config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                }
+            }
+
             BlockController.Type.RECV ->
                 content.text
 
