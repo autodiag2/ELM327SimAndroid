@@ -1561,6 +1561,14 @@ class StateMachine(
 
                     advance(path)
                 }
+                BlockController.Type.PATH_ROUTER -> {
+                    setBlockState(
+                        block,
+                        BlockController.State.SUCCESS
+                    )
+
+                    advance(path)
+                }
                 BlockController.Type.LOG -> {
                     appendLogToPanel(expressionEngine.interpolate(block.text), block.logLevel)
 
@@ -1949,7 +1957,11 @@ class StateMachine(
         val nextBlocks =
             controller.links
                 .filter {
-                    it.from == fromId
+                    it.from == fromId &&
+                        (
+                            path.block.type != BlockController.Type.PATH_ROUTER ||
+                                it.to !in path.block.disabledPathTargets
+                            )
                 }
                 .mapNotNull { link ->
                     controller.blocks.find {
