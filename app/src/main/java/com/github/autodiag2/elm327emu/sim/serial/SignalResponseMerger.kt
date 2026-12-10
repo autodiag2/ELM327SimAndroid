@@ -1,0 +1,175 @@
+package com.github.autodiag2.elm327emu.sim.serial
+
+import com.github.autodiag2.elm327emu.libautodiag
+import kotlin.math.roundToLong
+
+data class CustomSignalConfig(
+    val name: String = "Signal",
+    val unit: String = "",
+    val min: Double = 0.0,
+    val max: Double = 255.0,
+    val step: Double = 1.0,
+    val byteOffset: Int = 2,
+    val bitOffset: Int = 0,
+    val bitLength: Int = 8,
+    val factor: Double = 1.0,
+    val offset: Double = 0.0
+) {
+    fun mask(size: Int): ByteArray {
+        require(byteOffset >= 0 && bitOffset in 0..7 && bitLength in 1..32) {
+            "Custom signal bit range is invalid"
+        }
+        val result = ByteArray(size)
+        for (bit in 0 until bitLength) {
+            val absoluteBit = bitOffset + bit
+            val byteIndex = byteOffset + absoluteBit / 8
+            require(byteIndex in result.indices) {
+                "Custom signal bit range exceeds the OBD response"
+            }
+            result[byteIndex] = (result[byteIndex].toInt() or (1 shl (absoluteBit % 8))).toByte()
+        }
+        return result
+    }
+
+    fun apply(payload: ByteArray, value: Double): ByteArray {
+        require(factor != 0.0) { "Custom signal factor cannot be zero" }
+        val raw = ((value - offset) / factor).roundToLong()
+        val maximumRaw = (1L shl bitLength) - 1L
+        require(raw in 0L..maximumRaw) {
+            "Custom signal value cannot be represented by its bit range"
+        }
+        val result = payload.copyOf()
+        for (bit in 0 until bitLength) {
+            val absoluteBit = bitOffset + bit
+            val byteIndex = byteOffset + absoluteBit / 8
+            require(byteIndex in result.indices) {
+                "Custom signal bit range exceeds the OBD response"
+            }
+            val bitMask = 1 shl (absoluteBit % 8)
+            val byteValue = result[byteIndex].toInt() and 0xFF
+            val nextValue = if ((raw and (1L shl bit)) != 0L) {
+                byteValue or bitMask
+            } else {
+                byteValue and bitMask.inv()
+            }
+            result[byteIndex] = nextValue.toByte()
+        }
+        return result
+    }
+}
+
+data class SignalMergeSource(
+    val name: String,
+    val response: ByteArray,
+    val baseline: ByteArray,
+    val mask: ByteArray
+)
+
+object SignalResponseMerger {
+    fun incompatibility(sources: List<SignalMergeSource>): String? {
+        if (sources.isEmpty()) return "The multiplexer has no linked signals."
+        val first = sources.first()
+        for (source in sources.drop(1)) {
+            if (source.response.size != first.response.size ||
+                source.baseline.size != first.baseline.size ||
+                source.mask.size != first.mask.size ||
+                source.response.size != source.baseline.size ||
+                source.response.size != source.mask.size
+            ) {
+                return "Signals produce responses with different lengths."
+            }
+            val firstPrefix = first.baseline.take(2)
+            val sourcePrefix = source.baseline.take(2)
+            if (firstPrefix != sourcePrefix) {
+                return "Signals target different OBD commands: ${firstPrefix.toHex()} and ${sourcePrefix.toHex()}."
+            }
+        }
+        if (first.response.size != first.baseline.size || first.response.size != first.mask.size) {
+            return "Signal response and bit mask sizes do not match."
+        }
+
+        val combinedMask = ByteArray(first.mask.size)
+        val owners = Array(first.mask.size) { arrayOfNulls<String>(8) }
+        for (source in sources) {
+            for (index in source.mask.indices) {
+                val mask = source.mask[index].toInt() and 0xFF
+                for (bit in 0 until 8) {
+                    if ((mask and (1 shl bit)) == 0) continue
+                    val owner = owners[index][bit]
+                    if (owner != null) {
+                        return "Signals '$owner' and '${source.name}' target the same bit (byte $index, bit $bit)."
+                    }
+                    owners[index][bit] = source.name
+                }
+                combinedMask[index] = (combinedMask[index].toInt() or mask).toByte()
+                val changedOutsideMask =
+                    ((source.response[index].toInt() xor source.baseline[index].toInt()) and mask.inv()) and 0xFF
+                if (changedOutsideMask != 0) {
+                    return "Signal '${source.name}' changes bits outside its declared signal range."
+                }
+            }
+        }
+
+        for (source in sources.drop(1)) {
+            for (index in combinedMask.indices) {
+                val immutableMask = (combinedMask[index].toInt() and 0xFF).inv() and 0xFF
+                val difference =
+                    (source.baseline[index].toInt() xor first.baseline[index].toInt()) and immutableMask
+                if (difference != 0) {
+                    return "Signal baselines differ outside the selected bit ranges at byte $index."
+                }
+            }
+        }
+        return null
+    }
+
+    fun merge(sources: List<SignalMergeSource>): ByteArray {
+        val error = incompatibility(sources)
+        require(error == null) { error ?: "Signals are incompatible." }
+        val result = sources.first().baseline.copyOf()
+        for (source in sources) {
+            for (index in result.indices) {
+                val mask = source.mask[index].toInt() and 0xFF
+                val current = result[index].toInt() and 0xFF
+                val value = source.response[index].toInt() and 0xFF
+                result[index] = ((current and mask.inv()) or (value and mask)).toByte()
+            }
+        }
+        return result
+    }
+}
+
+fun ByteArray.toHex(): String =
+    joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+
+fun BlockController.toSignalMergeSource(interpolate: (String) -> String): SignalMergeSource {
+    return when {
+        type == BlockController.Type.SEND_SIGNAL -> {
+            val signal = getSignal()
+                ?: throw IllegalArgumentException("Unknown signal: $signalPath")
+            val baseline = requireNotNull(libautodiag.getObdSignalResponse(signalPath, signal.min)) {
+                "Signal '$signalPath' has no supported OBD response."
+            }
+            val response = requireNotNull(libautodiag.getObdSignalResponse(signalPath, signalValue)) {
+                "Signal '$signalPath' has no supported OBD response."
+            }
+            val mask = requireNotNull(libautodiag.getObdSignalResponseMask(signalPath)) {
+                "Native library cannot determine the bit range for '$signalPath'."
+            }
+            SignalMergeSource(getSignalDisplayNameForMerge(), response, baseline, mask)
+        }
+        type == BlockController.Type.SEND_OBD && customSignal != null -> {
+            val obd = this as? ObdResponseBlockController
+                ?: throw IllegalArgumentException("Custom signals require an OBD send block.")
+            val config = requireNotNull(customSignal)
+            val baseline = obd.buildBaseResponsePayload(interpolate)
+            val response = config.apply(baseline, signalValue)
+            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size))
+        }
+        else -> throw IllegalArgumentException("Only signal blocks and OBD blocks with a custom signal can be linked to a signal multiplexer.")
+    }
+}
+
+private fun BlockController.getSignalDisplayNameForMerge(): String =
+    getSignal()?.let { getSignalDisplayName(view?.context ?: throw IllegalStateException("Signal block has no view.")) }
+        ?: signalPath
