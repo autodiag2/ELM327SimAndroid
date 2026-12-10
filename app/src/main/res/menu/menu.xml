@@ -158,8 +158,8 @@
                             android:id="@+id/sim_custom_serial_script_add_send_obd"
                             android:title="@string/sim_custom_serial_script_add_send_obd" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_send_signal"
-                            android:title="@string/sim_custom_serial_script_add_send_signal" />
+                            android:id="@+id/sim_custom_serial_script_add_define_signal"
+                            android:title="@string/sim_custom_serial_script_add_define_signal" />
                         <item
                             android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
                             android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />
