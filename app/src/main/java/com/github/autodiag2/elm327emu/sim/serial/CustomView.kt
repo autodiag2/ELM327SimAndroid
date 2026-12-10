@@ -920,7 +920,9 @@ class CustomView(
                 position.y,
                 blockView.width,
                 blockView.height,
-                true
+                true,
+                block.parent?.id,
+                block.type == BlockController.Type.CONTAINER
             )
         }
     }
@@ -969,13 +971,33 @@ class CustomView(
             )[Pair(from.model!!.id, targetId)] ?: LinkRouter.preview(
                 start,
                 end,
-                nodes
+                nodes,
+                LinkRouter.ancestorContainerIds(from.model!!.let { source ->
+                    LinkRouter.Node(
+                        source.id,
+                        fromPosition.x,
+                        fromPosition.y,
+                        from.width,
+                        from.height,
+                        parentId = source.parent?.id
+                    )
+                }, nodes)
             )
         } else {
             LinkRouter.preview(
                 start,
                 end,
-                nodes
+                nodes,
+                LinkRouter.ancestorContainerIds(from.model!!.let { source ->
+                    LinkRouter.Node(
+                        source.id,
+                        fromPosition.x,
+                        fromPosition.y,
+                        from.width,
+                        from.height,
+                        parentId = source.parent?.id
+                    )
+                }, nodes)
             )
         }
         if (points.size < 2) return
