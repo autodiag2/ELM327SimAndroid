@@ -457,4 +457,5 @@
     <string name="log_wifi_error_not_supported">不支持</string>
     <string name="settings_ip_copied_clipboard">IP 地址已复制到剪贴板</string>
     <string name="settings_ip_title">IP 地址</string>
+    <string name="sim_custom_serial_script_shadow_copy">镜像副本</string>
 </resources>

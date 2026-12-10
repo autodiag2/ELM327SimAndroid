@@ -56,7 +56,7 @@ class CustomView(
     interface Listener {
         fun onElementClicked(element: ElementView<*>)
         fun onElementLongPress(element: ElementView<*>)
-        fun onLinkToBlock(from: BlockView, to: BlockView)
+        fun onLinkToBlock(from: BlockView, to: BlockView, routeSide: LinkRouter.Side)
         fun onBlockIncluded(parent: BlockView, child: BlockView)
         fun onBlockExcluded(parent: BlockView, child: BlockView)
         fun onUnselectAll()
@@ -88,8 +88,13 @@ class CustomView(
 
     private var draggingBlock: BlockView? = null
     private var signalSliderBlock: BlockView? = null
+    private var pathRouterButtonBlock: BlockView? = null
+    private var pathRouterButtonIndex = -1
+    private var pathRouterState = PathRouterGraph.State(emptySet(), emptySet())
     public var linkingFrom: BlockView? = null
     public var hoveredDestination: BlockView? = null
+    private var linkingRouteSide = LinkRouter.Side.RIGHT
+    private var linkingRouteSideChosen = false
 
     private var linkX = 0f
     private var linkY = 0f
@@ -166,6 +171,12 @@ class CustomView(
                     return true
                 }
 
+                override fun onDoubleTap(event: MotionEvent): Boolean {
+                    val link = findLink(event.x, event.y) ?: return false
+                    link.showRoutingDialog()
+                    return true
+                }
+
                 override fun onLongPress(
                     event: MotionEvent
                 ) {
@@ -178,6 +189,8 @@ class CustomView(
 
                     if (source != null) {
                         linkingFrom = source
+                        linkingRouteSide = LinkRouter.Side.RIGHT
+                        linkingRouteSideChosen = false
                         model?.onUnselectAll()
 
                         val point =
@@ -762,9 +775,10 @@ class CustomView(
         canvas.clipRect(viewportRect)
 
         updateAllContainerBounds()
+        pathRouterState = calculatePathRouterGraphState()
 
-        drawBlocks(canvas)
         drawLinks(canvas)
+        drawBlocks(canvas)
         drawLinkPreview(canvas)
 
         canvas.restore()
@@ -849,60 +863,143 @@ class CustomView(
     private fun drawLinks(
         canvas: Canvas
     ) {
+        val routes = calculateLinkRoutes()
         for (link in model!!.links) {
-            val from = blocksById[link.from] ?: continue
-            val to = blocksById[link.to] ?: continue
-            if (
-                isBlockHidden(from) ||
-                isBlockHidden(to)
-            ) {
-                continue
-            }
-
-            val fromPos = from.view!!.getWorldCoords()
-            val toPos = to.view!!.getWorldCoords()
+            val route = routes[Pair(link.from, link.to)] ?: continue
+            if (route.size < 2) continue
 
             linkBoundsRect.set(
-                min(fromPos.x + from.view!!.width, toPos.x),
-                min(
-                    fromPos.y + from.view!!.height / 2f,
-                    toPos.y + to.view!!.height / 2f
-                ),
-                max(fromPos.x + from.view!!.width, toPos.x),
-                max(
-                    fromPos.y + from.view!!.height / 2f,
-                    toPos.y + to.view!!.height / 2f
-                )
+                route.minOf { it.x },
+                route.minOf { it.y },
+                route.maxOf { it.x },
+                route.maxOf { it.y }
             )
-
-            // Include some margin for the curved link.
-            linkBoundsRect.inset(-100f, -100f)
+            linkBoundsRect.inset(-40f, -40f)
 
             if (!RectF.intersects(viewportRect, linkBoundsRect)) {
                 continue
             }
 
-            link.view!!.draw(canvas, from, to)
+            val alpha = if (pathRouterState.isLinkInactive(link.from, link.to)) 76 else 255
+            link.view?.draw(canvas, route, alpha)
         }
+    }
+
+    fun isBlockInactive(block: BlockController): Boolean {
+        if (block.type == BlockController.Type.SHADOW) {
+            val target = model?.blocks?.find {
+                it.id == block.shadowTargetId && it.type != BlockController.Type.SHADOW
+            } ?: return true
+            return pathRouterState.isBlockInactive(target.id)
+        }
+        return pathRouterState.isBlockInactive(block.id)
+    }
+
+    private fun calculatePathRouterGraphState(): PathRouterGraph.State {
+        val currentModel = model ?: return PathRouterGraph.State(emptySet(), emptySet())
+        val blocksById = currentModel.blocks.associateBy { it.id }
+        val nodes = currentModel.blocks.map { block ->
+            PathRouterGraph.Node(
+                id = block.id,
+                parentId = block.parent?.id,
+                isStart = block.type == BlockController.Type.START,
+                isContainer = block.type == BlockController.Type.CONTAINER,
+                isShadow = block.type == BlockController.Type.SHADOW
+            )
+        }
+        val edges = currentModel.links.map { link ->
+            val from = blocksById[link.from]
+            PathRouterGraph.Edge(
+                from = link.from,
+                to = link.to,
+                disabled = from?.type == BlockController.Type.PATH_ROUTER &&
+                    link.to in from.disabledPathTargets
+            )
+        }
+        return PathRouterGraph.evaluate(nodes, edges)
+    }
+
+    private fun getLinkRouterNodes(): List<LinkRouter.Node> {
+        return model?.blocks.orEmpty().mapNotNull { block ->
+            if (isBlockHidden(block)) return@mapNotNull null
+            val blockView = block.view ?: return@mapNotNull null
+            val position = blockView.getWorldCoords()
+            LinkRouter.Node(
+                block.id,
+                position.x,
+                position.y,
+                blockView.width,
+                blockView.height,
+                block.type != BlockController.Type.CONTAINER
+            )
+        }
+    }
+
+    private fun calculateLinkRoutes(): Map<Pair<Int, Int>, List<LinkRouter.Point>> {
+        val nodes = getLinkRouterNodes()
+        val visibleIds = nodes.map { it.id }.toSet()
+        val edges = model?.links.orEmpty()
+            .filter { it.from in visibleIds && it.to in visibleIds }
+            .map {
+                LinkRouter.Edge(
+                    it.from,
+                    it.to,
+                    it.routeSide,
+                    it.force
+                )
+            }
+        return LinkRouter.route(nodes, edges)
     }
 
     private fun drawLinkPreview(
         canvas: Canvas
     ) {
-        val from = linkingFrom
-            ?: return
-
-        linkPreviewPaint.color = getThemeColor(androidx.appcompat.R.attr.colorAccent)
-        val fromWorldPos = from.getWorldCoords()
-
-        LinkView.drawLinkCurve(
-            canvas,
-            fromWorldPos.x + from.width,
-            fromWorldPos.y + from.height / 2f,
-            linkX,
-            linkY,
-            linkPreviewPaint
+        val from = linkingFrom ?: return
+        val fromPosition = from.getWorldCoords()
+        val start = LinkRouter.Point(
+            fromPosition.x + from.width / 2f,
+            fromPosition.y + from.height
         )
+        val target = hoveredDestination
+        val end = if (target != null) {
+            val position = target.getWorldCoords()
+            LinkRouter.Point(position.x + target.width / 2f, position.y)
+        } else {
+            LinkRouter.Point(linkX, linkY)
+        }
+        val nodes = getLinkRouterNodes()
+        val targetId = target?.model?.id
+        val points = if (targetId != null) {
+            LinkRouter.route(
+                nodes,
+                listOf(
+                    LinkRouter.Edge(
+                        from.model!!.id,
+                        targetId,
+                        linkingRouteSide
+                    )
+                )
+            )[Pair(from.model!!.id, targetId)] ?: LinkRouter.preview(
+                start,
+                end,
+                nodes,
+                linkingRouteSide
+            )
+        } else {
+            LinkRouter.preview(
+                start,
+                end,
+                nodes,
+                linkingRouteSide
+            )
+        }
+        if (points.size < 2) return
+        val path = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+        }
+        linkPreviewPaint.color = getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        canvas.drawPath(path, linkPreviewPaint)
     }
 
     private fun findBlock(
@@ -975,11 +1072,12 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
+            if (isBlockHidden(block) || block.type == BlockController.Type.SHADOW) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
-            val portX = blockWorldPos.x + blockView.width
-            val portY = blockWorldPos.y + blockView.height / 2f
+            val portX = blockWorldPos.x + blockView.width / 2f
+            val portY = blockWorldPos.y + blockView.height
 
             val portDistance = distance(
                 x,
@@ -1013,11 +1111,12 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
+            if (isBlockHidden(block) || block.type == BlockController.Type.START || block.type == BlockController.Type.SHADOW) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
-            val portX = blockWorldPos.x
-            val portY = blockWorldPos.y + blockView.height / 2f
+            val portX = blockWorldPos.x + blockView.width / 2f
+            val portY = blockWorldPos.y
 
             val portDistance = distance(
                 x,
@@ -1045,22 +1144,21 @@ class CustomView(
         val point = screenToWorld(screenX, screenY)
         val x = point.first
         val y = point.second
-        val blocksById = model!!.blocks.associateBy { it.id }
+        val routes = calculateLinkRoutes()
+        val sensitivity = linkSelectionSensitivity / 2f
+        var closest: LinkView? = null
+        var closestDistance = Float.MAX_VALUE
 
         for (link in model!!.links) {
-            val from = blocksById[link.from] ?: continue
-            val to = blocksById[link.to] ?: continue
-            if (isBlockHidden(from) ||
-                isBlockHidden(to)) {
-                continue
-            }
-
-            if (link.view!!.isPointNearLink(x, y, from.view!!, to.view!!)) {
-                return link.view!!
+            val route = routes[Pair(link.from, link.to)] ?: continue
+            val distance = link.view?.distanceToRoute(x, y, route) ?: continue
+            if (distance <= sensitivity && distance < closestDistance) {
+                closest = link.view
+                closestDistance = distance
             }
         }
 
-        return null
+        return closest
     }
 
     private fun distanceToSegment(
@@ -1160,6 +1258,8 @@ class CustomView(
             if (pointerCount > 1) {
                 draggingBlock = null
                 signalSliderBlock = null
+                pathRouterButtonBlock = null
+                pathRouterButtonIndex = -1
                 movedDuringGesture = true
                 return true
             }
@@ -1182,6 +1282,18 @@ class CustomView(
     
                         linkX = point.first
                         linkY = point.second
+                        val sourcePosition = linkingFrom?.getWorldCoords()
+                        val sourceCenterX = sourcePosition?.let {
+                            it.x + (linkingFrom?.width ?: 0f) / 2f
+                        } ?: point.first
+                        if (!linkingRouteSideChosen && abs(point.first - sourceCenterX) > 24f) {
+                            linkingRouteSide = if (point.first < sourceCenterX) {
+                                LinkRouter.Side.LEFT
+                            } else {
+                                LinkRouter.Side.RIGHT
+                            }
+                            linkingRouteSideChosen = true
+                        }
 
                         hoveredDestination =
                             findDestinationPort(
@@ -1207,6 +1319,7 @@ class CustomView(
 
                     linkingFrom = null
                     hoveredDestination = null
+                    linkingRouteSideChosen = false
 
                     if (source != null &&
                         target != null &&
@@ -1214,7 +1327,8 @@ class CustomView(
                     ) {
                         model?.onLinkToBlock(
                             source,
-                            target
+                            target,
+                            linkingRouteSide
                         )
                     }
 
@@ -1226,6 +1340,7 @@ class CustomView(
                 MotionEvent.ACTION_CANCEL -> {
                     linkingFrom = null
                     hoveredDestination = null
+                    linkingRouteSideChosen = false
                     invalidate()
                     return true
                 }
@@ -1258,6 +1373,51 @@ class CustomView(
             }
         }
 
+        if (pathRouterButtonBlock != null) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> return true
+                MotionEvent.ACTION_UP -> {
+                    val point = screenToWorld(event.x, event.y)
+                    val block = pathRouterButtonBlock
+                    if (block?.findPathRouterButtonIndex(point.first, point.second) == pathRouterButtonIndex) {
+                        block.togglePathRouterButton(pathRouterButtonIndex)
+                    }
+                    pathRouterButtonBlock = null
+                    pathRouterButtonIndex = -1
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    pathRouterButtonBlock = null
+                    pathRouterButtonIndex = -1
+                    invalidate()
+                    return true
+                }
+            }
+            return true
+        }
+
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val point = screenToWorld(event.x, event.y)
+            val button = model?.blocks
+                ?.asReversed()
+                ?.firstNotNullOfOrNull { block ->
+                    if (isBlockHidden(block)) {
+                        null
+                    } else {
+                        block.view?.findPathRouterButtonIndex(point.first, point.second)
+                            ?.let { index -> Pair(block.view!!, index) }
+                    }
+                }
+            if (button != null) {
+                pathRouterButtonBlock = button.first
+                pathRouterButtonIndex = button.second
+                draggingBlock = null
+                movedDuringGesture = true
+                return true
+            }
+        }
+
         gestureDetector.onTouchEvent(event)
 
         when (event.actionMasked) {
@@ -1272,7 +1432,6 @@ class CustomView(
                     ?.asReversed()
                     ?.firstOrNull {
                         !isBlockHidden(it) &&
-                            it.type == BlockController.Type.SEND_SIGNAL &&
                             it.view?.containsSignalSlider(point.first, point.second) == true
                     }?.view
 

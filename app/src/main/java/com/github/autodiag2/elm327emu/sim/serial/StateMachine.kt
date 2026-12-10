@@ -250,8 +250,8 @@ class StateMachine(
                     var atLeastOneFailed = false
 
                     for (childId in block.children) {
-                        val child =
-                            resolveBlock(childId)
+                        val child = resolveBlock(childId)
+                        if (child.type == BlockController.Type.SHADOW) continue
 
                         if (
                             child.state ==
@@ -336,6 +336,7 @@ class StateMachine(
     private fun resetContainerChildren(container: BlockController) {
         for (childId in container.children) {
             val child = resolveBlock(childId)
+            if (child.type == BlockController.Type.SHADOW) continue
 
             if (child.state != BlockController.State.IDLE) {
                 child.state = BlockController.State.IDLE
@@ -770,7 +771,8 @@ class StateMachine(
     ): List<BlockController> {
         val scopedBlocks =
             controller.blocks.filter {
-                it.parent == container
+                it.parent == container &&
+                    it.type != BlockController.Type.SHADOW
             }
 
         val startBlocks =
@@ -807,7 +809,8 @@ class StateMachine(
         val siblingBlockIds =
             controller.blocks
                 .filter {
-                    it.parent == block.parent
+                    it.parent == block.parent &&
+                        it.type != BlockController.Type.SHADOW
                 }
                 .map {
                     it.id
@@ -906,9 +909,8 @@ class StateMachine(
          */
         val removedPaths =
             paths.filter {
-                !currentBlocks.containsKey(
-                    it.block.id
-                )
+                !currentBlocks.containsKey(it.block.id) ||
+                    it.block.type == BlockController.Type.SHADOW
             }
 
         for (path in removedPaths) {
@@ -1179,7 +1181,9 @@ class StateMachine(
         return controller.links
             .filter { it.to == gate.id }
             .mapNotNull { link ->
-                controller.blocks.find { it.id == link.from }
+                controller.blocks.find {
+                    it.id == link.from && it.type != BlockController.Type.SHADOW
+                }
             }
     }
 
@@ -1315,7 +1319,9 @@ class StateMachine(
         val hasGateAfter = controller.links
             .filter { it.from == path.block.id }
             .mapNotNull { link ->
-                controller.blocks.find { it.id == link.to }
+                controller.blocks.find {
+                    it.id == link.to && it.type != BlockController.Type.SHADOW
+                }
             }
             .any { isGate(it) }
 
@@ -1404,13 +1410,13 @@ class StateMachine(
             variables["sim_json"] = snapshot?.toString() ?: "{}"
             variables["sim_schema"] = snapshot?.optString("schema", "autodiag/sim/any") ?: "autodiag/sim/any"
             variables["sim_version"] = snapshot?.optDouble("version", 1.0) ?: 1.0
-            variables["proto"] = protocol
-            variables["spaces"] = spaces
-            variables["headers"] = headers
-            variables["protostr"] = protocolName
             variables["sim_ignition"] = content?.optBoolean("ignition", false) ?: false
             variables["sim_elm327"] = elm?.toString() ?: "{}"
         }
+        expressionEngine.setManagedVariable("proto", protocol)
+        expressionEngine.setManagedVariable("spaces", spaces)
+        expressionEngine.setManagedVariable("headers", headers)
+        expressionEngine.setManagedVariable("protostr", protocolName)
         if (content != null) {
             storeJsonVariables("sim", content)
         }
@@ -1445,7 +1451,7 @@ class StateMachine(
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
-        val eol = controller.getEol().ifEmpty { "\r\n" }
+        val eol = expressionEngine.getEol().ifEmpty { "\r\n" }
         val state = try {
             JSONObject(variables["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
@@ -1561,6 +1567,14 @@ class StateMachine(
 
                     advance(path)
                 }
+                BlockController.Type.PATH_ROUTER -> {
+                    setBlockState(
+                        block,
+                        BlockController.State.SUCCESS
+                    )
+
+                    advance(path)
+                }
                 BlockController.Type.LOG -> {
                     appendLogToPanel(expressionEngine.interpolate(block.text), block.logLevel)
 
@@ -1666,7 +1680,8 @@ class StateMachine(
 
                     val childBlocks =
                         controller.blocks.filter {
-                            it.parent == block
+                            it.parent == block &&
+                                it.type != BlockController.Type.SHADOW
                         }
 
                     val childRoots = containerGetRootBlocks(block)
@@ -1697,6 +1712,9 @@ class StateMachine(
                 BlockController.Type.XOR,
                 BlockController.Type.NOT -> {
                     evaluateGatePath(path)
+                }
+                BlockController.Type.SHADOW -> {
+                    path.state = State.FINISHED
                 }
             }
         } catch (
@@ -1949,11 +1967,15 @@ class StateMachine(
         val nextBlocks =
             controller.links
                 .filter {
-                    it.from == fromId
+                    it.from == fromId &&
+                        (
+                            path.block.type != BlockController.Type.PATH_ROUTER ||
+                                it.to !in path.block.disabledPathTargets
+                            )
                 }
                 .mapNotNull { link ->
                     controller.blocks.find {
-                        it.id == link.to
+                        it.id == link.to && it.type != BlockController.Type.SHADOW
                     }
                 }
 
@@ -2059,6 +2081,7 @@ class StateMachine(
         outputHandler: ((ByteArray) -> Unit)? = null
     ) {
         val block = resolveBlock(blockAny)
+        if (block.type == BlockController.Type.SHADOW) return
         val path =
             Path(
                 id = nextPathId++,

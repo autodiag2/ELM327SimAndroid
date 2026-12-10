@@ -43,7 +43,9 @@ open class BlockController(
     var variableName: String = "",
     var valueExpression: String = "",
     var signalPath: String = "",
-    var signalValue: Double = 0.0
+    var signalValue: Double = 0.0,
+    val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
+    var shadowTargetId: Int? = null
 ) : ElementController<BlockView>(
     view = view,
     id = id
@@ -68,6 +70,8 @@ open class BlockController(
         CLIENT_CONNECTED,
         CLIENT_DISCONNECTED,
         START,
+        PATH_ROUTER,
+        SHADOW,
         VARIABLE_WRITE,
         SEND_OBD,
         SEND_SIGNAL
@@ -185,6 +189,8 @@ open class BlockController(
                     "client_connected" -> Type.CLIENT_CONNECTED
                     "client_disconnected" -> Type.CLIENT_DISCONNECTED
                     "start" -> Type.START
+                    "path_router" -> Type.PATH_ROUTER
+                    "shadow" -> Type.SHADOW
                     "variable_write" -> Type.VARIABLE_WRITE
                     else -> {
                         parseErrorHandler?.invoke(
@@ -198,6 +204,13 @@ open class BlockController(
                 jsonBlock.getJSONObject("content")
 
             return when (type) {
+                BlockController.Type.SHADOW -> {
+                    BlockController(
+                        type = type,
+                        shadowTargetId = blockContent.optInt("targetId", -1).takeIf { it > 0 },
+                        id = id
+                    )
+                }
                 BlockController.Type.START -> {
                     BlockController(
                         type = type,
@@ -205,6 +218,21 @@ open class BlockController(
                             "name",
                             "Start"
                         ),
+                        id = id
+                    )
+                }
+                BlockController.Type.PATH_ROUTER -> {
+                    val disabledPaths = blockContent.optJSONArray("disabledPaths")
+                    BlockController(
+                        type = type,
+                        name = blockContent.optString("name", "Path router"),
+                        disabledPathTargets = mutableSetOf<Int>().apply {
+                            if (disabledPaths != null) {
+                                for (index in 0 until disabledPaths.length()) {
+                                    add(disabledPaths.optInt(index))
+                                }
+                            }
+                        },
                         id = id
                     )
                 }
@@ -399,6 +427,18 @@ open class BlockController(
         }
     }
 
+    fun resolveShadowTarget(): BlockController? {
+        if (type != Type.SHADOW) return null
+        val targetId = shadowTargetId ?: return null
+        return view?.parentView?.model?.blocks?.find {
+            it.id == targetId && it.type != Type.SHADOW
+        }
+    }
+
+    fun contentBlock(): BlockController {
+        return resolveShadowTarget() ?: this
+    }
+
     fun resetState() {
         state = State.IDLE
     }
@@ -551,6 +591,12 @@ open class BlockController(
         )
 
         when (type) {
+            BlockController.Type.SHADOW -> {
+                jsonBlock.put("type", "shadow")
+                val value = JSONObject()
+                value.put("targetId", shadowTargetId)
+                jsonBlock.put("content", value)
+            }
             BlockController.Type.START -> {
                 jsonBlock.put("type", "start")
 
@@ -559,6 +605,18 @@ open class BlockController(
 
                 jsonBlock.put("content", value)
             }
+            BlockController.Type.PATH_ROUTER -> {
+                jsonBlock.put("type", "path_router")
+
+                val value = JSONObject()
+                value.put("name", name)
+                val disabledPaths = JSONArray()
+                disabledPathTargets.sorted().forEach(disabledPaths::put)
+                value.put("disabledPaths", disabledPaths)
+
+                jsonBlock.put("content", value)
+            }
+
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
@@ -800,6 +858,15 @@ open class BlockController(
             )
         }
 
+        jsonBlock.put(
+            "type",
+            when (type) {
+                Type.PATH_ROUTER -> "path_router"
+                Type.SHADOW -> "shadow"
+                else -> type.name.lowercase()
+            }
+        )
+
         return jsonBlock
     }
     
@@ -840,6 +907,10 @@ open class BlockController(
     }
 
     public fun edit() {
+        if (type == Type.SHADOW) {
+            resolveShadowTarget()?.edit()
+            return
+        }
         when (type) {
             Type.START -> {
             }
@@ -863,8 +934,11 @@ open class BlockController(
             Type.CONTAINER ->
                 editContainer()
             Type.CLIENT_CONNECTED,
-            Type.CLIENT_DISCONNECTED -> 
+            Type.CLIENT_DISCONNECTED ->
                 editClientConnectionState()
+            Type.PATH_ROUTER ->
+                editPathRouter()
+            Type.SHADOW,
             Type.AND,
             Type.OR,
             Type.XOR,
@@ -872,6 +946,36 @@ open class BlockController(
 
             }
         }
+    }
+
+    private fun editPathRouter() {
+        val context = view!!.context
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24)
+        }
+        val input = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine(true)
+            setText(name)
+        }
+        layout.addView(
+            input,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_path_router)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                name = input.text.toString()
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun editClientConnectionState() {
@@ -1306,6 +1410,32 @@ open class BlockController(
             )
 
         variable.setText(variableName)
+
+        val warning =
+            layout.findViewById<TextView>(
+                R.id.sim_customserial_edit_variable_write_warning
+            )
+
+        fun updateWarning() {
+            warning.visibility = if (
+                SerialExpressionEngine.isManagedSpecialVariable(variable.text.toString())
+            ) {
+                android.view.View.VISIBLE
+            } else {
+                android.view.View.GONE
+            }
+        }
+
+        variable.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                updateWarning()
+            }
+
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        updateWarning()
 
         val value =
             layout.findViewById<EditText>(

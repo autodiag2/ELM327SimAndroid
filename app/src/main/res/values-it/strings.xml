@@ -457,4 +457,5 @@
     <string name="log_wifi_error_not_supported">Non supportato</string>
     <string name="settings_ip_copied_clipboard">Indirizzo IP copiato negli appunti</string>
     <string name="settings_ip_title">Indirizzo IP</string>
+    <string name="sim_custom_serial_script_shadow_copy">Copia collegata</string>
 </resources>

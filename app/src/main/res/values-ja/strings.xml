@@ -457,4 +457,5 @@
     <string name="log_wifi_error_not_supported">サポートされていません</string>
     <string name="settings_ip_copied_clipboard">IP アドレスをクリップボードにコピーしました</string>
     <string name="settings_ip_title">IP アドレス</string>
+    <string name="sim_custom_serial_script_shadow_copy">シャドウコピー</string>
 </resources>

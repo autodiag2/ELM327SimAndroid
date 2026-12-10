@@ -1,22 +1,27 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
-import com.github.autodiag2.elm327emu.sim.serial.CustomView.Coordinates
-
-// view imports
+import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import kotlin.math.abs
-import kotlin.math.max
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
-// end view imports
+import kotlin.math.sqrt
 
 open class LinkController(
     val from: Int,
     val to: Int,
     view: LinkView? = null,
-    id: Int? = null
+    id: Int? = null,
+    var routeSide: LinkRouter.Side = LinkRouter.Side.RIGHT,
+    var force: Float = 1f
 ) : ElementController<LinkView>(
     view = view,
     id = id
@@ -29,277 +34,206 @@ open class LinkView(
 ) : ElementView<LinkController>(model = model, context = context) {
 
     companion object {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val paintSelected = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val arrowSize = 30f
-        init {
-            arrowPaint.style = Paint.Style.FILL
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 4f
-            paint.strokeCap = Paint.Cap.ROUND
-
-            paintSelected.style = Paint.Style.STROKE
-            paintSelected.strokeWidth = 7f
-            paintSelected.strokeCap = Paint.Cap.ROUND
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+            strokeCap = Paint.Cap.SQUARE
+            strokeJoin = Paint.Join.MITER
         }
-        private fun drawArrow(
-            canvas: Canvas,
-            x: Float,
-            y: Float,
-            angle: Float
-        ) {
-
-            val path = Path()
-
-            path.moveTo(
-                x + kotlin.math.cos(angle) * arrowSize,
-                y + kotlin.math.sin(angle) * arrowSize
-            )
-
-            path.lineTo(
-                x + kotlin.math.cos(angle + 2.5f) * arrowSize,
-                y + kotlin.math.sin(angle + 2.5f) * arrowSize
-            )
-
-            path.lineTo(
-                x + kotlin.math.cos(angle - 2.5f) * arrowSize,
-                y + kotlin.math.sin(angle - 2.5f) * arrowSize
-            )
-
-            path.close()
-
-            canvas.drawPath(
-                path,
-                arrowPaint
-            )
+        private val paintSelected = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 7f
+            strokeCap = Paint.Cap.SQUARE
+            strokeJoin = Paint.Join.MITER
         }
-        public fun drawLinkCurve(
-            canvas: Canvas,
-            startX: Float,
-            startY: Float,
-            endX: Float,
-            endY: Float,
-            paint: Paint
-        ) {
-            val path = Path()
-
-            val controlPoints = getCurveControlPoints(
-                startX, startY, endX, endY
-            )
-
-            path.moveTo(
-                startX,
-                startY
-            )
-
-            path.cubicTo(
-                controlPoints.control1X,
-                controlPoints.control1Y,
-                controlPoints.control2X,
-                controlPoints.control2Y,
-                endX,
-                endY
-            )
-
-            canvas.drawPath(
-                path,
-                paint
-            )
-
-            /*
-            * Arrow at the middle of the Bézier curve.
-            */
-            val t = 0.5f
-            val inverse = 1f - t
-
-            val arrowX =
-                inverse * inverse * inverse * startX +
-                3f * inverse * inverse * t * controlPoints.control1X +
-                3f * inverse * t * t * controlPoints.control2X +
-                t * t * t * endX
-
-            val arrowY =
-                inverse * inverse * inverse * startY +
-                3f * inverse * inverse * t * controlPoints.control1Y +
-                3f * inverse * t * t * controlPoints.control2Y +
-                t * t * t * endY
-
-            val tangentX =
-                3f * inverse * inverse *
-                    (controlPoints.control1X - startX) +
-                6f * inverse * t *
-                    (controlPoints.control2X - controlPoints.control1X) +
-                3f * t * t *
-                    (endX - controlPoints.control2X)
-
-            val tangentY =
-                3f * inverse * inverse *
-                    (controlPoints.control1Y - startY) +
-                6f * inverse * t *
-                    (controlPoints.control2Y - controlPoints.control1Y) +
-                3f * t * t *
-                    (endY - controlPoints.control2Y)
-
-            val angle =
-                kotlin.math.atan2(
-                    tangentY,
-                    tangentX
-                )
-
-            arrowPaint.color = paint.color
-
-            drawArrow(
-                canvas,
-                arrowX,
-                arrowY,
-                angle
-            )
+        private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
         }
-        private data class CurveControlPoints(
-            val control1X: Float,
-            val control1Y: Float,
-            val control2X: Float,
-            val control2Y: Float
-        )
-
-        private fun getCurveControlPoints(
-            startX: Float,
-            startY: Float,
-            endX: Float,
-            endY: Float
-        ): CurveControlPoints {
-            return if (endX < startX) {
-                val curveOffset = max(100f, abs(startX - endX) * 0.5f)
-
-                CurveControlPoints(
-                    startX,
-                    startY + curveOffset,
-                    endX,
-                    endY + curveOffset
-                )
-            } else {
-                val controlDistance = max(40f, (endX - startX) * 0.5f)
-
-                CurveControlPoints(
-                    startX + controlDistance,
-                    startY,
-                    endX - controlDistance,
-                    endY
-                )
-            }
-        }
+        private const val ARROW_SIZE = 12f
     }
 
-    private fun getCurvePoint(
-        t: Float,
-        startX: Float,
-        startY: Float,
-        endX: Float,
-        endY: Float,
-        controlPoints: CurveControlPoints
-    ): Coordinates {
-        val inverse = 1f - t
-
-        return Coordinates(
-            inverse * inverse * inverse * startX +
-                3f * inverse * inverse * t * controlPoints.control1X +
-                3f * inverse * t * t * controlPoints.control2X +
-                t * t * t * endX,
-            inverse * inverse * inverse * startY +
-                3f * inverse * inverse * t * controlPoints.control1Y +
-                3f * inverse * t * t * controlPoints.control2Y +
-                t * t * t * endY
-        )
-    }
-    // Temp section
     public fun isSelected(): Boolean {
         return parentView.model!!.isLinkSelected(model!!)
     }
-    // End temp section
 
-    public fun draw(canvas: Canvas, from: BlockController, to: BlockController) {
+    public fun draw(
+        canvas: Canvas,
+        route: List<LinkRouter.Point>,
+        alpha: Int = 255
+    ) {
+        if (route.size < 2) return
         val selected = isSelected()
+        val pathPaint = if (selected) paintSelected else paint
+        pathPaint.color = if (selected) {
+            getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        } else {
+            getThemeColor(R.attr.colorAccentInactive)
+        }
+        pathPaint.alpha = alpha
 
-        val paint =
-            if (selected) {
-                paintSelected
-            } else {
-                paint
+        val path = Path().apply {
+            moveTo(route.first().x, route.first().y)
+            for (point in route.drop(1)) {
+                lineTo(point.x, point.y)
             }
+        }
+        canvas.drawPath(path, pathPaint)
+        pathPaint.alpha = 255
+        drawArrow(canvas, route, alpha)
+    }
 
-        paint.color =
-            if (selected) {
-                getThemeColor(
-                    androidx.appcompat.R.attr.colorAccent
+    public fun distanceToRoute(
+        x: Float,
+        y: Float,
+        route: List<LinkRouter.Point>
+    ): Float {
+        if (route.size < 2) return Float.MAX_VALUE
+        var closest = Float.MAX_VALUE
+        for (index in 0 until route.lastIndex) {
+            closest = minOf(
+                closest,
+                distanceToSegment(
+                    x,
+                    y,
+                    route[index].x,
+                    route[index].y,
+                    route[index + 1].x,
+                    route[index + 1].y
                 )
-            } else {
-                getThemeColor(R.attr.colorAccentInactive)
-            }
-
-        val fromWorldPos = from.view!!.getWorldCoords()
-        val toWorldPos = to.view!!.getWorldCoords()
-        drawLinkCurve(
-            canvas,
-            fromWorldPos.x + from.view!!.width,
-            fromWorldPos.y + from.view!!.height / 2f,
-            toWorldPos.x,
-            toWorldPos.y + to.view!!.height / 2f,
-            paint
-        )
+            )
+        }
+        return closest
     }
 
     public fun isPointNearLink(
         x: Float,
         y: Float,
-        from: BlockView,
-        to: BlockView,
+        route: List<LinkRouter.Point>,
         sensitivity: Float = 30f
     ): Boolean {
-        val fromWorldPos = from.getWorldCoords()
-        val toWorldPos = to.getWorldCoords()
+        return distanceToRoute(x, y, route) <= sensitivity
+    }
 
-        val startX = fromWorldPos.x + from.width
-        val startY = fromWorldPos.y + from.height / 2f
-        val endX = toWorldPos.x
-        val endY = toWorldPos.y + to.height / 2f
-
-        val controlPoints = getCurveControlPoints(
-            startX,
-            startY,
-            endX,
-            endY
-        )
-
-        var previous = Coordinates(startX, startY)
-
-        for (i in 1..30) {
-            val current = getCurvePoint(
-                i / 30f,
-                startX,
-                startY,
-                endX,
-                endY,
-                controlPoints
-            )
-
-            if (
-                distanceToSegment(
-                    x,
-                    y,
-                    previous.x,
-                    previous.y,
-                    current.x,
-                    current.y
-                ) <= sensitivity
-            ) {
-                return true
-            }
-
-            previous = current
+    public fun showRoutingDialog() {
+        val link = model ?: return
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24)
         }
+        val sides = RadioGroup(context).apply {
+            orientation = RadioGroup.HORIZONTAL
+        }
+        val left = RadioButton(context).apply {
+            id = View.generateViewId()
+            text = context.getString(R.string.sim_custom_serial_script_edge_left)
+        }
+        val right = RadioButton(context).apply {
+            id = View.generateViewId()
+            text = context.getString(R.string.sim_custom_serial_script_edge_right)
+        }
+        sides.addView(left)
+        sides.addView(right)
+        sides.check(if (link.routeSide == LinkRouter.Side.LEFT) left.id else right.id)
 
-        return false
+        val forceLabel = TextView(context)
+        val forceSlider = SeekBar(context).apply {
+            max = 100
+            progress = (
+                (link.force.coerceIn(0.1f, 8f) - 0.1f) / 7.9f * 100f
+            ).toInt()
+        }
+        fun updateForceLabel(progress: Int) {
+            val value = 0.1f + progress / 100f * 7.9f
+            forceLabel.text = context.getString(
+                R.string.sim_custom_serial_script_edge_force,
+                value
+            )
+        }
+        updateForceLabel(forceSlider.progress)
+        forceSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                updateForceLabel(progress)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+        layout.addView(sides)
+        layout.addView(forceLabel)
+        layout.addView(forceSlider)
+
+        AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_edge_routing)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                link.routeSide = if (sides.checkedRadioButtonId == left.id) {
+                    LinkRouter.Side.LEFT
+                } else {
+                    LinkRouter.Side.RIGHT
+                }
+                link.force = 0.1f + forceSlider.progress / 100f * 7.9f
+                parentView.model?.onDataChanged()
+                parentView.refresh()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun drawArrow(
+        canvas: Canvas,
+        route: List<LinkRouter.Point>,
+        alpha: Int
+    ) {
+        var totalLength = 0f
+        for (index in 0 until route.lastIndex) {
+            val dx = route[index + 1].x - route[index].x
+            val dy = route[index + 1].y - route[index].y
+            totalLength += sqrt(dx * dx + dy * dy)
+        }
+        var remaining = totalLength / 2f
+        for (index in 0 until route.lastIndex) {
+            val start = route[index]
+            val end = route[index + 1]
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val length = sqrt(dx * dx + dy * dy)
+            if (length <= 0.01f) continue
+            if (remaining <= length) {
+                val ratio = remaining / length
+                val tipX = start.x + dx * ratio
+                val tipY = start.y + dy * ratio
+                drawArrowTip(canvas, tipX, tipY, dx / length, dy / length, alpha)
+                return
+            }
+            remaining -= length
+        }
+    }
+
+    private fun drawArrowTip(
+        canvas: Canvas,
+        tipX: Float,
+        tipY: Float,
+        directionX: Float,
+        directionY: Float,
+        alpha: Int
+    ) {
+        val baseX = tipX - directionX * ARROW_SIZE
+        val baseY = tipY - directionY * ARROW_SIZE
+        val perpendicularX = -directionY * ARROW_SIZE * 0.7f
+        val perpendicularY = directionX * ARROW_SIZE * 0.7f
+        val arrow = Path().apply {
+            moveTo(tipX, tipY)
+            lineTo(baseX + perpendicularX, baseY + perpendicularY)
+            lineTo(baseX - perpendicularX, baseY - perpendicularY)
+            close()
+        }
+        arrowPaint.color = if (isSelected()) {
+            getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        } else {
+            getThemeColor(R.attr.colorAccentInactive)
+        }
+        arrowPaint.alpha = alpha
+        canvas.drawPath(arrow, arrowPaint)
+        arrowPaint.alpha = 255
     }
 
     private fun distanceToSegment(
@@ -312,26 +246,21 @@ open class LinkView(
     ): Float {
         val dx = endX - startX
         val dy = endY - startY
-
         if (dx == 0f && dy == 0f) {
-            return kotlin.math.sqrt(
+            return sqrt(
                 (x - startX) * (x - startX) +
                     (y - startY) * (y - startY)
             )
         }
-
-        val t = (
+        val projection = (
             ((x - startX) * dx + (y - startY) * dy) /
                 (dx * dx + dy * dy)
             ).coerceIn(0f, 1f)
-
-        val closestX = startX + t * dx
-        val closestY = startY + t * dy
-
-        return kotlin.math.sqrt(
+        val closestX = startX + projection * dx
+        val closestY = startY + projection * dy
+        return sqrt(
             (x - closestX) * (x - closestX) +
                 (y - closestY) * (y - closestY)
         )
     }
-
 }

@@ -196,19 +196,27 @@ class CustomController(
 
     override fun onLinkToBlock(
         from: BlockView,
-        to: BlockView
+        to: BlockView,
+        routeSide: LinkRouter.Side
     ) {
+        if (from.model!!.type == BlockController.Type.SHADOW ||
+            to.model!!.type == BlockController.Type.START ||
+            to.model!!.type == BlockController.Type.SHADOW
+        ) return
         val existingLink = links.find {
             it.from == from.model!!.id &&
                 it.to == to.model!!.id
         }
         if (existingLink != null) {
+            existingLink.routeSide = routeSide
+            onDataChanged()
             return
         }
         val linkModel =
             LinkController(
                 from.model!!.id,
-                to.model!!.id
+                to.model!!.id,
+                routeSide = routeSide
             )
 
         val view = this.view
@@ -220,6 +228,7 @@ class CustomController(
     
             linkModel.attachView(linkView)
         }
+        from.model!!.disabledPathTargets.remove(to.model!!.id)
         links.add(linkModel)
 
         onDataChanged()
@@ -567,6 +576,7 @@ class CustomController(
         )
 
         links.remove(linkm)
+        blocks.find { it.id == linkm.from }?.disabledPathTargets?.remove(linkm.to)
 
         onDataChanged()
     }
@@ -577,23 +587,17 @@ class CustomController(
         if ( feedbackIfRunning() ) {
             return
         }
-        var blocko = block
-
-        if (block is Int) {
-            if (0 < block) {
-                blocko =
-                    blocks.find {
-                        it.id == block
-                    } as BlockController
-            }
+        val blockm = when (block) {
+            is BlockController -> block
+            is Int -> blocks.find { it.id == block } ?: return
+            else -> return
         }
 
-        assert(
-            blocko is BlockController
-        )
-
-        val blockm =
-            blocko as BlockController
+        for (shadow in blocks.filter {
+            it.shadowTargetId == blockm.id
+        }.toList()) {
+            rmBlock(shadow)
+        }
 
         for (
             childblock in
@@ -706,6 +710,11 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_not
                         )
+                    BlockController.Type.PATH_ROUTER ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_path_router
+                        )
+                    BlockController.Type.SHADOW -> ""
                 }
         }
 
@@ -1016,6 +1025,29 @@ class CustomController(
         )
     }
 
+    public fun onAddPathRouter() {
+        addBlock(BlockController.Type.PATH_ROUTER)
+    }
+
+    fun togglePathRouterPath(
+        router: BlockController,
+        targetId: Int
+    ) {
+        if (feedbackIfRunning()) return
+        if (
+            router.type != BlockController.Type.PATH_ROUTER ||
+            blocks.none { it === router } ||
+            links.none { it.from == router.id && it.to == targetId }
+        ) {
+            return
+        }
+
+        if (!router.disabledPathTargets.add(targetId)) {
+            router.disabledPathTargets.remove(targetId)
+        }
+        onDataChanged()
+    }
+
     public fun onAddDelay() {
         addBlock(
             BlockController.Type.DELAY
@@ -1196,6 +1228,17 @@ class CustomController(
             )
         }
 
+        for ((originalId, duplicate) in originalToDuplicate) {
+            val original = blocks.find { it.id == originalId } ?: continue
+            if (original.type != BlockController.Type.PATH_ROUTER) continue
+            duplicate.disabledPathTargets.clear()
+            for (targetId in original.disabledPathTargets) {
+                originalToDuplicate[targetId]?.id?.let {
+                    duplicate.disabledPathTargets.add(it)
+                }
+            }
+        }
+
         /*
         * Duplicate links whose source and destination were
         * both duplicated.
@@ -1205,12 +1248,12 @@ class CustomController(
         */
         val duplicatedLinks =
             links.filter { link ->
-                originalToDuplicate.containsKey(
-                    link.from
-                ) &&
-                    originalToDuplicate.containsKey(
-                        link.to
-                    )
+                val source = blocks.find { it.id == link.from }
+                val destination = blocks.find { it.id == link.to }
+                source?.type != BlockController.Type.SHADOW &&
+                    destination?.type != BlockController.Type.SHADOW &&
+                    originalToDuplicate.containsKey(link.from) &&
+                    originalToDuplicate.containsKey(link.to)
             }
 
         for (link in duplicatedLinks) {
@@ -1227,7 +1270,9 @@ class CustomController(
             val duplicateLink =
                 LinkController(
                     from = newFrom.id,
-                    to = newTo.id
+                    to = newTo.id,
+                    routeSide = link.routeSide,
+                    force = link.force
                 )
 
             val view = this.view
@@ -1281,6 +1326,27 @@ class CustomController(
 
         debugBlockTree()
         onDataChanged()
+    }
+
+    public fun onShadowCopy() {
+        if (feedbackIfRunning()) return
+        if (selectedBlocks.size != 1 || selectedLinks.isNotEmpty()) return
+        val target = blocks.find { it.id == selectedBlocks.first() } ?: return
+        if (target.type == BlockController.Type.SHADOW) return
+        val blockView = view?.addBlock(
+            model = BlockController(
+                type = BlockController.Type.SHADOW,
+                shadowTargetId = target.id
+            )
+        ) ?: return
+        val shadow = blockView.model ?: return
+        shadow.attachView(blockView)
+        blocks.add(shadow)
+        selectedBlocks.clear()
+        selectedBlocks.add(shadow.id)
+        selectedLinks.clear()
+        onDataChanged()
+        (view?.context as? MainActivity)?.invalidateOptionsMenu()
     }
 
     public fun onDelete() {
@@ -1372,6 +1438,16 @@ class CustomController(
             linkObject.put(
                 "to",
                 link.to
+            )
+
+            linkObject.put(
+                "side",
+                link.routeSide.name.lowercase()
+            )
+
+            linkObject.put(
+                "force",
+                link.force
             )
 
             jsonFlow.put(
@@ -1477,6 +1553,18 @@ class CustomController(
 
             if (block != null) {
                 importedBlocks.add(block)
+            }
+        }
+
+        for (shadow in importedBlocks.filter {
+            it.type == BlockController.Type.SHADOW
+        }) {
+            val target = importedBlocks.find { it.id == shadow.shadowTargetId }
+            if (target == null || target.type == BlockController.Type.SHADOW) {
+                parseErrorHandler?.invoke(
+                    "Shadow block #${shadow.id} must reference an existing non-shadow block"
+                )
+                return
             }
         }
 
@@ -1615,8 +1703,19 @@ class CustomController(
                 return
             }
 
+            val source = blocks.find { it.id == from } ?: continue
+            val destination = blocks.find { it.id == to } ?: continue
+            if (source.type == BlockController.Type.SHADOW ||
+                destination.type == BlockController.Type.SHADOW
+            ) {
+                parseErrorHandler?.invoke(
+                    "Shadow blocks cannot be connected"
+                )
+                continue
+            }
+
             val existingLink = links.find {
-                it.from == from && 
+                it.from == from &&
                 it.to == to
             }
             if (existingLink != null) {
@@ -1625,7 +1724,9 @@ class CustomController(
             val link =
                 LinkController(
                     from = from,
-                    to = to
+                    to = to,
+                    routeSide = LinkRouter.Side.from(jsonLink.optString("side", "right")),
+                    force = jsonLink.optDouble("force", 1.0).toFloat().coerceIn(0.1f, 8f)
                 )
 
             val view = this.view

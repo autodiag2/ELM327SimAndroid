@@ -147,6 +147,55 @@ class StateMachineTest {
     }
 
     @Test
+    fun shadowBlocksAreNotExecutionRoots() {
+        host = TestHost()
+        val entry = BlockController(type = BlockController.Type.LOG, id = 1)
+        val target = sendBlock(id = 2, text = "TARGET")
+        val shadow = BlockController(
+            type = BlockController.Type.SHADOW,
+            shadowTargetId = target.id,
+            id = 3
+        )
+
+        host.blocks.addAll(listOf(entry, target, shadow))
+        host.links.add(LinkController(entry.id, target.id))
+
+        stateMachine = StateMachine(host)
+
+        assertEquals(listOf(entry), stateMachine.containerGetRootBlocks())
+    }
+
+    @Test
+    fun pathRouterDoesNotExecuteDisabledOutgoingBranch() = runBlocking {
+        host = TestHost()
+        val start = BlockController(type = BlockController.Type.START, id = 1)
+        val router = BlockController(type = BlockController.Type.PATH_ROUTER, id = 2).apply {
+            disabledPathTargets.add(4)
+        }
+        val enabled = sendBlock(id = 3, text = "ENABLED")
+        val disabled = sendBlock(id = 4, text = "DISABLED")
+
+        host.blocks.addAll(listOf(start, router, enabled, disabled))
+        host.links.addAll(
+            listOf(
+                LinkController(1, 2),
+                LinkController(2, 3),
+                LinkController(2, 4)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("ENABLED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, router.state)
+        assertEquals(BlockController.State.SUCCESS, enabled.state)
+        assertEquals(BlockController.State.IDLE, disabled.state)
+    }
+
+    @Test
     fun cyclicContainerGraphWithoutStartBlockDoesNotRun() = runBlocking {
         host = TestHost()
         val container1 = BlockController(

@@ -267,44 +267,51 @@ open class BlockView(
         return getWorldCoordsRecurse(this)
     }
 
+    private fun contentModel(): BlockController {
+        return model!!.contentBlock()
+    }
+
     private fun getSummary(maxLines: Int = summaryMaxLines): List<String> {
-        val summary = when (model!!.type) {
+        val content = contentModel()
+        val summary = when (content.type) {
             BlockController.Type.START ->
                 ""
 
             BlockController.Type.DELAY ->
-                "${model!!.timeoutMs}ms"
+                "${content.timeoutMs}ms"
 
             BlockController.Type.SEND,
             BlockController.Type.SEND_OBD ->
-                model!!.text
+                content.text
 
             BlockController.Type.SEND_SIGNAL -> {
-                val signal = model!!.getSignal()
+                val signal = content.getSignal()
                 if (signal == null) {
-                    model!!.signalPath
+                    content.signalPath
                 } else {
                     val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
-                    val value = model!!.signalValue.let {
+                    val value = content.signalValue.let {
                         if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
                     }
-                    model!!.getSignalDisplayName(context) + "\n" + value + unit
+                    content.getSignalDisplayName(context) + "\n" + value + unit
                 }
             }
 
             BlockController.Type.RECV ->
-                model!!.text
+                content.text
 
-            BlockController.Type.LOG -> model!!.text
+            BlockController.Type.LOG -> content.text
             BlockController.Type.VARIABLE_WRITE ->
-                model!!.variableName + " = " + model!!.valueExpression
+                content.variableName + " = " + content.valueExpression
             BlockController.Type.AND,
             BlockController.Type.OR,
             BlockController.Type.XOR,
             BlockController.Type.NOT,
             BlockController.Type.CLIENT_CONNECTED,
             BlockController.Type.CLIENT_DISCONNECTED,
-            BlockController.Type.CONTAINER ->
+            BlockController.Type.CONTAINER,
+            BlockController.Type.PATH_ROUTER,
+            BlockController.Type.SHADOW ->
                 ""
         }
 
@@ -314,14 +321,28 @@ open class BlockView(
     }
 
     private fun updateBlockContentSize() {
-        if (
-            model!!.type ==
-            BlockController.Type.CONTAINER
-        ) {
+        val block = model!!
+        val content = contentModel()
+        if (block.type == BlockController.Type.CONTAINER) {
             return
         }
 
-        val title = model!!.name
+        if (content.type == BlockController.Type.PATH_ROUTER) {
+            val buttonCount = getPathRouterTargets().size
+            val buttonWidth = if (buttonCount > 0) {
+                buttonCount * 56f + (buttonCount - 1) * 12f + blockStandardContentPadding * 2f
+            } else {
+                0f
+            }
+            width = max(
+                260f,
+                max(getTextWidth(content.name) + blockStandardContentPadding * 2f, buttonWidth)
+            )
+            height = 164f
+            return
+        }
+
+        val title = content.name
         val summary = getSummary()
 
         val titlePaint = TextPaint(textPaint)
@@ -356,7 +377,7 @@ open class BlockView(
             blockStandardContentPadding * 2f
 
         val signalSliderHeight =
-            if (model!!.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+            if (content.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
 
         val requiredHeight =
             titleBounds.height() +
@@ -368,13 +389,13 @@ open class BlockView(
 
         width =
             max(
-                if (model!!.type == BlockController.Type.SEND_SIGNAL) 300f else 260f,
+                if (content.type == BlockController.Type.SEND_SIGNAL) 300f else 260f,
                 requiredWidth
             )
 
         height =
             max(
-                if (model!!.type == BlockController.Type.SEND_SIGNAL) 180f else 100f,
+                if (content.type == BlockController.Type.SEND_SIGNAL) 180f else 100f,
                 requiredHeight
             )
     }
@@ -391,12 +412,13 @@ open class BlockView(
         canvas: Canvas,
         nodeWorldPos: Coordinates
     ) {
-        if (model!!.state == BlockController.State.IDLE) {
+        val state = contentModel().state
+        if (state == BlockController.State.IDLE) {
             return
         }
 
         if (
-            model!!.state == BlockController.State.IN_PROGRESS &&
+            state == BlockController.State.IN_PROGRESS &&
             isRunning()
         ) {
             val phase =
@@ -408,7 +430,7 @@ open class BlockView(
         }
 
         val color =
-            when (model!!.state) {
+            when (state) {
                 BlockController.State.IDLE ->
                     return
 
@@ -497,6 +519,15 @@ open class BlockView(
 
         val cornerRadius =
             if (isContainer) 18f else 14f
+
+        val blockLayer = if (parentView.isBlockInactive(model!!)) {
+            val inactiveBounds = RectF(rect).apply {
+                inset(-portRadius, -portRadius)
+            }
+            canvas.saveLayerAlpha(inactiveBounds, 88)
+        } else {
+            -1
+        }
 
         canvas.drawRoundRect(
             rect,
@@ -597,8 +628,12 @@ open class BlockView(
              * Non-container blocks have a title and multiple summary lines.
              */
 
-            val title = model!!.name
-            val summaryLines = getSummary()
+            if (contentModel().type == BlockController.Type.PATH_ROUTER) {
+                drawPathRouterContent(canvas, nodeWorldPos, textColor)
+            } else {
+                val content = contentModel()
+                val title = content.name
+                val summaryLines = getSummary()
 
             logDebug(
                 "Block ${model!!.id} summary lines: ${summaryLines}"
@@ -619,7 +654,7 @@ open class BlockView(
                 nodeWorldPos.y +
                     height -
                     blockStandardContentPadding -
-                    if (model!!.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
+                    if (content.type == BlockController.Type.SEND_SIGNAL) 64f else 0f
 
             val contentWidth =
                 max(
@@ -738,8 +773,9 @@ open class BlockView(
                     bounds.height() + lineSpacing
             }
 
-            if (model!!.type == BlockController.Type.SEND_SIGNAL) {
-                drawSignalSlider(canvas, nodeWorldPos)
+                if (content.type == BlockController.Type.SEND_SIGNAL) {
+                    drawSignalSlider(canvas, nodeWorldPos)
+                }
             }
         }
 
@@ -752,6 +788,10 @@ open class BlockView(
         drawPorts(
             canvas
         )
+
+        if (blockLayer >= 0) {
+            canvas.restoreToCount(blockLayer)
+        }
 
         /*
          * ------------------------------------------------------------
@@ -775,6 +815,119 @@ open class BlockView(
         }
     }
 
+    fun getPathRouterTargets(): List<BlockController> {
+        val router = model?.contentBlock() ?: return emptyList()
+        if (router.type != BlockController.Type.PATH_ROUTER) return emptyList()
+        val controller = parentView.model ?: return emptyList()
+
+        return controller.links
+            .filter { it.from == router.id }
+            .mapNotNull { link ->
+                val target = controller.blocks.find { it.id == link.to } ?: return@mapNotNull null
+                val targetView = target.view ?: return@mapNotNull null
+                val position = targetView.getWorldCoords()
+                Triple(
+                    target,
+                    position.x + targetView.width / 2f,
+                    position.y + targetView.height / 2f
+                )
+            }
+            .sortedWith(
+                compareBy<Triple<BlockController, Float, Float>> { it.second }
+                    .thenBy { it.third }
+                    .thenBy { it.first.id }
+            )
+            .map { it.first }
+    }
+
+    private fun getPathRouterButtonBounds(index: Int): RectF? {
+        val count = getPathRouterTargets().size
+        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER || index !in 0 until count) {
+            return null
+        }
+
+        val nodeWorldPos = getWorldCoords()
+        val gap = 12f
+        val horizontalPadding = blockStandardContentPadding + 8f
+        val availableWidth = width - horizontalPadding * 2f
+        val buttonWidth = ((availableWidth - gap * (count - 1)) / count)
+            .coerceAtLeast(56f)
+        val totalWidth = buttonWidth * count + gap * (count - 1)
+        val left = nodeWorldPos.x + (width - totalWidth) / 2f + index * (buttonWidth + gap)
+        val centerY = nodeWorldPos.y + height - 54f
+
+        return RectF(left, centerY - 22f, left + buttonWidth, centerY + 22f)
+    }
+
+    fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
+        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER) return null
+        for (index in getPathRouterTargets().indices) {
+            if (getPathRouterButtonBounds(index)?.contains(worldX, worldY) == true) {
+                return index
+            }
+        }
+        return null
+    }
+
+    fun togglePathRouterButton(index: Int) {
+        val target = getPathRouterTargets().getOrNull(index) ?: return
+        val router = model?.contentBlock() ?: return
+        parentView.model?.togglePathRouterPath(router, target.id)
+    }
+
+    private fun drawPathRouterContent(
+        canvas: Canvas,
+        nodeWorldPos: Coordinates,
+        textColor: Int
+    ) {
+        val router = contentModel()
+        if (router.type != BlockController.Type.PATH_ROUTER) return
+        val routerTextPaint = TextPaint(textPaint).apply {
+            color = textColor
+            textSize = getTextSize()
+        }
+        val title = TextUtils.ellipsize(
+            router.name,
+            routerTextPaint,
+            width - blockStandardContentPadding * 2f,
+            TextUtils.TruncateAt.END
+        ).toString()
+        val titleY = nodeWorldPos.y + 48f - (
+            routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
+        ) / 2f
+        canvas.drawText(
+            title,
+            nodeWorldPos.x + (width - routerTextPaint.measureText(title)) / 2f,
+            titleY,
+            routerTextPaint
+        )
+
+        val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
+        for ((index, target) in getPathRouterTargets().withIndex()) {
+            val bounds = getPathRouterButtonBounds(index) ?: continue
+            val enabled = target.id !in router.disabledPathTargets
+            paint.style = Paint.Style.FILL
+            paint.color = if (enabled) accentColor else secondaryColor
+            paint.alpha = if (enabled) 255 else 110
+            canvas.drawRoundRect(bounds, 12f, 12f, paint)
+            paint.alpha = 255
+
+            val label = (index + 1).toString()
+            routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
+            routerTextPaint.textSize = getTextSize() * 1.15f
+            val labelY = bounds.centerY() - (
+                routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
+            ) / 2f
+            canvas.drawText(
+                label,
+                bounds.centerX() - routerTextPaint.measureText(label) / 2f,
+                labelY,
+                routerTextPaint
+            )
+        }
+    }
+
     private fun getSignalSliderBounds(nodeWorldPos: Coordinates = getWorldCoords()): RectF {
         val left = nodeWorldPos.x + blockStandardContentPadding + 12f
         val right = nodeWorldPos.x + width - blockStandardContentPadding - 12f
@@ -783,25 +936,27 @@ open class BlockView(
     }
 
     fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
-        if (model?.type != BlockController.Type.SEND_SIGNAL) return false
+        if (model?.contentBlock()?.type != BlockController.Type.SEND_SIGNAL) return false
         return getSignalSliderBounds().contains(worldX, worldY)
     }
 
     fun setSignalValueFromWorldX(worldX: Float) {
-        val signal = model?.getSignal() ?: return
+        val content = model?.contentBlock() ?: return
+        val signal = content.getSignal() ?: return
         val bounds = getSignalSliderBounds()
         val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
         val value = signal.min + (signal.max - signal.min) * fraction
-        model?.updateSignalValue(value)
+        content.updateSignalValue(value)
         parentView.refresh()
     }
 
     private fun drawSignalSlider(canvas: Canvas, nodeWorldPos: Coordinates) {
-        val signal = model?.getSignal() ?: return
+        val content = model?.contentBlock() ?: return
+        val signal = content.getSignal() ?: return
         val bounds = getSignalSliderBounds(nodeWorldPos)
         val centerY = bounds.centerY()
         val fraction = if (signal.max > signal.min) {
-            ((model!!.signalValue - signal.min) / (signal.max - signal.min)).toFloat().coerceIn(0f, 1f)
+            ((content.signalValue - signal.min) / (signal.max - signal.min)).toFloat().coerceIn(0f, 1f)
         } else {
             0f
         }
@@ -825,38 +980,36 @@ open class BlockView(
     private fun drawPorts(
         canvas: Canvas
     ) {
+        if (model!!.type == BlockController.Type.SHADOW) return
         val selected = isSelected()
-
         val colorAccent = getThemeColor(
             androidx.appcompat.R.attr.colorAccent
         )
-
         val nodeWorldPos = getWorldCoords()
+        val centerX = nodeWorldPos.x + width / 2f
 
-        portPaint.color =
-            if (portIsDestination() || selected) {
+        if (model!!.type != BlockController.Type.START) {
+            portPaint.color = if (portIsDestination() || selected) {
                 colorAccent
             } else {
                 0xff555555.toInt()
             }
+            canvas.drawCircle(
+                centerX,
+                nodeWorldPos.y,
+                portRadius,
+                portPaint
+            )
+        }
 
+        portPaint.color = if (portIsSource() || selected) {
+            colorAccent
+        } else {
+            0xff555555.toInt()
+        }
         canvas.drawCircle(
-            nodeWorldPos.x,
-            nodeWorldPos.y + height / 2f,
-            portRadius,
-            portPaint
-        )
-
-        portPaint.color =
-            if (portIsSource() || selected) {
-                colorAccent
-            } else {
-                0xff555555.toInt()
-            }
-
-        canvas.drawCircle(
-            nodeWorldPos.x + width,
-            nodeWorldPos.y + height / 2f,
+            centerX,
+            nodeWorldPos.y + height,
             portRadius,
             portPaint
         )

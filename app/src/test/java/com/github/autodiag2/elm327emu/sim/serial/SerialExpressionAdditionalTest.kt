@@ -84,6 +84,42 @@ class SerialExpressionEngineAdditionalTest {
     }
 
     @Test
+    fun writingEolOverridesTheDynamicProviderUntilVariablesAreCleared() {
+        var currentEol = "\r"
+        val engine = SerialExpressionEngine(mutableMapOf(), { currentEol })
+
+        engine.setVariable("\$EOL", "\n")
+        currentEol = "\r\n"
+
+        assertEquals("\n", engine.evaluate("\$eol"))
+        assertEquals("line\n", engine.interpolate("line\$eol"))
+
+        engine.clearVariables()
+
+        assertEquals("\r\n", engine.evaluate("\$eol"))
+    }
+
+    @Test
+    fun writingManagedProtocolVariableStopsAutomaticRefresh() {
+        val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+
+        engine.setManagedVariable("proto", 6)
+        assertEquals(6, engine.evaluate("\$proto"))
+        engine.setManagedVariable("proto", 7)
+        assertEquals(7, engine.evaluate("\$proto"))
+
+        engine.setVariable("\$PROTO", 11)
+        engine.setManagedVariable("proto", 8)
+
+        assertEquals(11, engine.evaluate("\$proto"))
+
+        engine.clearVariables()
+        engine.setManagedVariable("proto", 9)
+
+        assertEquals(9, engine.evaluate("\$proto"))
+    }
+
+    @Test
     fun preservesEscapedDollarsAndConvertsSupportedValuesToText() {
         val engine = SerialExpressionEngine(mutableMapOf("answer" to 42), { "\r\n" })
 
@@ -103,9 +139,8 @@ class SerialExpressionEngineAdditionalTest {
         assertThrows(IllegalArgumentException::class.java) {
             engine.setVariable("not valid", 1)
         }
-        assertThrows(IllegalArgumentException::class.java) {
-            engine.setVariable("EOL", "custom")
-        }
+        engine.setVariable("\$EOL", "custom")
+        assertEquals("custom", engine.evaluate("\$eol"))
         assertThrows(IllegalArgumentException::class.java) {
             engine.evaluate("\$missing")
         }
@@ -126,6 +161,30 @@ class StateMachineExpressionTest {
         if (::stateMachine.isInitialized) {
             stateMachine.destroy()
         }
+    }
+
+    @Test
+    fun variableWriteCanOverrideEolForTheRestOfExecution() = runBlocking {
+        host = TestHost()
+        host.currentEol = "\r"
+
+        val start = BlockController(type = BlockController.Type.START, id = 21)
+        val write = BlockController(
+            type = BlockController.Type.VARIABLE_WRITE,
+            variableName = "\$eol",
+            valueExpression = "'\\n'",
+            id = 22
+        )
+        val send = sendBlock(id = 23, text = "DONE\$eol")
+
+        host.blocks.addAll(listOf(start, write, send))
+        host.links.addAll(listOf(LinkController(21, 22), LinkController(22, 23)))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE\n", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
     }
 
     @Test
