@@ -56,7 +56,11 @@ open class LinkView(
         return parentView.model!!.isLinkSelected(model!!)
     }
 
-    public fun draw(canvas: Canvas, route: List<LinkRouter.Point>) {
+    public fun draw(
+        canvas: Canvas,
+        route: List<LinkRouter.Point>,
+        alpha: Int = 255
+    ) {
         if (route.size < 2) return
         val selected = isSelected()
         val pathPaint = if (selected) paintSelected else paint
@@ -65,6 +69,7 @@ open class LinkView(
         } else {
             getThemeColor(R.attr.colorAccentInactive)
         }
+        pathPaint.alpha = alpha
 
         val path = Path().apply {
             moveTo(route.first().x, route.first().y)
@@ -73,7 +78,8 @@ open class LinkView(
             }
         }
         canvas.drawPath(path, pathPaint)
-        drawArrow(canvas, route)
+        pathPaint.alpha = 255
+        drawArrow(canvas, route, alpha)
     }
 
     public fun distanceToRoute(
@@ -174,7 +180,8 @@ open class LinkView(
 
     private fun drawArrow(
         canvas: Canvas,
-        route: List<LinkRouter.Point>
+        route: List<LinkRouter.Point>,
+        alpha: Int
     ) {
         var totalLength = 0f
         for (index in 0 until route.lastIndex) {
@@ -194,7 +201,7 @@ open class LinkView(
                 val ratio = remaining / length
                 val tipX = start.x + dx * ratio
                 val tipY = start.y + dy * ratio
-                drawArrowTip(canvas, tipX, tipY, dx / length, dy / length)
+                drawArrowTip(canvas, tipX, tipY, dx / length, dy / length, alpha)
                 return
             }
             remaining -= length
@@ -206,7 +213,8 @@ open class LinkView(
         tipX: Float,
         tipY: Float,
         directionX: Float,
-        directionY: Float
+        directionY: Float,
+        alpha: Int
     ) {
         val baseX = tipX - directionX * ARROW_SIZE
         val baseY = tipY - directionY * ARROW_SIZE
@@ -223,7 +231,9 @@ open class LinkView(
         } else {
             getThemeColor(R.attr.colorAccentInactive)
         }
+        arrowPaint.alpha = alpha
         canvas.drawPath(arrow, arrowPaint)
+        arrowPaint.alpha = 255
     }
 
     private fun distanceToSegment(
