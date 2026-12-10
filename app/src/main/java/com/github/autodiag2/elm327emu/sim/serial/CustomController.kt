@@ -199,7 +199,10 @@ class CustomController(
         to: BlockView,
         routeSide: LinkRouter.Side
     ) {
-        if (to.model!!.type == BlockController.Type.START) return
+        if (from.model!!.type == BlockController.Type.SHADOW ||
+            to.model!!.type == BlockController.Type.START ||
+            to.model!!.type == BlockController.Type.SHADOW
+        ) return
         val existingLink = links.find {
             it.from == from.model!!.id &&
                 it.to == to.model!!.id
@@ -584,23 +587,17 @@ class CustomController(
         if ( feedbackIfRunning() ) {
             return
         }
-        var blocko = block
-
-        if (block is Int) {
-            if (0 < block) {
-                blocko =
-                    blocks.find {
-                        it.id == block
-                    } as BlockController
-            }
+        val blockm = when (block) {
+            is BlockController -> block
+            is Int -> blocks.find { it.id == block } ?: return
+            else -> return
         }
 
-        assert(
-            blocko is BlockController
-        )
-
-        val blockm =
-            blocko as BlockController
+        for (shadow in blocks.filter {
+            it.shadowTargetId == blockm.id
+        }.toList()) {
+            rmBlock(shadow)
+        }
 
         for (
             childblock in
@@ -717,6 +714,7 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_path_router
                         )
+                    BlockController.Type.SHADOW -> ""
                 }
         }
 
@@ -1250,12 +1248,12 @@ class CustomController(
         */
         val duplicatedLinks =
             links.filter { link ->
-                originalToDuplicate.containsKey(
-                    link.from
-                ) &&
-                    originalToDuplicate.containsKey(
-                        link.to
-                    )
+                val source = blocks.find { it.id == link.from }
+                val destination = blocks.find { it.id == link.to }
+                source?.type != BlockController.Type.SHADOW &&
+                    destination?.type != BlockController.Type.SHADOW &&
+                    originalToDuplicate.containsKey(link.from) &&
+                    originalToDuplicate.containsKey(link.to)
             }
 
         for (link in duplicatedLinks) {
@@ -1328,6 +1326,27 @@ class CustomController(
 
         debugBlockTree()
         onDataChanged()
+    }
+
+    public fun onShadowCopy() {
+        if (feedbackIfRunning()) return
+        if (selectedBlocks.size != 1 || selectedLinks.isNotEmpty()) return
+        val target = blocks.find { it.id == selectedBlocks.first() } ?: return
+        if (target.type == BlockController.Type.SHADOW) return
+        val blockView = view?.addBlock(
+            model = BlockController(
+                type = BlockController.Type.SHADOW,
+                shadowTargetId = target.id
+            )
+        ) ?: return
+        val shadow = blockView.model ?: return
+        shadow.attachView(blockView)
+        blocks.add(shadow)
+        selectedBlocks.clear()
+        selectedBlocks.add(shadow.id)
+        selectedLinks.clear()
+        onDataChanged()
+        (view?.context as? MainActivity)?.invalidateOptionsMenu()
     }
 
     public fun onDelete() {
@@ -1537,6 +1556,18 @@ class CustomController(
             }
         }
 
+        for (shadow in importedBlocks.filter {
+            it.type == BlockController.Type.SHADOW
+        }) {
+            val target = importedBlocks.find { it.id == shadow.shadowTargetId }
+            if (target == null || target.type == BlockController.Type.SHADOW) {
+                parseErrorHandler?.invoke(
+                    "Shadow block #${shadow.id} must reference an existing non-shadow block"
+                )
+                return
+            }
+        }
+
         /*
          * Validate and rebuild parent relationships.
          */
@@ -1672,8 +1703,19 @@ class CustomController(
                 return
             }
 
+            val source = blocks.find { it.id == from } ?: continue
+            val destination = blocks.find { it.id == to } ?: continue
+            if (source.type == BlockController.Type.SHADOW ||
+                destination.type == BlockController.Type.SHADOW
+            ) {
+                parseErrorHandler?.invoke(
+                    "Shadow blocks cannot be connected"
+                )
+                continue
+            }
+
             val existingLink = links.find {
-                it.from == from && 
+                it.from == from &&
                 it.to == to
             }
             if (existingLink != null) {
