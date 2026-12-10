@@ -12,6 +12,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
 import com.github.autodiag2.elm327emu.R
 import androidx.core.view.setPadding
 // end view imports
@@ -47,7 +49,8 @@ open class BlockController(
     val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
     val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
     var shadowTargetId: Int? = null,
-    var customSignal: CustomSignalConfig? = null
+    var customSignal: CustomSignalConfig? = null,
+    var linkValidationError: String? = null
 ) : ElementController<BlockView>
     view = view,
     id = id
@@ -77,6 +80,7 @@ open class BlockController(
         VARIABLE_WRITE,
         SEND_OBD,
         SEND_SIGNAL,
+        DEFINE_SIGNAL,
         SIGNAL_MULTIPLEXER
     }
 
@@ -183,6 +187,7 @@ open class BlockController(
                     "send" -> Type.SEND
                     "send_obd" -> Type.SEND_OBD
                     "send_signal" -> Type.SEND_SIGNAL
+                    "define_signal" -> Type.DEFINE_SIGNAL
                     "signal_multiplexer" -> Type.SIGNAL_MULTIPLEXER
                     "container" -> Type.CONTAINER
                     "and" -> Type.AND
@@ -385,7 +390,8 @@ open class BlockController(
                             bitOffset = it.optInt("bitOffset", 0),
                             bitLength = it.optInt("bitLength", 8),
                             factor = it.optDouble("factor", 1.0),
-                            offset = it.optDouble("offset", 0.0)
+                            offset = it.optDouble("offset", 0.0),
+                            messageType = it.optString("messageType", "OBD")
                         )
                     }
                     ObdResponseBlockController(
@@ -395,6 +401,31 @@ open class BlockController(
                         interpretEscapes = blockContent.optBoolean("interpret_esc", false),
                         customSignal = config,
                         signalValue = blockContent.optDouble("signalValue", config?.min ?: 0.0),
+                        id = id
+                    )
+                }
+
+                BlockController.Type.DEFINE_SIGNAL -> {
+                    val config = blockContent.optJSONObject("customSignal")?.let {
+                        CustomSignalConfig(
+                            name = it.optString("name", "Signal"),
+                            unit = it.optString("unit", ""),
+                            min = it.optDouble("min", 0.0),
+                            max = it.optDouble("max", 255.0),
+                            step = it.optDouble("step", 1.0),
+                            byteOffset = it.optInt("byteOffset", 2),
+                            bitOffset = it.optInt("bitOffset", 0),
+                            bitLength = it.optInt("bitLength", 8),
+                            factor = it.optDouble("factor", 1.0),
+                            offset = it.optDouble("offset", 0.0),
+                            messageType = it.optString("messageType", "OBD")
+                        )
+                    } ?: CustomSignalConfig()
+                    DefineSignalBlockController(
+                        name = blockContent.optString("name", "Custom Vehicle Signal"),
+                        text = blockContent.optString("text", "410000"),
+                        customSignal = config,
+                        signalValue = blockContent.optDouble("signalValue", config.min),
                         id = id
                     )
                 }
@@ -848,6 +879,29 @@ open class BlockController(
                 jsonBlock.put("content", value)
             }
 
+            BlockController.Type.DEFINE_SIGNAL -> {
+                jsonBlock.put("type", "define_signal")
+                val config = requireNotNull(customSignal)
+                val value = JSONObject()
+                value.put("name", name)
+                value.put("text", text)
+                value.put("signalValue", signalValue)
+                value.put("customSignal", JSONObject().apply {
+                    put("name", config.name)
+                    put("unit", config.unit)
+                    put("min", config.min)
+                    put("max", config.max)
+                    put("step", config.step)
+                    put("byteOffset", config.byteOffset)
+                    put("bitOffset", config.bitOffset)
+                    put("bitLength", config.bitLength)
+                    put("factor", config.factor)
+                    put("offset", config.offset)
+                    put("messageType", config.messageType)
+                })
+                jsonBlock.put("content", value)
+            }
+
             BlockController.Type.VARIABLE_WRITE -> {
                 jsonBlock.put("type", "variable_write")
 
@@ -986,9 +1040,11 @@ open class BlockController(
                 editReceive()
 
             Type.SEND,
-            Type.SEND_OBD,
-            Type.SIGNAL_MULTIPLEXER ->
+            Type.SEND_OBD ->
                 editSend()
+
+            Type.DEFINE_SIGNAL -> editDefineSignal()
+            Type.SIGNAL_MULTIPLEXER -> editSignalMultiplexer()
 
             Type.SEND_SIGNAL ->
                 editSignal()
@@ -1291,16 +1347,17 @@ open class BlockController(
 
     fun hasSignalSlider(): Boolean =
         (type == Type.SEND_SIGNAL && getSignal() != null) ||
-            (type == Type.SEND_OBD && customSignal != null)
+            (type == Type.SEND_OBD && customSignal != null) ||
+            (type == Type.DEFINE_SIGNAL && customSignal != null)
 
     fun getSignalMin(): Double? =
-        if (type == Type.SEND_OBD) customSignal?.min else getSignal()?.min
+        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.min else getSignal()?.min
     fun getSignalMax(): Double? =
-        if (type == Type.SEND_OBD) customSignal?.max else getSignal()?.max
+        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.max else getSignal()?.max
     fun getSignalStep(): Double? =
-        if (type == Type.SEND_OBD) customSignal?.step else getSignal()?.step
+        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.step else getSignal()?.step
     fun getSignalUnit(): String? =
-        if (type == Type.SEND_OBD) customSignal?.unit else getSignal()?.unit
+        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.unit else getSignal()?.unit
 
     fun getSignalDisplayName(context: Context): String {
         customSignal?.let { return it.name }
@@ -1491,9 +1548,6 @@ open class BlockController(
             }
             .setNegativeButton(android.R.string.cancel, null)
 
-        if (type == Type.SEND_OBD) {
-            builder.setNeutralButton("Custom signal") { _, _ -> editCustomSignal() }
-        }
         builder.show()
     }
 
@@ -1585,6 +1639,320 @@ open class BlockController(
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun editSignalMultiplexer() {
+        val context = view!!.context
+        val controller = view!!.parentView.model!!
+        val sources = controller.links
+            .filter { it.to == id }
+            .mapNotNull { link -> controller.blocks.find { it.id == link.from } }
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20)
+        }
+        val nameInput = EditText(context).apply {
+            setSingleLine(true)
+            setText(name)
+            hint = "Name"
+        }
+        val targetsLabel = TextView(context).apply {
+            text = "Targets"
+        }
+        val targets = TextView(context).apply {
+            text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.name.ifBlank { it.type.name } }
+                ?: "No linked signals"
+        }
+        val error = TextView(context).apply {
+            text = linkValidationError.orEmpty()
+            setTextColor(android.graphics.Color.RED)
+            visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        }
+        layout.addView(nameInput)
+        layout.addView(targetsLabel)
+        layout.addView(targets)
+        layout.addView(error)
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
+                linkValidationError = null
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun editDefineSignal() {
+        val context = view!!.context
+        val current = customSignal ?: CustomSignalConfig()
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18)
+        }
+        val fields = linkedMapOf<String, EditText>()
+        val errors = linkedMapOf<String, TextView>()
+
+        fun addFieldRow(vararg definitions: Triple<String, String, String>) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for ((key, label, value) in definitions) {
+                val column = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(4)
+                }
+                column.addView(TextView(context).apply {
+                    text = label
+                    textSize = 12f
+                })
+                val input = EditText(context).apply {
+                    setSingleLine(true)
+                    inputType = if (key == "name" || key == "unit" || key == "example") {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                    } else {
+                        InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+                    }
+                    setText(value)
+                }
+                val error = TextView(context).apply {
+                    setTextColor(android.graphics.Color.RED)
+                    textSize = 10f
+                }
+                fields[key] = input
+                errors[key] = error
+                column.addView(input)
+                column.addView(error)
+                row.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            layout.addView(row)
+        }
+
+        addFieldRow(
+            Triple("name", "Name", current.name),
+            Triple("unit", "Unit", current.unit)
+        )
+        addFieldRow(Triple("example", "Example response", text.ifBlank { "410000" }))
+        val messageType = Spinner(context).apply {
+            adapter = ArrayAdapter(
+                context,
+                android.R.layout.simple_spinner_item,
+                listOf("OBD response", "CAN data payload")
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            setSelection(if (current.messageType == "CAN") 1 else 0)
+        }
+        layout.addView(TextView(context).apply { text = "Message type" })
+        layout.addView(messageType)
+        addFieldRow(
+            Triple("min", "Minimum", current.min.toString()),
+            Triple("max", "Maximum", current.max.toString())
+        )
+        addFieldRow(
+            Triple("step", "Slider step", current.step.toString()),
+            Triple("factor", "Factor", current.factor.toString())
+        )
+        addFieldRow(
+            Triple("offset", "Physical offset", current.offset.toString()),
+            Triple("byteOffset", "Byte offset", current.byteOffset.toString())
+        )
+        addFieldRow(
+            Triple("bitOffset", "Bit offset", current.bitOffset.toString()),
+            Triple("bitLength", "Bit span", current.bitLength.toString())
+        )
+
+        val valueLabel = TextView(context).apply {
+            textSize = 14f
+        }
+        val slider = SeekBar(context)
+        val preview = TextView(context).apply {
+            textSize = 13f
+        }
+        layout.addView(valueLabel)
+        layout.addView(slider)
+        layout.addView(TextView(context).apply {
+            text = "Preview"
+            textSize = 12f
+        })
+        layout.addView(preview)
+
+        var selectedValue = signalValue
+        var activeConfig: CustomSignalConfig? = null
+        var activeBase: ByteArray? = null
+        var updatingSlider = false
+
+        fun parsedConfig(): Pair<CustomSignalConfig?, MutableMap<String, String>> {
+            val validation = mutableMapOf<String, String>()
+            fun number(key: String): Double? = fields[key]?.text?.toString()?.trim()?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() } ?: run {
+                    validation[key] = "Enter a valid number"
+                    null
+                }
+            fun integer(key: String): Int? = fields[key]?.text?.toString()?.trim()?.toIntOrNull()
+                ?: run {
+                    validation[key] = "Enter an integer"
+                    null
+                }
+            val min = number("min")
+            val max = number("max")
+            val step = number("step")
+            val factor = number("factor")
+            val offset = number("offset")
+            val byteOffset = integer("byteOffset")
+            val bitOffset = integer("bitOffset")
+            val bitLength = integer("bitLength")
+            if (min == null || max == null || step == null || factor == null || offset == null ||
+                byteOffset == null || bitOffset == null || bitLength == null
+            ) return Pair(null, validation)
+            val config = CustomSignalConfig(
+                name = fields.getValue("name").text.toString().trim().ifBlank { "Signal" },
+                unit = fields.getValue("unit").text.toString().trim(),
+                min = min,
+                max = max,
+                step = step,
+                byteOffset = byteOffset,
+                bitOffset = bitOffset,
+                bitLength = bitLength,
+                factor = factor,
+                offset = offset,
+                messageType = if (messageType.selectedItemPosition == 1) "CAN" else "OBD"
+            )
+            if (min > max) validation["max"] = "Maximum must be greater than or equal to minimum"
+            if (step <= 0.0) validation["step"] = "Step must be greater than zero"
+            if (factor == 0.0) validation["factor"] = "Factor must not be zero"
+            if (byteOffset < 0) validation["byteOffset"] = "Byte offset must be non-negative"
+            if (bitOffset !in 0..7) validation["bitOffset"] = "Bit offset must be between 0 and 7"
+            if (bitLength !in 1..32) validation["bitLength"] = "Bit span must be between 1 and 32"
+            if (bitLength in 1..32 && factor != 0.0) {
+                val rawLimit = (1L shl bitLength) - 1L
+                val minRaw = (min - offset) / factor
+                val maxRaw = (max - offset) / factor
+                if (minRaw < 0.0 || minRaw > rawLimit.toDouble()) {
+                    validation["min"] = "Minimum is outside the 0–$rawLimit raw range"
+                }
+                if (maxRaw < 0.0 || maxRaw > rawLimit.toDouble()) {
+                    validation["max"] = "Maximum exceeds the $bitLength-bit raw limit of $rawLimit"
+                }
+            }
+            return Pair(config, validation)
+        }
+
+        fun parseExample(): ByteArray? {
+            val input = fields.getValue("example").text.toString()
+                .replace("0x", "", ignoreCase = true)
+                .replace(Regex("[\\s,;:_-]"), "")
+            if (input.isEmpty() || input.length % 2 != 0 ||
+                !input.all { it in "0123456789abcdefABCDEF" }
+            ) return null
+            return ByteArray(input.length / 2) { index ->
+                input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+            }
+        }
+
+        fun refreshPreview(): Boolean {
+            val (config, validation) = parsedConfig()
+            val base = parseExample()
+            if (base == null) validation["example"] = "Enter an even number of hexadecimal digits"
+            if (config != null && validation.isEmpty() && base != null) {
+                try {
+                    config.mask(base.size)
+                    if (config.messageType == "OBD" && config.mask(base.size).take(2).any { it.toInt() != 0 }) {
+                        validation["byteOffset"] = "OBD service and PID bytes cannot be modified"
+                    }
+                } catch (error: Exception) {
+                    validation["bitLength"] = error.message ?: "Bit range exceeds the example response"
+                }
+            }
+            for ((key, label) in errors) {
+                label.text = validation[key].orEmpty()
+            }
+            val valid = validation.isEmpty() && config != null && base != null
+            if (!valid) {
+                activeConfig = null
+                activeBase = null
+                slider.isEnabled = false
+                valueLabel.text = "Invalid signal configuration"
+                preview.text = "Unavailable"
+                return false
+            }
+            activeConfig = config
+            activeBase = base
+            val count = kotlin.math.floor((config!!.max - config.min) / config.step + 1e-9)
+                .toInt().coerceIn(0, 100000)
+            val clamped = selectedValue.coerceIn(config.min, config.max)
+            selectedValue = (config.min + kotlin.math.round((clamped - config.min) / config.step) * config.step)
+                .coerceIn(config.min, config.max)
+            updatingSlider = true
+            slider.max = count
+            slider.progress = kotlin.math.round((selectedValue - config.min) / config.step)
+                .toInt().coerceIn(0, count)
+            slider.isEnabled = count > 0
+            updatingSlider = false
+            val shown = if (selectedValue == selectedValue.toLong().toDouble()) selectedValue.toLong().toString() else selectedValue.toString()
+            valueLabel.text = "Value: $shown" + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+            preview.text = try {
+                config.apply(base, selectedValue).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+            } catch (error: Exception) {
+                "Invalid: " + (error.message ?: "Cannot build response")
+            }
+            return true
+        }
+
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                refreshPreview()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        }
+        fields.values.forEach { it.addTextChangedListener(watcher) }
+        messageType.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, item: android.view.View?, position: Int, itemId: Long) {
+                refreshPreview()
+            }
+        }
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (updatingSlider) return
+                val config = activeConfig ?: return
+                selectedValue = (config.min + progress * config.step).coerceAtMost(config.max)
+                val shown = if (selectedValue == selectedValue.toLong().toDouble()) selectedValue.toLong().toString() else selectedValue.toString()
+                valueLabel.text = "Value: $shown" + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                preview.text = try {
+                    config.apply(activeBase ?: return, selectedValue)
+                        .joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+                } catch (error: Exception) {
+                    "Invalid: " + (error.message ?: "Cannot build response")
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+        refreshPreview()
+
+        val dialog = android.app.AlertDialog.Builder(context)
+            .setTitle("Custom Vehicle Signal")
+            .setView(android.widget.ScrollView(context).apply { addView(layout) })
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!refreshPreview()) return@setOnClickListener
+                val config = activeConfig ?: return@setOnClickListener
+                text = fields.getValue("example").text.toString()
+                name = fields.getValue("name").text.toString().trim().ifBlank { "Custom Vehicle Signal" }
+                customSignal = config
+                updateSignalValue(selectedValue)
+                linkValidationError = null
+                onDataChanged()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 
     private fun editVariableWrite() {
@@ -1775,6 +2143,35 @@ class SignalSendBlockController(
         return requireNotNull(libautodiag.getObdSignalResponse(signalPath, signalValue)) {
             "Signal has no supported OBD response: " + signalPath
         }
+    }
+}
+
+class DefineSignalBlockController(
+    name: String = "Custom Vehicle Signal",
+    text: String = "410000",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null,
+    signalValue: Double = 0.0,
+    customSignal: CustomSignalConfig = CustomSignalConfig()
+) : ObdResponseBlockController(
+    type = BlockController.Type.DEFINE_SIGNAL,
+    name = name,
+    text = text,
+    view = view,
+    parent = parent,
+    id = id,
+    signalValue = signalValue,
+    customSignal = customSignal
+) {
+    override fun buildResponsePayload(
+        interpolate: (String) -> String,
+        signalSources: List<BlockController>
+    ): ByteArray {
+        val config = requireNotNull(customSignal) {
+            "Configure the signal before sending its response."
+        }
+        return config.apply(buildBaseResponsePayload(interpolate), signalValue)
     }
 }
 
