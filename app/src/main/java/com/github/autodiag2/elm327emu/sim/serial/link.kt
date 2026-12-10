@@ -39,7 +39,7 @@ open class LinkView(
         private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
         }
-        private const val ARROW_SIZE = 12f
+        private const val ARROW_SIZE = 20f
     }
 
     public fun isSelected(): Boolean {
@@ -144,8 +144,8 @@ open class LinkView(
     ) {
         val baseX = tipX - directionX * ARROW_SIZE
         val baseY = tipY - directionY * ARROW_SIZE
-        val perpendicularX = -directionY * ARROW_SIZE * 0.7f
-        val perpendicularY = directionX * ARROW_SIZE * 0.7f
+        val perpendicularX = -directionY * ARROW_SIZE * 0.8f
+        val perpendicularY = directionX * ARROW_SIZE * 0.8f
         val arrow = Path().apply {
             moveTo(tipX, tipY)
             lineTo(baseX + perpendicularX, baseY + perpendicularY)
