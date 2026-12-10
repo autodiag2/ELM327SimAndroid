@@ -111,7 +111,11 @@ class PathRouterGraphTest {
         )
 
         val json = router.toJson()
-        assertEquals("path_router", json.getString("type"))
+        assertEquals(
+            "router type=${router.type}, json=$json",
+            "path_router",
+            json.optString("type")
+        )
         assertEquals(
             listOf(12, 14),
             (0 until json.getJSONObject("content").getJSONArray("disabledPaths").length())
