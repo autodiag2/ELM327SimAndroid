@@ -225,6 +225,7 @@ class CustomController(
     
             linkModel.attachView(linkView)
         }
+        from.model!!.disabledPathTargets.remove(to.model!!.id)
         links.add(linkModel)
 
         onDataChanged()
@@ -572,6 +573,7 @@ class CustomController(
         )
 
         links.remove(linkm)
+        blocks.find { it.id == linkm.from }?.disabledPathTargets?.remove(linkm.to)
 
         onDataChanged()
     }
@@ -710,6 +712,10 @@ class CustomController(
                     BlockController.Type.NOT ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_not
+                        )
+                    BlockController.Type.PATH_ROUTER ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_path_router
                         )
                 }
         }
@@ -1021,6 +1027,29 @@ class CustomController(
         )
     }
 
+    public fun onAddPathRouter() {
+        addBlock(BlockController.Type.PATH_ROUTER)
+    }
+
+    fun togglePathRouterPath(
+        router: BlockController,
+        targetId: Int
+    ) {
+        if (feedbackIfRunning()) return
+        if (
+            router.type != BlockController.Type.PATH_ROUTER ||
+            blocks.none { it === router } ||
+            links.none { it.from == router.id && it.to == targetId }
+        ) {
+            return
+        }
+
+        if (!router.disabledPathTargets.add(targetId)) {
+            router.disabledPathTargets.remove(targetId)
+        }
+        onDataChanged()
+    }
+
     public fun onAddDelay() {
         addBlock(
             BlockController.Type.DELAY
@@ -1199,6 +1228,17 @@ class CustomController(
                 root,
                 null
             )
+        }
+
+        for ((originalId, duplicate) in originalToDuplicate) {
+            val original = blocks.find { it.id == originalId } ?: continue
+            if (original.type != BlockController.Type.PATH_ROUTER) continue
+            duplicate.disabledPathTargets.clear()
+            for (targetId in original.disabledPathTargets) {
+                originalToDuplicate[targetId]?.id?.let {
+                    duplicate.disabledPathTargets.add(it)
+                }
+            }
         }
 
         /*
