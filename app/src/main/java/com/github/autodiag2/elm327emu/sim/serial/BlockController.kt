@@ -1292,10 +1292,14 @@ open class BlockController(
         (type == Type.SEND_SIGNAL && getSignal() != null) ||
             (type == Type.SEND_OBD && customSignal != null)
 
-    fun getSignalMin(): Double? = getSignal()?.min ?: customSignal?.min
-    fun getSignalMax(): Double? = getSignal()?.max ?: customSignal?.max
-    fun getSignalStep(): Double? = getSignal()?.step ?: customSignal?.step
-    fun getSignalUnit(): String? = getSignal()?.unit ?: customSignal?.unit
+    fun getSignalMin(): Double? =
+        if (type == Type.SEND_OBD) customSignal?.min else getSignal()?.min
+    fun getSignalMax(): Double? =
+        if (type == Type.SEND_OBD) customSignal?.max else getSignal()?.max
+    fun getSignalStep(): Double? =
+        if (type == Type.SEND_OBD) customSignal?.step else getSignal()?.step
+    fun getSignalUnit(): String? =
+        if (type == Type.SEND_OBD) customSignal?.unit else getSignal()?.unit
 
     fun getSignalDisplayName(context: Context): String {
         customSignal?.let { return it.name }
