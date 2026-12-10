@@ -32,7 +32,9 @@ data class CustomSignalConfig(
     }
 
     fun apply(payload: ByteArray, value: Double): ByteArray {
-        require(factor != 0.0) { "Custom signal factor cannot be zero" }
+        require(factor != 0.0 && factor.isFinite()) { "Custom signal factor must be finite and non-zero" }
+        require(value.isFinite() && offset.isFinite()) { "Custom signal value and offset must be finite" }
+        mask(payload.size)
         val raw = ((value - offset) / factor).roundToLong()
         val maximumRaw = (1L shl bitLength) - 1L
         require(raw in 0L..maximumRaw) {
@@ -69,6 +71,9 @@ object SignalResponseMerger {
     fun incompatibility(sources: List<SignalMergeSource>): String? {
         if (sources.isEmpty()) return "The multiplexer has no linked signals."
         val first = sources.first()
+        if (first.response.size != first.baseline.size || first.response.size != first.mask.size) {
+            return "Signal response and bit mask sizes do not match."
+        }
         for (source in sources.drop(1)) {
             if (source.response.size != first.response.size ||
                 source.baseline.size != first.baseline.size ||
@@ -80,14 +85,10 @@ object SignalResponseMerger {
             }
             val firstPrefix = first.baseline.take(2).toByteArray()
             val sourcePrefix = source.baseline.take(2).toByteArray()
-            if (firstPrefix != sourcePrefix) {
+            if (!firstPrefix.contentEquals(sourcePrefix)) {
                 return "Signals target different OBD commands: ${firstPrefix.toHex()} and ${sourcePrefix.toHex()}."
             }
         }
-        if (first.response.size != first.baseline.size || first.response.size != first.mask.size) {
-            return "Signal response and bit mask sizes do not match."
-        }
-
         val combinedMask = ByteArray(first.mask.size)
         val owners = Array(first.mask.size) { arrayOfNulls<String>(8) }
         for (source in sources) {
