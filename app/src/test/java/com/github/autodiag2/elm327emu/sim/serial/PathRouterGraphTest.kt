@@ -122,14 +122,14 @@ class PathRouterGraphTest {
     @Test
     fun shadowBlocksDoNotCreateExecutionRootsOrPaths() {
         val nodes = listOf(
-            PathRouterGraph.Node(1, null),
-            PathRouterGraph.Node(2, null, isShadow = true),
-            PathRouterGraph.Node(3, null),
+            PathRouterGraph.Node(1, null, isStart = true),
+            PathRouterGraph.Node(2, null),
+            PathRouterGraph.Node(3, null, isShadow = true),
             PathRouterGraph.Node(4, null)
         )
         val edges = listOf(
-            PathRouterGraph.Edge(1, 3),
-            PathRouterGraph.Edge(2, 4)
+            PathRouterGraph.Edge(1, 2),
+            PathRouterGraph.Edge(3, 4)
         )
 
         val state = PathRouterGraph.evaluate(nodes, edges)
