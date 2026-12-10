@@ -5,7 +5,8 @@ internal object PathRouterGraph {
         val id: Int,
         val parentId: Int?,
         val isStart: Boolean = false,
-        val isContainer: Boolean = false
+        val isContainer: Boolean = false,
+        val isShadow: Boolean = false
     )
 
     data class Edge(
@@ -29,7 +30,12 @@ internal object PathRouterGraph {
         nodes: List<Node>,
         edges: List<Edge>
     ): State {
-        val nodesByParent = nodes.groupBy { it.parentId }
+        val executionNodes = nodes.filterNot { it.isShadow }
+        val executionIds = executionNodes.map { it.id }.toSet()
+        val executionEdges = edges.filter {
+            it.from in executionIds && it.to in executionIds
+        }
+        val nodesByParent = executionNodes.groupBy { it.parentId }
         val inactiveBlocks = mutableSetOf<Int>()
 
         fun markSubtreeInactive(parentId: Int) {
@@ -89,7 +95,7 @@ internal object PathRouterGraph {
 
         evaluateScope(null)
 
-        val inactiveLinks = edges
+        val inactiveLinks = executionEdges
             .filter {
                 it.disabled ||
                     it.from in inactiveBlocks ||
