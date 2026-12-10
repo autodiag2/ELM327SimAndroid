@@ -1488,7 +1488,8 @@ open class BlockController(
 
     private fun editCustomSignal() {
         val context = view!!.context
-        val current = customSignal ?: CustomSignalConfig()
+        val previousConfig = customSignal
+        val current = previousConfig ?: CustomSignalConfig()
         val layout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24)
@@ -1559,7 +1560,7 @@ open class BlockController(
                             "Response byte offset must be at least 2, bit offset 0-7 and bit length 1-32."
                         }
                         customSignal = config
-                        updateSignalValue(if (customSignal == current) signalValue else config.min)
+                        updateSignalValue(if (previousConfig != null) signalValue else config.min)
                         onDataChanged()
                     } catch (error: Exception) {
                         android.app.AlertDialog.Builder(context)
