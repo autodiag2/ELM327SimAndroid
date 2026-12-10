@@ -858,6 +858,15 @@ open class BlockController(
             )
         }
 
+        jsonBlock.put(
+            "type",
+            when (type) {
+                Type.PATH_ROUTER -> "path_router"
+                Type.SHADOW -> "shadow"
+                else -> type.name.lowercase()
+            }
+        )
+
         return jsonBlock
     }
     
