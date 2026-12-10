@@ -56,7 +56,7 @@ class CustomView(
     interface Listener {
         fun onElementClicked(element: ElementView<*>)
         fun onElementLongPress(element: ElementView<*>)
-        fun onLinkToBlock(from: BlockView, to: BlockView, routeSide: LinkRouter.Side)
+        fun onLinkToBlock(from: BlockView, to: BlockView)
         fun onBlockIncluded(parent: BlockView, child: BlockView)
         fun onBlockExcluded(parent: BlockView, child: BlockView)
         fun onUnselectAll()
@@ -93,8 +93,6 @@ class CustomView(
     private var pathRouterState = PathRouterGraph.State(emptySet(), emptySet())
     public var linkingFrom: BlockView? = null
     public var hoveredDestination: BlockView? = null
-    private var linkingRouteSide = LinkRouter.Side.RIGHT
-    private var linkingRouteSideChosen = false
 
     private var linkX = 0f
     private var linkY = 0f
@@ -171,12 +169,6 @@ class CustomView(
                     return true
                 }
 
-                override fun onDoubleTap(event: MotionEvent): Boolean {
-                    val link = findLink(event.x, event.y) ?: return false
-                    link.showRoutingDialog()
-                    return true
-                }
-
                 override fun onLongPress(
                     event: MotionEvent
                 ) {
@@ -189,8 +181,6 @@ class CustomView(
 
                     if (source != null) {
                         linkingFrom = source
-                        linkingRouteSide = LinkRouter.Side.RIGHT
-                        linkingRouteSideChosen = false
                         model?.onUnselectAll()
 
                         val point =
@@ -943,9 +933,7 @@ class CustomView(
             .map {
                 LinkRouter.Edge(
                     it.from,
-                    it.to,
-                    it.routeSide,
-                    it.force
+                    it.to
                 )
             }
         return LinkRouter.route(nodes, edges)
@@ -975,22 +963,21 @@ class CustomView(
                 listOf(
                     LinkRouter.Edge(
                         from.model!!.id,
-                        targetId,
-                        linkingRouteSide
+                        targetId
                     )
                 )
             )[Pair(from.model!!.id, targetId)] ?: LinkRouter.preview(
                 start,
                 end,
                 nodes,
-                linkingRouteSide
+                setOf(from.model!!.id, targetId)
             )
         } else {
             LinkRouter.preview(
                 start,
                 end,
                 nodes,
-                linkingRouteSide
+                setOf(from.model!!.id)
             )
         }
         if (points.size < 2) return
@@ -1282,19 +1269,6 @@ class CustomView(
     
                         linkX = point.first
                         linkY = point.second
-                        val sourcePosition = linkingFrom?.getWorldCoords()
-                        val sourceCenterX = sourcePosition?.let {
-                            it.x + (linkingFrom?.width ?: 0f) / 2f
-                        } ?: point.first
-                        if (!linkingRouteSideChosen && abs(point.first - sourceCenterX) > 24f) {
-                            linkingRouteSide = if (point.first < sourceCenterX) {
-                                LinkRouter.Side.LEFT
-                            } else {
-                                LinkRouter.Side.RIGHT
-                            }
-                            linkingRouteSideChosen = true
-                        }
-
                         hoveredDestination =
                             findDestinationPort(
                                 event.x,
@@ -1319,16 +1293,13 @@ class CustomView(
 
                     linkingFrom = null
                     hoveredDestination = null
-                    linkingRouteSideChosen = false
-
                     if (source != null &&
                         target != null &&
                         source.model!!.id != target.model!!.id
                     ) {
                         model?.onLinkToBlock(
                             source,
-                            target,
-                            linkingRouteSide
+                            target
                         )
                     }
 
@@ -1340,7 +1311,6 @@ class CustomView(
                 MotionEvent.ACTION_CANCEL -> {
                     linkingFrom = null
                     hoveredDestination = null
-                    linkingRouteSideChosen = false
                     invalidate()
                     return true
                 }
