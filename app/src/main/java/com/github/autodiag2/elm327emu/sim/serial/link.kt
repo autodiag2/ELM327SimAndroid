@@ -1,27 +1,16 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
-import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import android.view.View
-import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.SeekBar
-import android.widget.TextView
-import androidx.core.view.setPadding
-import com.github.autodiag2.elm327emu.R
 import kotlin.math.sqrt
 
 open class LinkController(
     val from: Int,
     val to: Int,
     view: LinkView? = null,
-    id: Int? = null,
-    var routeSide: LinkRouter.Side = LinkRouter.Side.RIGHT,
-    var force: Float = 1f
+    id: Int? = null
 ) : ElementController<LinkView>(
     view = view,
     id = id
@@ -112,70 +101,6 @@ open class LinkView(
         sensitivity: Float = 30f
     ): Boolean {
         return distanceToRoute(x, y, route) <= sensitivity
-    }
-
-    public fun showRoutingDialog() {
-        val link = model ?: return
-        val layout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24)
-        }
-        val sides = RadioGroup(context).apply {
-            orientation = RadioGroup.HORIZONTAL
-        }
-        val left = RadioButton(context).apply {
-            id = View.generateViewId()
-            text = context.getString(R.string.sim_custom_serial_script_edge_left)
-        }
-        val right = RadioButton(context).apply {
-            id = View.generateViewId()
-            text = context.getString(R.string.sim_custom_serial_script_edge_right)
-        }
-        sides.addView(left)
-        sides.addView(right)
-        sides.check(if (link.routeSide == LinkRouter.Side.LEFT) left.id else right.id)
-
-        val forceLabel = TextView(context)
-        val forceSlider = SeekBar(context).apply {
-            max = 100
-            progress = (
-                (link.force.coerceIn(0.1f, 8f) - 0.1f) / 7.9f * 100f
-            ).toInt()
-        }
-        fun updateForceLabel(progress: Int) {
-            val value = 0.1f + progress / 100f * 7.9f
-            forceLabel.text = context.getString(
-                R.string.sim_custom_serial_script_edge_force,
-                value
-            )
-        }
-        updateForceLabel(forceSlider.progress)
-        forceSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                updateForceLabel(progress)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar) {}
-        })
-        layout.addView(sides)
-        layout.addView(forceLabel)
-        layout.addView(forceSlider)
-
-        AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_edge_routing)
-            .setView(layout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                link.routeSide = if (sides.checkedRadioButtonId == left.id) {
-                    LinkRouter.Side.LEFT
-                } else {
-                    LinkRouter.Side.RIGHT
-                }
-                link.force = 0.1f + forceSlider.progress / 100f * 7.9f
-                parentView.model?.onDataChanged()
-                parentView.refresh()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun drawArrow(
