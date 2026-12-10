@@ -325,7 +325,7 @@ open class BlockView(
         if (model!!.type == BlockController.Type.PATH_ROUTER) {
             val buttonCount = getPathRouterTargets().size
             val buttonWidth = if (buttonCount > 0) {
-                buttonCount * 40f + (buttonCount - 1) * 8f + blockStandardContentPadding * 2f
+                buttonCount * 56f + (buttonCount - 1) * 12f + blockStandardContentPadding * 2f
             } else {
                 0f
             }
@@ -333,7 +333,7 @@ open class BlockView(
                 260f,
                 max(getTextWidth(model!!.name) + blockStandardContentPadding * 2f, buttonWidth)
             )
-            height = 150f
+            height = 164f
             return
         }
 
@@ -839,15 +839,16 @@ open class BlockView(
         }
 
         val nodeWorldPos = getWorldCoords()
-        val gap = 8f
-        val availableWidth = width - blockStandardContentPadding * 2f
+        val gap = 12f
+        val horizontalPadding = blockStandardContentPadding + 8f
+        val availableWidth = width - horizontalPadding * 2f
         val buttonWidth = ((availableWidth - gap * (count - 1)) / count)
-            .coerceIn(26f, 40f)
+            .coerceAtLeast(56f)
         val totalWidth = buttonWidth * count + gap * (count - 1)
         val left = nodeWorldPos.x + (width - totalWidth) / 2f + index * (buttonWidth + gap)
-        val centerY = nodeWorldPos.y + height - 48f
+        val centerY = nodeWorldPos.y + height - 54f
 
-        return RectF(left, centerY - 16f, left + buttonWidth, centerY + 16f)
+        return RectF(left, centerY - 22f, left + buttonWidth, centerY + 22f)
     }
 
     fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
@@ -903,6 +904,7 @@ open class BlockView(
 
             val label = (index + 1).toString()
             routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
+            routerTextPaint.textSize = getTextSize() * 1.15f
             val labelY = bounds.centerY() - (
                 routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
             ) / 2f
