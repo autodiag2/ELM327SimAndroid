@@ -120,6 +120,25 @@ class PathRouterGraphTest {
     }
 
     @Test
+    fun shadowBlocksDoNotCreateExecutionRootsOrPaths() {
+        val nodes = listOf(
+            PathRouterGraph.Node(1, null),
+            PathRouterGraph.Node(2, null, isShadow = true),
+            PathRouterGraph.Node(3, null),
+            PathRouterGraph.Node(4, null)
+        )
+        val edges = listOf(
+            PathRouterGraph.Edge(1, 3),
+            PathRouterGraph.Edge(2, 4)
+        )
+
+        val state = PathRouterGraph.evaluate(nodes, edges)
+
+        assertEquals(setOf(4), state.inactiveBlocks)
+        assertFalse(state.isBlockInactive(2))
+    }
+
+    @Test
     fun pathRouterDisabledTargetsSurviveJsonRoundTrip() {
         val router = BlockController(
             type = BlockController.Type.PATH_ROUTER,
