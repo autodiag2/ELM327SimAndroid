@@ -7,6 +7,24 @@ import org.junit.Test
 
 class PathRouterGraphTest {
     @Test
+    fun outgoingPathsAreEnabledByDefault() {
+        val nodes = listOf(
+            PathRouterGraph.Node(1, null, isStart = true),
+            PathRouterGraph.Node(2, null),
+            PathRouterGraph.Node(3, null)
+        )
+        val edges = listOf(
+            PathRouterGraph.Edge(1, 2),
+            PathRouterGraph.Edge(1, 3)
+        )
+
+        val state = PathRouterGraph.evaluate(nodes, edges)
+
+        assertTrue(state.inactiveBlocks.isEmpty())
+        assertTrue(state.inactiveLinks.isEmpty())
+    }
+
+    @Test
     fun disablingBranchDimsItsUnreachableSubtreeAndInternalCycle() {
         val nodes = listOf(
             PathRouterGraph.Node(1, null, isStart = true),
@@ -110,6 +128,7 @@ class PathRouterGraphTest {
             id = 10
         )
 
+        assertEquals(BlockController.Type.PATH_ROUTER, router.type)
         val json = router.toJson()
         assertEquals(
             "router type=${router.type}, json=$json",
