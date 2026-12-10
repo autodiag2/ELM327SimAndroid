@@ -164,6 +164,30 @@ class StateMachineExpressionTest {
     }
 
     @Test
+    fun variableWriteCanOverrideEolForTheRestOfExecution() = runBlocking {
+        host = TestHost()
+        host.currentEol = "\r"
+
+        val start = BlockController(type = BlockController.Type.START, id = 21)
+        val write = BlockController(
+            type = BlockController.Type.VARIABLE_WRITE,
+            variableName = "\$eol",
+            valueExpression = "'\\n'",
+            id = 22
+        )
+        val send = sendBlock(id = 23, text = "DONE\$eol")
+
+        host.blocks.addAll(listOf(start, write, send))
+        host.links.addAll(listOf(LinkController(21, 22), LinkController(22, 23)))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE\n", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
+    @Test
     fun variableWritesFeedTypedExpressionsIntoReceiveAndSendBlocks() = runBlocking {
         host = TestHost()
         host.currentEol = "\r\n"
