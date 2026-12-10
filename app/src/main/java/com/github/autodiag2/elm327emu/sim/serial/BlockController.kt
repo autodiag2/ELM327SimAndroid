@@ -419,12 +419,13 @@ open class BlockController(
                             bitLength = it.optInt("bitLength", 8),
                             factor = it.optDouble("factor", 1.0),
                             offset = it.optDouble("offset", 0.0),
-                            messageType = it.optString("messageType", "OBD")
+                            messageType = "OBD"
                         )
                     } ?: CustomSignalConfig()
                     DefineSignalBlockController(
                         name = blockContent.optString("name", "Custom Vehicle Signal"),
                         text = blockContent.optString("text", "410000"),
+                        timeoutMs = blockContent.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
                         customSignal = config,
                         signalValue = blockContent.optDouble("signalValue", config.min),
                         id = id
@@ -435,6 +436,7 @@ open class BlockController(
                     SignalMultiplexerBlockController(
                         name = blockContent.optString("name", "Signal multiplexer"),
                         text = blockContent.optString("text", ""),
+                        timeoutMs = blockContent.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
                         id = id
                     )
                 }
@@ -887,6 +889,7 @@ open class BlockController(
                 val value = JSONObject()
                 value.put("name", name)
                 value.put("text", text)
+                value.put("timeoutMs", timeoutMs)
                 value.put("signalValue", signalValue)
                 value.put("customSignal", JSONObject().apply {
                     put("name", config.name)
@@ -899,7 +902,7 @@ open class BlockController(
                     put("bitLength", config.bitLength)
                     put("factor", config.factor)
                     put("offset", config.offset)
-                    put("messageType", config.messageType)
+                    put("messageType", "OBD")
                 })
                 jsonBlock.put("content", value)
             }
@@ -1515,8 +1518,10 @@ open class BlockController(
 
         escapes.isChecked =
             interpretEscapes
-        if (type == Type.SEND_OBD || type == Type.SIGNAL_MULTIPLEXER) {
+        if (type == Type.SIGNAL_MULTIPLEXER) {
             timeout.visibility = android.view.View.GONE
+        }
+        if (type == Type.SEND_OBD || type == Type.SIGNAL_MULTIPLEXER) {
             escapes.visibility = android.view.View.GONE
         }
         if (type == Type.SIGNAL_MULTIPLEXER) {
@@ -1658,6 +1663,12 @@ open class BlockController(
             setText(name)
             hint = "Name"
         }
+        val timeoutInput = EditText(context).apply {
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(timeoutMs.toString())
+            hint = "Timeout (ms)"
+        }
         val targetsLabel = TextView(context).apply {
             text = "Targets"
         }
@@ -1671,6 +1682,8 @@ open class BlockController(
             visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
         }
         layout.addView(nameInput)
+        layout.addView(TextView(context).apply { text = "Timeout (ms)" })
+        layout.addView(timeoutInput)
         layout.addView(targetsLabel)
         layout.addView(targets)
         layout.addView(error)
@@ -1679,6 +1692,7 @@ open class BlockController(
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
+                timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
                 linkValidationError = null
                 linkValidationErrorFromAttempt = false
                 onDataChanged()
@@ -1736,6 +1750,7 @@ open class BlockController(
             Triple("name", "Name", current.name),
             Triple("unit", "Unit", current.unit)
         )
+        addFieldRow(Triple("timeout", "Timeout (ms)", timeoutMs.toString()))
         addFieldRow(Triple("example", "Example response", text.ifBlank { "410000" }))
         val valueLabel = TextView(context).apply {
             textSize = 14f
@@ -1752,18 +1767,6 @@ open class BlockController(
         })
         layout.addView(preview)
 
-        val messageType = Spinner(context).apply {
-            adapter = ArrayAdapter(
-                context,
-                android.R.layout.simple_spinner_item,
-                listOf("OBD response", "CAN data payload")
-            ).apply {
-                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            }
-            setSelection(if (current.messageType == "CAN") 1 else 0)
-        }
-        layout.addView(TextView(context).apply { text = "Message type" })
-        layout.addView(messageType)
         addFieldRow(
             Triple("min", "Minimum", current.min.toString()),
             Triple("max", "Maximum", current.max.toString())
@@ -1820,7 +1823,7 @@ open class BlockController(
                 bitLength = bitLength,
                 factor = factor,
                 offset = offset,
-                messageType = if (messageType.selectedItemPosition == 1) "CAN" else "OBD"
+                messageType = "OBD"
             )
             if (min > max) validation["max"] = "Maximum must be greater than or equal to minimum"
             if (step <= 0.0) validation["step"] = "Step must be greater than zero"
@@ -1861,7 +1864,7 @@ open class BlockController(
             if (config != null && validation.isEmpty() && base != null) {
                 try {
                     config.mask(base.size)
-                    if (config.messageType == "OBD" && config.mask(base.size).take(2).any { it.toInt() != 0 }) {
+                    if (config.mask(base.size).take(2).any { it.toInt() != 0 }) {
                         validation["byteOffset"] = "OBD service and PID bytes cannot be modified"
                     }
                 } catch (error: Exception) {
@@ -1915,12 +1918,6 @@ open class BlockController(
             override fun afterTextChanged(s: Editable?) {}
         }
         fields.values.forEach { it.addTextChangedListener(watcher) }
-        messageType.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, item: android.view.View?, position: Int, itemId: Long) {
-                refreshPreview()
-            }
-        }
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (updatingSlider) return
@@ -1951,7 +1948,8 @@ open class BlockController(
                 if (!refreshPreview()) return@setOnClickListener
                 val config = activeConfig ?: return@setOnClickListener
                 text = fields.getValue("example").text.toString()
-                customSignal = config
+                timeoutMs = fields.getValue("timeout").text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                customSignal = config.copy(messageType = "OBD")
                 updateSignalValue(selectedValue)
                 linkValidationError = null
                 onDataChanged()
@@ -2155,6 +2153,7 @@ class SignalSendBlockController(
 class DefineSignalBlockController(
     name: String = "Custom Vehicle Signal",
     text: String = "410000",
+    timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null,
@@ -2162,6 +2161,7 @@ class DefineSignalBlockController(
     customSignal: CustomSignalConfig = CustomSignalConfig()
 ) : ObdResponseBlockController(
     type = BlockController.Type.DEFINE_SIGNAL,
+    timeoutMs = timeoutMs,
     name = name,
     text = text,
     view = view,
@@ -2185,11 +2185,13 @@ class DefineSignalBlockController(
 class SignalMultiplexerBlockController(
     name: String = "",
     text: String = "",
+    timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
 ) : ObdResponseBlockController(
     type = BlockController.Type.SIGNAL_MULTIPLEXER,
+    timeoutMs = timeoutMs,
     name = name,
     text = text,
     view = view,
