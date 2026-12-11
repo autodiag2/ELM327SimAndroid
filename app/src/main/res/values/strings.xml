@@ -470,8 +470,8 @@
     <string name="sim_custom_serial_script_category_other">Other</string>
     <string name="sim_custom_serial_script_add_send_obd">Send OBD</string>
     <string name="sim_custom_serial_script_add_send_signal">Send signal</string>
-    <string name="sim_custom_serial_script_add_define_signal">Define signal</string>
-    <string name="sim_custom_serial_script_block_name_define_signal">Custom Vehicle Signal</string>
+    <string name="sim_custom_serial_script_add_custom_signal">Custom Signal</string>
+    <string name="sim_custom_serial_script_block_name_custom_signal">Custom Signal</string>
     <string name="sim_custom_serial_script_block_name_send_obd">Send OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Send signal</string>
     <string name="sim_custom_serial_script_add_signal_multiplexer">Signal multiplexer</string>
