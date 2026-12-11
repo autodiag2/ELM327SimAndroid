@@ -127,6 +127,28 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
         escapes.isChecked =
             interpretEscapes
 
+        val matchExpression = EditText(view!!.context).apply {
+            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("match", ""))
+        }
+        val ignoreCaseExpression = EditText(view!!.context).apply {
+            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("ignoreCase", ""))
+        }
+        val interpretEscapesExpression = EditText(view!!.context).apply {
+            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("interpretEscapes", ""))
+        }
+        (layout as LinearLayout).addView(matchExpression)
+        layout.addView(ignoreCaseExpression)
+        layout.addView(interpretEscapesExpression)
+
         android.app.AlertDialog.Builder(
             view!!.context
         )
@@ -143,23 +165,19 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
                     timeoutMs = timeoutExpression.toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
                 }
 
-                match =
-                    if (
-                        mode.selectedItemPosition == 1
-                    ) {
-                        "regex"
-                    } else {
-                        "exact"
-                    }
+                val selectedMatch = if (mode.selectedItemPosition == 1) "regex" else "exact"
+                if (!setConfigurationExpression("match", matchExpression.text.toString(), ConfigurationExpressionType.STRING, match)) {
+                    match = selectedMatch
+                }
 
-                text =
-                    initial_text.text.toString()
+                text = initial_text.text.toString()
 
-                ignoreCase =
-                    ignore_case.isChecked
-
-                interpretEscapes =
-                    escapes.isChecked
+                if (!setConfigurationExpression("ignoreCase", ignoreCaseExpression.text.toString(), ConfigurationExpressionType.BOOLEAN, ignoreCase)) {
+                    ignoreCase = ignore_case.isChecked
+                }
+                if (!setConfigurationExpression("interpretEscapes", interpretEscapesExpression.text.toString(), ConfigurationExpressionType.BOOLEAN, interpretEscapes)) {
+                    interpretEscapes = escapes.isChecked
+                }
 
                 onDataChanged()
             }

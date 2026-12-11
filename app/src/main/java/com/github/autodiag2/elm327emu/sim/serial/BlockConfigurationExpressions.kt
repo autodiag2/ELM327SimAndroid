@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import android.app.AlertDialog
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -15,8 +16,6 @@ import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ObdResponseBlockController
-import java.math.BigDecimal
-
 enum class ConfigurationExpressionType {
     STRING,
     DOUBLE,
@@ -138,28 +137,45 @@ fun BlockController.saveNameConfiguration(input: EditText) {
     }
 }
 
+fun BlockController.editNameOnly() {
+    val context = view?.context ?: return
+    val layout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+    val input = addNameConfigurationEditor(layout)
+    AlertDialog.Builder(context)
+        .setTitle(R.string.sim_custom_serial_script_block_configuration_title)
+        .setView(layout)
+        .setPositiveButton(android.R.string.ok) { _, _ ->
+            saveNameConfiguration(input)
+            onDataChanged()
+        }
+        .setNegativeButton(android.R.string.cancel, null)
+        .show()
+}
+
 internal fun BlockController.applyConfigurationExpressions(engine: SerialExpressionEngine) {
     if (configurationExpressions.isEmpty()) return
+
+    val previousSignalMin = (this as? SignalSendBlockController)?.signalMinOverride
+    val previousSignalMax = (this as? SignalSendBlockController)?.signalMaxOverride
+    val previousCustomSignal = (this as? ObdResponseBlockController)?.customSignal
+    var evaluatedSignalValue: Double? = null
+
     for ((key, expression) in configurationExpressions.toMap()) {
         val value = expression.evaluate(engine) ?: continue
         when (key) {
             "name" -> name = value as String
-            "timeoutMs" -> (this as? TimedBlockController)?.timeoutMs = value as Int
+            "timeoutMs" -> (this as? TimedBlockController)?.timeoutMs = (value as Int).coerceAtLeast(0)
             "text" -> (this as? TextBlockController)?.text = value as String
             "interpretEscapes" -> (this as? TimedTextBlockController)?.interpretEscapes = value as Boolean
-            "signal.value" -> updateSignalValue(value as Double)
+            "signal.value" -> evaluatedSignalValue = value as Double
             "signal.min" -> when (this) {
-                is SignalSendBlockController -> {
-                    signalMinOverride = value as Double
-                    updateSignalValue(signalValue)
-                }
+                is SignalSendBlockController -> signalMinOverride = value as Double
                 is ObdResponseBlockController -> customSignal = customSignal?.copy(min = value as Double)
             }
             "signal.max" -> when (this) {
-                is SignalSendBlockController -> {
-                    signalMaxOverride = value as Double
-                    updateSignalValue(signalValue)
-                }
+                is SignalSendBlockController -> signalMaxOverride = value as Double
                 is ObdResponseBlockController -> customSignal = customSignal?.copy(max = value as Double)
             }
             "signal.step" -> (this as? ObdResponseBlockController)?.let {
@@ -203,7 +219,35 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             }
         }
     }
+
+    if (this is SignalSendBlockController) {
+        val min = getSignalMin()
+        val max = getSignalMax()
+        if (min == null || max == null || !min.isFinite() || !max.isFinite() || min > max) {
+            signalMinOverride = previousSignalMin
+            signalMaxOverride = previousSignalMax
+        }
+        updateSignalValue(evaluatedSignalValue ?: signalValue)
+    } else if (this is ObdResponseBlockController) {
+        customSignal?.let { current ->
+            val previous = previousCustomSignal ?: return@let
+            var valid = current
+            if (!valid.min.isFinite() || !valid.max.isFinite() || valid.min > valid.max) {
+                valid = valid.copy(min = previous.min, max = previous.max)
+            }
+            if (!valid.step.isFinite() || valid.step <= 0.0) {
+                valid = valid.copy(step = previous.step)
+            }
+            if (!valid.factor.isFinite() || valid.factor == 0.0) {
+                valid = valid.copy(factor = previous.factor)
+            }
+            if (valid.byteOffset < 0) valid = valid.copy(byteOffset = previous.byteOffset)
+            if (valid.bitOffset !in 0..7) valid = valid.copy(bitOffset = previous.bitOffset)
+            if (valid.bitLength !in 1..32) valid = valid.copy(bitLength = previous.bitLength)
+            customSignal = valid
+        }
+        updateSignalValue(evaluatedSignalValue ?: signalValue)
+    }
+
     view?.parentView?.refresh()
 }
-
-internal fun BigDecimal.toConfigurationNumber(): Double = toDouble()

@@ -120,8 +120,16 @@ internal fun editSendBlock(block: BlockController) {
 
         escapes.isChecked =
             interpretEscapes
+        val escapesExpression = EditText(view!!.context).apply {
+            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("interpretEscapes", ""))
+        }
+        (layout as LinearLayout).addView(escapesExpression)
         if (this is ObdResponseBlockController) {
             escapes.visibility = android.view.View.GONE
+            escapesExpression.visibility = android.view.View.GONE
         }
 
         val dialog = android.app.AlertDialog.Builder(view!!.context)
@@ -160,7 +168,9 @@ internal fun editSendBlock(block: BlockController) {
                 }
 
                 text = initial_text.text.toString()
-                interpretEscapes = escapes.isChecked
+                if (!setConfigurationExpression("interpretEscapes", escapesExpression.text.toString(), ConfigurationExpressionType.BOOLEAN, interpretEscapes)) {
+                    interpretEscapes = escapes.isChecked
+                }
                 onDataChanged()
                 dialog.dismiss()
             }

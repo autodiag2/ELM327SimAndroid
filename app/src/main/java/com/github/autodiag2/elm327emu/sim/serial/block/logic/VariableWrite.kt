@@ -21,6 +21,11 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -45,14 +50,15 @@ internal object VariableWriteBlockBehavior : BlockControllerBehavior {
                 .inflate(
                     R.layout.sim_customserial_edit_variable_write,
                     null
-                )
+                ) as LinearLayout
+        val blockNameInput = addNameConfigurationEditor(layout)
 
         val variable =
             layout.findViewById<EditText>(
                 R.id.sim_customserial_edit_variable_write_name
             )
 
-        variable.setText(variableName)
+        variable.setText(configurationInput("variableName", variableName))
 
         val warning =
             layout.findViewById<TextView>(
@@ -91,7 +97,11 @@ internal object VariableWriteBlockBehavior : BlockControllerBehavior {
             .setTitle(R.string.sim_custom_serial_script_block_name_variable_write)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                variableName = variable.text.toString().trim()
+                saveNameConfiguration(blockNameInput)
+                val variableExpression = variable.text.toString().trim()
+                if (!setConfigurationExpression("variableName", variableExpression, ConfigurationExpressionType.STRING, variableName)) {
+                    variableName = variableExpression
+                }
                 valueExpression = value.text.toString()
                 onDataChanged()
             }

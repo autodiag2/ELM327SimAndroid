@@ -21,6 +21,12 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -108,6 +114,16 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             orientation = LinearLayout.VERTICAL
             setPadding(24)
         }
+        val blockNameInput = addNameConfigurationEditor(layout)
+        val signalPathInput = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("signal.path", signalPath))
+        }
+        layout.addView(TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_signal_path)
+        })
+        layout.addView(signalPathInput)
         val choices = Spinner(context)
         choices.adapter = ArrayAdapter(
             context,
@@ -124,18 +140,18 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             orientation = LinearLayout.HORIZONTAL
         }
         val minInput = EditText(context).apply {
-            hint = "Minimum"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            hint = context.getString(R.string.sim_custom_serial_script_signal_minimum)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
         }
         val maxInput = EditText(context).apply {
-            hint = "Maximum"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            hint = context.getString(R.string.sim_custom_serial_script_signal_maximum)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
         }
         rangeRow.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(TextView(context).apply { text = "Minimum" })
+            addView(TextView(context).apply { setText(R.string.sim_custom_serial_script_signal_minimum) })
             addView(minInput, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -143,7 +159,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         rangeRow.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(TextView(context).apply { text = "Maximum" })
+            addView(TextView(context).apply { setText(R.string.sim_custom_serial_script_signal_maximum) })
             addView(maxInput, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -165,29 +181,41 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         var selectedMax = signalMaxOverride ?: selectedSignal.max
         var configuringSignal = false
         var updatingSlider = false
+        var updatingValueInput = false
+        val signalValueInput = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("signal.value", selectedValue))
+        }
+        layout.addView(TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_signal_value)
+        })
+        layout.addView(signalValueInput)
 
         fun formatNumber(value: Double): String =
             if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
 
         fun refreshRange(): Boolean {
-            val min = minInput.text.toString().trim().toDoubleOrNull()
-            val max = maxInput.text.toString().trim().toDoubleOrNull()
+            val minText = minInput.text.toString().trim()
+            val maxText = maxInput.text.toString().trim()
+            val min = if (hasConfigurationVariableReference(minText)) selectedMin else minText.toDoubleOrNull()
+            val max = if (hasConfigurationVariableReference(maxText)) selectedMax else maxText.toDoubleOrNull()
             minInput.error = null
             maxInput.error = null
             rangeError.text = ""
 
             if (min == null || !min.isFinite()) {
-                minInput.error = "Enter a valid minimum"
+                minInput.error = context.getString(R.string.sim_custom_serial_script_signal_invalid_minimum)
                 slider.isEnabled = false
                 return false
             }
             if (max == null || !max.isFinite()) {
-                maxInput.error = "Enter a valid maximum"
+                maxInput.error = context.getString(R.string.sim_custom_serial_script_signal_invalid_maximum)
                 slider.isEnabled = false
                 return false
             }
             if (min > max) {
-                rangeError.text = "Minimum must not exceed maximum"
+                rangeError.setText(R.string.sim_custom_serial_script_signal_invalid_range)
                 slider.isEnabled = false
                 return false
             }
@@ -225,8 +253,9 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
                 }
                 if (current.isNaN()) signal.min else current
             }
-            minInput.setText(formatNumber(selectedMin))
-            maxInput.setText(formatNumber(selectedMax))
+            minInput.setText(if (isCurrentSignal) configurationInput("signal.min", selectedMin) else formatNumber(selectedMin))
+            maxInput.setText(if (isCurrentSignal) configurationInput("signal.max", selectedMax) else formatNumber(selectedMax))
+            signalPathInput.setText(if (isCurrentSignal) configurationInput("signal.path", signal.path) else signal.path)
             configuringSignal = false
             refreshRange()
         }
@@ -245,11 +274,25 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             }
             override fun afterTextChanged(s: Editable?) {}
         })
+        signalValueInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (updatingValueInput || hasConfigurationVariableReference(s.toString())) return
+                s.toString().trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let {
+                    selectedValue = it.coerceIn(selectedMin, selectedMax)
+                    if (!configuringSignal) refreshRange()
+                }
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (updatingSlider || !slider.isEnabled) return
                 val step = selectedSignal.step.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
                 selectedValue = (selectedMin + progress * step).coerceAtMost(selectedMax)
+                updatingValueInput = true
+                signalValueInput.setText(formatNumber(selectedValue))
+                updatingValueInput = false
                 valueText.text = formatSignalValue(selectedSignal, selectedValue)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
@@ -276,6 +319,19 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (!refreshRange()) return@setOnClickListener
+                saveNameConfiguration(blockNameInput)
+                val pathExpression = signalPathInput.text.toString()
+                if (!setConfigurationExpression("signal.path", pathExpression, ConfigurationExpressionType.STRING, selectedSignal.path)) {
+                    signalPath = pathExpression
+                } else {
+                    signalPath = selectedSignal.path
+                }
+                setConfigurationExpression("signal.min", minInput.text.toString(), ConfigurationExpressionType.DOUBLE, selectedMin)
+                setConfigurationExpression("signal.max", maxInput.text.toString(), ConfigurationExpressionType.DOUBLE, selectedMax)
+                val valueExpression = signalValueInput.text.toString()
+                if (!setConfigurationExpression("signal.value", valueExpression, ConfigurationExpressionType.DOUBLE, selectedValue)) {
+                    selectedValue = valueExpression.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(selectedMin, selectedMax) ?: selectedValue
+                }
                 signalPath = selectedSignal.path
                 setSignalRange(selectedMin, selectedMax)
                 updateSignalValue(selectedValue)
@@ -295,6 +351,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
 
     private fun formatSignalValue(signal: SimSignal, value: Double): String {
         val shown = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-        return if (signal.unit.isNullOrBlank()) shown else "$shown ${signal.unit}"
+        val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+        return view!!.context.getString(R.string.sim_custom_serial_script_signal_value_format, shown, unit)
     }
 }

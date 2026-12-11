@@ -410,6 +410,37 @@ class CustomController(
         }
     }
 
+    fun onShowVariables() {
+        val activity = view?.context as? MainActivity ?: return
+        val variables = stateMachine.getVariablesSnapshot()
+        val message = if (variables.isEmpty()) {
+            activity.getString(R.string.sim_custom_serial_script_variables_empty)
+        } else {
+            variables.entries.joinToString("\n") { (name, value) ->
+                activity.getString(
+                    R.string.sim_custom_serial_script_variable_value,
+                    name,
+                    stateMachine.formatVariableValue(value)
+                )
+            }
+        }
+        val text = TextView(activity).apply {
+            this.text = message
+            textSize = 14f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(24, 16, 24, 16)
+        }
+        val scroll = android.widget.ScrollView(activity).apply {
+            addView(text)
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.sim_custom_serial_script_variables_title)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
     fun isBlockSelected(
         block: Any?
     ): Boolean {

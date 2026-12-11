@@ -729,6 +729,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onStop()
                 true
             }
+            R.id.sim_custom_serial_script_show_variables -> {
+                service!!.sim.customSerialScreen.onShowVariables()
+                true
+            }
             R.id.logview_search -> {
                 logController.view?.toggleTopBar()
                 true

@@ -170,11 +170,20 @@
             </menu>
         </item>
         <item
-            android:id="@+id/sim_custom_serial_script_start"
-            android:title="@string/sim_custom_serial_script_start" />
-        <item
-            android:id="@+id/sim_custom_serial_script_stop"
-            android:title="@string/sim_custom_serial_script_stop" />
+            android:id="@+id/sim_custom_serial_script_execution"
+            android:title="@string/sim_custom_serial_script_execution">
+            <menu>
+                <item
+                    android:id="@+id/sim_custom_serial_script_start"
+                    android:title="@string/sim_custom_serial_script_start" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_stop"
+                    android:title="@string/sim_custom_serial_script_stop" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_show_variables"
+                    android:title="@string/sim_custom_serial_script_show_variables" />
+            </menu>
+        </item>
         <item
             android:id="@+id/sim_custom_serial_script_clear"
             android:title="@string/sim_custom_serial_script_clear" />

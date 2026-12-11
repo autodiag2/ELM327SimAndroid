@@ -2155,6 +2155,10 @@ class StateMachine(
         }
     }
 
+    fun formatVariableValue(value: Any?): String {
+        return expressionEngine.toText(value)
+    }
+
     private fun String.escape(): String {
         return this
             .replace(

@@ -22,6 +22,11 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -44,7 +49,8 @@ internal object LogBlockBehavior : BlockControllerBehavior {
             .inflate(
                 R.layout.sim_customserial_edit_log,
                 null
-            )
+            ) as LinearLayout
+        val nameInput = addNameConfigurationEditor(layout)
 
         val level = layout.findViewById<Spinner>(
             R.id.sim_customserial_edit_log_level
@@ -55,6 +61,13 @@ internal object LogBlockBehavior : BlockControllerBehavior {
         )
 
         val levels = LogLevel.entries
+        val levelExpression = EditText(view!!.context).apply {
+            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            setText(configurationInput("logLevel", ""))
+        }
+        (layout as LinearLayout).addView(levelExpression)
 
         level.setSelection(
             levels.indexOf(logLevel).coerceAtLeast(0)
@@ -63,10 +76,13 @@ internal object LogBlockBehavior : BlockControllerBehavior {
         message.setText(text)
 
         android.app.AlertDialog.Builder(view!!.context)
-            .setTitle(name.ifBlank { "Log" })
+            .setTitle(name.ifBlank { view!!.context.getString(R.string.sim_custom_serial_script_block_name_log) })
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                logLevel = levels[level.selectedItemPosition]
+                saveNameConfiguration(nameInput)
+                if (!setConfigurationExpression("logLevel", levelExpression.text.toString(), ConfigurationExpressionType.STRING, logLevel.name)) {
+                    logLevel = levels[level.selectedItemPosition]
+                }
                 text = message.text.toString()
                 onDataChanged()
             }
