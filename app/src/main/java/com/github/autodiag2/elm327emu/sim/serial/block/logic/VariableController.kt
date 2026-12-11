@@ -2,11 +2,18 @@ package com.github.autodiag2.elm327emu.sim.serial.block.logic
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
@@ -53,7 +60,15 @@ sealed class VariableDrive(open var targetVariable: String) {
                             points.add(VariableCurvePoint(point.optDouble("x"), point.optDouble("y")))
                         }
                     }
-                    CurveVariableDrive(target, points)
+                    CurveVariableDrive(
+                        target,
+                        points,
+                        json.optDouble("minimum", 0.0),
+                        json.optDouble("maximum", 100.0),
+                        json.optBoolean("relativeY", false),
+                        json.optString("minimumExpression").takeIf { it.isNotBlank() },
+                        json.optString("maximumExpression").takeIf { it.isNotBlank() }
+                    )
                 }
                 VariableDriveType.RANDOM -> RandomVariableDrive(
                     target,
@@ -66,7 +81,16 @@ sealed class VariableDrive(open var targetVariable: String) {
                     json.optJSONArray("values")?.let { array ->
                         for (index in 0 until array.length()) values.add(array.optString(index))
                     }
-                    CyclicVariableDrive(target, values, json.optInt("index", 0))
+                    CyclicVariableDrive(
+                        targetVariable = target,
+                        minimum = json.optDouble("minimum", 0.0),
+                        maximum = json.optDouble("maximum", 100.0),
+                        gearCount = json.optInt("gearCount", values.size.takeIf { it > 0 } ?: 4),
+                        index = json.optInt("index", 0),
+                        minimumExpression = json.optString("minimumExpression").takeIf { it.isNotBlank() },
+                        maximumExpression = json.optString("maximumExpression").takeIf { it.isNotBlank() },
+                        legacyValues = values.takeIf { json.has("values") && !json.has("gearCount") }
+                    )
                 }
                 VariableDriveType.EXPRESSION -> ExpressionVariableDrive(target, json.optString("expression", "\$input"))
                 null -> null
@@ -79,25 +103,52 @@ class CurveVariableDrive(
     override var targetVariable: String,
     val points: MutableList<VariableCurvePoint> = mutableListOf(
         VariableCurvePoint(0.0, 0.0),
-        VariableCurvePoint(100.0, 100.0)
-    )
+        VariableCurvePoint(100.0, 1.0)
+    ),
+    var minimum: Double = 0.0,
+    var maximum: Double = 100.0,
+    var relativeY: Boolean = true,
+    var minimumExpression: String? = null,
+    var maximumExpression: String? = null
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.CURVE
 
     internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
         val sorted = points.sortedBy { it.x }
         if (sorted.isEmpty()) return 0.0
-        if (input <= sorted.first().x) return sorted.first().y
-        if (input >= sorted.last().x) return sorted.last().y
-        val upper = sorted.indexOfFirst { it.x >= input }
-        val left = sorted[upper - 1]
-        val right = sorted[upper]
-        if (right.x == left.x) return right.y
-        val fraction = (input - left.x) / (right.x - left.x)
-        return left.y + (right.y - left.y) * fraction
+        val relativeValue = if (input <= sorted.first().x) {
+            sorted.first().y
+        } else if (input >= sorted.last().x) {
+            sorted.last().y
+        } else {
+            val upper = sorted.indexOfFirst { it.x >= input }
+            val left = sorted[upper - 1]
+            val right = sorted[upper]
+            if (right.x == left.x) {
+                right.y
+            } else {
+                val fraction = (input - left.x) / (right.x - left.x)
+                left.y + (right.y - left.y) * fraction
+            }
+        }
+        if (!relativeY) return relativeValue
+        val minValue = evaluateDriveRangeValue(minimumExpression, minimum, engine)
+        val maxValue = evaluateDriveRangeValue(maximumExpression, maximum, engine)
+        val validRange = minValue.isFinite() && maxValue.isFinite() && minValue <= maxValue
+        val resolvedMinimum = if (validRange) minValue else minimum
+        val resolvedMaximum = if (validRange) maxValue else maximum
+        return resolvedMinimum + (resolvedMaximum - resolvedMinimum) * relativeValue
     }
 
-    override fun copyDrive() = CurveVariableDrive(targetVariable, points.toMutableList())
+    override fun copyDrive() = CurveVariableDrive(
+        targetVariable,
+        points.toMutableList(),
+        minimum,
+        maximum,
+        relativeY,
+        minimumExpression,
+        maximumExpression
+    )
 
     override fun toJson() = JSONObject().apply {
         put("type", type.name)
@@ -105,7 +156,27 @@ class CurveVariableDrive(
         put("points", JSONArray().apply {
             points.forEach { put(JSONObject().put("x", it.x).put("y", it.y)) }
         })
+        put("minimum", minimum)
+        put("maximum", maximum)
+        put("relativeY", relativeY)
+        put("minimumExpression", minimumExpression.orEmpty())
+        put("maximumExpression", maximumExpression.orEmpty())
     }
+}
+
+private fun evaluateDriveRangeValue(
+    expression: String?,
+    fallback: Double,
+    engine: SerialExpressionEngine
+): Double {
+    if (expression.isNullOrBlank()) return fallback
+    val value = runCatching { engine.evaluate(expression) }.getOrNull()
+    val number = when (value) {
+        is Number -> value.toDouble()
+        is String -> value.trim().toDoubleOrNull()
+        else -> null
+    }
+    return number?.takeIf { it.isFinite() } ?: fallback
 }
 
 class RandomVariableDrive(
@@ -138,25 +209,60 @@ class RandomVariableDrive(
 
 class CyclicVariableDrive(
     override var targetVariable: String,
-    val values: MutableList<String> = mutableListOf("0", "1", "2", "3"),
-    var index: Int = 0
+    var minimum: Double = 0.0,
+    var maximum: Double = 100.0,
+    var gearCount: Int = 4,
+    var index: Int = 0,
+    var minimumExpression: String? = null,
+    var maximumExpression: String? = null,
+    var legacyValues: MutableList<String>? = null
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.CYCLE
 
+    constructor(targetVariable: String, values: MutableList<String>, index: Int = 0) :
+        this(targetVariable, index = index, legacyValues = values)
+
     internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
-        if (values.isEmpty()) return null
-        val result = engine.evaluate(values[index.mod(values.size)])
-        index = (index + 1).mod(values.size)
-        return result
+        val oldValues = legacyValues
+        if (!oldValues.isNullOrEmpty()) {
+            val result = engine.evaluate(oldValues[index.mod(oldValues.size)])
+            index = (index + 1).mod(oldValues.size)
+            return result
+        }
+        val count = gearCount.coerceAtLeast(1)
+        val currentIndex = index.mod(count)
+        index = (index + 1).mod(count)
+        val minValue = evaluateDriveRangeValue(minimumExpression, minimum, engine)
+        val maxValue = evaluateDriveRangeValue(maximumExpression, maximum, engine)
+        val validRange = minValue.isFinite() && maxValue.isFinite() && minValue <= maxValue
+        val resolvedMinimum = if (validRange) minValue else minimum
+        val resolvedMaximum = if (validRange) maxValue else maximum
+        if (count == 1) return resolvedMinimum
+        return resolvedMinimum +
+            (resolvedMaximum - resolvedMinimum) * currentIndex.toDouble() / (count - 1).toDouble()
     }
 
-    override fun copyDrive() = CyclicVariableDrive(targetVariable, values.toMutableList(), index)
+    override fun copyDrive() = CyclicVariableDrive(
+        targetVariable,
+        minimum,
+        maximum,
+        gearCount,
+        index,
+        minimumExpression,
+        maximumExpression,
+        legacyValues?.toMutableList()
+    )
 
     override fun toJson() = JSONObject().apply {
         put("type", type.name)
         put("target", targetVariable)
-        put("values", JSONArray(values))
+        put("minimum", minimum)
+        put("maximum", maximum)
+        put("gearCount", gearCount)
         put("index", index)
+        put("minimumExpression", minimumExpression.orEmpty())
+        put("maximumExpression", maximumExpression.orEmpty())
+        legacyValues?.let { put("values", JSONArray(it)) }
     }
 }
 
