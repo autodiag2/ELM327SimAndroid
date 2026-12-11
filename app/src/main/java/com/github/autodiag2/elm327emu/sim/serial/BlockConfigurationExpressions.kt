@@ -28,7 +28,7 @@ data class BlockConfigurationExpression(
     val type: ConfigurationExpressionType,
     val fallback: String
 ) {
-    fun evaluate(engine: SerialExpressionEngine): Any? {
+    internal fun evaluate(engine: SerialExpressionEngine): Any? {
         val value = try {
             if (type == ConfigurationExpressionType.STRING) {
                 engine.interpolate(expression)

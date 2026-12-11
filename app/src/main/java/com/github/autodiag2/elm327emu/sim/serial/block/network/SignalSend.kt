@@ -233,7 +233,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
                 .toInt().coerceIn(0, stepCount)
             selectedValue = (selectedMin + slider.progress * step).coerceAtMost(selectedMax)
             updatingSlider = false
-            valueText.text = formatSignalValue(selectedSignal, selectedValue)
+            valueText.text = formatSignalValue(context, selectedSignal, selectedValue)
             return true
         }
 
@@ -293,7 +293,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
                 updatingValueInput = true
                 signalValueInput.setText(formatNumber(selectedValue))
                 updatingValueInput = false
-                valueText.text = formatSignalValue(selectedSignal, selectedValue)
+                valueText.text = formatSignalValue(context, selectedSignal, selectedValue)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
@@ -348,7 +348,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
     }
 
-    private fun formatSignalValue(signal: SimSignal, value: Double): String {
+    private fun formatSignalValue(context: Context, signal: SimSignal, value: Double): String {
         val shown = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
         val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
         return view!!.context.getString(R.string.sim_custom_serial_script_signal_value_format, shown, unit)
