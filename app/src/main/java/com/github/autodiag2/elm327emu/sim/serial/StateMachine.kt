@@ -1681,9 +1681,9 @@ class StateMachine(
 
                 BlockController.Type.SEND_OBD,
                 BlockController.Type.SEND_SIGNAL,
-                BlockController.Type.DEFINE_SIGNAL -> {
+                BlockController.Type.CUSTOM_SIGNAL -> {
                     val isSignalSource = block.type == BlockController.Type.SEND_SIGNAL ||
-                        block.type == BlockController.Type.DEFINE_SIGNAL ||
+                        block.type == BlockController.Type.CUSTOM_SIGNAL ||
                         (block.type == BlockController.Type.SEND_OBD && block.customSignal != null)
                     val isConsumedByMultiplexer = isSignalSource && controller.links.any { link ->
                         link.from == block.id && controller.blocks.any { target ->
