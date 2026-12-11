@@ -1425,7 +1425,7 @@ open class BlockController(
             android.R.layout.simple_spinner_item,
             signals.map {
                 val label = getSignalDisplayNameFor(context, it)
-                if (it.unit.isNullOrBlank()) label else "$label (\${it.unit})"
+                if (it.unit.isNullOrBlank()) label else "$label (${it.unit})"
             }
         ).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
