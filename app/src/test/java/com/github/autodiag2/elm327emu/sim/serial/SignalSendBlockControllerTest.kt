@@ -13,7 +13,7 @@ class SignalSendBlockControllerTest {
 
     @Test
     fun obdHexAsciiDefersValidationForVariableExpressionsInEditor() {
-        assertEquals(null, validateObdHexAscii("41 0C $proto", allowExpressions = true))
+        assertEquals(null, validateObdHexAscii("41 0C \$proto", allowExpressions = true))
     }
 
     @Test
