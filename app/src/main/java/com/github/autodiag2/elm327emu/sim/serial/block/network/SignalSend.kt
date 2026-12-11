@@ -332,7 +332,6 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
                 if (!setConfigurationExpression("signal.value", valueExpression, ConfigurationExpressionType.DOUBLE, selectedValue)) {
                     selectedValue = valueExpression.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(selectedMin, selectedMax) ?: selectedValue
                 }
-                signalPath = selectedSignal.path
                 setSignalRange(selectedMin, selectedMax)
                 updateSignalValue(selectedValue)
                 onDataChanged()
