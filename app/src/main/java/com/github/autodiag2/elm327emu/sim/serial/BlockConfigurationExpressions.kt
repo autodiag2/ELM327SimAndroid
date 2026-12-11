@@ -244,6 +244,20 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             if (valid.byteOffset < 0) valid = valid.copy(byteOffset = previous.byteOffset)
             if (valid.bitOffset !in 0..7) valid = valid.copy(bitOffset = previous.bitOffset)
             if (valid.bitLength !in 1..32) valid = valid.copy(bitLength = previous.bitLength)
+            val rawLimit = (1L shl valid.bitLength) - 1L
+            val minimumRaw = (valid.min - valid.offset) / valid.factor
+            val maximumRaw = (valid.max - valid.offset) / valid.factor
+            if (!minimumRaw.isFinite() || !maximumRaw.isFinite() ||
+                minimumRaw < 0.0 || maximumRaw < 0.0 ||
+                minimumRaw > rawLimit.toDouble() || maximumRaw > rawLimit.toDouble()
+            ) {
+                valid = valid.copy(
+                    min = previous.min,
+                    max = previous.max,
+                    factor = previous.factor,
+                    offset = previous.offset
+                )
+            }
             customSignal = valid
         }
         updateSignalValue(evaluatedSignalValue ?: signalValue)
