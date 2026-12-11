@@ -46,6 +46,8 @@ open class BlockController(
     var valueExpression: String = "",
     var signalPath: String = "",
     var signalValue: Double = 0.0,
+    var signalMinOverride: Double? = null,
+    var signalMaxOverride: Double? = null,
     val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
     val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
     var shadowTargetId: Int? = null,
@@ -446,6 +448,8 @@ open class BlockController(
                         name = blockContent.optString("name", "Send signal"),
                         signalPath = blockContent.optString("signalPath", ""),
                         signalValue = blockContent.optDouble("signalValue", 0.0),
+                        signalMinOverride = if (blockContent.has("signalMin")) blockContent.optDouble("signalMin") else null,
+                        signalMaxOverride = if (blockContent.has("signalMax")) blockContent.optDouble("signalMax") else null,
                         id = id
                     )
                 }
@@ -879,6 +883,8 @@ open class BlockController(
                 value.put("name", name)
                 value.put("signalPath", signalPath)
                 value.put("signalValue", signalValue)
+                signalMinOverride?.let { value.put("signalMin", it) }
+                signalMaxOverride?.let { value.put("signalMax", it) }
 
                 jsonBlock.put("content", value)
             }
@@ -1356,9 +1362,11 @@ open class BlockController(
             (type == Type.DEFINE_SIGNAL && customSignal != null)
 
     fun getSignalMin(): Double? =
-        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.min else getSignal()?.min
+        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.min
+        else getSignal()?.let { signalMinOverride ?: it.min }
     fun getSignalMax(): Double? =
-        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.max else getSignal()?.max
+        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.max
+        else getSignal()?.let { signalMaxOverride ?: it.max }
     fun getSignalStep(): Double? =
         if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.step else getSignal()?.step
     fun getSignalUnit(): String? =
@@ -1372,10 +1380,19 @@ open class BlockController(
         return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
     }
 
+    fun setSignalRange(min: Double, max: Double) {
+        require(min.isFinite() && max.isFinite() && min <= max) {
+            "Signal minimum and maximum must be finite and minimum must not exceed maximum."
+        }
+        signalMinOverride = min
+        signalMaxOverride = max
+        updateSignalValue(signalValue)
+    }
+
     fun updateSignalValue(value: Double) {
         val min = getSignalMin() ?: return
         val max = getSignalMax() ?: return
-        val step = getSignalStep()?.takeIf { it > 0.0 } ?: 1.0
+        val step = getSignalStep()?.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
         val clamped = value.coerceIn(min, max)
         signalValue = (min + kotlin.math.round((clamped - min) / step) * step).coerceIn(min, max)
         view?.parentView?.refresh()
@@ -1408,27 +1425,104 @@ open class BlockController(
             android.R.layout.simple_spinner_item,
             signals.map {
                 val label = getSignalDisplayNameFor(context, it)
-                if (it.unit.isNullOrBlank()) label else "$label (${it.unit})"
+                if (it.unit.isNullOrBlank()) label else "$label (\${it.unit})"
             }
         ).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
+
+        val rangeRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val minInput = EditText(context).apply {
+            hint = "Minimum"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            setSingleLine(true)
+        }
+        val maxInput = EditText(context).apply {
+            hint = "Maximum"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            setSingleLine(true)
+        }
+        rangeRow.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply { text = "Minimum" })
+            addView(minInput)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        rangeRow.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply { text = "Maximum" })
+            addView(maxInput)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        val rangeError = TextView(context)
         val valueText = TextView(context)
         val slider = SeekBar(context)
         layout.addView(choices)
+        layout.addView(rangeRow)
+        layout.addView(rangeError)
         layout.addView(valueText)
         layout.addView(slider)
 
         var selectedSignal = signals.firstOrNull { it.path == signalPath } ?: signals.first()
         var selectedValue = signalValue
+        var selectedMin = signalMinOverride ?: selectedSignal.min
+        var selectedMax = signalMaxOverride ?: selectedSignal.max
+        var configuringSignal = false
+        var updatingSlider = false
+
+        fun formatNumber(value: Double): String =
+            if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+
+        fun refreshRange(): Boolean {
+            val min = minInput.text.toString().trim().toDoubleOrNull()
+            val max = maxInput.text.toString().trim().toDoubleOrNull()
+            minInput.error = null
+            maxInput.error = null
+            rangeError.text = ""
+
+            if (min == null || !min.isFinite()) {
+                minInput.error = "Enter a valid minimum"
+                slider.isEnabled = false
+                return false
+            }
+            if (max == null || !max.isFinite()) {
+                maxInput.error = "Enter a valid maximum"
+                slider.isEnabled = false
+                return false
+            }
+            if (min > max) {
+                rangeError.text = "Minimum must not exceed maximum"
+                slider.isEnabled = false
+                return false
+            }
+
+            selectedMin = min
+            selectedMax = max
+            selectedValue = selectedValue.coerceIn(selectedMin, selectedMax)
+            val step = selectedSignal.step.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
+            val stepCount = kotlin.math.ceil((selectedMax - selectedMin) / step)
+                .coerceIn(0.0, 100000.0).toInt()
+            updatingSlider = true
+            slider.isEnabled = true
+            slider.max = stepCount
+            slider.progress = kotlin.math.round((selectedValue - selectedMin) / step)
+                .toInt().coerceIn(0, stepCount)
+            selectedValue = (selectedMin + slider.progress * step).coerceAtMost(selectedMax)
+            updatingSlider = false
+            valueText.text = formatSignalValue(selectedSignal, selectedValue)
+            return true
+        }
 
         fun configureSignal(signal: SimSignal) {
+            configuringSignal = true
+            val isCurrentSignal = signal.path == signalPath
             selectedSignal = signal
-            val step = if (signal.step <= 0.0) 1.0 else signal.step
-            val scale = (1.0 / step).toInt().coerceAtLeast(1)
-            val minValue = (signal.min * scale).toInt()
-            val maxValue = (signal.max * scale).toInt()
-            val initial = if (signal.path == signalPath) signalValue else {
+            selectedMin = if (isCurrentSignal) signalMinOverride ?: signal.min else signal.min
+            selectedMax = if (isCurrentSignal) signalMaxOverride ?: signal.max else signal.max
+            selectedValue = if (isCurrentSignal) {
+                signalValue
+            } else {
                 val current = try {
                     SimGeneratorGuiManager.getSignalValue(signal.path)
                 } catch (_: Exception) {
@@ -1436,40 +1530,65 @@ open class BlockController(
                 }
                 if (current.isNaN()) signal.min else current
             }
-            val initialValue = (initial.coerceIn(signal.min, signal.max) * scale).toInt()
-            slider.max = (maxValue - minValue).coerceAtLeast(0)
-            slider.progress = (initialValue - minValue).coerceIn(0, slider.max)
-            selectedValue = (slider.progress + minValue).toDouble() / scale
-            valueText.text = formatSignalValue(signal, selectedValue)
-            slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    selectedValue = (progress + minValue).toDouble() / scale
-                    valueText.text = formatSignalValue(signal, selectedValue)
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar) {}
-            })
+            minInput.setText(formatNumber(selectedMin))
+            maxInput.setText(formatNumber(selectedMax))
+            configuringSignal = false
+            refreshRange()
         }
+
+        minInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!configuringSignal) refreshRange()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        maxInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!configuringSignal) refreshRange()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (updatingSlider || !slider.isEnabled) return
+                val step = selectedSignal.step.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
+                selectedValue = (selectedMin + progress * step).coerceAtMost(selectedMax)
+                valueText.text = formatSignalValue(selectedSignal, selectedValue)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
 
         choices.setSelection(signals.indexOf(selectedSignal).coerceAtLeast(0))
         choices.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, item: android.view.View?, position: Int, id: Long) {
-                if (position in signals.indices) configureSignal(signals[position])
+                if (position in signals.indices && signals[position].path != selectedSignal.path) {
+                    configureSignal(signals[position])
+                }
             }
         }
         configureSignal(selectedSignal)
 
-        android.app.AlertDialog.Builder(context)
+        val dialog = android.app.AlertDialog.Builder(context)
             .setTitle(R.string.sim_custom_serial_script_block_name_send_signal)
             .setView(layout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!refreshRange()) return@setOnClickListener
                 signalPath = selectedSignal.path
+                setSignalRange(selectedMin, selectedMax)
                 updateSignalValue(selectedValue)
                 onDataChanged()
+                dialog.dismiss()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun getSignalDisplayNameFor(context: Context, signal: SimSignal): String {
@@ -2083,7 +2202,9 @@ open class ObdResponseBlockController(
     id: Int? = null,
     signalPath: String = "",
     signalValue: Double = 0.0,
-    customSignal: CustomSignalConfig? = null
+    customSignal: CustomSignalConfig? = null,
+    signalMinOverride: Double? = null,
+    signalMaxOverride: Double? = null
 ) : BlockController(
     type = type,
     timeoutMs = timeoutMs,
@@ -2095,7 +2216,9 @@ open class ObdResponseBlockController(
     id = id,
     signalPath = signalPath,
     signalValue = signalValue,
-    customSignal = customSignal
+    customSignal = customSignal,
+    signalMinOverride = signalMinOverride,
+    signalMaxOverride = signalMaxOverride
 ) {
     fun buildBaseResponsePayload(interpolate: (String) -> String): ByteArray {
         val input = interpolate(text)
@@ -2126,7 +2249,9 @@ class SignalSendBlockController(
     parent: BlockController? = null,
     id: Int? = null,
     signalPath: String = "",
-    signalValue: Double = 0.0
+    signalValue: Double = 0.0,
+    signalMinOverride: Double? = null,
+    signalMaxOverride: Double? = null
 ) : ObdResponseBlockController(
     type = BlockController.Type.SEND_SIGNAL,
     name = name,
@@ -2134,7 +2259,9 @@ class SignalSendBlockController(
     parent = parent,
     id = id,
     signalPath = signalPath,
-    signalValue = signalValue
+    signalValue = signalValue,
+    signalMinOverride = signalMinOverride,
+    signalMaxOverride = signalMaxOverride
 ) {
     override fun buildResponsePayload(
         interpolate: (String) -> String,
