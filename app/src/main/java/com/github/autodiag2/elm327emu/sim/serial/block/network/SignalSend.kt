@@ -351,6 +351,6 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
     private fun formatSignalValue(context: Context, signal: SimSignal, value: Double): String {
         val shown = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
         val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-        return view!!.context.getString(R.string.sim_custom_serial_script_signal_value_format, shown, unit)
+        return context.getString(R.string.sim_custom_serial_script_signal_value_format, shown, unit)
     }
 }
