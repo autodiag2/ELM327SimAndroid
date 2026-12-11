@@ -1,0 +1,81 @@
+package com.github.autodiag2.elm327emu.sim.serial.block
+
+import android.content.Context
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.*
+import androidx.core.view.setPadding
+import org.json.JSONArray
+import org.json.JSONObject
+import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.SimSignal
+import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
+import com.github.autodiag2.elm327emu.libautodiag
+import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
+import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
+
+class ContainerBlockController(name: String = "", children: MutableList<Int> = mutableListOf(), view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
+    BlockController(type = BlockController.Type.CONTAINER, name = name, children = children, view = view, parent = parent, id = id)
+
+internal object ContainerBlockBehavior : BlockControllerBehavior {
+    override val typeName = "container"
+    override fun toJsonContent(block: BlockController): JSONObject {
+        val value = JSONObject()
+        value.put("name", block.name)
+        val blocks = JSONArray()
+        block.children.forEach(blocks::put)
+        value.put("blocks", blocks)
+        return value
+    }
+    override fun fromJson(content: JSONObject, id: Int): BlockController {
+        val children = mutableListOf<Int>()
+        content.optJSONArray("blocks")?.let { array -> for (i in 0 until array.length()) children.add(array.getInt(i)) }
+        return ContainerBlockController(content.optString("name", ""), children, id = id)
+    }
+    override fun edit(block: BlockController) { with(block) {
+
+        val layout =
+            android.view.LayoutInflater
+                .from(view!!.context)
+                .inflate(
+                    R.layout.sim_customserial_edit_container,
+                    null
+                )
+
+        val input =
+            layout.findViewById<EditText>(
+                R.id.sim_customserial_edit_container_name
+            )
+
+        input.setText(
+            block.name
+        )
+
+        android.app.AlertDialog.Builder(
+            view!!.context
+        )
+            .setTitle(
+                R.string.sim_custom_serial_script_container
+            )
+            .setView(layout)
+            .setPositiveButton(
+                android.R.string.ok
+            ) { _, _ ->
+                name =
+                    input.text.toString()
+
+                onDataChanged()
+            }
+            .setNegativeButton(
+                android.R.string.cancel,
+                null
+            )
+            .show()
+    
+    } }
+}

@@ -1,0 +1,89 @@
+package com.github.autodiag2.elm327emu.sim.serial.block
+
+import android.content.Context
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.*
+import androidx.core.view.setPadding
+import org.json.JSONArray
+import org.json.JSONObject
+import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.SimSignal
+import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
+import com.github.autodiag2.elm327emu.libautodiag
+import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
+import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
+
+class SignalMultiplexerBlockController(name: String = "Signal multiplexer", text: String = "", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
+    ObdResponseBlockController(type = BlockController.Type.SIGNAL_MULTIPLEXER, timeoutMs = timeoutMs, name = name, text = text, view = view, parent = parent, id = id) {
+    override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray =
+        SignalResponseMerger.merge(signalSources.map { it.toSignalMergeSource(interpolate) })
+}
+
+internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
+    override val typeName = "signal_multiplexer"
+    override fun toJsonContent(block: BlockController) = JSONObject().apply {
+        put("name", block.name); put("timeoutMs", block.timeoutMs); put("text", block.text); put("interpret_esc", block.interpretEscapes)
+    }
+    override fun fromJson(content: JSONObject, id: Int) =
+        SignalMultiplexerBlockController(content.optString("name", "Signal multiplexer"), content.optString("text", ""), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id)
+    override fun edit(block: BlockController) { with(block) {
+
+        val context = view!!.context
+        val controller = view!!.parentView.model!!
+        val sources = controller.links
+            .filter { it.to == id }
+            .mapNotNull { link -> controller.blocks.find { it.id == link.from } }
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20)
+        }
+        val nameInput = EditText(context).apply {
+            setSingleLine(true)
+            setText(name)
+            hint = "Name"
+        }
+        val timeoutInput = EditText(context).apply {
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(timeoutMs.toString())
+            hint = "Timeout (ms)"
+        }
+        val targetsLabel = TextView(context).apply {
+            text = "Targets"
+        }
+        val targets = TextView(context).apply {
+            text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.name.ifBlank { it.type.name } }
+                ?: "No linked signals"
+        }
+        val error = TextView(context).apply {
+            text = linkValidationError.orEmpty()
+            setTextColor(android.graphics.Color.RED)
+            visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        }
+        layout.addView(nameInput)
+        layout.addView(TextView(context).apply { text = "Timeout (ms)" })
+        layout.addView(timeoutInput)
+        layout.addView(targetsLabel)
+        layout.addView(targets)
+        layout.addView(error)
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
+                timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                linkValidationError = null
+                linkValidationErrorFromAttempt = false
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    
+    } }
+}

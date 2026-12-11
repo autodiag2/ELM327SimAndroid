@@ -818,7 +818,7 @@ class CustomController(
                     )
 
                 else ->
-                    BlockController(
+                    BlockController.create(
                         type = type,
                         name = blockName,
                         interpretEscapes = type != BlockController.Type.SEND_OBD
@@ -1433,10 +1433,7 @@ class CustomController(
         val target = blocks.find { it.id == selectedBlocks.first() } ?: return
         if (target.type == BlockController.Type.SHADOW) return
         val blockView = view?.addBlock(
-            model = BlockController(
-                type = BlockController.Type.SHADOW,
-                shadowTargetId = target.id
-            )
+            model = ShadowBlockController(targetId = target.id)
         ) ?: return
         val shadow = blockView.model ?: return
         shadow.attachView(blockView)

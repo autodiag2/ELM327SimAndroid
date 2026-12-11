@@ -1,0 +1,21 @@
+package com.github.autodiag2.elm327emu.sim.serial.block
+
+import android.content.Context
+import org.json.JSONObject
+import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
+
+class XorBlockController(
+    name: String = "XOR",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null
+) : GateBlockController(type = BlockController.Type.XOR, name = name, view = view, parent = parent, id = id)
+
+internal object XorBlockBehavior : BlockControllerBehavior {
+    override val typeName = "xor"
+    override fun toJsonContent(block: BlockController): JSONObject = JSONObject().apply { put("name", block.name) }
+    override fun fromJson(content: JSONObject, id: Int): BlockController =
+        XorBlockController(name = content.optString("name", "XOR"), id = id)
+}

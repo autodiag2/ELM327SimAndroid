@@ -1,0 +1,75 @@
+package com.github.autodiag2.elm327emu.sim.serial.block
+
+import android.content.Context
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.*
+import androidx.core.view.setPadding
+import org.json.JSONArray
+import org.json.JSONObject
+import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.SimSignal
+import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
+import com.github.autodiag2.elm327emu.libautodiag
+import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
+import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
+
+class DelayBlockController(name: String = "Delay", timeoutMs: Int = 10, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
+    BlockController(type = BlockController.Type.DELAY, name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
+
+internal object DelayBlockBehavior : BlockControllerBehavior {
+    override val typeName = "delay"
+    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("name", block.name); put("timeoutMs", block.timeoutMs) }
+    override fun fromJson(content: JSONObject, id: Int) =
+        DelayBlockController(content.optString("name", "Delay"), content.optInt("timeoutMs", 10), id = id)
+    override fun edit(block: BlockController) { with(block) {
+
+        val layout =
+            android.view.LayoutInflater
+                .from(view!!.context)
+                .inflate(
+                    R.layout.sim_customserial_edit_delay,
+                    null
+                )
+
+        val input =
+            layout.findViewById<EditText>(
+                R.id.sim_customserial_edit_delay_timeout
+            )
+
+        input.setText(
+            timeoutMs.toString()
+        )
+
+        android.app.AlertDialog.Builder(
+            view!!.context
+        )
+            .setTitle(
+                R.string.sim_custom_serial_script_delay
+            )
+            .setView(layout)
+            .setPositiveButton(
+                android.R.string.ok
+            ) { _, _ ->
+                timeoutMs =
+                    input.text
+                        .toString()
+                        .toIntOrNull()
+                        ?.coerceAtLeast(0)
+                        ?: DEFAULT_TIMEOUT_MS
+
+                onDataChanged()
+            }
+            .setNegativeButton(
+                android.R.string.cancel,
+                null
+            )
+            .show()
+    
+    } }
+}
