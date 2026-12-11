@@ -7,6 +7,26 @@ import org.junit.Test
 
 class SignalSendBlockControllerTest {
     @Test
+    fun obdHexAsciiAcceptsBytePairsAndSeparators() {
+        assertEquals(null, validateObdHexAscii("0x41 0C, 0A"))
+    }
+
+    @Test
+    fun obdHexAsciiRejectsOddNumberOfDigits() {
+        assertEquals(HexAsciiValidationError.ODD_LENGTH, validateObdHexAscii("410"))
+    }
+
+    @Test
+    fun obdHexAsciiRejectsNonHexCharacters() {
+        assertEquals(HexAsciiValidationError.INVALID_CHARACTERS, validateObdHexAscii("41G0"))
+    }
+
+    @Test
+    fun obdHexAsciiRejectsEmptyInput() {
+        assertEquals(HexAsciiValidationError.EMPTY, validateObdHexAscii("  , "))
+    }
+
+    @Test
     fun signalSendInheritsObdResponseBlock() {
         val block = SignalSendBlockController(
             signalPath = "SAEJ1979.engine_speed",
