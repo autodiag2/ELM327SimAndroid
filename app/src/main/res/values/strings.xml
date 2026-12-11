@@ -180,6 +180,10 @@
     <string name="sim_custom_serial_script_path_outgoing">Outgoing path %1$d</string>
     <string name="sim_custom_serial_script_signal_path">Signal path</string>
     <string name="sim_custom_serial_script_variable_expression_hint">Override with a variable expression (for example: $value)</string>
+    <string name="sim_custom_serial_script_match_expression">Match mode expression</string>
+    <string name="sim_custom_serial_script_ignore_case_expression">Ignore case expression</string>
+    <string name="sim_custom_serial_script_interpret_escapes_expression">Interpret escapes expression</string>
+    <string name="sim_custom_serial_script_log_level_expression">Log level expression</string>
     <string name="sim_custom_serial_script_signal_name">Signal name</string>
     <string name="sim_custom_serial_script_signal_unit">Unit</string>
     <string name="sim_custom_serial_script_signal_timeout">Timeout (ms)</string>

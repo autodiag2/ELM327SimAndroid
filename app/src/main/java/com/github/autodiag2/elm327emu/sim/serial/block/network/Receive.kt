@@ -145,8 +145,17 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             setSingleLine(true)
             setText(configurationInput("interpretEscapes", ""))
         }
-        (layout as LinearLayout).addView(matchExpression)
+        (layout as LinearLayout).addView(TextView(view!!.context).apply {
+            setText(R.string.sim_custom_serial_script_match_expression)
+        })
+        layout.addView(matchExpression)
+        layout.addView(TextView(view!!.context).apply {
+            setText(R.string.sim_custom_serial_script_ignore_case_expression)
+        })
         layout.addView(ignoreCaseExpression)
+        layout.addView(TextView(view!!.context).apply {
+            setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
+        })
         layout.addView(interpretEscapesExpression)
 
         android.app.AlertDialog.Builder(

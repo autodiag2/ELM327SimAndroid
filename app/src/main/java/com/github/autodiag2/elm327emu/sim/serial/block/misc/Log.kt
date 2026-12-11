@@ -67,7 +67,10 @@ internal object LogBlockBehavior : BlockControllerBehavior {
             setSingleLine(true)
             setText(configurationInput("logLevel", ""))
         }
-        (layout as LinearLayout).addView(levelExpression)
+        (layout as LinearLayout).addView(TextView(view!!.context).apply {
+            setText(R.string.sim_custom_serial_script_log_level_expression)
+        })
+        layout.addView(levelExpression)
 
         level.setSelection(
             levels.indexOf(logLevel).coerceAtLeast(0)

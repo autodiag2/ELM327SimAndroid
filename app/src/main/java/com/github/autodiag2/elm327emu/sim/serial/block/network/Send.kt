@@ -126,7 +126,10 @@ internal fun editSendBlock(block: BlockController) {
             setSingleLine(true)
             setText(configurationInput("interpretEscapes", ""))
         }
-        (layout as LinearLayout).addView(escapesExpression)
+        (layout as LinearLayout).addView(TextView(view!!.context).apply {
+            setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
+        })
+        layout.addView(escapesExpression)
         if (this is ObdResponseBlockController) {
             escapes.visibility = android.view.View.GONE
             escapesExpression.visibility = android.view.View.GONE
