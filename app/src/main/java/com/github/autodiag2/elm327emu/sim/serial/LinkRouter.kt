@@ -187,7 +187,7 @@ object LinkRouter {
 
         while (queue.isNotEmpty()) {
             val current = queue.poll()
-            if (current.cost != distances[current.state]) continue
+            val current = queue.poll() ?: break
             val currentPoint = current.state / 3
             val previousDirection = current.state % 3
             if (currentPoint == endIndex) {
