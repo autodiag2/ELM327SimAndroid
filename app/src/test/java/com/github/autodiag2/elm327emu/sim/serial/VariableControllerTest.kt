@@ -21,12 +21,58 @@ class VariableControllerTest {
                 VariableCurvePoint(0.0, 0.0),
                 VariableCurvePoint(50.0, 20.0),
                 VariableCurvePoint(100.0, 100.0)
-            )
+            ),
+            relativeY = false
         )
 
         assertEquals(0.0, drive.evaluate(-10.0, engine()) as Double, 0.000001)
         assertEquals(60.0, drive.evaluate(75.0, engine()) as Double, 0.000001)
         assertEquals(100.0, drive.evaluate(120.0, engine()) as Double, 0.000001)
+    }
+
+    @Test
+    fun relativeCurveMapsNormalizedYIntoConfiguredRange() {
+        val drive = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(0.0, 0.0),
+                VariableCurvePoint(100.0, 1.0)
+            ),
+            minimum = 10.0,
+            maximum = 110.0
+        )
+
+        assertEquals(60.0, drive.evaluate(50.0, engine()) as Double, 0.000001)
+    }
+
+    @Test
+    fun relativeCurveEvaluatesDynamicYBounds() {
+        val engine = engine()
+        engine.setVariable("low", 20.0)
+        engine.setVariable("high", 60.0)
+        val drive = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(0.0, 0.0),
+                VariableCurvePoint(100.0, 1.0)
+            ),
+            minimumExpression = "\$low",
+            maximumExpression = "\$high"
+        )
+
+        assertEquals(30.0, drive.evaluate(25.0, engine) as Double, 0.000001)
+    }
+
+    @Test
+    fun gearedCycleInterpolatesFromMinimumToMaximum() {
+        val drive = CyclicVariableDrive("gear", 10.0, 40.0, 4)
+        val engine = engine()
+
+        assertEquals(10.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(20.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(30.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(40.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(10.0, drive.evaluate(0.0, engine) as Double, 0.000001)
     }
 
     @Test
