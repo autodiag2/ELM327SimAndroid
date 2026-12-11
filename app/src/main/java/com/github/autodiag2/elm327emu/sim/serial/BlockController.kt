@@ -46,14 +46,14 @@ open class BlockController(
     var valueExpression: String = "",
     var signalPath: String = "",
     var signalValue: Double = 0.0,
-    var signalMinOverride: Double? = null,
-    var signalMaxOverride: Double? = null,
     val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
     val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
     var shadowTargetId: Int? = null,
     var customSignal: CustomSignalConfig? = null,
     var linkValidationError: String? = null,
-    var linkValidationErrorFromAttempt: Boolean = false
+    var linkValidationErrorFromAttempt: Boolean = false,
+    var signalMinOverride: Double? = null,
+    var signalMaxOverride: Double? = null
 ) : ElementController<BlockView>(
     view = view,
     id = id
