@@ -127,7 +127,7 @@ class SerialExpressionEngineAdditionalTest {
         assertEquals("\$42", engine.interpolate("\$\$\$answer"))
         assertEquals("AB", engine.toText(byteArrayOf(65, 66)))
         assertEquals("12,rpm,null", engine.toText(listOf(12, "rpm", null)))
-        assertEquals("1,rpm", engine.toText(arrayOf(1, "rpm")))
+        assertEquals("1,rpm", engine.toText(arrayOf<Any?>(1, "rpm")))
     }
 
     @Test

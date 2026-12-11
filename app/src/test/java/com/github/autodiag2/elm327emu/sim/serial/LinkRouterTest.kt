@@ -35,9 +35,12 @@ class LinkRouterTest {
         }
         val route = routes.first()
 
-        assertTrue(route.size >= 5)
-        assertEquals(route[1].x, route[2].x)
-        assertEquals(route[2].y, route[3].y)
+        assertEquals(4, route.size)
+        assertEquals(LinkRouter.Point(200f, 80f), route.first())
+        assertEquals(LinkRouter.Point(220f, 240f), route.last())
+        assertEquals(route[0].x, route[1].x)
+        assertEquals(route[1].y, route[2].y)
+        assertEquals(route[2].x, route[3].x)
         assertTrue(routes.all { it == route })
     }
 

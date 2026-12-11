@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
@@ -736,8 +737,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     orientation = LinearLayout.VERTICAL
                     setPadding(18)
                     background = GradientDrawable().apply {
-                        setColor(context.resources.getColor(android.R.color.background_light))
-                        setStroke(1, context.resources.getColor(android.R.color.darker_gray))
+                        setColor(ContextCompat.getColor(context, android.R.color.background_light))
+                        setStroke(1, ContextCompat.getColor(context, android.R.color.darker_gray))
                         cornerRadius = 12f
                     }
                     addView(TextView(context).apply {

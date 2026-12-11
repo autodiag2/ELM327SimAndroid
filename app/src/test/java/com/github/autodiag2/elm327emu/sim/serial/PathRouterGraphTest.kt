@@ -180,11 +180,12 @@ class PathRouterGraphTest {
             id = 10
         )
 
-        val restored = BlockController.fromJson(block.toJson(), 10, null) as ObdResponseBlockController
-
+        val restored = BlockController.fromJson(block.toJson(), 10, null)
         assertTrue(restored is ObdResponseBlockController)
-        assertEquals(config, restored!!.customSignal)
-        assertEquals(42.5, restored.signalValue, 0.0)
+        val restoredObd = restored as ObdResponseBlockController
+
+        assertEquals(config, restoredObd.customSignal)
+        assertEquals(42.5, restoredObd.signalValue, 0.0)
     }
 
     @Test

@@ -48,11 +48,12 @@ class SignalSendBlockControllerTest {
             signalMaxOverride = 2500.0
         )
 
-        val restored = BlockController.fromJson(block.toJson(), block.id, null) as SignalSendBlockController as SignalSendBlockController
-
+        val restored = BlockController.fromJson(block.toJson(), block.id, null)
         assertTrue(restored is SignalSendBlockController)
-        assertEquals(500.0, restored!!.signalMinOverride!!, 0.0)
-        assertEquals(2500.0, restored.signalMaxOverride!!, 0.0)
+        val restoredSignal = restored as SignalSendBlockController
+
+        assertEquals(500.0, restoredSignal.signalMinOverride!!, 0.0)
+        assertEquals(2500.0, restoredSignal.signalMaxOverride!!, 0.0)
     }
 
     @Test

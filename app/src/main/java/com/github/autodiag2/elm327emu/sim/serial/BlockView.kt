@@ -98,7 +98,11 @@ open class BlockView(
     // ----- Temp region -----
 
     private fun getTextSize(): Float {
-        return 16f * parentView.resources.displayMetrics.scaledDensity
+        return android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            16f,
+            parentView.resources.displayMetrics
+        )
     }
 
     public fun logDebug(message: String) {
