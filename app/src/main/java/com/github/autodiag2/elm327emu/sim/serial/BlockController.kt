@@ -247,15 +247,15 @@ abstract class BlockController(
     fun isGate(): Boolean =
         this is GateBlockController || this is SignalMultiplexerBlockController
 
-    fun getSignal(): SimSignal? = (this as? SignalSliderController)?.getSignal()
-    fun hasSignalSlider(): Boolean = (this as? SignalSliderController)?.hasSignalSlider() == true
-    fun getSignalMin(): Double? = (this as? SignalSliderController)?.getSignalMin()
-    fun getSignalMax(): Double? = (this as? SignalSliderController)?.getSignalMax()
-    fun getSignalStep(): Double? = (this as? SignalSliderController)?.getSignalStep()
-    fun getSignalUnit(): String? = (this as? SignalSliderController)?.getSignalUnit()
-    fun getSignalDisplayName(context: Context): String =
+    open fun getSignal(): SimSignal? = (this as? SignalSliderController)?.getSignal()
+    open fun hasSignalSlider(): Boolean = (this as? SignalSliderController)?.hasSignalSlider() == true
+    open fun getSignalMin(): Double? = (this as? SignalSliderController)?.getSignalMin()
+    open fun getSignalMax(): Double? = (this as? SignalSliderController)?.getSignalMax()
+    open fun getSignalStep(): Double? = (this as? SignalSliderController)?.getSignalStep()
+    open fun getSignalUnit(): String? = (this as? SignalSliderController)?.getSignalUnit()
+    open fun getSignalDisplayName(context: Context): String =
         (this as? SignalSliderController)?.getSignalDisplayName(context) ?: name
-    fun updateSignalValue(value: Double) {
+    open fun updateSignalValue(value: Double) {
         (this as? SignalSliderController)?.updateSignalValue(value)
     }
 

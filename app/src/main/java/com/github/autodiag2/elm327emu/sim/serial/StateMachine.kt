@@ -89,7 +89,7 @@ class StateMachine(
     private val expressionEngine = SerialExpressionEngine(variables, controller::getEol)
 
     @Volatile
-    private var receiveMatchers: List<BlockController> = emptyList()
+    private var receiveMatchers: List<ReceiveBlockController> = emptyList()
 
     private var stateJob: Job? = null
     private var inputJob: Job? = null
@@ -159,9 +159,10 @@ class StateMachine(
             val message = buffer.copyOfRange(start, end)
             if (matchers.any { matcher ->
                     try {
+                        val receive = matcher as ReceiveBlockController
                         matcher.recvMatches(
                             message,
-                            expressionEngine.interpolate(matcher.text)
+                            expressionEngine.interpolate(receive.text)
                         )
                     } catch (_: Exception) {
                         false
@@ -180,11 +181,8 @@ class StateMachine(
     private fun refreshReceiveMatchers() {
         receiveMatchers = if (running) {
             paths
-                .filter {
-                    it.state == State.WAIT &&
-                        it.block is ReceiveBlockController
-                }
-                .map { it.block }
+                .filter { it.state == State.WAIT }
+                .mapNotNull { it.block as? ReceiveBlockController }
         } else {
             emptyList()
         }

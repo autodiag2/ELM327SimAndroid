@@ -1196,3 +1196,382 @@ class CustomView(
             dx * dx +
             dy * dy
         )
+
+        val clamped =
+            t.coerceIn(
+                0f,
+                1f
+            )
+
+        val closestX =
+            x1 + clamped * dx
+
+        val closestY =
+            y1 + clamped * dy
+
+        return distance(
+            px,
+            py,
+            closestX,
+            closestY
+        )
+    }
+
+    private fun distance(
+        x1: Float,
+        y1: Float,
+        x2: Float,
+        y2: Float
+    ): Float {
+        val dx = x1 - x2
+        val dy = y1 - y2
+
+        return sqrt(
+            dx * dx +
+            dy * dy
+        )
+    }
+
+    private fun moveBlock(
+        block: BlockView,
+        dx: Float,
+        dy: Float
+    ) {
+        val worldDx = dx / scale
+        val worldDy = dy / scale
+
+        block.x += worldDx
+        block.y += worldDy
+
+        updateContainerMembership(block)
+
+        invalidate()
+    }
+
+    override fun onTouchEvent(
+        event: MotionEvent
+    ): Boolean {
+        scaleDetector.onTouchEvent(event)
+
+        val pointerCount = event.pointerCount
+
+        if (pointerCount != lastPointerCount) {
+            lastPointerCount = pointerCount
+
+            lastX = event.x
+            lastY = event.y
+
+            if (pointerCount > 1) {
+                draggingBlock = null
+                signalSliderBlock = null
+                pathRouterButtonBlock = null
+                pathRouterButtonIndex = -1
+                movedDuringGesture = true
+                return true
+            }
+
+            if (event.actionMasked != MotionEvent.ACTION_DOWN) {
+                return true
+            }
+        }
+
+        if (linkingFrom != null) {
+            when (event.actionMasked) {
+
+                MotionEvent.ACTION_MOVE -> {
+                    if ( !scaleDetector.isInProgress ) {
+                        val point =
+                            screenToWorld(
+                                event.x,
+                                event.y
+                            )
+    
+                        linkX = point.first
+                        linkY = point.second
+                        hoveredDestination =
+                            findDestinationPort(
+                                event.x,
+                                event.y
+                            )
+    
+                        invalidate()
+    
+                        return true
+                    }
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    val target =
+                        findDestinationPort(
+                            event.x,
+                            event.y
+                        )
+
+                    val source =
+                        linkingFrom
+
+                    linkingFrom = null
+                    hoveredDestination = null
+                    if (source != null &&
+                        target != null &&
+                        source.model!!.id != target.model!!.id
+                    ) {
+                        model?.onLinkToBlock(
+                            source,
+                            target
+                        )
+                    }
+
+                    invalidate()
+
+                    return true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    linkingFrom = null
+                    hoveredDestination = null
+                    invalidate()
+                    return true
+                }
+            }
+
+            return true
+        }
+
+        if (signalSliderBlock != null) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    val point = screenToWorld(event.x, event.y)
+                    signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    movedDuringGesture = true
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> {
+                    val block = signalSliderBlock
+                    if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        val point = screenToWorld(event.x, event.y)
+                        block?.setSignalValueFromWorldX(point.first)
+                        block?.model?.onDataChanged()
+                    }
+                    signalSliderBlock = null
+                    invalidate()
+                    return true
+                }
+            }
+        }
+
+        if (pathRouterButtonBlock != null) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> return true
+                MotionEvent.ACTION_UP -> {
+                    val point = screenToWorld(event.x, event.y)
+                    val block = pathRouterButtonBlock
+                    if (block?.findPathRouterButtonIndex(point.first, point.second) == pathRouterButtonIndex) {
+                        block.togglePathRouterButton(pathRouterButtonIndex)
+                    }
+                    pathRouterButtonBlock = null
+                    pathRouterButtonIndex = -1
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    pathRouterButtonBlock = null
+                    pathRouterButtonIndex = -1
+                    invalidate()
+                    return true
+                }
+            }
+            return true
+        }
+
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val point = screenToWorld(event.x, event.y)
+            val button = model?.blocks
+                ?.asReversed()
+                ?.firstNotNullOfOrNull { block ->
+                    if (isBlockHidden(block)) {
+                        null
+                    } else {
+                        block.view?.findPathRouterButtonIndex(point.first, point.second)
+                            ?.let { index -> Pair(block.view!!, index) }
+                    }
+                }
+            if (button != null) {
+                pathRouterButtonBlock = button.first
+                pathRouterButtonIndex = button.second
+                draggingBlock = null
+                movedDuringGesture = true
+                return true
+            }
+        }
+
+        gestureDetector.onTouchEvent(event)
+
+        when (event.actionMasked) {
+
+            MotionEvent.ACTION_DOWN -> {
+                lastX = event.x
+                lastY = event.y
+                movedDuringGesture = false
+
+                val point = screenToWorld(event.x, event.y)
+                signalSliderBlock = model?.blocks
+                    ?.asReversed()
+                    ?.firstOrNull {
+                        !isBlockHidden(it) &&
+                            it.view?.containsSignalSlider(point.first, point.second) == true
+                    }?.view
+
+                if (signalSliderBlock != null) {
+                    signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    draggingBlock = null
+                    invalidate()
+                    return true
+                }
+
+                val block =
+                    findBlock(
+                        event.x,
+                        event.y
+                    )
+                
+                if ( block != null ) {
+                    bringBlockToFront(block)
+                }
+
+                logDebug(
+                    "DOWN x=${event.x} y=${event.y} block=${block?.model?.id} type=${block?.model?.type}"
+                )
+
+                draggingBlock = block
+
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount > 1) {
+                    return true
+                }
+                val dx =
+                    event.x - lastX
+
+                val dy =
+                    event.y - lastY
+
+                logDebug(
+                    "MOVE dx=$dx dy=$dy " +
+                        "block=${draggingBlock?.model?.id} " +
+                        "scaleInProgress=${scaleDetector.isInProgress}"
+                )
+
+
+                if (abs(dx) > 3f ||
+                    abs(dy) > 3f
+                ) {
+                    movedDuringGesture = true
+                }
+
+                if (!scaleDetector.isInProgress) {
+                    val block =
+                        draggingBlock
+
+
+                    if (block != null) {
+                        moveBlock(
+                            block,
+                            dx,
+                            dy
+                        )
+                    } else {
+                        offsetX += dx
+                        offsetY += dy
+                        invalidate()
+                    }
+
+                    lastX = event.x
+                    lastY = event.y
+                }
+
+                return true
+            }
+
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                draggingBlock = null
+
+                return true
+            }
+        }
+
+        return true
+    }
+
+    internal fun markDescendantsDrawn(
+        block: BlockController,
+        drawn: MutableSet<Int>
+    ) {
+        if (!drawn.add(block.id)) {
+            return
+        }
+
+        val container = block as? ContainerBlockController ?: return
+        for (childId in container.children) {
+            val child = blocksById[childId] ?: continue
+            markDescendantsDrawn(child, drawn)
+        }
+    }
+
+    private fun isBlockHidden(
+        block: BlockController
+    ): Boolean {
+        var parent = block.parent
+
+        while (parent != null) {
+            if (
+                parent is ContainerBlockController &&
+                parent.view?.isFolded == true
+            ) {
+                return true
+            }
+
+            parent = parent.parent
+        }
+
+        return false
+    }
+
+    private fun toggleFoldAt(
+        screenX: Float,
+        screenY: Float
+    ): Boolean {
+        val (x, y) = screenToWorld(screenX, screenY)
+
+        for (block in model!!.blocks.asReversed()) {
+            if (
+                block !is ContainerBlockController ||
+                isBlockHidden(block)
+            ) {
+                continue
+            }
+
+            val blockView = block.view!!
+
+            if (blockView.containsFoldToggle(x, y)) {
+                blockView.toggleFold()
+                return true
+            }
+        }
+
+        return false
+    }
+
+    fun resetView() {
+        scale = 1f
+        offsetX = 0f
+        offsetY = 0f
+
+        invalidate()
+    }
+}
