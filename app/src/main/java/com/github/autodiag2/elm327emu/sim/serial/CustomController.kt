@@ -796,6 +796,11 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_variable_write
                         )
 
+                    BlockController.Type.VARIABLE_CONTROLLER ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_variable_controller
+                        )
+
                     BlockController.Type.CONTAINER ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_container
@@ -1176,6 +1181,10 @@ class CustomController(
         addBlock(
             BlockController.Type.VARIABLE_WRITE
         )
+    }
+
+    public fun onAddVariableController() {
+        addBlock(BlockController.Type.VARIABLE_CONTROLLER)?.edit()
     }
 
     public fun onAddContainer() {
