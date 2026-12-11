@@ -309,10 +309,16 @@ class VariableControllerBlockController(
         inputValue = value.coerceIn(minOf(inputMinimum, inputMaximum), maxOf(inputMinimum, inputMaximum))
     }
 
-    internal fun evaluateDrives(engine: SerialExpressionEngine) {
+    internal fun evaluateDrives(
+        engine: SerialExpressionEngine,
+        advanceDiscreteDrives: Boolean = true
+    ) {
         engine.setVariable("input", inputValue)
         drives.forEach { drive ->
-            if (!SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)) {
+            val isDiscrete = drive is RandomVariableDrive || drive is CyclicVariableDrive
+            if ((!isDiscrete || advanceDiscreteDrives) &&
+                !SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
+            ) {
                 engine.setVariable(drive.targetVariable, drive.evaluate(inputValue, engine))
             }
         }

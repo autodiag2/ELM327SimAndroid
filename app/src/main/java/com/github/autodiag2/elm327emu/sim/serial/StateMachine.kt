@@ -2165,7 +2165,7 @@ class StateMachine(
 
     fun updateVariableController(block: VariableControllerBlockController) {
         synchronized(variables) {
-            block.evaluateDrives(expressionEngine)
+            block.evaluateDrives(expressionEngine, advanceDiscreteDrives = false)
         }
         refreshReceiveMatchers()
     }
