@@ -1,0 +1,20 @@
+package com.github.autodiag2.elm327emu.sim.serial.block
+
+typealias GateBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.GateBlockController
+typealias AndBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.AndBlockController
+typealias NotBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.NotBlockController
+typealias OrBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockController
+typealias XorBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.XorBlockController
+typealias PathRouterBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+typealias VariableWriteBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
+typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+typealias LogBlockController = com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
+typealias ClientConnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBlockController
+typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockController
+typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockController
+typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.SendBlockController
+typealias ObdResponseBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ObdResponseBlockController
+typealias CustomSignalBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.CustomSignalBlockController
+typealias SignalSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController
+typealias SignalMultiplexerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.SignalMultiplexerBlockController

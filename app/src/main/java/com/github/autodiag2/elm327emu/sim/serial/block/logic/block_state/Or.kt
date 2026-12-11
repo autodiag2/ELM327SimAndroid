@@ -1,4 +1,6 @@
-package com.github.autodiag2.elm327emu.sim.serial.block
+package com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state
+
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
@@ -11,16 +13,16 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 
-class NotBlockController(
-    name: String = "NOT",
+class OrBlockController(
+    name: String = "OR",
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
 ) : GateBlockController(name = name, view = view, parent = parent, id = id)
 
-internal object NotBlockBehavior : BlockControllerBehavior {
-    override val typeName = "not"
+internal object OrBlockBehavior : BlockControllerBehavior {
+    override val typeName = "or"
     override fun toJsonContent(block: BlockController): JSONObject = JSONObject().apply { put("name", block.name) }
     override fun fromJson(content: JSONObject, id: Int): BlockController =
-        NotBlockController(name = content.optString("name", "NOT"), id = id)
+        OrBlockController(name = content.optString("name", "OR"), id = id)
 }

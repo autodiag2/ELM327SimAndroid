@@ -1,4 +1,6 @@
-package com.github.autodiag2.elm327emu.sim.serial.block
+package com.github.autodiag2.elm327emu.sim.serial.block.misc
+
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
@@ -24,52 +26,55 @@ import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
-class ClientConnectedBlockController(name: String = "Client connected", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
+class ContainerBlockController(name: String = "", var children: MutableList<Int> = mutableListOf(), view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
+    BlockController(name = name, view = view, parent = parent, id = id)
 
-internal object ClientConnectedBlockBehavior : BlockControllerBehavior {
-    override val typeName = "client_connected"
-    override fun toJsonContent(block: BlockController) = (block as ClientConnectedBlockController).let { JSONObject().apply { put("name", it.name); put("timeoutMs", it.timeoutMs) } }
-    override fun fromJson(content: JSONObject, id: Int) =
-        ClientConnectedBlockController(content.optString("name", "Client connected"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id)
-    override fun edit(block: BlockController) = editClientConnectionStateBlock(block as TimedBlockController)
-}
-internal fun editClientConnectionStateBlock(block: TimedBlockController) {
-    with(block) {
+internal object ContainerBlockBehavior : BlockControllerBehavior {
+    override val typeName = "container"
+    override fun toJsonContent(block: BlockController): JSONObject {
+        val value = JSONObject()
+        value.put("name", block.name)
+        val blocks = JSONArray()
+        (block as ContainerBlockController).children.forEach(blocks::put)
+        value.put("blocks", blocks)
+        return value
+    }
+    override fun fromJson(content: JSONObject, id: Int): BlockController {
+        val children = mutableListOf<Int>()
+        content.optJSONArray("blocks")?.let { array -> for (i in 0 until array.length()) children.add(array.getInt(i)) }
+        return ContainerBlockController(content.optString("name", ""), children, id = id)
+    }
+    override fun edit(block: BlockController) { with(block as ContainerBlockController) {
 
         val layout =
             android.view.LayoutInflater
                 .from(view!!.context)
                 .inflate(
-                    R.layout.sim_customserial_edit_client_connection_state,
+                    R.layout.sim_customserial_edit_container,
                     null
                 )
 
         val input =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_client_connection_state_timeout
+                R.id.sim_customserial_edit_container_name
             )
 
         input.setText(
-            timeoutMs.toString()
+            block.name
         )
 
         android.app.AlertDialog.Builder(
             view!!.context
         )
             .setTitle(
-                R.string.sim_custom_serial_script_client_connection_state
+                R.string.sim_custom_serial_script_container
             )
             .setView(layout)
             .setPositiveButton(
                 android.R.string.ok
             ) { _, _ ->
-                timeoutMs =
-                    input.text
-                        .toString()
-                        .toIntOrNull()
-                        ?.coerceAtLeast(0)
-                        ?: DEFAULT_TIMEOUT_MS
+                name =
+                    input.text.toString()
 
                 onDataChanged()
             }
@@ -79,6 +84,5 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
             )
             .show()
     
-    }
+    } }
 }
-

@@ -1,4 +1,7 @@
-package com.github.autodiag2.elm327emu.sim.serial.block
+package com.github.autodiag2.elm327emu.sim.serial.block.misc
+
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.TextBlockController
 
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
