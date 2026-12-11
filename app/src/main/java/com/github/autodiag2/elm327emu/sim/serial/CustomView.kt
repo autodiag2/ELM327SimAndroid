@@ -24,6 +24,7 @@ import android.widget.LinearLayout
 import android.view.LayoutInflater
 import com.github.autodiag2.elm327emu.MainActivity
 import android.util.Log
+import android.os.SystemClock
 
 class CustomViewContainer(context: Context) : FrameLayout(context) {
     var customView: CustomView
@@ -81,6 +82,8 @@ class CustomView(
     public val blockStandardContentPadding: Float = 40f
     private val autoPlacementMargin: Float = 80f
     private val linkSelectionSensitivity = 60f
+    private val autoScrollSensitivityPx = 50f
+    private val autoScrollMaxSpeedPxPerSecond = 900f
     // --------- End Customization settings ---------
 
     private val linkPreviewPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -99,6 +102,11 @@ class CustomView(
     private var pendingFocusBlock: BlockController? = null
 
     private var draggingBlock: BlockView? = null
+    private var draggingBlocks: List<BlockView> = emptyList()
+    private var autoScrollPointerX = 0f
+    private var autoScrollPointerY = 0f
+    private var autoScrollLastFrameTime = 0L
+    private var autoScrollRunning = false
     private var signalSliderBlock: BlockView? = null
     private var pathRouterButtonBlock: BlockView? = null
     private var pathRouterButtonIndex = -1
@@ -193,6 +201,9 @@ class CustomView(
 
                     if (source != null) {
                         linkingFrom = source
+                        draggingBlock = null
+                        draggingBlocks = emptyList()
+                        updateAutoScrollPointer(event.x, event.y)
                         model?.onUnselectAll()
 
                         val point =
@@ -1244,20 +1255,113 @@ class CustomView(
         )
     }
 
-    private fun moveBlock(
-        block: BlockView,
+    private fun moveBlocks(
+        blocks: List<BlockView>,
         dx: Float,
         dy: Float
     ) {
         val worldDx = dx / scale
         val worldDy = dy / scale
 
-        block.x += worldDx
-        block.y += worldDy
-
-        updateContainerMembership(block)
+        blocks.forEach { block ->
+            block.x += worldDx
+            block.y += worldDy
+        }
+        blocks.forEach(::updateContainerMembership)
 
         invalidate()
+    }
+
+    private fun getDraggedBlocks(block: BlockView): List<BlockView> {
+        val controller = model ?: return listOf(block)
+        if (!controller.isBlockSelected(block)) return listOf(block)
+
+        val selected = controller.selectedBlocks.mapNotNull { id ->
+            controller.blocks.find { it.id == id }?.view
+        }.filterNot { isBlockHidden(it.model!!) }
+        if (selected.isEmpty()) return listOf(block)
+
+        return selected.filter { candidate ->
+            selected.none { possibleAncestor ->
+                possibleAncestor !== candidate &&
+                    isAncestor(possibleAncestor, candidate)
+            }
+        }.ifEmpty { listOf(block) }
+    }
+
+    private fun autoScrollAxisDelta(position: Float, size: Int, elapsedSeconds: Float): Float {
+        val sensitivity = min(autoScrollSensitivityPx, size / 2f)
+        if (sensitivity <= 0f) return 0f
+        val direction = when {
+            position < sensitivity -> -((sensitivity - position) / sensitivity).coerceIn(0f, 1f)
+            position > size - sensitivity ->
+                ((position - (size - sensitivity)) / sensitivity).coerceIn(0f, 1f)
+            else -> 0f
+        }
+        return -direction * autoScrollMaxSpeedPxPerSecond * elapsedSeconds
+    }
+
+    private fun isNearAutoScrollEdge(x: Float, y: Float): Boolean {
+        return x < autoScrollSensitivityPx ||
+            x > width - autoScrollSensitivityPx ||
+            y < autoScrollSensitivityPx ||
+            y > height - autoScrollSensitivityPx
+    }
+
+    private fun updateLinkPointer(x: Float, y: Float) {
+        val point = screenToWorld(x, y)
+        linkX = point.first
+        linkY = point.second
+        hoveredDestination = findDestinationPort(x, y)
+    }
+
+    private fun updateAutoScrollPointer(x: Float, y: Float) {
+        autoScrollPointerX = x
+        autoScrollPointerY = y
+        if ((linkingFrom == null && draggingBlocks.isEmpty()) ||
+            !isNearAutoScrollEdge(x, y)
+        ) {
+            stopAutoScroll()
+            return
+        }
+        if (!autoScrollRunning) {
+            autoScrollRunning = true
+            autoScrollLastFrameTime = SystemClock.uptimeMillis()
+            postOnAnimation(autoScrollRunnable)
+        }
+    }
+
+    private fun stopAutoScroll() {
+        autoScrollRunning = false
+        removeCallbacks(autoScrollRunnable)
+    }
+
+    private val autoScrollRunnable = object : Runnable {
+        override fun run() {
+            if (!autoScrollRunning) return
+            val now = SystemClock.uptimeMillis()
+            val elapsedSeconds = ((now - autoScrollLastFrameTime).coerceIn(0L, 50L)) / 1000f
+            autoScrollLastFrameTime = now
+            if (!isNearAutoScrollEdge(autoScrollPointerX, autoScrollPointerY)) {
+                stopAutoScroll()
+                return
+            }
+
+            val dx = autoScrollAxisDelta(autoScrollPointerX, width, elapsedSeconds)
+            val dy = autoScrollAxisDelta(autoScrollPointerY, height, elapsedSeconds)
+            if (dx != 0f || dy != 0f) {
+                offsetX += dx
+                offsetY += dy
+                if (draggingBlocks.isNotEmpty()) {
+                    moveBlocks(draggingBlocks, -dx, -dy)
+                }
+                if (linkingFrom != null) {
+                    updateLinkPointer(autoScrollPointerX, autoScrollPointerY)
+                }
+                invalidate()
+            }
+            postOnAnimation(this)
+        }
     }
 
     override fun onTouchEvent(
@@ -1274,7 +1378,9 @@ class CustomView(
             lastY = event.y
 
             if (pointerCount > 1) {
+                stopAutoScroll()
                 draggingBlock = null
+                draggingBlocks = emptyList()
                 signalSliderBlock = null
                 pathRouterButtonBlock = null
                 pathRouterButtonIndex = -1
@@ -1292,27 +1398,15 @@ class CustomView(
 
                 MotionEvent.ACTION_MOVE -> {
                     if ( !scaleDetector.isInProgress ) {
-                        val point =
-                            screenToWorld(
-                                event.x,
-                                event.y
-                            )
-    
-                        linkX = point.first
-                        linkY = point.second
-                        hoveredDestination =
-                            findDestinationPort(
-                                event.x,
-                                event.y
-                            )
-    
+                        updateAutoScrollPointer(event.x, event.y)
+                        updateLinkPointer(event.x, event.y)
                         invalidate()
-    
                         return true
                     }
                 }
 
                 MotionEvent.ACTION_UP -> {
+                    stopAutoScroll()
                     val target =
                         findDestinationPort(
                             event.x,
@@ -1340,6 +1434,7 @@ class CustomView(
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    stopAutoScroll()
                     linkingFrom = null
                     hoveredDestination = null
                     invalidate()
@@ -1458,6 +1553,7 @@ class CustomView(
                 )
 
                 draggingBlock = block
+                draggingBlocks = block?.let { listOf(it) } ?: emptyList()
 
                 return true
             }
@@ -1491,8 +1587,12 @@ class CustomView(
 
 
                     if (block != null) {
-                        moveBlock(
-                            block,
+                        if (model?.isBlockSelected(block) == true) {
+                            draggingBlocks = getDraggedBlocks(block)
+                        }
+                        updateAutoScrollPointer(event.x, event.y)
+                        moveBlocks(
+                            draggingBlocks.ifEmpty { listOf(block) },
                             dx,
                             dy
                         )
@@ -1511,7 +1611,9 @@ class CustomView(
 
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                stopAutoScroll()
                 draggingBlock = null
+                draggingBlocks = emptyList()
 
                 return true
             }
