@@ -225,7 +225,7 @@ class PathRouterGraphTest {
                 .map { json.getJSONObject("content").getJSONArray("disabledPaths").getInt(it) }
         )
 
-        val restored = BlockController.fromJson(json, 10, parseErrorHandler = {
+        val restored = BlockController.fromJson(json, 10, null, parseErrorHandler = {
             throw IllegalStateException(it)
         })
 
