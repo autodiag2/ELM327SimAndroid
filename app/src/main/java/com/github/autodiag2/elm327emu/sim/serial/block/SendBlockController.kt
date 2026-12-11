@@ -70,7 +70,7 @@ internal fun editSendBlock(block: BlockController) {
             visibility = android.view.View.GONE
         }
 
-        if (type == Type.SEND_OBD) {
+        if (type == BlockController.Type.SEND_OBD) {
             initial_text_label.setText(R.string.sim_customserial_edit_send_hex_text_label)
             layout.addView(hexValidationError, layout.indexOfChild(initial_text) + 1)
 
@@ -108,21 +108,21 @@ internal fun editSendBlock(block: BlockController) {
 
         escapes.isChecked =
             interpretEscapes
-        if (type == Type.SIGNAL_MULTIPLEXER) {
+        if (type == BlockController.Type.SIGNAL_MULTIPLEXER) {
             timeout.visibility = android.view.View.GONE
         }
-        if (type == Type.SEND_OBD || type == Type.SIGNAL_MULTIPLEXER) {
+        if (type == BlockController.Type.SEND_OBD || type == BlockController.Type.SIGNAL_MULTIPLEXER) {
             escapes.visibility = android.view.View.GONE
         }
-        if (type == Type.SIGNAL_MULTIPLEXER) {
+        if (type == BlockController.Type.SIGNAL_MULTIPLEXER) {
             initial_text.visibility = android.view.View.GONE
         }
 
         val dialog = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
                 when (type) {
-                    Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
-                    Type.SIGNAL_MULTIPLEXER -> R.string.sim_custom_serial_script_block_name_signal_multiplexer
+                    BlockController.Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
+                    BlockController.Type.SIGNAL_MULTIPLEXER -> R.string.sim_custom_serial_script_block_name_signal_multiplexer
                     else -> R.string.sim_custom_serial_script_send
                 }
             )
@@ -133,7 +133,7 @@ internal fun editSendBlock(block: BlockController) {
 
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (type == Type.SEND_OBD && validateObdHexAscii(initial_text.text.toString(), allowExpressions = true) != null) {
+                if (type == BlockController.Type.SEND_OBD && validateObdHexAscii(initial_text.text.toString(), allowExpressions = true) != null) {
                     val error = validateObdHexAscii(initial_text.text.toString(), allowExpressions = true)
                     hexValidationError.text = when (error) {
                         HexAsciiValidationError.EMPTY ->

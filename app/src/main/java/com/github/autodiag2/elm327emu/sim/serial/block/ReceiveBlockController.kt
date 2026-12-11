@@ -104,7 +104,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         escapes.isChecked =
             interpretEscapes
-        if (type == Type.SEND_OBD) {
+        if (type == BlockController.Type.SEND_OBD) {
             escapes.visibility = android.view.View.GONE
         }
 
@@ -157,7 +157,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         val expected =
             if (interpretEscapes) {
-                parseEscapedBytes(expectedText)
+                BlockController.parseEscapedBytes(expectedText)
             } else {
                 expectedText.toByteArray(
                     Charsets.ISO_8859_1
@@ -186,7 +186,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
                 "regex" -> {
                     val pattern =
                         if (interpretEscapes) {
-                            parseEscapedBytes(expectedText)
+                            BlockController.parseEscapedBytes(expectedText)
                                 .toString(
                                     Charsets.ISO_8859_1
                                 )
