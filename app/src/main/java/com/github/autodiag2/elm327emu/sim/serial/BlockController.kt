@@ -41,7 +41,33 @@ internal fun validateObdHexAscii(
     if (allowExpressions) {
         var index = 0
         while (index < value.length) {
-            if (value[index] != '
+            if (value[index].code != 36) {
+                index++
+                continue
+            }
+            if (index + 1 < value.length && value[index + 1].code == 36) {
+                index += 2
+                continue
+            }
+            if (index + 1 < value.length &&
+                (value[index + 1] == '{' || value[index + 1] == '_' || value[index + 1].isLetter())
+            ) {
+                return null
+            }
+            index++
+        }
+    }
+
+    val normalized = value
+        .replace("0x", "", ignoreCase = true)
+        .replace(Regex("[\\s,;:_-]"), "")
+    return when {
+        normalized.isEmpty() -> HexAsciiValidationError.EMPTY
+        normalized.any { it !in "0123456789abcdefABCDEF" } -> HexAsciiValidationError.INVALID_CHARACTERS
+        normalized.length % 2 != 0 -> HexAsciiValidationError.ODD_LENGTH
+        else -> null
+    }
+}
 
 open class BlockController(
     var type: BlockController.Type,
