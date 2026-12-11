@@ -552,6 +552,16 @@
     <string name="sim_custom_serial_script_variable_controller_cycle">Cyclic values</string>
     <string name="sim_custom_serial_script_variable_controller_expression">Expression (Y)</string>
     <string name="sim_custom_serial_script_variable_controller_curve_points">Curve points (X:Y, comma-separated)</string>
+    <string name="sim_custom_serial_script_variable_controller_relative_y">Relative Y values (0 to 1)</string>
+    <string name="sim_custom_serial_script_variable_controller_y_minimum">Y minimum</string>
+    <string name="sim_custom_serial_script_variable_controller_y_maximum">Y maximum</string>
+    <string name="sim_custom_serial_script_variable_controller_add_point_entry">Add point (X:Y)</string>
+    <string name="sim_custom_serial_script_variable_controller_add_point">Add point</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_point">Enter a point as X:Y.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_y_range">Enter a valid Y range.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_relative_y">Relative Y values must be between 0 and 1.</string>
+    <string name="sim_custom_serial_script_variable_controller_cycle_gears">Number of gears</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_cycle_gears">Enter a positive number of gears.</string>
     <string name="sim_custom_serial_script_variable_controller_random_minimum">Random minimum</string>
     <string name="sim_custom_serial_script_variable_controller_random_maximum">Random maximum</string>
     <string name="sim_custom_serial_script_variable_controller_random_seed">Random seed</string>

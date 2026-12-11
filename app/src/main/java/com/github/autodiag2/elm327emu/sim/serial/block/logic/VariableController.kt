@@ -89,7 +89,7 @@ sealed class VariableDrive(open var targetVariable: String) {
                         index = json.optInt("index", 0),
                         minimumExpression = json.optString("minimumExpression").takeIf { it.isNotBlank() },
                         maximumExpression = json.optString("maximumExpression").takeIf { it.isNotBlank() },
-                        legacyValues = values.takeIf { json.has("values") && !json.has("gearCount") }
+                        legacyValues = values.takeIf { json.has("values") }
                     )
                 }
                 VariableDriveType.EXPRESSION -> ExpressionVariableDrive(target, json.optString("expression", "\$input"))
