@@ -5,6 +5,9 @@ import androidx.appcompat.app.AppCompatActivity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ImageSpan
 import kotlinx.coroutines.*
 import android.bluetooth.BluetoothAdapter
 import android.view.Gravity
@@ -532,8 +535,40 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun decorateActionMenuBackItems(menu: android.view.Menu) {
+        for (index in 0 until menu.size()) {
+            val item = menu.getItem(index)
+            if (item.itemId in setOf(
+                    R.id.sim_action_menu_back_add_block,
+                    R.id.sim_action_menu_back_logic,
+                    R.id.sim_action_menu_back_block_state,
+                    R.id.sim_action_menu_back_misc,
+                    R.id.sim_action_menu_back_network,
+                    R.id.sim_action_menu_back_execution,
+                    R.id.sim_action_menu_back_import,
+                    R.id.sim_action_menu_back_export
+                )
+            ) {
+                val title = SpannableString("  " + getString(R.string.sim_custom_serial_script_menu_back))
+                AppCompatResources.getDrawable(this, R.drawable.arrow_back_24dp)?.mutate()?.let { icon ->
+                    val iconSize = (18f * resources.displayMetrics.density).toInt()
+                    icon.setBounds(0, 0, iconSize, iconSize)
+                    title.setSpan(
+                        ImageSpan(icon, ImageSpan.ALIGN_BOTTOM),
+                        0,
+                        1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                item.title = title
+            }
+            item.subMenu?.let(::decorateActionMenuBackItems)
+        }
+    }
+
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
         menuInflater.inflate(R.menu.menu, menu)
+        decorateActionMenuBackItems(menu)
         actionOptionsMenu = menu
         return true
     }

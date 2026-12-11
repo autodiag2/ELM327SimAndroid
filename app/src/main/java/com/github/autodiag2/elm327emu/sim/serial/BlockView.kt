@@ -56,6 +56,10 @@ open class BlockView(
         private val executionIndicatorFlashOnTime = 250L
         private val summaryMaxLines = 10
         private val foldIndicatorSize = 10f
+        private const val PATH_ROUTER_BUTTON_SCALE = 1.5f
+        private const val PATH_ROUTER_BUTTON_GAP = 18f
+        private const val PATH_ROUTER_TITLE_BUTTON_GAP = 24f
+        private const val SIGNAL_SLIDER_SCALE = 1.5f
 
         init {
             paint.style = Paint.Style.FILL
@@ -338,7 +342,8 @@ open class BlockView(
 
         if (content is PathRouterBlockController) {
             val buttonWidths = getPathRouterButtonWidths()
-            val buttonTotalWidth = buttonWidths.sum() + (buttonWidths.size - 1).coerceAtLeast(0) * 12f
+            val buttonTotalWidth = buttonWidths.sum() +
+                (buttonWidths.size - 1).coerceAtLeast(0) * PATH_ROUTER_BUTTON_GAP
             width = max(
                 260f,
                 max(
@@ -347,7 +352,10 @@ open class BlockView(
                 )
             )
             val buttonHeight = getPathRouterButtonHeight()
-            height = max(164f, 48f + 16f + buttonHeight + 24f)
+            height = max(
+                164f,
+                48f + PATH_ROUTER_TITLE_BUTTON_GAP + buttonHeight + 24f
+            )
             return
         }
 
@@ -390,7 +398,7 @@ open class BlockView(
             blockStandardContentPadding * 2f
 
         val signalSliderHeight =
-            if (content.hasSignalSlider()) 64f else 0f
+            if (content.hasSignalSlider()) 64f * SIGNAL_SLIDER_SCALE else 0f
 
         val requiredHeight =
             titleBounds.height() +
@@ -408,7 +416,7 @@ open class BlockView(
 
         height =
             max(
-                if (content.hasSignalSlider()) 180f else 100f,
+                if (content.hasSignalSlider()) 180f + 32f else 100f,
                 requiredHeight
             )
     }
@@ -864,7 +872,7 @@ open class BlockView(
     }
 
     private fun pathRouterLabelPaint(): TextPaint = TextPaint(textPaint).apply {
-        textSize = getTextSize() * 1.15f
+        textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
     }
 
     private fun wrapPathRouterLabel(label: String, paint: TextPaint, maxWidth: Float): List<String> {
@@ -889,7 +897,8 @@ open class BlockView(
         val targets = getPathRouterTargets()
         val paint = pathRouterLabelPaint()
         return targets.mapIndexed { index, target ->
-            (paint.measureText(pathRouterButtonLabel(target, index)) + 24f).coerceIn(56f, 144f)
+            ((paint.measureText(pathRouterButtonLabel(target, index)) + 24f) * PATH_ROUTER_BUTTON_SCALE)
+                .coerceIn(56f * PATH_ROUTER_BUTTON_SCALE, 144f * PATH_ROUTER_BUTTON_SCALE)
         }
     }
 
@@ -901,7 +910,10 @@ open class BlockView(
             wrapPathRouterLabel(pathRouterButtonLabel(target, index), paint, 120f).size
         }.maxOrNull() ?: 1
         val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
-        return max(44f, maxLines * lineHeight + 16f)
+        return max(
+            44f * PATH_ROUTER_BUTTON_SCALE,
+            maxLines * lineHeight + 16f * PATH_ROUTER_BUTTON_SCALE
+        )
     }
 
     private fun getPathRouterButtonBounds(index: Int): RectF? {
@@ -911,7 +923,7 @@ open class BlockView(
         }
 
         val nodeWorldPos = getWorldCoords()
-        val gap = 12f
+        val gap = PATH_ROUTER_BUTTON_GAP
         val widths = getPathRouterButtonWidths()
         val totalWidth = widths.sum() + gap * (widths.size - 1).coerceAtLeast(0)
         val left = nodeWorldPos.x + (width - totalWidth) / 2f +
@@ -977,8 +989,12 @@ open class BlockView(
 
             val label = pathRouterButtonLabel(target, index)
             routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
-            routerTextPaint.textSize = getTextSize() * 1.15f
-            val lines = wrapPathRouterLabel(label, routerTextPaint, bounds.width() - 24f)
+            routerTextPaint.textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
+            val lines = wrapPathRouterLabel(
+                label,
+                routerTextPaint,
+                bounds.width() - 24f * PATH_ROUTER_BUTTON_SCALE
+            )
             val metrics = routerTextPaint.fontMetrics
             val lineHeight = metrics.descent - metrics.ascent + 2f
             val totalTextHeight = lineHeight * lines.size
@@ -998,7 +1014,8 @@ open class BlockView(
         val left = nodeWorldPos.x + blockStandardContentPadding + 12f
         val right = nodeWorldPos.x + width - blockStandardContentPadding - 12f
         val centerY = nodeWorldPos.y + height - blockStandardContentPadding - 12f
-        return RectF(left, centerY - 18f, right, centerY + 18f)
+        val halfHeight = 18f * SIGNAL_SLIDER_SCALE
+        return RectF(left, centerY - halfHeight, right, centerY + halfHeight)
     }
 
     fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
@@ -1036,7 +1053,7 @@ open class BlockView(
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
 
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 10f
+        paint.strokeWidth = 10f * SIGNAL_SLIDER_SCALE
         paint.strokeCap = Paint.Cap.ROUND
         paint.color = secondaryColor
         canvas.drawLine(bounds.left, centerY, bounds.right, centerY, paint)
@@ -1045,7 +1062,7 @@ open class BlockView(
         canvas.drawLine(bounds.left, centerY, thumbX, centerY, paint)
 
         paint.style = Paint.Style.FILL
-        canvas.drawCircle(thumbX, centerY, 12f, paint)
+        canvas.drawCircle(thumbX, centerY, 12f * SIGNAL_SLIDER_SCALE, paint)
 
     }
 

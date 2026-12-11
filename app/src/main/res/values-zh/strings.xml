@@ -129,6 +129,7 @@
     <string name="sim_custom_serial_script_open">配置</string>
     <string name="sim_custom_serial_script_edit">编辑</string>
     <string name="sim_custom_serial_script_link">连接</string>
+    <string name="sim_custom_serial_script_menu_back">返回</string>
     <string name="sim_custom_serial_script_add_block">添加模块</string>
     <string name="sim_custom_serial_script_add_delay">延迟</string>
     <string name="sim_custom_serial_script_add_recv">接收</string>

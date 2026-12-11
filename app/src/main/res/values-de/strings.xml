@@ -129,6 +129,7 @@
     <string name="sim_custom_serial_script_open">Konfigurieren</string>
     <string name="sim_custom_serial_script_edit">Bearbeiten</string>
     <string name="sim_custom_serial_script_link">Verknüpfen</string>
+    <string name="sim_custom_serial_script_menu_back">Zurück</string>
     <string name="sim_custom_serial_script_add_block">Block hinzufügen</string>
     <string name="sim_custom_serial_script_add_delay">Verzögerung</string>
     <string name="sim_custom_serial_script_add_recv">Empfangen</string>

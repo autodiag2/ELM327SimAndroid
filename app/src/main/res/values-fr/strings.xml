@@ -137,6 +137,7 @@
     <string name="sim_custom_serial_script_open">Configurer</string>
     <string name="sim_custom_serial_script_edit">Modifier</string>
     <string name="sim_custom_serial_script_link">Lier</string>
+    <string name="sim_custom_serial_script_menu_back">Retour</string>
     <string name="sim_custom_serial_script_add_block">Ajouter un bloc</string>
     <string name="sim_custom_serial_script_add_delay">Délai</string>
     <string name="sim_custom_serial_script_add_recv">Réception</string>

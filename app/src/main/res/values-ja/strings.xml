@@ -129,6 +129,7 @@
     <string name="sim_custom_serial_script_open">設定</string>
     <string name="sim_custom_serial_script_edit">編集</string>
     <string name="sim_custom_serial_script_link">リンク</string>
+    <string name="sim_custom_serial_script_menu_back">戻る</string>
     <string name="sim_custom_serial_script_add_block">ブロックを追加</string>
     <string name="sim_custom_serial_script_add_delay">遅延</string>
     <string name="sim_custom_serial_script_add_recv">受信</string>
