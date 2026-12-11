@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.R
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -111,6 +112,10 @@ class CustomSignalBlockControllerTest {
             block.buildResponsePayload({ it })
         }.exceptionOrNull()
 
-        assertTrue(error?.message.orEmpty().contains("cannot be represented"))
+        assertTrue(error is SignalMergeException)
+        assertEquals(
+            R.string.sim_custom_serial_script_signal_merge_value_outside_range,
+            (error as SignalMergeException).issue.messageResId
+        )
     }
 }
