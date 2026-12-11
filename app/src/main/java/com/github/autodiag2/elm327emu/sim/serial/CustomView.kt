@@ -39,6 +39,17 @@ class CustomViewContainer(context: Context) : FrameLayout(context) {
         setWillNotDraw(false)
     }
 
+    fun setScriptRunState(running: Boolean) {
+        val button = findViewById<android.widget.ImageButton>(R.id.custom_serial_script_toggle)
+        button.setImageResource(
+            if (running) R.drawable.ic_stop else R.drawable.ic_play
+        )
+        button.contentDescription = context.getString(
+            if (running) R.string.sim_custom_serial_script_stop
+            else R.string.sim_custom_serial_script_start
+        )
+    }
+
 }
 
 class CustomView(

@@ -9,6 +9,18 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <ImageButton
+        android:id="@+id/custom_serial_script_toggle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/sim_custom_serial_script_start"
+        android:elevation="6dp"
+        android:padding="12dp"
+        android:src="@drawable/ic_play" />
+
     <LinearLayout
         android:id="@+id/custom_serial_replay_toolbar"
         android:layout_width="wrap_content"

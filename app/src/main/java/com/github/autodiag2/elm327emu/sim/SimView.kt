@@ -216,9 +216,9 @@ class SimView(private val context: Context): FrameLayout(context) {
                 )
     
             if (newState) {
-                button.setImageResource(R.drawable.ic_pause)
+                button.setImageResource(R.drawable.ic_stop)
                 button.contentDescription =
-                    getString(R.string.sim_custom_serial_script_pause)
+                    getString(R.string.sim_custom_serial_script_stop)
             } else {
                 button.setImageResource(R.drawable.ic_play)
                 button.contentDescription =

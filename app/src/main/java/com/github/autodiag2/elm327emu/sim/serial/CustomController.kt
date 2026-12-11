@@ -84,6 +84,9 @@ class CustomController(
     val selectedLinks = mutableSetOf<Pair<Int, Int>>()
 
     override fun onRunStateChanged(newState: Boolean) {
+        Handler(Looper.getMainLooper()).post {
+            view?.parentView?.setScriptRunState(newState)
+        }
         listener?.customSerialOnRunStateChange(newState)
     }
 
@@ -104,6 +107,9 @@ class CustomController(
             }
             replayToolbar.setupReplayToolbar()
             logPanel.setup()
+            view.parentView.findViewById<ImageButton>(R.id.custom_serial_script_toggle)
+                .setOnClickListener { toggleStart() }
+            view.parentView.setScriptRunState(isRunning())
         }
     }
 
