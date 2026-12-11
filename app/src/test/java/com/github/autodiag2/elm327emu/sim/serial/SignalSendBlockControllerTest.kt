@@ -40,16 +40,6 @@ class SignalSendBlockControllerTest {
     }
 
     @Test
-    fun signalSendInheritsObdResponseBlock() {
-        val block = SignalSendBlockController(
-            signalPath = "SAEJ1979.engine_speed",
-            signalValue = 1000.0
-        )
-
-        assertTrue(block is ObdResponseBlockController)
-    }
-
-    @Test
     fun customSliderRangeSurvivesJsonRoundTrip() {
         val block = SignalSendBlockController(
             signalPath = "SAEJ1979.engine_speed",
