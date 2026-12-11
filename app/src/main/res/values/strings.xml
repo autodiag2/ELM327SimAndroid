@@ -120,6 +120,10 @@
     <string name="sim_customserial_edit_variable_write_name_label">Variable name:</string>
     <string name="sim_customserial_edit_variable_write_value_label">Value expression:</string>
     <string name="sim_customserial_edit_send_text_label">ASCII text:</string>
+    <string name="sim_customserial_edit_send_hex_text_label">Hex ASCII:</string>
+    <string name="sim_customserial_edit_send_hex_empty">Enter hexadecimal bytes.</string>
+    <string name="sim_customserial_edit_send_hex_invalid_characters">Only hexadecimal ASCII characters (0–9, A–F) are allowed.</string>
+    <string name="sim_customserial_edit_send_hex_odd_length">Hex ASCII data must contain complete byte pairs (an even number of digits).</string>
     <string name="sim_customserial_edit_send_interpret_escapes">Interpret \\r, \\n, \\xhh...</string>
     <string name="sim_customserial_edit_container_name_label">Name:</string>
     <string name="sim_customserial_edit_delay_timeout_label">Timeout (ms):</string>
