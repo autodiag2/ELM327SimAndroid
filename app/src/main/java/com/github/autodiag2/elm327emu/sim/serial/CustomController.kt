@@ -159,12 +159,12 @@ class CustomController(
             } else {
                 try {
                     val unsupported = sources.firstOrNull {
-                        it.type != BlockController.Type.DEFINE_SIGNAL &&
+                        it.type != BlockController.Type.CUSTOM_SIGNAL &&
                             it.type != BlockController.Type.SEND_SIGNAL &&
                             !(it.type == BlockController.Type.SEND_OBD && it.customSignal != null)
                     }
                     if (unsupported != null) {
-                        "Block '" + unsupported.name + "' is not a signal source. Link a Define signal block."
+                        "Block '" + unsupported.name + "' is not a signal source. Link a Custom Signal block."
                     } else {
                         SignalResponseMerger.incompatibility(
                             sources.map { it.toSignalMergeSource { expression -> expression } }
@@ -251,12 +251,12 @@ class CustomController(
                 .mapNotNull { link -> blocks.find { it.id == link.from } } + from.model!!
             val error = try {
                 val unsupported = sourceBlocks.firstOrNull {
-                    it.type != BlockController.Type.DEFINE_SIGNAL &&
+                    it.type != BlockController.Type.CUSTOM_SIGNAL &&
                         it.type != BlockController.Type.SEND_SIGNAL &&
                         !(it.type == BlockController.Type.SEND_OBD && it.customSignal != null)
                 }
                 if (unsupported != null) {
-                    "Block '${unsupported.name}' is not a signal source. Link a Define signal block."
+                    "Block '${unsupported.name}' is not a signal source. Link a Custom Signal block."
                 } else {
                     SignalResponseMerger.incompatibility(
                         sourceBlocks.map { it.toSignalMergeSource { expression -> expression } }
@@ -752,9 +752,9 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_send_signal
                         )
 
-                    BlockController.Type.DEFINE_SIGNAL ->
+                    BlockController.Type.CUSTOM_SIGNAL ->
                         getString(
-                            R.string.sim_custom_serial_script_block_name_define_signal
+                            R.string.sim_custom_serial_script_block_name_custom_signal
                         )
 
                     BlockController.Type.SIGNAL_MULTIPLEXER ->
@@ -807,8 +807,8 @@ class CustomController(
                         name = blockName
                     )
 
-                BlockController.Type.DEFINE_SIGNAL ->
-                    DefineSignalBlockController(
+                BlockController.Type.CUSTOM_SIGNAL ->
+                    CustomSignalBlockController(
                         name = blockName
                     )
 
@@ -1165,8 +1165,8 @@ class CustomController(
         )?.edit()
     }
 
-    public fun onAddDefineSignal() {
-        addBlock(BlockController.Type.DEFINE_SIGNAL)?.edit()
+    public fun onAddCustomSignal() {
+        addBlock(BlockController.Type.CUSTOM_SIGNAL)?.edit()
     }
 
     public fun onAddSignalMultiplexer() {
