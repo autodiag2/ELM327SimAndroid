@@ -76,6 +76,24 @@ class VariableControllerTest {
     }
 
     @Test
+    fun gearedCycleEvaluatesDynamicRangeExpressions() {
+        val engine = engine()
+        engine.setVariable("low", 5.0)
+        engine.setVariable("high", 11.0)
+        val drive = CyclicVariableDrive(
+            targetVariable = "gear",
+            gearCount = 4,
+            minimumExpression = "\$low",
+            maximumExpression = "\$high"
+        )
+
+        assertEquals(5.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(7.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(9.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(11.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+    }
+
+    @Test
     fun expressionUsesInputAndOtherVariablesAndAcceptsAssignmentSyntax() {
         val engine = engine()
         engine.setVariable("rpm", 100.0)
