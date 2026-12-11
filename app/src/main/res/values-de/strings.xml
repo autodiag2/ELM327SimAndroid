@@ -126,7 +126,11 @@
     <string name="sim_custom_serial_script_play">Benutzerdefiniertes serielles Skript abspielen</string>
     <string name="sim_custom_serial_script_pause">Benutzerdefiniertes serielles Skript pausieren</string>
     <string name="sim_custom_serial_script">Benutzerdefiniertes serielles Skript</string>
-    <string name="sim_custom_serial_script_open">Konfigurieren</string>
+    <string name="sim_custom_serial_script_open">Öffnen</string>
+    <string name="sim_custom_serial_script_delete">Löschen</string>
+    <string name="sim_custom_serial_script_delete_error_title">Skript kann nicht gelöscht werden</string>
+    <string name="sim_custom_serial_script_delete_system_error">Integrierte Skripte können nicht gelöscht werden.</string>
+    <string name="sim_custom_serial_script_delete_error">Das ausgewählte Skript konnte nicht gelöscht werden.</string>
     <string name="sim_custom_serial_script_edit">Bearbeiten</string>
     <string name="sim_custom_serial_script_link">Verknüpfen</string>
     <string name="sim_custom_serial_script_menu_back">Zurück</string>

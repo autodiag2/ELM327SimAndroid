@@ -126,7 +126,11 @@
     <string name="sim_custom_serial_script_play">Reproducir script serie personalizado</string>
     <string name="sim_custom_serial_script_pause">Pausar script serie personalizado</string>
     <string name="sim_custom_serial_script">Script serie personalizado</string>
-    <string name="sim_custom_serial_script_open">Configurar</string>
+    <string name="sim_custom_serial_script_open">Abrir</string>
+    <string name="sim_custom_serial_script_delete">Eliminar</string>
+    <string name="sim_custom_serial_script_delete_error_title">No se puede eliminar el script</string>
+    <string name="sim_custom_serial_script_delete_system_error">Los scripts integrados no se pueden eliminar.</string>
+    <string name="sim_custom_serial_script_delete_error">No se ha podido eliminar el script seleccionado.</string>
     <string name="sim_custom_serial_script_edit">Editar</string>
     <string name="sim_custom_serial_script_link">Enlazar</string>
     <string name="sim_custom_serial_script_menu_back">Atrás</string>

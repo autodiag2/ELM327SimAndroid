@@ -126,7 +126,11 @@
     <string name="sim_custom_serial_script_play">播放自定义串行脚本</string>
     <string name="sim_custom_serial_script_pause">暂停自定义串行脚本</string>
     <string name="sim_custom_serial_script">自定义串行脚本</string>
-    <string name="sim_custom_serial_script_open">配置</string>
+    <string name="sim_custom_serial_script_open">打开</string>
+    <string name="sim_custom_serial_script_delete">删除</string>
+    <string name="sim_custom_serial_script_delete_error_title">无法删除脚本</string>
+    <string name="sim_custom_serial_script_delete_system_error">内置脚本无法删除。</string>
+    <string name="sim_custom_serial_script_delete_error">无法删除所选脚本。</string>
     <string name="sim_custom_serial_script_edit">编辑</string>
     <string name="sim_custom_serial_script_link">连接</string>
     <string name="sim_custom_serial_script_menu_back">返回</string>

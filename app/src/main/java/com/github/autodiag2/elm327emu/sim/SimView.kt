@@ -56,6 +56,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private lateinit var customSerialScriptAdapter: ArrayAdapter<String>
     private var customSerialExamples = emptyList<CustomSerialExample>()
     private var customSerialScriptsSetup = false
+    private var loadedCustomSerialScriptSelector: String? = null
     private fun selectedType(): EcuType = EcuType.entries[ecuAddSelect.selectedItemPosition]
     private val activity: MainActivity
 
@@ -121,6 +122,9 @@ class SimView(private val context: Context): FrameLayout(context) {
             R.id.sim_custom_serial_script_save
         ).setOnClickListener {
             showSaveCustomSerialDialog(getJson.invoke())
+        }
+        findViewById<Button>(R.id.sim_custom_serial_script_delete).setOnClickListener {
+            deleteSelectedCustomSerialScript()
         }
         
         findViewById<Button>(R.id.sim_state).apply {
@@ -587,11 +591,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                         customSerialExamples.getOrNull(position)
                             ?: return
 
-                    prefs.edit().putString(SELECTED_SCRIPT_KEY, example.file?.absolutePath ?: example.name).apply()
-
-                    loadCustomSerialExample.invoke(
-                        example
-                    )
+                    loadCustomSerialScript(example)
                 }
 
                 override fun onNothingSelected(
@@ -603,6 +603,48 @@ class SimView(private val context: Context): FrameLayout(context) {
         refreshCustomSerialScripts(
             preferredExample = getCustomSerialScriptByPathOrName(prefs.getString(SELECTED_SCRIPT_KEY, SELECTED_SCRIPT_NAME) ?: SELECTED_SCRIPT_NAME)
         )
+    }
+
+    private fun loadCustomSerialScript(example: CustomSerialExample) {
+        val selector = example.file?.absolutePath ?: example.name
+        prefs.edit().putString(SELECTED_SCRIPT_KEY, selector).apply()
+        if (loadedCustomSerialScriptSelector == selector) return
+        loadedCustomSerialScriptSelector = selector
+        loadCustomSerialExample.invoke(example)
+    }
+
+    private fun showCustomSerialScriptDeleteError(messageRes: Int) {
+        AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_delete_error_title)
+            .setMessage(messageRes)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun deleteSelectedCustomSerialScript() {
+        val selectedPosition = customSerialScriptSpinner.selectedItemPosition
+        val selectedExample = customSerialExamples.getOrNull(selectedPosition) ?: return
+
+        val file = selectedExample.file
+        if (selectedExample.resourceId != null || file == null) {
+            showCustomSerialScriptDeleteError(
+                R.string.sim_custom_serial_script_delete_system_error
+            )
+            return
+        }
+
+        if (!file.delete()) {
+            showCustomSerialScriptDeleteError(
+                R.string.sim_custom_serial_script_delete_error
+            )
+            return
+        }
+
+        val nextExample = customSerialExamples.getOrNull(selectedPosition + 1)
+            ?: customSerialExamples.getOrNull(selectedPosition - 1)
+        refreshCustomSerialScripts(nextExample)
+        customSerialExamples.getOrNull(customSerialScriptSpinner.selectedItemPosition)
+            ?.let(::loadCustomSerialScript)
     }
 
     private fun getCustomSerialScriptByPathOrName(selector: String): CustomSerialExample? {

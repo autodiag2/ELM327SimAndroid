@@ -126,7 +126,11 @@
     <string name="sim_custom_serial_script_play">カスタムシリアルスクリプトを再生</string>
     <string name="sim_custom_serial_script_pause">カスタムシリアルスクリプトを一時停止</string>
     <string name="sim_custom_serial_script">カスタムシリアルスクリプト</string>
-    <string name="sim_custom_serial_script_open">設定</string>
+    <string name="sim_custom_serial_script_open">開く</string>
+    <string name="sim_custom_serial_script_delete">削除</string>
+    <string name="sim_custom_serial_script_delete_error_title">スクリプトを削除できません</string>
+    <string name="sim_custom_serial_script_delete_system_error">組み込みスクリプトは削除できません。</string>
+    <string name="sim_custom_serial_script_delete_error">選択したスクリプトを削除できませんでした。</string>
     <string name="sim_custom_serial_script_edit">編集</string>
     <string name="sim_custom_serial_script_link">リンク</string>
     <string name="sim_custom_serial_script_menu_back">戻る</string>
