@@ -309,7 +309,7 @@ open class BlockView(
                 }
             }
 
-            BlockController.Type.DEFINE_SIGNAL -> {
+            BlockController.Type.CUSTOM_SIGNAL -> {
                 val config = content.customSignal
                 if (config == null) {
                     ""
@@ -373,7 +373,7 @@ open class BlockView(
             return
         }
 
-        val title = if (content.type == BlockController.Type.DEFINE_SIGNAL) {
+        val title = if (content.type == BlockController.Type.CUSTOM_SIGNAL) {
             content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
         } else {
             content.name
@@ -669,7 +669,7 @@ open class BlockView(
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
-                val title = if (content.type == BlockController.Type.DEFINE_SIGNAL) {
+                val title = if (content.type == BlockController.Type.CUSTOM_SIGNAL) {
                     content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
                 } else {
                     content.name
