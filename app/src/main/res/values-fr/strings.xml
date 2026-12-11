@@ -93,6 +93,10 @@
     <string name="sim_customserial_edit_variable_write_name_label">Nom de la variable :</string>
     <string name="sim_customserial_edit_variable_write_value_label">Expression de la valeur :</string>
     <string name="sim_customserial_edit_send_text_label">Texte ASCII :</string>
+    <string name="sim_customserial_edit_send_hex_text_label">Hex ASCII :</string>
+    <string name="sim_customserial_edit_send_hex_empty">Saisissez des octets hexadécimaux.</string>
+    <string name="sim_customserial_edit_send_hex_invalid_characters">Seuls les caractères hexadécimaux ASCII (0–9, A–F) sont autorisés.</string>
+    <string name="sim_customserial_edit_send_hex_odd_length">Les données Hex ASCII doivent former des paires complètes d’octets (nombre pair de chiffres).</string>
     <string name="sim_customserial_edit_send_interpret_escapes">Interpréter \\r, \\n, \\xhh...</string>
     <string name="sim_customserial_edit_container_name_label">Nom :</string>
     <string name="sim_customserial_edit_delay_timeout_label">Délai d’attente (ms) :</string>
