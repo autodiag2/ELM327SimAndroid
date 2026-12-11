@@ -907,7 +907,11 @@ open class BlockView(
         if (targets.isEmpty()) return 44f
         val paint = pathRouterLabelPaint()
         val maxLines = targets.mapIndexed { index, target ->
-            wrapPathRouterLabel(pathRouterButtonLabel(target, index), paint, 120f).size
+            wrapPathRouterLabel(
+                pathRouterButtonLabel(target, index),
+                paint,
+                120f * PATH_ROUTER_BUTTON_SCALE
+            ).size
         }.maxOrNull() ?: 1
         val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
         return max(
