@@ -58,7 +58,7 @@ class SignalSendBlockControllerTest {
             signalMaxOverride = 2500.0
         )
 
-        val restored = BlockController.fromJson(block.toJson(), block.id, null)
+        val restored = BlockController.fromJson(block.toJson(), block.id, interpolate = { it }, signalSources = emptyList())
 
         assertTrue(restored is SignalSendBlockController)
         assertEquals(500.0, restored!!.signalMinOverride!!, 0.0)
