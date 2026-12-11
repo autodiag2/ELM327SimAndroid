@@ -182,7 +182,7 @@ class PathRouterGraphTest {
             id = 10
         )
 
-        val restored = BlockController.fromJson(block.toJson(), 10)
+        val restored = BlockController.fromJson(block.toJson(), 10, null)
 
         assertTrue(restored is ObdResponseBlockController)
         assertEquals(config, restored!!.customSignal)
@@ -196,7 +196,7 @@ class PathRouterGraphTest {
             id = 10
         )
 
-        val restored = BlockController.fromJson(block.toJson(), 10)
+        val restored = BlockController.fromJson(block.toJson(), 10, null)
 
         assertTrue(restored is SignalMultiplexerBlockController)
         assertEquals(BlockController.Type.SIGNAL_MULTIPLEXER, restored!!.type)
@@ -225,7 +225,7 @@ class PathRouterGraphTest {
                 .map { json.getJSONObject("content").getJSONArray("disabledPaths").getInt(it) }
         )
 
-        val restored = BlockController.fromJson(json, 10, null, parseErrorHandler = {
+        val restored = BlockController.fromJson(json, 10, null)
             throw IllegalStateException(it)
         })
 
