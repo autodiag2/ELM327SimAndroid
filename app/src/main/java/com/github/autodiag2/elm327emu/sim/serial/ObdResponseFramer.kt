@@ -15,8 +15,6 @@ internal object ObdResponseFramer {
             return messages
         }
 
-        require(payload.size <= 0xFFF) { "ISO-TP payload exceeds 4095 bytes" }
-
         if (payload.size <= 7) {
             return listOf(ByteArray(payload.size + 1).apply {
                 this[0] = payload.size.toByte()
@@ -24,14 +22,27 @@ internal object ObdResponseFramer {
             })
         }
 
-        val frames = mutableListOf<ByteArray>()
+        val extendedLength = payload.size > 0xFFF
+        val firstFrameHeaderSize = if (extendedLength) 6 else 2
+        val firstFramePayloadSize = 8 - firstFrameHeaderSize
         val firstFrame = ByteArray(8)
-        firstFrame[0] = (0x10 or ((payload.size shr 8) and 0x0F)).toByte()
-        firstFrame[1] = payload.size.toByte()
-        payload.copyInto(firstFrame, 2, 0, 6)
-        frames.add(firstFrame)
 
-        var offset = 6
+        if (extendedLength) {
+            firstFrame[0] = 0x10.toByte()
+            firstFrame[1] = 0
+            firstFrame[2] = (payload.size ushr 24).toByte()
+            firstFrame[3] = (payload.size ushr 16).toByte()
+            firstFrame[4] = (payload.size ushr 8).toByte()
+            firstFrame[5] = payload.size.toByte()
+        } else {
+            firstFrame[0] = (0x10 or ((payload.size shr 8) and 0x0F)).toByte()
+            firstFrame[1] = payload.size.toByte()
+        }
+
+        payload.copyInto(firstFrame, firstFrameHeaderSize, 0, firstFramePayloadSize)
+        val frames = mutableListOf(firstFrame)
+
+        var offset = firstFramePayloadSize
         var sequence = 1
         while (offset < payload.size) {
             val count = minOf(7, payload.size - offset)
@@ -44,5 +55,17 @@ internal object ObdResponseFramer {
         }
 
         return frames
+    }
+
+    fun removeProtocolControlInformation(frame: ByteArray): ByteArray {
+        val firstByte = frame.firstOrNull()?.toInt()?.and(0xFF) ?: return frame
+        return when (firstByte and 0xF0) {
+            0x10 -> {
+                val extendedLength = (firstByte and 0x0F) == 0 && frame.getOrNull(1) == 0.toByte()
+                frame.copyOfRange(if (extendedLength) 6 else 2, frame.size)
+            }
+            0x20, 0x00 -> frame.copyOfRange(1, frame.size)
+            else -> frame
+        }
     }
 }

@@ -1515,11 +1515,7 @@ class StateMachine(
         frameData.forEachIndexed { index, originalFrame ->
             var frame = originalFrame
             if (canProtocol && !headers && autoFormat) {
-                frame = when ((frame.firstOrNull()?.toInt() ?: 0) and 0xF0) {
-                    0x10 -> frame.copyOfRange(2, frame.size)
-                    0x20, 0x00 -> frame.copyOfRange(1, frame.size)
-                    else -> frame
-                }
+                frame = ObdResponseFramer.removeProtocolControlInformation(frame)
             }
             if (!canProtocol && headers) {
                 val dataWithChecksum = headerBytes + frame
