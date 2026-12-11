@@ -1067,26 +1067,6 @@ open class BlockView(
         paint.style = Paint.Style.FILL
         canvas.drawCircle(thumbX, centerY, 12f, paint)
 
-        if (content.type == BlockController.Type.SEND_SIGNAL) {
-            val signal = content.getSignal() ?: return
-            fun format(value: Double): String =
-                if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-            val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-            val labelsPaint = TextPaint(textPaint).apply {
-                color = secondaryColor
-                textSize = getTextSize() * 0.75f
-            }
-            val labelY = bounds.bottom + 20f
-            val minLabel = "min ${format(signal.min)}$unit"
-            val maxLabel = "max ${format(signal.max)}$unit"
-            canvas.drawText(minLabel, bounds.left, labelY, labelsPaint)
-            canvas.drawText(
-                maxLabel,
-                bounds.right - labelsPaint.measureText(maxLabel),
-                labelY,
-                labelsPaint
-            )
-        }
     }
 
     private fun drawPorts(
