@@ -1,1 +1,93 @@
-{"schema":"autodiag\/sim\/elm327\/serialscript","version":1,"content":{"block":[{"id":81,"type":"start","content":{"name":"Début"},"view":{"x":-237.5544,"y":833.00745}},{"id":82,"type":"recv","content":{"name":"Réception","timeoutMs":0,"match":"regex","ignoreCase":true,"text":"0100.*","interpret_esc":true},"view":{"x":298.74197,"y":823.05646}},{"id":84,"type":"send","content":{"name":"Envoi","timeoutMs":0,"text":"BUS INIT...","interpret_esc":true},"view":{"x":801.83405,"y":837.90985}},{"id":86,"type":"delay","content":{"name":"Délai","timeoutMs":2000},"view":{"x":1395.5438,"y":820.61}},{"id":88,"type":"send","content":{"name":"Envoi","timeoutMs":0,"text":"OK\\r\\n41 F1 E8 41 00 FF FF FF FF\\r\\n>","interpret_esc":true},"view":{"x":1924.9061,"y":822.9058}}],"flow":[{"from":81,"to":82},{"from":82,"to":84},{"from":84,"to":86},{"from":86,"to":88}]}}
+{
+  "schema": "autodiag/sim/elm327/serialscript",
+  "version": 1,
+  "content": {
+    "block": [
+      {
+        "id": 81,
+        "type": "start",
+        "content": {
+          "name": "Début"
+        },
+        "view": {
+          "x": -237.5544,
+          "y": 833.00745
+        }
+      },
+      {
+        "id": 84,
+        "type": "send",
+        "content": {
+          "name": "Envoi",
+          "timeoutMs": 0,
+          "text": "BUS INIT...",
+          "interpret_esc": true
+        },
+        "view": {
+          "x": -228.79378,
+          "y": 1455.6632
+        }
+      },
+      {
+        "id": 82,
+        "type": "recv",
+        "content": {
+          "name": "Réception",
+          "timeoutMs": 0,
+          "match": "regex",
+          "ignoreCase": true,
+          "text": "0100.*",
+          "interpret_esc": true
+        },
+        "view": {
+          "x": -242.40202,
+          "y": 1138.254
+        }
+      },
+      {
+        "id": 86,
+        "type": "delay",
+        "content": {
+          "name": "Délai",
+          "timeoutMs": 2000
+        },
+        "view": {
+          "x": -211.75398,
+          "y": 1750.0903
+        }
+      },
+      {
+        "id": 88,
+        "type": "send",
+        "content": {
+          "name": "Envoi",
+          "timeoutMs": 0,
+          "text": "OK\\r\\n41 F1 E8 41 00 FF FF FF FF\\r\\n>",
+          "interpret_esc": true
+        },
+        "view": {
+          "x": -528.5182,
+          "y": 2018.3475
+        }
+      }
+    ],
+    "flow": [
+      {
+        "from": 81,
+        "to": 82
+      },
+      {
+        "from": 82,
+        "to": 84
+      },
+      {
+        "from": 84,
+        "to": 86
+      },
+      {
+        "from": 86,
+        "to": 88
+      }
+    ]
+  }
+}

@@ -4,20 +4,6 @@
   "content": {
     "block": [
       {
-        "id": 52,
-        "type": "send",
-        "content": {
-          "name": "Send speed",
-          "timeoutMs": 0,
-          "text": "410C1234\\r\\n>",
-          "interpret_esc": true
-        },
-        "view": {
-          "x": 740.25586,
-          "y": 441.6836
-        }
-      },
-      {
         "id": 49,
         "type": "start",
         "content": {
@@ -40,8 +26,22 @@
           "interpret_esc": true
         },
         "view": {
-          "x": 69.69489,
-          "y": 446.84866
+          "x": -494.03625,
+          "y": 737.23145
+        }
+      },
+      {
+        "id": 52,
+        "type": "send",
+        "content": {
+          "name": "Send speed",
+          "timeoutMs": 0,
+          "text": "410C1234\\r\\n>",
+          "interpret_esc": true
+        },
+        "view": {
+          "x": -398.7462,
+          "y": 1152.7478
         }
       }
     ],
