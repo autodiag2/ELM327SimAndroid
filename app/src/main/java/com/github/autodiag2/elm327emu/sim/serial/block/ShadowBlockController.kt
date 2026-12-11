@@ -25,11 +25,13 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class ShadowBlockController(targetId: Int? = null, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.SHADOW, shadowTargetId = targetId, view = view, parent = parent, id = id)
+    BlockController(name = "Shadow", view = view, parent = parent, id = id) {
+    var shadowTargetId: Int? = targetId
+}
 
 internal object ShadowBlockBehavior : BlockControllerBehavior {
     override val typeName = "shadow"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("targetId", block.shadowTargetId) }
+    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("targetId", (block as ShadowBlockController).shadowTargetId) }
     override fun fromJson(content: JSONObject, id: Int) =
         ShadowBlockController(content.optInt("targetId", -1).takeIf { it > 0 }, id = id)
 }

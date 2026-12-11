@@ -31,18 +31,22 @@ class PathRouterBlockController(
     id: Int? = null,
     disabledPathTargets: MutableSet<Int> = mutableSetOf(),
     pathButtonLabels: MutableMap<Int, String> = mutableMapOf()
-) : BlockController(type = BlockController.Type.PATH_ROUTER, name = name, view = view, parent = parent, id = id, disabledPathTargets = disabledPathTargets, pathButtonLabels = pathButtonLabels)
+) : BlockController(name = name, view = view, parent = parent, id = id) {
+    var disabledPathTargets: MutableSet<Int> = disabledPathTargets
+    var pathButtonLabels: MutableMap<Int, String> = pathButtonLabels
+}
 
 internal object PathRouterBlockBehavior : BlockControllerBehavior {
     override val typeName = "path_router"
     override fun toJsonContent(block: BlockController): JSONObject {
         val value = JSONObject()
-        value.put("name", block.name)
+        val router = block as PathRouterBlockController
+        value.put("name", router.name)
         val disabledPaths = JSONArray()
-        block.disabledPathTargets.sorted().forEach(disabledPaths::put)
+        router.disabledPathTargets.sorted().forEach(disabledPaths::put)
         value.put("disabledPaths", disabledPaths)
         val buttonLabels = JSONObject()
-        block.pathButtonLabels.toSortedMap().forEach { (targetId, label) -> buttonLabels.put(targetId.toString(), label) }
+        router.pathButtonLabels.toSortedMap().forEach { (targetId, label) -> buttonLabels.put(targetId.toString(), label) }
         value.put("buttonLabels", buttonLabels)
         return value
     }
@@ -59,7 +63,7 @@ internal object PathRouterBlockBehavior : BlockControllerBehavior {
         }
         return PathRouterBlockController(content.optString("name", "Path router"), id = id, disabledPathTargets = disabled, pathButtonLabels = labels)
     }
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as PathRouterBlockController) {
 
         val context = view!!.context
         val layout = LinearLayout(context).apply {

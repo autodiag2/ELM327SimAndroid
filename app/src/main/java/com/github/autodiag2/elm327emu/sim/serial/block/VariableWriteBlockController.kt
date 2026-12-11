@@ -25,14 +25,17 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class VariableWriteBlockController(name: String = "Write variable", variableName: String = "", valueExpression: String = "", view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.VARIABLE_WRITE, name = name, variableName = variableName, valueExpression = valueExpression, view = view, parent = parent, id = id)
+    BlockController(name = name, view = view, parent = parent, id = id) {
+    var variableName: String = variableName
+    var valueExpression: String = valueExpression
+}
 
 internal object VariableWriteBlockBehavior : BlockControllerBehavior {
     override val typeName = "variable_write"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("name", block.name); put("variable", block.variableName); put("value", block.valueExpression) }
+    override fun toJsonContent(block: BlockController) = (block as VariableWriteBlockController).let { JSONObject().apply { put("name", it.name); put("variable", it.variableName); put("value", it.valueExpression) } }
     override fun fromJson(content: JSONObject, id: Int) =
         VariableWriteBlockController(content.optString("name", "Write variable"), content.optString("variable", ""), content.optString("value", ""), id = id)
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as VariableWriteBlockController) {
 
         val layout =
             android.view.LayoutInflater

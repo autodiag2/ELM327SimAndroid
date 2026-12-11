@@ -3,11 +3,9 @@ package com.github.autodiag2.elm327emu.sim.serial
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
-import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerFactory
 import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.SimSignal
-import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
-import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.block.*
 
 internal const val DEFAULT_TIMEOUT_MS: Int = 0
 
@@ -52,32 +50,12 @@ internal fun validateObdHexAscii(
     }
 }
 
-open class BlockController(
-    var type: BlockController.Type,
-    var timeoutMs: Int = DEFAULT_TIMEOUT_MS,
-    var text: String = "",
-    var match: String = "regex",
-    var ignoreCase: Boolean = true,
-    var interpretEscapes: Boolean = true,
+abstract class BlockController(
     var name: String = "",
     view: BlockView? = null,
-    val children: MutableList<Int> = mutableListOf(),
     var parent: BlockController? = null,
     id: Int? = null,
-    var state: State = State.IDLE,
-    var logLevel: LogLevel = LogLevel.DEBUG,
-    var variableName: String = "",
-    var valueExpression: String = "",
-    var signalPath: String = "",
-    var signalValue: Double = 0.0,
-    val disabledPathTargets: MutableSet<Int> = mutableSetOf(),
-    val pathButtonLabels: MutableMap<Int, String> = mutableMapOf(),
-    var shadowTargetId: Int? = null,
-    var customSignal: CustomSignalConfig? = null,
-    var linkValidationError: String? = null,
-    var linkValidationErrorFromAttempt: Boolean = false,
-    var signalMinOverride: Double? = null,
-    var signalMaxOverride: Double? = null
+    var state: State = State.IDLE
 ) : ElementController<BlockView>(
     view = view,
     id = id
@@ -111,91 +89,88 @@ open class BlockController(
         SIGNAL_MULTIPLEXER
     }
 
+    val type: Type
+        get() = when (this) {
+            is SignalMultiplexerBlockController -> Type.SIGNAL_MULTIPLEXER
+            is CustomSignalBlockController -> Type.CUSTOM_SIGNAL
+            is SignalSendBlockController -> Type.SEND_SIGNAL
+            is ObdResponseBlockController -> Type.SEND_OBD
+            is ReceiveBlockController -> Type.RECV
+            is SendBlockController -> Type.SEND
+            is VariableWriteBlockController -> Type.VARIABLE_WRITE
+            is ContainerBlockController -> Type.CONTAINER
+            is PathRouterBlockController -> Type.PATH_ROUTER
+            is ShadowBlockController -> Type.SHADOW
+            is DelayBlockController -> Type.DELAY
+            is LogBlockController -> Type.LOG
+            is ClientConnectedBlockController -> Type.CLIENT_CONNECTED
+            is ClientDisconnectedBlockController -> Type.CLIENT_DISCONNECTED
+            is StartBlockController -> Type.START
+            is AndBlockController -> Type.AND
+            is OrBlockController -> Type.OR
+            is XorBlockController -> Type.XOR
+            is NotBlockController -> Type.NOT
+            else -> throw IllegalStateException("Unknown block controller: ${javaClass.name}")
+        }
+
     companion object {
-        fun parseEscapedBytes(
-            text: String
-        ): ByteArray {
-            val output =
-                java.io.ByteArrayOutputStream()
-
-            var i = 0
-
-            while (i < text.length) {
-                val c = text[i]
-
-                if (c != '\\') {
-                    output.write(c.code)
-                    i++
+        fun parseEscapedBytes(text: String): ByteArray {
+            val output = java.io.ByteArrayOutputStream()
+            var index = 0
+            while (index < text.length) {
+                val character = text[index]
+                if (character != '\\') {
+                    output.write(character.code)
+                    index++
                     continue
                 }
-
-                if (i + 1 >= text.length) {
+                if (index + 1 >= text.length) {
                     output.write('\\'.code)
-                    i++
+                    index++
                     continue
                 }
-
-                when (text[i + 1]) {
+                when (text[index + 1]) {
                     'r' -> {
-                        output.write('\r'.code)
-                        i += 2
+                        output.write(13)
+                        index += 2
                     }
-
                     'n' -> {
-                        output.write('\n'.code)
-                        i += 2
+                        output.write(10)
+                        index += 2
                     }
-
                     't' -> {
-                        output.write('\t'.code)
-                        i += 2
+                        output.write(9)
+                        index += 2
                     }
-
                     '\\' -> {
                         output.write('\\'.code)
-                        i += 2
+                        index += 2
                     }
-
                     '0' -> {
                         output.write(0)
-                        i += 2
+                        index += 2
                     }
-
                     'x' -> {
-                        if (i + 3 < text.length) {
-                            val hex =
-                                text.substring(
-                                    i + 2,
-                                    i + 4
-                                )
-
-                            val value =
-                                hex.toIntOrNull(16)
-
+                        if (index + 3 < text.length) {
+                            val value = text.substring(index + 2, index + 4).toIntOrNull(16)
                             if (value != null) {
                                 output.write(value)
-                                i += 4
+                                index += 4
                             } else {
                                 output.write('\\'.code)
-                                i++
+                                index++
                             }
                         } else {
                             output.write('\\'.code)
-                            i++
+                            index++
                         }
                     }
-
                     else -> {
-                        /*
-                         * Preserve unknown escapes.
-                         * Example: "\q" remains "\q".
-                         */
                         output.write('\\'.code)
-                        i++
+                        index++
                     }
                 }
             }
-
             return output.toByteArray()
         }
 
@@ -213,16 +188,14 @@ open class BlockController(
     }
 
     fun resolveShadowTarget(): BlockController? {
-        if (type != Type.SHADOW) return null
-        val targetId = shadowTargetId ?: return null
+        val shadow = this as? ShadowBlockController ?: return null
+        val targetId = shadow.shadowTargetId ?: return null
         return view?.parentView?.model?.blocks?.find {
-            it.id == targetId && it.type != Type.SHADOW
+            it.id == targetId && it !is ShadowBlockController
         }
     }
 
-    fun contentBlock(): BlockController {
-        return resolveShadowTarget() ?: this
-    }
+    fun contentBlock(): BlockController = resolveShadowTarget() ?: this
 
     fun resetState() {
         state = State.IDLE
@@ -236,148 +209,64 @@ open class BlockController(
         view!!.parentView.refresh()
     }
 
-    fun recvMatches(
-        received: ByteArray,
-        expectedText: String = text
-    ): Boolean = BlockControllerFactory.behaviorFor(type).recvMatches(this, received, expectedText)
+    fun recvMatches(received: ByteArray, expectedText: String? = null): Boolean {
+        val receive = this as? ReceiveBlockController ?: return false
+        return BlockControllerFactory.behaviorFor(receive)
+            .recvMatches(this, received, expectedText ?: receive.text)
+    }
 
-
-
-    public fun logDebug(
-        message: String
-    ) {
+    public fun logDebug(message: String) {
         if (BuildConfig.DEBUG) {
-            Log.d(
-                "sim.serial.BlockController",
-                message
-            )
+            Log.d("sim.serial.BlockController", message)
         }
     }
 
     fun toJson(): JSONObject {
         val jsonBlock = JSONObject()
         jsonBlock.put("id", id)
-        val behavior = BlockControllerFactory.behaviorFor(type)
+        val behavior = BlockControllerFactory.behaviorFor(this)
         jsonBlock.put("type", behavior.typeName)
         jsonBlock.put("content", behavior.toJsonContent(this))
-        val blockView = view
-        if (blockView != null) {
-            val viewJson = JSONObject()
-            viewJson.put("x", blockView.x)
-            viewJson.put("y", blockView.y)
-            jsonBlock.put("view", viewJson)
+        view?.let { blockView ->
+            jsonBlock.put("view", JSONObject().apply {
+                put("x", blockView.x)
+                put("y", blockView.y)
+            })
         }
         return jsonBlock
     }
-    
-
 
     public fun edit() {
-        if (type == Type.SHADOW) {
+        if (this is ShadowBlockController) {
             resolveShadowTarget()?.edit()
             return
         }
-        BlockControllerFactory.behaviorFor(type).edit(this)
+        BlockControllerFactory.behaviorFor(this).edit(this)
     }
 
+    fun isGate(): Boolean =
+        this is GateBlockController || this is SignalMultiplexerBlockController
 
-
-
-
-
-
-
-    fun isGate(): Boolean {
-        return when (type) {
-            BlockController.Type.AND,
-            BlockController.Type.OR,
-            BlockController.Type.XOR,
-            BlockController.Type.NOT,
-            BlockController.Type.SIGNAL_MULTIPLEXER -> true
-
-            else -> false
-        }
-    }
-    
-    fun getSignal(): SimSignal? {
-        return try {
-            libautodiag.getSimSignals().firstOrNull { it.path == signalPath }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    fun hasSignalSlider(): Boolean =
-        (type == Type.SEND_SIGNAL && getSignal() != null) ||
-            (type == Type.SEND_OBD && customSignal != null) ||
-            (type == Type.CUSTOM_SIGNAL && customSignal != null)
-
-    fun getSignalMin(): Double? =
-        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.min
-        else getSignal()?.let { signalMinOverride ?: it.min }
-    fun getSignalMax(): Double? =
-        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.max
-        else getSignal()?.let { signalMaxOverride ?: it.max }
-    fun getSignalStep(): Double? =
-        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.step else getSignal()?.step
-    fun getSignalUnit(): String? =
-        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.unit else getSignal()?.unit
-
-    fun getSignalDisplayName(context: Context): String {
-        customSignal?.let { return it.name }
-        val signal = getSignal() ?: return signalPath
-        val resourceName = "signal_" + signal.path.replace(".", "_")
-        val resourceId = context.resources.getIdentifier(resourceName, "string", context.packageName)
-        return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
-    }
-
-    fun setSignalRange(min: Double, max: Double) {
-        require(min.isFinite() && max.isFinite() && min <= max) {
-            "Signal minimum and maximum must be finite and minimum must not exceed maximum."
-        }
-        signalMinOverride = min
-        signalMaxOverride = max
-        updateSignalValue(signalValue)
-    }
-
+    fun getSignal(): SimSignal? = (this as? SignalSliderController)?.getSignal()
+    fun hasSignalSlider(): Boolean = (this as? SignalSliderController)?.hasSignalSlider() == true
+    fun getSignalMin(): Double? = (this as? SignalSliderController)?.getSignalMin()
+    fun getSignalMax(): Double? = (this as? SignalSliderController)?.getSignalMax()
+    fun getSignalStep(): Double? = (this as? SignalSliderController)?.getSignalStep()
+    fun getSignalUnit(): String? = (this as? SignalSliderController)?.getSignalUnit()
+    fun getSignalDisplayName(context: Context): String =
+        (this as? SignalSliderController)?.getSignalDisplayName(context) ?: name
     fun updateSignalValue(value: Double) {
-        val min = getSignalMin() ?: return
-        val max = getSignalMax() ?: return
-        val step = getSignalStep()?.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
-        val clamped = value.coerceIn(min, max)
-        signalValue = (min + kotlin.math.round((clamped - min) / step) * step).coerceIn(min, max)
-        view?.parentView?.refresh()
+        (this as? SignalSliderController)?.updateSignalValue(value)
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // TEMP area
-    fun dp(
-        amount: Int
-    ): Int {
-        return view!!
-            .parentView!!
-            .model!!
-            .dp(amount)
-    }
-    // End TEMP area
+    fun dp(amount: Int): Int = view!!.parentView.model!!.dp(amount)
 }
 
+typealias TimedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
+typealias TextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TextBlockController
+typealias TimedTextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
+typealias SignalSliderController = com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
+typealias ObdResponsePayload = com.github.autodiag2.elm327emu.sim.serial.block.ObdResponsePayload
 typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.StartBlockController
 typealias PathRouterBlockController = com.github.autodiag2.elm327emu.sim.serial.block.PathRouterBlockController
 typealias ShadowBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController

@@ -334,7 +334,7 @@ class MainActivity : AppCompatActivity() {
             }
             simCustomSerialScreenCanShadowCopy =
                 selectedBlock != null &&
-                    selectedBlock.type != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.SHADOW &&
+                    selectedBlock !is com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController &&
                     customController.selectedLinks.isEmpty()
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,

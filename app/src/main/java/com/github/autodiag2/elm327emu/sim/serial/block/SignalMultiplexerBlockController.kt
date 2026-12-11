@@ -24,20 +24,22 @@ import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
-class SignalMultiplexerBlockController(name: String = "Signal multiplexer", text: String = "", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    ObdResponseBlockController(type = BlockController.Type.SIGNAL_MULTIPLEXER, timeoutMs = timeoutMs, name = name, text = text, view = view, parent = parent, id = id) {
+class SignalMultiplexerBlockController(name: String = "Signal multiplexer", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
+    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id), ObdResponsePayload {
+    var linkValidationError: String? = null
+    var linkValidationErrorFromAttempt: Boolean = false
     override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray =
         SignalResponseMerger.merge(signalSources.map { it.toSignalMergeSource(interpolate) })
 }
 
 internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
     override val typeName = "signal_multiplexer"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply {
-        put("name", block.name); put("timeoutMs", block.timeoutMs); put("text", block.text); put("interpret_esc", block.interpretEscapes)
-    }
+    override fun toJsonContent(block: BlockController) = (block as SignalMultiplexerBlockController).let { mux -> JSONObject().apply {
+        put("name", mux.name); put("timeoutMs", mux.timeoutMs); put("text", ""); put("interpret_esc", false)
+    } }
     override fun fromJson(content: JSONObject, id: Int) =
-        SignalMultiplexerBlockController(content.optString("name", "Signal multiplexer"), content.optString("text", ""), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id)
-    override fun edit(block: BlockController) { with(block) {
+        SignalMultiplexerBlockController(content.optString("name", "Signal multiplexer"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id)
+    override fun edit(block: BlockController) { with(block as SignalMultiplexerBlockController) {
 
         val context = view!!.context
         val controller = view!!.parentView.model!!

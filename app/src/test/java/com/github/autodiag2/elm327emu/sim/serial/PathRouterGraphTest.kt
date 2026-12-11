@@ -140,9 +140,7 @@ class PathRouterGraphTest {
 
     @Test
     fun shadowTargetSurvivesJsonRoundTripAndCloning() {
-        val shadow = BlockController(
-            type = BlockController.Type.SHADOW,
-            shadowTargetId = 12,
+        val shadow = ShadowBlockController(targetId = 12,
             id = 10
         )
 
@@ -153,11 +151,11 @@ class PathRouterGraphTest {
         val restored = BlockController.fromJson(json, 10, null)
         assertTrue(restored != null)
         assertEquals(BlockController.Type.SHADOW, restored!!.type)
-        assertEquals(12, restored.shadowTargetId)
+        assertEquals(12, (restored as ShadowBlockController).shadowTargetId)
 
         val clone = BlockController.fromJson(json, 20, null)
         assertTrue(clone != null)
-        assertEquals(12, clone!!.shadowTargetId)
+        assertEquals(12, (clone as ShadowBlockController).shadowTargetId)
     }
 
     @Test
@@ -182,7 +180,7 @@ class PathRouterGraphTest {
             id = 10
         )
 
-        val restored = BlockController.fromJson(block.toJson(), 10, null)
+        val restored = BlockController.fromJson(block.toJson(), 10, null) as ObdResponseBlockController
 
         assertTrue(restored is ObdResponseBlockController)
         assertEquals(config, restored!!.customSignal)
@@ -204,8 +202,7 @@ class PathRouterGraphTest {
 
     @Test
     fun pathRouterDisabledTargetsSurviveJsonRoundTrip() {
-        val router = BlockController(
-            type = BlockController.Type.PATH_ROUTER,
+        val router = PathRouterBlockController(
             name = "Routes",
             disabledPathTargets = mutableSetOf(12, 14),
             pathButtonLabels = mutableMapOf(12 to "init", 14 to "stop"),
@@ -229,7 +226,7 @@ class PathRouterGraphTest {
 
         assertTrue(restored != null)
         assertEquals(BlockController.Type.PATH_ROUTER, restored!!.type)
-        assertEquals(setOf(12, 14), restored.disabledPathTargets)
-        assertEquals(mapOf(12 to "init", 14 to "stop"), restored.pathButtonLabels)
+        assertEquals(setOf(12, 14), (restored as PathRouterBlockController).disabledPathTargets)
+        assertEquals(mapOf(12 to "init", 14 to "stop"), (restored as PathRouterBlockController).pathButtonLabels)
     }
 }

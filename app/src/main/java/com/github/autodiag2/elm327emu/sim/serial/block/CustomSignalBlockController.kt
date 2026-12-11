@@ -25,7 +25,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class CustomSignalBlockController(name: String = "Custom Signal", text: String = "410000", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalValue: Double = 0.0, customSignal: CustomSignalConfig = CustomSignalConfig()) :
-    ObdResponseBlockController(type = BlockController.Type.CUSTOM_SIGNAL, timeoutMs = timeoutMs, name = name, text = text, view = view, parent = parent, id = id, signalValue = signalValue, customSignal = customSignal) {
+    ObdResponseBlockController(timeoutMs = timeoutMs, name = name, text = text, view = view, parent = parent, id = id, signalValue = signalValue, customSignal = customSignal) {
     override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
         val config = requireNotNull(customSignal) { "Configure the signal before sending its response." }
         updateSignalValue(signalValue)
@@ -36,17 +36,18 @@ class CustomSignalBlockController(name: String = "Custom Signal", text: String =
 internal object CustomSignalBlockBehavior : BlockControllerBehavior {
     override val typeName = "custom_signal"
     override fun toJsonContent(block: BlockController): JSONObject {
-        val config = requireNotNull(block.customSignal)
+        val custom = block as CustomSignalBlockController
+        val config = requireNotNull(custom.customSignal)
         val value = JSONObject()
-        value.put("name", block.name); value.put("text", block.text); value.put("timeoutMs", block.timeoutMs)
-        value.put("signalValue", block.signalValue); value.put("customSignal", customSignalConfigToJson(config, true))
+        value.put("name", custom.name); value.put("text", custom.text); value.put("timeoutMs", custom.timeoutMs)
+        value.put("signalValue", custom.signalValue); value.put("customSignal", customSignalConfigToJson(config, true))
         return value
     }
     override fun fromJson(content: JSONObject, id: Int): BlockController {
         val config = content.optJSONObject("customSignal")?.let { customSignalConfigFromJson(it, true) } ?: CustomSignalConfig()
         return CustomSignalBlockController(content.optString("name", "Custom Signal"), content.optString("text", "410000"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id, signalValue = content.optDouble("signalValue", config.min), customSignal = config)
     }
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as CustomSignalBlockController) {
 
         val context = view!!.context
         val previousConfig = customSignal
@@ -298,8 +299,6 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 timeoutMs = fields.getValue("timeout").text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
                 customSignal = config.copy(messageType = "OBD")
                 updateSignalValue(selectedValue)
-                linkValidationError = null
-                linkValidationErrorFromAttempt = false
                 onDataChanged()
                 dialog.dismiss()
             }

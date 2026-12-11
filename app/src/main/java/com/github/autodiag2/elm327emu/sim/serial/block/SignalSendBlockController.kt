@@ -25,7 +25,46 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SignalSendBlockController(name: String = "Send signal", view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalPath: String = "", signalValue: Double = 0.0, signalMinOverride: Double? = null, signalMaxOverride: Double? = null) :
-    ObdResponseBlockController(type = BlockController.Type.SEND_SIGNAL, name = name, view = view, parent = parent, id = id, signalPath = signalPath, signalValue = signalValue, signalMinOverride = signalMinOverride, signalMaxOverride = signalMaxOverride) {
+    ObdResponseBlockController(name = name, signalValue = signalValue, view = view, parent = parent, id = id) {
+    var signalPath: String = signalPath
+    var signalMinOverride: Double? = signalMinOverride
+    var signalMaxOverride: Double? = signalMaxOverride
+
+    override fun getSignal(): SimSignal? = try {
+        libautodiag.getSimSignals().firstOrNull { it.path == signalPath }
+    } catch (_: Exception) {
+        null
+    }
+
+    override fun hasSignalSlider(): Boolean = getSignal() != null
+    override fun getSignalMin(): Double? = getSignal()?.let { signalMinOverride ?: it.min }
+    override fun getSignalMax(): Double? = getSignal()?.let { signalMaxOverride ?: it.max }
+    override fun getSignalStep(): Double? = getSignal()?.step
+    override fun getSignalUnit(): String? = getSignal()?.unit
+    override fun getSignalDisplayName(context: Context): String {
+        val signal = getSignal() ?: return signalPath
+        val resourceName = "signal_" + signal.path.replace(".", "_")
+        val resourceId = context.resources.getIdentifier(resourceName, "string", context.packageName)
+        return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
+    }
+    fun setSignalRange(min: Double, max: Double) {
+        require(min.isFinite() && max.isFinite() && min <= max) {
+            "Signal minimum and maximum must be finite and minimum must not exceed maximum."
+        }
+        signalMinOverride = min
+        signalMaxOverride = max
+        updateSignalValue(signalValue)
+    }
+
+    override fun updateSignalValue(value: Double) {
+        val signal = getSignal() ?: return
+        val min = getSignalMin() ?: signal.min
+        val max = getSignalMax() ?: signal.max
+        val step = getSignalStep()?.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
+        val clamped = value.coerceIn(min, max)
+        signalValue = (min + kotlin.math.round((clamped - min) / step) * step).coerceIn(min, max)
+        view?.parentView?.refresh()
+    }
     override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
         require(getSignal() != null) { "Unknown signal: " + signalPath }
         updateSignalValue(signalValue)
@@ -35,17 +74,17 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
 
 internal object SignalSendBlockBehavior : BlockControllerBehavior {
     override val typeName = "send_signal"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply {
-        put("name", block.name); put("signalPath", block.signalPath); put("signalValue", block.signalValue)
-        block.signalMinOverride?.let { put("signalMin", it) }; block.signalMaxOverride?.let { put("signalMax", it) }
-    }
+    override fun toJsonContent(block: BlockController) = (block as SignalSendBlockController).let { signal -> JSONObject().apply {
+        put("name", signal.name); put("signalPath", signal.signalPath); put("signalValue", signal.signalValue)
+        signal.signalMinOverride?.let { put("signalMin", it) }; signal.signalMaxOverride?.let { put("signalMax", it) }
+    } }
     override fun fromJson(content: JSONObject, id: Int) = SignalSendBlockController(
         content.optString("name", "Send signal"), id = id, signalPath = content.optString("signalPath", ""),
         signalValue = content.optDouble("signalValue", 0.0),
         signalMinOverride = if (content.has("signalMin")) content.optDouble("signalMin") else null,
         signalMaxOverride = if (content.has("signalMax")) content.optDouble("signalMax") else null
     )
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as SignalSendBlockController) {
 
         val signals = try {
             libautodiag.getSimSignals().sortedBy { it.name.lowercase() }

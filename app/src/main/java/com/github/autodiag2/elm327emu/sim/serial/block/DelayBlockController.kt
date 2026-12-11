@@ -25,14 +25,14 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class DelayBlockController(name: String = "Delay", timeoutMs: Int = 10, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.DELAY, name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
+    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
 
 internal object DelayBlockBehavior : BlockControllerBehavior {
     override val typeName = "delay"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("name", block.name); put("timeoutMs", block.timeoutMs) }
+    override fun toJsonContent(block: BlockController) = (block as DelayBlockController).let { JSONObject().apply { put("name", it.name); put("timeoutMs", it.timeoutMs) } }
     override fun fromJson(content: JSONObject, id: Int) =
         DelayBlockController(content.optString("name", "Delay"), content.optInt("timeoutMs", 10), id = id)
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as DelayBlockController) {
 
         val layout =
             android.view.LayoutInflater

@@ -16,7 +16,7 @@ class XorBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
-) : GateBlockController(type = BlockController.Type.XOR, name = name, view = view, parent = parent, id = id)
+) : GateBlockController(name = name, view = view, parent = parent, id = id)
 
 internal object XorBlockBehavior : BlockControllerBehavior {
     override val typeName = "xor"

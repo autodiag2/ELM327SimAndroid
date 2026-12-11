@@ -16,7 +16,7 @@ class AndBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
-) : GateBlockController(type = BlockController.Type.AND, name = name, view = view, parent = parent, id = id)
+) : GateBlockController(name = name, view = view, parent = parent, id = id)
 
 internal object AndBlockBehavior : BlockControllerBehavior {
     override val typeName = "and"

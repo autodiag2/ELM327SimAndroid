@@ -25,12 +25,42 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 open class ObdResponseBlockController(
-    type: BlockController.Type = BlockController.Type.SEND_OBD, timeoutMs: Int = DEFAULT_TIMEOUT_MS,
-    text: String = "", interpretEscapes: Boolean = false, name: String = "",
-    view: BlockView? = null, parent: BlockController? = null, id: Int? = null,
-    signalPath: String = "", signalValue: Double = 0.0, customSignal: CustomSignalConfig? = null,
-    signalMinOverride: Double? = null, signalMaxOverride: Double? = null
-) : BlockController(type = type, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, name = name, view = view, parent = parent, id = id, signalPath = signalPath, signalValue = signalValue, customSignal = customSignal, signalMinOverride = signalMinOverride, signalMaxOverride = signalMaxOverride) {
+    timeoutMs: Int = DEFAULT_TIMEOUT_MS,
+    text: String = "",
+    interpretEscapes: Boolean = false,
+    name: String = "",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null,
+    signalValue: Double = 0.0,
+    customSignal: CustomSignalConfig? = null
+) : TimedTextBlockController(
+    name = name,
+    timeoutMs = timeoutMs,
+    text = text,
+    interpretEscapes = interpretEscapes,
+    view = view,
+    parent = parent,
+    id = id
+), SignalSliderController, ObdResponsePayload {
+    override var signalValue: Double = signalValue
+    var customSignal: CustomSignalConfig? = customSignal
+
+    open override fun hasSignalSlider(): Boolean = customSignal != null
+    open override fun getSignal(): SimSignal? = null
+    open override fun getSignalMin(): Double? = customSignal?.min
+    open override fun getSignalMax(): Double? = customSignal?.max
+    open override fun getSignalStep(): Double? = customSignal?.step
+    open override fun getSignalUnit(): String? = customSignal?.unit
+    open override fun getSignalDisplayName(context: Context): String = customSignal?.name ?: name
+
+    open override fun updateSignalValue(value: Double) {
+        val config = customSignal ?: return
+        val step = config.step.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
+        val clamped = value.coerceIn(config.min, config.max)
+        signalValue = (config.min + kotlin.math.round((clamped - config.min) / step) * step).coerceIn(config.min, config.max)
+        view?.parentView?.refresh()
+    }
     fun buildBaseResponsePayload(interpolate: (String) -> String): ByteArray {
         val interpolated = interpolate(text)
         val validationError = validateObdHexAscii(interpolated)
@@ -46,7 +76,7 @@ open class ObdResponseBlockController(
         return ByteArray(input.length / 2) { index -> input.substring(index * 2, index * 2 + 2).toInt(16).toByte() }
     }
 
-    open fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController> = emptyList()): ByteArray {
+    open override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
         val base = buildBaseResponsePayload(interpolate)
         val config = customSignal ?: return base
         updateSignalValue(signalValue)
@@ -72,10 +102,10 @@ internal fun customSignalConfigToJson(config: CustomSignalConfig, forceObd: Bool
 
 internal object ObdResponseBlockBehavior : BlockControllerBehavior {
     override val typeName = "send_obd"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply {
-        put("name", block.name); put("timeoutMs", block.timeoutMs); put("text", block.text); put("interpret_esc", block.interpretEscapes)
-        block.customSignal?.let { put("signalValue", block.signalValue); put("customSignal", customSignalConfigToJson(it)) }
-    }
+    override fun toJsonContent(block: BlockController) = (block as ObdResponseBlockController).let { obd -> JSONObject().apply {
+        put("name", obd.name); put("timeoutMs", obd.timeoutMs); put("text", obd.text); put("interpret_esc", obd.interpretEscapes)
+        obd.customSignal?.let { put("signalValue", obd.signalValue); put("customSignal", customSignalConfigToJson(it)) }
+    } }
     override fun fromJson(content: JSONObject, id: Int): BlockController {
         val config = content.optJSONObject("customSignal")?.let { customSignalConfigFromJson(it) }
         return ObdResponseBlockController(

@@ -25,14 +25,16 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class LogBlockController(name: String = "Log", text: String = "", logLevel: LogLevel = LogLevel.DEBUG, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.LOG, name = name, text = text, logLevel = logLevel, view = view, parent = parent, id = id)
+    TextBlockController(name = name, text = text, view = view, parent = parent, id = id) {
+    var logLevel: LogLevel = logLevel
+}
 
 internal object LogBlockBehavior : BlockControllerBehavior {
     override val typeName = "log"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("name", block.name); put("text", block.text); put("level", block.logLevel.name.lowercase()) }
+    override fun toJsonContent(block: BlockController) = (block as LogBlockController).let { JSONObject().apply { put("name", it.name); put("text", it.text); put("level", it.logLevel.name.lowercase()) } }
     override fun fromJson(content: JSONObject, id: Int) =
         LogBlockController(content.optString("name", "Log"), content.optString("text", ""), LogLevel.valueOf(content.optString("level", "DEBUG").uppercase()), id = id)
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as LogBlockController) {
 
         val layout = android.view.LayoutInflater
             .from(view!!.context)

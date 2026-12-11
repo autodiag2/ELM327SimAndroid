@@ -150,7 +150,7 @@ class CustomController(
      * state changes.
      */
     private fun validateSignalMultiplexers() {
-        for (multiplexer in blocks.filter { it.type == BlockController.Type.SIGNAL_MULTIPLEXER }) {
+        for (multiplexer in blocks.filterIsInstance<SignalMultiplexerBlockController>()) {
             val sources = links
                 .filter { it.to == multiplexer.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } }
@@ -159,9 +159,9 @@ class CustomController(
             } else {
                 try {
                     val unsupported = sources.firstOrNull {
-                        it.type != BlockController.Type.CUSTOM_SIGNAL &&
-                            it.type != BlockController.Type.SEND_SIGNAL &&
-                            !(it.type == BlockController.Type.SEND_OBD && it.customSignal != null)
+                        it !is CustomSignalBlockController &&
+                            it !is SignalSendBlockController &&
+                            !(it is ObdResponseBlockController && it.customSignal != null)
                     }
                     if (unsupported != null) {
                         "Block '" + unsupported.name + "' is not a signal source. Link a Custom Signal block."
@@ -233,9 +233,9 @@ class CustomController(
         from: BlockView,
         to: BlockView
     ) {
-        if (from.model!!.type == BlockController.Type.SHADOW ||
-            to.model!!.type == BlockController.Type.START ||
-            to.model!!.type == BlockController.Type.SHADOW
+        if (from.model is ShadowBlockController ||
+            to.model is StartBlockController ||
+            to.model is ShadowBlockController
         ) return
         val existingLink = links.find {
             it.from == from.model!!.id &&
@@ -245,15 +245,16 @@ class CustomController(
             onDataChanged()
             return
         }
-        if (to.model!!.type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+        if (to.model is SignalMultiplexerBlockController) {
             val sourceBlocks = links
                 .filter { it.to == to.model!!.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } } + from.model!!
+            val multiplexer = to.model as SignalMultiplexerBlockController
             val error = try {
                 val unsupported = sourceBlocks.firstOrNull {
-                    it.type != BlockController.Type.CUSTOM_SIGNAL &&
-                        it.type != BlockController.Type.SEND_SIGNAL &&
-                        !(it.type == BlockController.Type.SEND_OBD && it.customSignal != null)
+                    it !is CustomSignalBlockController &&
+                        it !is SignalSendBlockController &&
+                        !(it is ObdResponseBlockController && it.customSignal != null)
                 }
                 if (unsupported != null) {
                     "Block '${unsupported.name}' is not a signal source. Link a Custom Signal block."
@@ -266,13 +267,13 @@ class CustomController(
                 error.message ?: "The linked signals cannot be merged."
             }
             if (error != null) {
-                to.model!!.linkValidationError = error
-                to.model!!.linkValidationErrorFromAttempt = true
+                multiplexer.linkValidationError = error
+                multiplexer.linkValidationErrorFromAttempt = true
                 view?.refresh()
                 return
             }
-            to.model!!.linkValidationError = null
-            to.model!!.linkValidationErrorFromAttempt = false
+            multiplexer.linkValidationError = null
+            multiplexer.linkValidationErrorFromAttempt = false
         }
         val linkModel =
             LinkController(
@@ -289,7 +290,7 @@ class CustomController(
     
             linkModel.attachView(linkView)
         }
-        from.model!!.disabledPathTargets.remove(to.model!!.id)
+        (from.model as? PathRouterBlockController)?.disabledPathTargets?.remove(to.model!!.id)
         links.add(linkModel)
 
         onDataChanged()
@@ -301,18 +302,11 @@ class CustomController(
     ) {
         assert(parent != child)
 
-        if (
-            !parent.model!!.children.contains(
-                child.model!!.id
-            )
-        ) {
-            parent.model!!.children.add(
-                child.model!!.id
-            )
+        val parentModel = parent.model as? ContainerBlockController ?: return
+        if (!parentModel.children.contains(child.model!!.id)) {
+            parentModel.children.add(child.model!!.id)
         }
-
-        child.model!!.parent =
-            parent.model!!
+        child.model!!.parent = parentModel
 
         debugBlockTree()
         onDataChanged()
@@ -324,10 +318,8 @@ class CustomController(
     ) {
         assert(parent != child)
 
-        parent.model!!.children.remove(
-            child.model!!.id
-        )
-
+        val parentModel = parent.model as? ContainerBlockController ?: return
+        parentModel.children.remove(child.model!!.id)
         child.model!!.parent = null
 
         onDataChanged()
@@ -637,13 +629,12 @@ class CustomController(
         )
 
         links.remove(linkm)
-        blocks.find { it.id == linkm.from }?.disabledPathTargets?.remove(linkm.to)
-        blocks.find { it.id == linkm.to }
-            ?.takeIf { it.type == BlockController.Type.SIGNAL_MULTIPLEXER }
-            ?.let {
-                it.linkValidationError = null
-                it.linkValidationErrorFromAttempt = false
-            }
+        (blocks.find { it.id == linkm.from } as? PathRouterBlockController)
+            ?.disabledPathTargets?.remove(linkm.to)
+        (blocks.find { it.id == linkm.to } as? SignalMultiplexerBlockController)?.let {
+            it.linkValidationError = null
+            it.linkValidationErrorFromAttempt = false
+        }
 
         onDataChanged()
     }
@@ -660,24 +651,20 @@ class CustomController(
             else -> return
         }
 
-        for (shadow in blocks.filter {
+        for (shadow in blocks.filterIsInstance<ShadowBlockController>().filter {
             it.shadowTargetId == blockm.id
         }.toList()) {
             rmBlock(shadow)
         }
 
-        for (
-            childblock in
-            blockm.children.toList()
-        ) {
+        for (childblock in (blockm as? ContainerBlockController)?.children?.toList().orEmpty()) {
             rmBlock(childblock)
         }
 
+        (blockm.parent as? ContainerBlockController)?.children?.removeAll {
+            it == blockm.id
+        }
         if (blockm.parent != null) {
-            blockm.parent!!.children.removeAll {
-                it == blockm.id
-            }
-
             blockm.parent = null
         }
 
@@ -795,35 +782,11 @@ class CustomController(
                 }
         }
 
-        val block =
-            when (type) {
-                BlockController.Type.SEND_OBD ->
-                    ObdResponseBlockController(
-                        name = blockName
-                    )
-
-                BlockController.Type.SEND_SIGNAL ->
-                    SignalSendBlockController(
-                        name = blockName
-                    )
-
-                BlockController.Type.CUSTOM_SIGNAL ->
-                    CustomSignalBlockController(
-                        name = blockName
-                    )
-
-                BlockController.Type.SIGNAL_MULTIPLEXER ->
-                    SignalMultiplexerBlockController(
-                        name = blockName
-                    )
-
-                else ->
-                    BlockController.create(
-                        type = type,
-                        name = blockName,
-                        interpretEscapes = type != BlockController.Type.SEND_OBD
-                    )
-            }
+        val block = BlockController.create(
+            type = type,
+            name = blockName,
+            interpretEscapes = type != BlockController.Type.SEND_OBD
+        )
 
         val view = this.view
         if ( view != null ) {
@@ -839,14 +802,8 @@ class CustomController(
 
         blocks.add(block)
 
-        if (
-            to?.type ==
-            BlockController.Type.CONTAINER
-        ) {
-            to.children.add(
-                block.id
-            )
-
+        if (to is ContainerBlockController) {
+            to.children.add(block.id)
             block.parent = to
         }
 
@@ -1121,16 +1078,16 @@ class CustomController(
         targetId: Int
     ) {
         if (feedbackIfRunning()) return
+        val pathRouter = router as? PathRouterBlockController ?: return
         if (
-            router.type != BlockController.Type.PATH_ROUTER ||
-            blocks.none { it === router } ||
-            links.none { it.from == router.id && it.to == targetId }
+            blocks.none { it === pathRouter } ||
+            links.none { it.from == pathRouter.id && it.to == targetId }
         ) {
             return
         }
 
-        if (!router.disabledPathTargets.add(targetId)) {
-            router.disabledPathTargets.remove(targetId)
+        if (!pathRouter.disabledPathTargets.add(targetId)) {
+            pathRouter.disabledPathTargets.remove(targetId)
         }
         onDataChanged()
     }
@@ -1254,7 +1211,7 @@ class CustomController(
             /*
             * Children are rebuilt below, so don't keep the original IDs.
             */
-            duplicate.children.clear()
+            (duplicate as? ContainerBlockController)?.children?.clear()
             duplicate.parent = parent
 
             val view = this.view
@@ -1293,7 +1250,7 @@ class CustomController(
             /*
             * Rebuild the container hierarchy using the new IDs.
             */
-            for (childId in original.children) {
+            for (childId in (original as? ContainerBlockController)?.children.orEmpty()) {
                 val child =
                     blocks.find {
                         it.id == childId
@@ -1305,7 +1262,7 @@ class CustomController(
                         duplicate
                     )
 
-                duplicate.children.add(
+                (duplicate as? ContainerBlockController)?.children?.add(
                     duplicateChild.id
                 )
             }
@@ -1324,18 +1281,18 @@ class CustomController(
         }
 
         for ((originalId, duplicate) in originalToDuplicate) {
-            val original = blocks.find { it.id == originalId } ?: continue
-            if (original.type != BlockController.Type.PATH_ROUTER) continue
-            duplicate.disabledPathTargets.clear()
-            duplicate.pathButtonLabels.clear()
+            val original = blocks.find { it.id == originalId } as? PathRouterBlockController ?: continue
+            val duplicateRouter = duplicate as? PathRouterBlockController ?: continue
+            duplicateRouter.disabledPathTargets.clear()
+            duplicateRouter.pathButtonLabels.clear()
             for (targetId in original.disabledPathTargets) {
                 originalToDuplicate[targetId]?.id?.let {
-                    duplicate.disabledPathTargets.add(it)
+                    duplicateRouter.disabledPathTargets.add(it)
                 }
             }
             for ((targetId, label) in original.pathButtonLabels) {
                 originalToDuplicate[targetId]?.id?.let {
-                    duplicate.pathButtonLabels[it] = label
+                    duplicateRouter.pathButtonLabels[it] = label
                 }
             }
         }
@@ -1351,8 +1308,8 @@ class CustomController(
             links.filter { link ->
                 val source = blocks.find { it.id == link.from }
                 val destination = blocks.find { it.id == link.to }
-                source?.type != BlockController.Type.SHADOW &&
-                    destination?.type != BlockController.Type.SHADOW &&
+                source !is ShadowBlockController &&
+                    destination !is ShadowBlockController &&
                     originalToDuplicate.containsKey(link.from) &&
                     originalToDuplicate.containsKey(link.to)
             }
@@ -1431,7 +1388,7 @@ class CustomController(
         if (feedbackIfRunning()) return
         if (selectedBlocks.size != 1 || selectedLinks.isNotEmpty()) return
         val target = blocks.find { it.id == selectedBlocks.first() } ?: return
-        if (target.type == BlockController.Type.SHADOW) return
+        if (target is ShadowBlockController) return
         val blockView = view?.addBlock(
             model = ShadowBlockController(targetId = target.id)
         ) ?: return
@@ -1642,11 +1599,9 @@ class CustomController(
             }
         }
 
-        for (shadow in importedBlocks.filter {
-            it.type == BlockController.Type.SHADOW
-        }) {
+        for (shadow in importedBlocks.filterIsInstance<ShadowBlockController>()) {
             val target = importedBlocks.find { it.id == shadow.shadowTargetId }
-            if (target == null || target.type == BlockController.Type.SHADOW) {
+            if (target == null || target is ShadowBlockController) {
                 parseErrorHandler?.invoke(
                     "Shadow block #${shadow.id} must reference an existing non-shadow block"
                 )
@@ -1658,7 +1613,7 @@ class CustomController(
          * Validate and rebuild parent relationships.
          */
         for (parent in importedBlocks) {
-            for (childId in parent.children) {
+            for (childId in (parent as? ContainerBlockController)?.children.orEmpty()) {
                 val child =
                     importedBlocks.find {
                         it.id == childId
@@ -1791,8 +1746,8 @@ class CustomController(
 
             val source = blocks.find { it.id == from } ?: continue
             val destination = blocks.find { it.id == to } ?: continue
-            if (source.type == BlockController.Type.SHADOW ||
-                destination.type == BlockController.Type.SHADOW
+            if (source is ShadowBlockController ||
+                destination is ShadowBlockController
             ) {
                 parseErrorHandler?.invoke(
                     "Shadow blocks cannot be connected"
@@ -1857,15 +1812,12 @@ class CustomController(
                     ?.toString()
                     ?: "null"
 
-            val childrenIds =
-                if (block.children.isEmpty()) {
-                    "[]"
-                } else {
-                    block.children.joinToString(
-                        prefix = "[",
-                        postfix = "]"
-                    )
-                }
+            val children = (block as? ContainerBlockController)?.children.orEmpty()
+            val childrenIds = if (children.isEmpty()) {
+                "[]"
+            } else {
+                children.joinToString(prefix = "[", postfix = "]")
+            }
 
             logDebug(
                 "${indent}Block #${block.id} " +
@@ -1874,7 +1826,7 @@ class CustomController(
                     "children=$childrenIds"
             )
 
-            for (childId in block.children) {
+            for (childId in (block as? ContainerBlockController)?.children.orEmpty()) {
                 val child =
                     blocks.find {
                         it.id == childId
@@ -1923,7 +1875,7 @@ class CustomController(
                 return
             }
 
-            for (childId in block.children) {
+            for (childId in (block as? ContainerBlockController)?.children.orEmpty()) {
                 blocks.find {
                     it.id == childId
                 }?.let {
@@ -1942,7 +1894,7 @@ class CustomController(
                     "UNREACHED Block #${block.id} " +
                         "type=${block.type} " +
                         "parent=${block.parent?.id ?: "null"} " +
-                        "children=${block.children}"
+                        "children=${(block as? ContainerBlockController)?.children.orEmpty()}"
                 )
             }
         }

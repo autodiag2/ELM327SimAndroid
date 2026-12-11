@@ -16,7 +16,7 @@ class OrBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
-) : GateBlockController(type = BlockController.Type.OR, name = name, view = view, parent = parent, id = id)
+) : GateBlockController(name = name, view = view, parent = parent, id = id)
 
 internal object OrBlockBehavior : BlockControllerBehavior {
     override val typeName = "or"

@@ -28,20 +28,30 @@ class ReceiveBlockController(
     name: String = "Recv", timeoutMs: Int = DEFAULT_TIMEOUT_MS, match: String = "regex",
     ignoreCase: Boolean = false, text: String = "", interpretEscapes: Boolean = true,
     view: BlockView? = null, parent: BlockController? = null, id: Int? = null
-) : BlockController(type = BlockController.Type.RECV, timeoutMs = timeoutMs, name = name, match = match, ignoreCase = ignoreCase, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id)
+) : TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id) {
+    var match: String = match
+    var ignoreCase: Boolean = ignoreCase
+}
 
 internal object ReceiveBlockBehavior : BlockControllerBehavior {
     override val typeName = "recv"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply {
-        put("name", block.name); put("timeoutMs", block.timeoutMs); put("match", block.match)
-        put("ignoreCase", block.ignoreCase); put("text", block.text); put("interpret_esc", block.interpretEscapes)
+    override fun toJsonContent(block: BlockController): JSONObject {
+        val receive = block as ReceiveBlockController
+        return JSONObject().apply {
+            put("name", receive.name)
+            put("timeoutMs", receive.timeoutMs)
+            put("match", receive.match)
+            put("ignoreCase", receive.ignoreCase)
+            put("text", receive.text)
+            put("interpret_esc", receive.interpretEscapes)
+        }
     }
     override fun fromJson(content: JSONObject, id: Int) = ReceiveBlockController(
         content.optString("name", "Recv"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
         content.optString("match", "regex"), content.optBoolean("ignoreCase", false),
         content.optString("text", ""), content.optBoolean("interpret_esc", true), id = id
     )
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as ReceiveBlockController) {
 
         val layout =
             android.view.LayoutInflater
@@ -57,7 +67,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             )
 
         timeout.setText(
-            block.timeoutMs
+            timeoutMs
                 .toString()
         )
 
@@ -91,7 +101,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             )
 
         initial_text.setText(
-            block.text
+            text
         )
 
         val ignore_case =
@@ -100,7 +110,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             )
 
         ignore_case.isChecked =
-            block.ignoreCase
+            ignoreCase
 
         val escapes =
             layout.findViewById<CheckBox>(
@@ -109,9 +119,6 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         escapes.isChecked =
             interpretEscapes
-        if (type == BlockController.Type.SEND_OBD) {
-            escapes.visibility = android.view.View.GONE
-        }
 
         android.app.AlertDialog.Builder(
             view!!.context
@@ -158,7 +165,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
     
     } }
     override fun recvMatches(block: BlockController, received: ByteArray, expectedText: String): Boolean {
-        with(block) {
+        with(block as ReceiveBlockController) {
 
         val expected =
             if (interpretEscapes) {

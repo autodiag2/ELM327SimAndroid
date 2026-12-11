@@ -25,16 +25,16 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class ClientConnectedBlockController(name: String = "Client connected", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.CLIENT_CONNECTED, name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
+    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
 
 internal object ClientConnectedBlockBehavior : BlockControllerBehavior {
     override val typeName = "client_connected"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("name", block.name); put("timeoutMs", block.timeoutMs) }
+    override fun toJsonContent(block: BlockController) = (block as ClientConnectedBlockController).let { JSONObject().apply { put("name", it.name); put("timeoutMs", it.timeoutMs) } }
     override fun fromJson(content: JSONObject, id: Int) =
         ClientConnectedBlockController(content.optString("name", "Client connected"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id)
-    override fun edit(block: BlockController) = editClientConnectionStateBlock(block)
+    override fun edit(block: BlockController) = editClientConnectionStateBlock(block as TimedBlockController)
 }
-internal fun editClientConnectionStateBlock(block: BlockController) {
+internal fun editClientConnectionStateBlock(block: TimedBlockController) {
     with(block) {
 
         val layout =

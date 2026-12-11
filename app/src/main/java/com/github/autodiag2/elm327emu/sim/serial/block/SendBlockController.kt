@@ -25,17 +25,17 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SendBlockController(name: String = "Send", timeoutMs: Int = DEFAULT_TIMEOUT_MS, text: String = "", interpretEscapes: Boolean = true, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.SEND, timeoutMs = timeoutMs, name = name, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id)
+    TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id)
 
 internal object SendBlockBehavior : BlockControllerBehavior {
     override val typeName = "send"
-    override fun toJsonContent(block: BlockController) = JSONObject().apply { put("name", block.name); put("timeoutMs", block.timeoutMs); put("text", block.text); put("interpret_esc", block.interpretEscapes) }
+    override fun toJsonContent(block: BlockController) = (block as SendBlockController).let { send -> JSONObject().apply { put("name", send.name); put("timeoutMs", send.timeoutMs); put("text", send.text); put("interpret_esc", send.interpretEscapes) } }
     override fun fromJson(content: JSONObject, id: Int) =
         SendBlockController(content.optString("name", "Send"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), content.optString("text", ""), content.optBoolean("interpret_esc", true), id = id)
     override fun edit(block: BlockController) = editSendBlock(block)
 }
 internal fun editSendBlock(block: BlockController) {
-    with(block) {
+    with(block as TimedTextBlockController) {
 
         val layout =
             android.view.LayoutInflater
@@ -51,7 +51,7 @@ internal fun editSendBlock(block: BlockController) {
             )
 
         timeout.setText(
-            block.timeoutMs
+            timeoutMs
                 .toString()
         )
 
@@ -66,7 +66,7 @@ internal fun editSendBlock(block: BlockController) {
             )
 
         initial_text.setText(
-            block.text
+            text
         )
 
         val hexValidationError = TextView(view!!.context).apply {
@@ -75,7 +75,7 @@ internal fun editSendBlock(block: BlockController) {
             visibility = android.view.View.GONE
         }
 
-        if (type == BlockController.Type.SEND_OBD) {
+        if (this is ObdResponseBlockController) {
             initial_text_label.setText(R.string.sim_customserial_edit_send_hex_text_label)
             layout.addView(hexValidationError, layout.indexOfChild(initial_text) + 1)
 
@@ -113,21 +113,14 @@ internal fun editSendBlock(block: BlockController) {
 
         escapes.isChecked =
             interpretEscapes
-        if (type == BlockController.Type.SIGNAL_MULTIPLEXER) {
-            timeout.visibility = android.view.View.GONE
-        }
-        if (type == BlockController.Type.SEND_OBD || type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+        if (this is ObdResponseBlockController) {
             escapes.visibility = android.view.View.GONE
-        }
-        if (type == BlockController.Type.SIGNAL_MULTIPLEXER) {
-            initial_text.visibility = android.view.View.GONE
         }
 
         val dialog = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
-                when (type) {
-                    BlockController.Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
-                    BlockController.Type.SIGNAL_MULTIPLEXER -> R.string.sim_custom_serial_script_block_name_signal_multiplexer
+                when (this) {
+                    is ObdResponseBlockController -> R.string.sim_custom_serial_script_block_name_send_obd
                     else -> R.string.sim_custom_serial_script_send
                 }
             )
@@ -138,7 +131,7 @@ internal fun editSendBlock(block: BlockController) {
 
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (type == BlockController.Type.SEND_OBD && validateObdHexAscii(initial_text.text.toString(), allowExpressions = true) != null) {
+                if (this is ObdResponseBlockController && validateObdHexAscii(initial_text.text.toString(), allowExpressions = true) != null) {
                     val error = validateObdHexAscii(initial_text.text.toString(), allowExpressions = true)
                     hexValidationError.text = when (error) {
                         HexAsciiValidationError.EMPTY ->

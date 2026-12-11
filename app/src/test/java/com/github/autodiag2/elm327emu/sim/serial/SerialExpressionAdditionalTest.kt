@@ -168,10 +168,8 @@ class StateMachineExpressionTest {
         host = TestHost()
         host.currentEol = "\r"
 
-        val start = BlockController(type = BlockController.Type.START, id = 21)
-        val write = BlockController(
-            type = BlockController.Type.VARIABLE_WRITE,
-            variableName = "\$eol",
+        val start = StartBlockController(id = 21)
+        val write = VariableWriteBlockController(variableName = "\$eol",
             valueExpression = "'\\n'",
             id = 22
         )
@@ -192,16 +190,12 @@ class StateMachineExpressionTest {
         host = TestHost()
         host.currentEol = "\r\n"
 
-        val start = BlockController(type = BlockController.Type.START, id = 1)
-        val expected = BlockController(
-            type = BlockController.Type.VARIABLE_WRITE,
-            variableName = "expected",
+        val start = StartBlockController(id = 1)
+        val expected = VariableWriteBlockController(variableName = "expected",
             valueExpression = "'PING'",
             id = 2
         )
-        val reply = BlockController(
-            type = BlockController.Type.VARIABLE_WRITE,
-            variableName = "reply",
+        val reply = VariableWriteBlockController(variableName = "reply",
             valueExpression = "\$expected + ' OK'",
             id = 3
         )
@@ -261,16 +255,12 @@ class StateMachineExpressionTest {
     fun logBlocksInterpolateVariableValues() = runBlocking {
         host = TestHost()
 
-        val start = BlockController(type = BlockController.Type.START, id = 10)
-        val write = BlockController(
-            type = BlockController.Type.VARIABLE_WRITE,
-            variableName = "answer",
+        val start = StartBlockController(id = 10)
+        val write = VariableWriteBlockController(variableName = "answer",
             valueExpression = "40 + 2",
             id = 11
         )
-        val log = BlockController(
-            type = BlockController.Type.LOG,
-            text = "answer=\$answer",
+        val log = LogBlockController(text = "answer=\$answer",
             id = 12
         )
 
@@ -294,9 +284,7 @@ class StateMachineExpressionTest {
     private fun receiveBlock(
         id: Int,
         text: String
-    ) = BlockController(
-        type = BlockController.Type.RECV,
-        timeoutMs = 5000,
+    ) = ReceiveBlockController(timeoutMs = 5000,
         text = text,
         match = "exact",
         ignoreCase = false,
@@ -306,9 +294,7 @@ class StateMachineExpressionTest {
     private fun sendBlock(
         id: Int,
         text: String
-    ) = BlockController(
-        type = BlockController.Type.SEND,
-        text = text,
+    ) = SendBlockController(text = text,
         id = id
     )
 

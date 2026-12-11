@@ -182,7 +182,7 @@ class StateMachine(
             paths
                 .filter {
                     it.state == State.WAIT &&
-                        it.block.type == BlockController.Type.RECV
+                        it.block is ReceiveBlockController
                 }
                 .map { it.block }
         } else {
@@ -242,16 +242,17 @@ class StateMachine(
     private fun setBlockStateBackPropagate(
         block: BlockController
     ) {
-        if (block.type == BlockController.Type.CONTAINER) {
+        if (block is ContainerBlockController) {
+            val container = block
             val result =
                 run {
                     var atLeastOneInProgress = false
                     var allSuccess = true
                     var atLeastOneFailed = false
 
-                    for (childId in block.children) {
+                    for (childId in container.children) {
                         val child = resolveBlock(childId)
-                        if (child.type == BlockController.Type.SHADOW) continue
+                        if (child is ShadowBlockController) continue
 
                         if (
                             child.state ==
@@ -333,10 +334,11 @@ class StateMachine(
         }
     }
 
-    private fun resetContainerChildren(container: BlockController) {
+    private fun resetContainerChildren(block: BlockController) {
+        val container = block as? ContainerBlockController ?: return
         for (childId in container.children) {
             val child = resolveBlock(childId)
-            if (child.type == BlockController.Type.SHADOW) continue
+            if (child is ShadowBlockController) continue
 
             if (child.state != BlockController.State.IDLE) {
                 child.state = BlockController.State.IDLE
@@ -346,7 +348,7 @@ class StateMachine(
                 )
             }
 
-            if (child.type == BlockController.Type.CONTAINER) {
+            if (child is ContainerBlockController) {
                 resetContainerChildren(child)
             }
         }
@@ -683,23 +685,18 @@ class StateMachine(
         while (iterator.hasNext()) {
             val event = iterator.next()
 
-            val expectedType = when (event) {
-                ClientEvent.CONNECTED ->
-                    BlockController.Type.CLIENT_CONNECTED
-
-                ClientEvent.DISCONNECTED ->
-                    BlockController.Type.CLIENT_DISCONNECTED
-            }
-
             val path = paths.firstOrNull {
                 it.state == State.WAIT &&
-                    it.block.type == expectedType
+                    when (event) {
+                        ClientEvent.CONNECTED -> it.block is ClientConnectedBlockController
+                        ClientEvent.DISCONNECTED -> it.block is ClientDisconnectedBlockController
+                    }
             } ?: continue
 
             iterator.remove()
 
             logDebug(
-                "EXEC $expectedType MATCH " +
+                "EXEC $event MATCH " +
                     "block=${path.block.id} path=${path.id}"
             )
 
@@ -772,12 +769,12 @@ class StateMachine(
         val scopedBlocks =
             controller.blocks.filter {
                 it.parent == container &&
-                    it.type != BlockController.Type.SHADOW
+                    it !is ShadowBlockController
             }
 
         val startBlocks =
             scopedBlocks.filter {
-                it.type == BlockController.Type.START
+                it is StartBlockController
             }
 
         if (startBlocks.isNotEmpty()) {
@@ -810,7 +807,7 @@ class StateMachine(
             controller.blocks
                 .filter {
                     it.parent == block.parent &&
-                        it.type != BlockController.Type.SHADOW
+                        it !is ShadowBlockController
                 }
                 .map {
                     it.id
@@ -910,7 +907,7 @@ class StateMachine(
         val removedPaths =
             paths.filter {
                 !currentBlocks.containsKey(it.block.id) ||
-                    it.block.type == BlockController.Type.SHADOW
+                    it.block is ShadowBlockController
             }
 
         for (path in removedPaths) {
@@ -1022,18 +1019,16 @@ class StateMachine(
 
             when (path.state) {
                 State.WAIT -> {
-                    when (block.type) {
-                        BlockController.Type.DELAY -> {
-                            path.wakeTime =
-                                now + block.timeoutMs
+                    when (block) {
+                        is DelayBlockController -> {
+                            path.wakeTime = now + block.timeoutMs
                         }
-                        BlockController.Type.RECV -> {
-                            path.wakeTime =
-                                if (hasIncomingLink(block)) {
-                                    now + block.timeoutMs
-                                } else {
-                                    Long.MAX_VALUE
-                                }
+                        is ReceiveBlockController -> {
+                            path.wakeTime = if (hasIncomingLink(block)) {
+                                now + block.timeoutMs
+                            } else {
+                                Long.MAX_VALUE
+                            }
                         }
                         else -> {
                             path.state = State.READY
@@ -1088,10 +1083,8 @@ class StateMachine(
 
         for (path in paths.toList()) {
             val block = path.block
-            val isTimeout = (
-                block.timeoutMs > 0 ||
-                block.type == BlockController.Type.DELAY
-            )
+            val isTimeout =
+                ((block as? TimedBlockController)?.timeoutMs ?: 0) > 0
             when (path.state) {
                 State.READY -> {
                     execute(path)
@@ -1101,8 +1094,8 @@ class StateMachine(
                     if (
                         isTimeout && now >= path.wakeTime
                     ) {
-                        when ( block.type ) {
-                            BlockController.Type.DELAY -> {
+                        when ( block ) {
+                            is DelayBlockController -> {
                                 path.state =
                                     State.READY
                                 
@@ -1113,10 +1106,10 @@ class StateMachine(
         
                                 advance(path)
                             }
-                            BlockController.Type.CLIENT_DISCONNECTED,
-                            BlockController.Type.CLIENT_CONNECTED,
-                            BlockController.Type.SEND,
-                            BlockController.Type.RECV -> {
+                            is ClientDisconnectedBlockController,
+                            is ClientConnectedBlockController,
+                            is SendBlockController,
+                            is ReceiveBlockController -> {
                                 events.trySend(
                                     Event.Timeout(
                                         path.id
@@ -1168,22 +1161,15 @@ class StateMachine(
         }
     }
 
-    private fun isGate(
-        block: BlockController
-    ): Boolean {
-        return block.type == BlockController.Type.AND ||
-            block.type == BlockController.Type.OR ||
-            block.type == BlockController.Type.XOR ||
-            block.type == BlockController.Type.NOT ||
-            block.type == BlockController.Type.SIGNAL_MULTIPLEXER
-    }
+    private fun isGate(block: BlockController): Boolean =
+        block is GateBlockController || block is SignalMultiplexerBlockController
 
     private fun gateInputs(gate: BlockController): List<BlockController> {
         return controller.links
             .filter { it.to == gate.id }
             .mapNotNull { link ->
                 controller.blocks.find {
-                    it.id == link.from && it.type != BlockController.Type.SHADOW
+                    it.id == link.from && it !is ShadowBlockController
                 }
             }
     }
@@ -1268,9 +1254,9 @@ class StateMachine(
             return null
         }
 
-        return when (block.type) {
+        return when (block) {
 
-            BlockController.Type.AND -> {
+            is AndBlockController -> {
                 when {
                     failedCount > 0 ->
                         BlockController.State.FAILED
@@ -1283,7 +1269,7 @@ class StateMachine(
                 }
             }
 
-            BlockController.Type.OR -> {
+            is OrBlockController -> {
                 when {
                     successCount > 0 ->
                         BlockController.State.SUCCESS
@@ -1296,7 +1282,7 @@ class StateMachine(
                 }
             }
 
-            BlockController.Type.XOR -> {
+            is XorBlockController -> {
                 when {
                     successCount > 1 ->
                         BlockController.State.FAILED
@@ -1312,7 +1298,7 @@ class StateMachine(
                 }
             }
 
-            BlockController.Type.NOT -> {
+            is NotBlockController -> {
                 when {
                     successCount > 0 ->
                         BlockController.State.FAILED
@@ -1325,7 +1311,7 @@ class StateMachine(
                 }
             }
 
-            BlockController.Type.SIGNAL_MULTIPLEXER -> {
+            is SignalMultiplexerBlockController -> {
                 when {
                     inputs.isEmpty() || failedCount > 0 ->
                         BlockController.State.FAILED
@@ -1353,7 +1339,7 @@ class StateMachine(
             .filter { it.from == path.block.id }
             .mapNotNull { link ->
                 controller.blocks.find {
-                    it.id == link.to && it.type != BlockController.Type.SHADOW
+                    it.id == link.to && it !is ShadowBlockController
                 }
             }
             .any { isGate(it) }
@@ -1476,7 +1462,7 @@ class StateMachine(
     }
 
     private fun executeSendObd(
-        block: ObdResponseBlockController,
+        block: ObdResponsePayload,
         onOutput: ((ByteArray) -> Unit)?,
         signalSources: List<BlockController> = emptyList()
     ) {
@@ -1582,7 +1568,7 @@ class StateMachine(
 
         logDebug("EXEC $blockType($blockId) path=${path.id}")
 
-        if (blockType == BlockController.Type.CONTAINER) {
+        if (block is ContainerBlockController) {
             resetContainerChildren(block)
         }
 
@@ -1592,8 +1578,8 @@ class StateMachine(
         )
 
         try {
-            when (blockType) {
-                BlockController.Type.START -> {
+            when (block) {
+                is StartBlockController -> {
                     setBlockState(
                         block,
                         BlockController.State.SUCCESS
@@ -1601,7 +1587,7 @@ class StateMachine(
 
                     advance(path)
                 }
-                BlockController.Type.PATH_ROUTER -> {
+                is PathRouterBlockController -> {
                     setBlockState(
                         block,
                         BlockController.State.SUCCESS
@@ -1609,7 +1595,7 @@ class StateMachine(
 
                     advance(path)
                 }
-                BlockController.Type.LOG -> {
+                is LogBlockController -> {
                     appendLogToPanel(expressionEngine.interpolate(block.text), block.logLevel)
 
                     setBlockState(
@@ -1619,7 +1605,7 @@ class StateMachine(
 
                     advance(path)
                 }
-                BlockController.Type.VARIABLE_WRITE -> {
+                is VariableWriteBlockController -> {
                     expressionEngine.setVariable(
                         block.variableName,
                         expressionEngine.evaluate(block.valueExpression)
@@ -1633,10 +1619,10 @@ class StateMachine(
                     advance(path)
                     refreshReceiveMatchers()
                 }
-                BlockController.Type.CLIENT_CONNECTED,
-                BlockController.Type.CLIENT_DISCONNECTED -> {
+                is ClientConnectedBlockController,
+                is ClientDisconnectedBlockController -> {
                     val expectedEvent =
-                        if (blockType == BlockController.Type.CLIENT_CONNECTED) {
+                        if (block is ClientConnectedBlockController) {
                             ClientEvent.CONNECTED
                         } else {
                             ClientEvent.DISCONNECTED
@@ -1660,7 +1646,7 @@ class StateMachine(
                         path.state = State.WAIT
                     }
                 }
-                BlockController.Type.DELAY -> {
+                is DelayBlockController -> {
                     path.wakeTime =
                         System.currentTimeMillis() +
                             block.timeoutMs
@@ -1668,7 +1654,7 @@ class StateMachine(
                     path.state = State.WAIT
                 }
 
-                BlockController.Type.SEND -> {
+                is SendBlockController -> {
                     executeSend(block, path.outputHandler)
 
                     setBlockState(
@@ -1679,19 +1665,16 @@ class StateMachine(
                     advance(path)
                 }
 
-                BlockController.Type.SEND_OBD,
-                BlockController.Type.SEND_SIGNAL,
-                BlockController.Type.CUSTOM_SIGNAL -> {
-                    val isSignalSource = block.type == BlockController.Type.SEND_SIGNAL ||
-                        block.type == BlockController.Type.CUSTOM_SIGNAL ||
-                        (block.type == BlockController.Type.SEND_OBD && block.customSignal != null)
+                is ObdResponseBlockController -> {
+                    val isSignalSource = block is SignalSendBlockController ||
+                        block is CustomSignalBlockController || block.customSignal != null
                     val isConsumedByMultiplexer = isSignalSource && controller.links.any { link ->
                         link.from == block.id && controller.blocks.any { target ->
-                            target.id == link.to && target.type == BlockController.Type.SIGNAL_MULTIPLEXER
+                            target.id == link.to && target is SignalMultiplexerBlockController
                         }
                     }
                     if (!isConsumedByMultiplexer) {
-                        executeSendObd(block as ObdResponseBlockController, path.outputHandler)
+                        executeSendObd(block, path.outputHandler)
                     }
 
                     setBlockState(
@@ -1702,11 +1685,11 @@ class StateMachine(
                     advance(path)
                 }
 
-                BlockController.Type.SIGNAL_MULTIPLEXER -> {
+                is SignalMultiplexerBlockController -> {
                     when (evaluateGate(block)) {
                         BlockController.State.SUCCESS -> {
                             val sources = gateInputs(block)
-                            executeSendObd(block as ObdResponseBlockController, path.outputHandler, sources)
+                            executeSendObd(block, path.outputHandler, sources)
                             setBlockState(block, BlockController.State.SUCCESS)
                             advance(path)
                         }
@@ -1722,7 +1705,7 @@ class StateMachine(
                     }
                 }
 
-                BlockController.Type.RECV -> {
+                is ReceiveBlockController -> {
                     val isRoot = !hasIncomingLink(block)
 
                     if (isRoot) {
@@ -1737,7 +1720,7 @@ class StateMachine(
                     path.state = State.WAIT
                 }
 
-                BlockController.Type.CONTAINER -> {
+                is ContainerBlockController -> {
                     setBlockState(
                         block,
                         BlockController.State.IN_PROGRESS
@@ -1746,7 +1729,7 @@ class StateMachine(
                     val childBlocks =
                         controller.blocks.filter {
                             it.parent == block &&
-                                it.type != BlockController.Type.SHADOW
+                                it !is ShadowBlockController
                         }
 
                     val childRoots = containerGetRootBlocks(block)
@@ -1772,20 +1755,17 @@ class StateMachine(
                         }
                     }
                 }
-                BlockController.Type.AND,
-                BlockController.Type.OR,
-                BlockController.Type.XOR,
-                BlockController.Type.NOT -> {
+                is GateBlockController -> {
                     evaluateGatePath(path)
                 }
-                BlockController.Type.SHADOW -> {
+                is ShadowBlockController -> {
                     path.state = State.FINISHED
                 }
             }
         } catch (
             e: TimeoutCancellationException
         ) {
-            logDebug("EXEC $blockType($blockId) TIMEOUT(${block.timeoutMs}ms)")
+            logDebug("EXEC $blockType($blockId) TIMEOUT(${(block as? TimedBlockController)?.timeoutMs ?: 0}ms)")
 
             failBlock(path)
         } catch (e: Exception) {
@@ -1814,7 +1794,7 @@ class StateMachine(
     }
 
     private suspend fun executeSend(
-        block: BlockController,
+        block: SendBlockController,
         onOutput: ((ByteArray) -> Unit)?
     ) {
         val text = expressionEngine.interpolate(block.text)
@@ -1900,13 +1880,13 @@ class StateMachine(
             paths
                 .filter {
                     it.state == State.WAIT &&
-                    it.block.type == BlockController.Type.RECV
+                    it.block is ReceiveBlockController
                 }
                 .toList()
 
         for (path in waitingPaths) {
             val expectedText = try {
-                expressionEngine.interpolate(path.block.text)
+                expressionEngine.interpolate((path.block as ReceiveBlockController).text)
             } catch (e: Exception) {
                 logDebug("Cannot evaluate receive expression for block " + path.block.id + ": " + e.message)
                 failBlock(path)
@@ -1997,7 +1977,7 @@ class StateMachine(
             "${path.block.type} TIMEOUT " +
                 "path=${path.id} " +
                 "block=${path.block.id} " +
-                "timeout=${path.block.timeoutMs}ms"
+                "timeout=${(path.block as? TimedBlockController)?.timeoutMs ?: 0}ms"
         )
 
         failBlock(path)
@@ -2034,13 +2014,14 @@ class StateMachine(
                 .filter {
                     it.from == fromId &&
                         (
-                            path.block.type != BlockController.Type.PATH_ROUTER ||
-                                it.to !in path.block.disabledPathTargets
+                            (path.block as? PathRouterBlockController)?.let { router ->
+                                it.to !in router.disabledPathTargets
+                            } ?: true
                             )
                 }
                 .mapNotNull { link ->
                     controller.blocks.find {
-                        it.id == link.to && it.type != BlockController.Type.SHADOW
+                        it.id == link.to && it !is ShadowBlockController
                     }
                 }
 
@@ -2079,7 +2060,7 @@ class StateMachine(
                 )
 
                 path.state = State.FINISHED
-                if (firstBlock.type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+                if (firstBlock is SignalMultiplexerBlockController) {
                     evaluateSignalMultiplexerPath(existingPath)
                 } else {
                     evaluateGatePath(existingPath)
@@ -2103,7 +2084,7 @@ class StateMachine(
                             "BLOCK ${block.id}"
                     )
 
-                    if (block.type == BlockController.Type.SIGNAL_MULTIPLEXER) {
+                    if (block is SignalMultiplexerBlockController) {
                         evaluateSignalMultiplexerPath(existingPath)
                     } else {
                         evaluateGatePath(existingPath)
@@ -2154,7 +2135,7 @@ class StateMachine(
         outputHandler: ((ByteArray) -> Unit)? = null
     ) {
         val block = resolveBlock(blockAny)
-        if (block.type == BlockController.Type.SHADOW) return
+        if (block is ShadowBlockController) return
         val path =
             Path(
                 id = nextPathId++,

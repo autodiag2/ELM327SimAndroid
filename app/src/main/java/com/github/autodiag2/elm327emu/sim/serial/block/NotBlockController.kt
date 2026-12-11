@@ -16,7 +16,7 @@ class NotBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
-) : GateBlockController(type = BlockController.Type.NOT, name = name, view = view, parent = parent, id = id)
+) : GateBlockController(name = name, view = view, parent = parent, id = id)
 
 internal object NotBlockBehavior : BlockControllerBehavior {
     override val typeName = "not"

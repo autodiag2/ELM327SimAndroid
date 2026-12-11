@@ -102,7 +102,8 @@ open class BlockView(
     }
 
     private fun containerResolveChilds(): List<BlockController> {
-        return model!!.children.mapNotNull { childId ->
+        val container = model as? ContainerBlockController ?: return emptyList()
+        return container.children.mapNotNull { childId ->
             containerResolveChild(childId)
         }
     }
@@ -131,8 +132,7 @@ open class BlockView(
          */
         for (childBlock in children) {
             if (
-                childBlock.type ==
-                BlockController.Type.CONTAINER
+                childBlock is ContainerBlockController
             ) {
                 childBlock.view!!.updateContainerBounds()
             }
@@ -273,30 +273,11 @@ open class BlockView(
 
     private fun getSummary(maxLines: Int = summaryMaxLines): List<String> {
         val content = contentModel()
-        val summary = when (content.type) {
-            BlockController.Type.START ->
-                ""
-
-            BlockController.Type.DELAY ->
-                "${content.timeoutMs}ms"
-
-            BlockController.Type.SEND ->
-                content.text
-
-            BlockController.Type.SEND_OBD -> {
-                val config = content.customSignal
-                if (config == null) {
-                    content.text
-                } else {
-                    val value = content.signalValue.let {
-                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
-                    }
-                    content.text + "\n" + config.name + "\n" + value +
-                        config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-                }
-            }
-
-            BlockController.Type.SEND_SIGNAL -> {
+        val summary = when (content) {
+            is StartBlockController -> ""
+            is DelayBlockController -> "undefinedms"
+            is SendBlockController -> content.text
+            is SignalSendBlockController -> {
                 val signal = content.getSignal()
                 if (signal == null) {
                     content.signalPath
@@ -308,8 +289,7 @@ open class BlockView(
                     content.getSignalDisplayName(context) + "\n" + value + unit
                 }
             }
-
-            BlockController.Type.CUSTOM_SIGNAL -> {
+            is CustomSignalBlockController -> {
                 val config = content.customSignal
                 if (config == null) {
                     ""
@@ -320,45 +300,43 @@ open class BlockView(
                     value + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
             }
-
-            BlockController.Type.RECV ->
-                content.text
-
-            BlockController.Type.LOG -> content.text
-            BlockController.Type.VARIABLE_WRITE ->
-                content.variableName + " = " + content.valueExpression
-            BlockController.Type.SIGNAL_MULTIPLEXER ->
+            is ObdResponseBlockController -> {
+                val config = content.customSignal
+                if (config == null) {
+                    content.text
+                } else {
+                    val value = content.signalValue.let {
+                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                    }
+                    content.text + "\n" + config.name + "\n" + value +
+                        config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                }
+            }
+            is ReceiveBlockController -> content.text
+            is LogBlockController -> content.text
+            is VariableWriteBlockController -> content.variableName + " = " + content.valueExpression
+            is SignalMultiplexerBlockController ->
                 if (content.linkValidationError.isNullOrBlank()) {
                     "Merge " + (parentView.model?.links?.count { it.to == content.id } ?: 0) + " signals"
                 } else {
                     "Invalid signal links"
                 }
-
-            BlockController.Type.AND,
-            BlockController.Type.OR,
-            BlockController.Type.XOR,
-            BlockController.Type.NOT,
-            BlockController.Type.CLIENT_CONNECTED,
-            BlockController.Type.CLIENT_DISCONNECTED,
-            BlockController.Type.CONTAINER,
-            BlockController.Type.PATH_ROUTER,
-            BlockController.Type.SHADOW ->
-                ""
+            else -> ""
         }
 
         return summary
-            .split(Regex("\\\\\r\\\\\n|\\\\\r|\\\\\n|\r\n|\r|\n"))
+            .split(Regex("\\\\\\r\\\\\\n|\\\\\\r|\\\\\\n|\\r\\n|\\r|\\n"))
             .take(maxLines.coerceAtLeast(0))
     }
 
     private fun updateBlockContentSize() {
         val block = model!!
         val content = contentModel()
-        if (block.type == BlockController.Type.CONTAINER) {
+        if (block is ContainerBlockController) {
             return
         }
 
-        if (content.type == BlockController.Type.PATH_ROUTER) {
+        if (content is PathRouterBlockController) {
             val buttonWidths = getPathRouterButtonWidths()
             val buttonTotalWidth = buttonWidths.sum() + (buttonWidths.size - 1).coerceAtLeast(0) * 12f
             width = max(
@@ -373,7 +351,7 @@ open class BlockView(
             return
         }
 
-        val title = if (content.type == BlockController.Type.CUSTOM_SIGNAL) {
+        val title = if (content is CustomSignalBlockController) {
             content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
         } else {
             content.name
@@ -540,8 +518,7 @@ open class BlockView(
             )
 
         val isContainer =
-            model!!.type ==
-                BlockController.Type.CONTAINER
+            model is ContainerBlockController
 
         /*
          * ------------------------------------------------------------
@@ -665,11 +642,11 @@ open class BlockView(
              * Non-container blocks have a title and multiple summary lines.
              */
 
-            if (contentModel().type == BlockController.Type.PATH_ROUTER) {
+            if (contentModel() is PathRouterBlockController) {
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
-                val title = if (content.type == BlockController.Type.CUSTOM_SIGNAL) {
+                val title = if (content is CustomSignalBlockController) {
                     content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
                 } else {
                     content.name
@@ -846,7 +823,7 @@ open class BlockView(
                 drawn
             )
         } else {
-            for (childId in model!!.children) {
+            for (childId in (model as? ContainerBlockController)?.children.orEmpty()) {
                 val child = containerResolveChild(childId)
                 child?.view?.draw(
                     canvas,
@@ -858,7 +835,7 @@ open class BlockView(
 
     fun getPathRouterTargets(): List<BlockController> {
         val router = model?.contentBlock() ?: return emptyList()
-        if (router.type != BlockController.Type.PATH_ROUTER) return emptyList()
+        if (router !is PathRouterBlockController) return emptyList()
         val controller = parentView.model ?: return emptyList()
 
         return controller.links
@@ -882,7 +859,7 @@ open class BlockView(
     }
 
     private fun pathRouterButtonLabel(target: BlockController, index: Int): String {
-        val router = contentModel()
+        val router = contentModel() as? PathRouterBlockController ?: return ""
         return router.pathButtonLabels[target.id] ?: (index + 1).toString()
     }
 
@@ -929,7 +906,7 @@ open class BlockView(
 
     private fun getPathRouterButtonBounds(index: Int): RectF? {
         val targets = getPathRouterTargets()
-        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER || index !in targets.indices) {
+        if (model?.contentBlock() !is PathRouterBlockController || index !in targets.indices) {
             return null
         }
 
@@ -946,7 +923,7 @@ open class BlockView(
     }
 
     fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
-        if (model?.contentBlock()?.type != BlockController.Type.PATH_ROUTER) return null
+        if (model?.contentBlock() !is PathRouterBlockController) return null
         for (index in getPathRouterTargets().indices) {
             if (getPathRouterButtonBounds(index)?.contains(worldX, worldY) == true) {
                 return index
@@ -966,8 +943,8 @@ open class BlockView(
         nodeWorldPos: Coordinates,
         textColor: Int
     ) {
-        val router = contentModel()
-        if (router.type != BlockController.Type.PATH_ROUTER) return
+        val router = contentModel() as? PathRouterBlockController ?: return ""
+        if (router !is PathRouterBlockController) return
         val routerTextPaint = TextPaint(textPaint).apply {
             color = textColor
             textSize = getTextSize()
@@ -1046,8 +1023,9 @@ open class BlockView(
         val maxValue = content.getSignalMax() ?: return
         val bounds = getSignalSliderBounds(nodeWorldPos)
         val centerY = bounds.centerY()
+        val signalValue = (content as? SignalSliderController)?.signalValue ?: return
         val fraction = if (maxValue > minValue) {
-            ((content.signalValue - minValue) / (maxValue - minValue)).toFloat().coerceIn(0f, 1f)
+            ((signalValue - minValue) / (maxValue - minValue)).toFloat().coerceIn(0f, 1f)
         } else {
             0f
         }
@@ -1072,7 +1050,7 @@ open class BlockView(
     private fun drawPorts(
         canvas: Canvas
     ) {
-        if (model!!.type == BlockController.Type.SHADOW) return
+        if (model is ShadowBlockController) return
         val selected = isSelected()
         val colorAccent = getThemeColor(
             androidx.appcompat.R.attr.colorAccent
@@ -1080,7 +1058,7 @@ open class BlockView(
         val nodeWorldPos = getWorldCoords()
         val centerX = nodeWorldPos.x + width / 2f
 
-        if (model!!.type != BlockController.Type.START) {
+        if (model !is StartBlockController) {
             portPaint.color = if (portIsDestination() || selected) {
                 colorAccent
             } else {
@@ -1122,7 +1100,7 @@ open class BlockView(
         private set
 
     fun toggleFold() {
-        if (model?.type != BlockController.Type.CONTAINER) {
+        if (model !is ContainerBlockController) {
             return
         }
 
@@ -1133,7 +1111,7 @@ open class BlockView(
 
     fun containsFoldToggle(x: Float, y: Float): Boolean {
         if (
-            model?.type != BlockController.Type.CONTAINER
+            model !is ContainerBlockController
         ) {
             return false
         }

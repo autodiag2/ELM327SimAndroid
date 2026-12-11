@@ -24,8 +24,8 @@ import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
-class ContainerBlockController(name: String = "", children: MutableList<Int> = mutableListOf(), view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(type = BlockController.Type.CONTAINER, name = name, children = children, view = view, parent = parent, id = id)
+class ContainerBlockController(name: String = "", var children: MutableList<Int> = mutableListOf(), view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
+    BlockController(name = name, view = view, parent = parent, id = id)
 
 internal object ContainerBlockBehavior : BlockControllerBehavior {
     override val typeName = "container"
@@ -33,7 +33,7 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
         val value = JSONObject()
         value.put("name", block.name)
         val blocks = JSONArray()
-        block.children.forEach(blocks::put)
+        (block as ContainerBlockController).children.forEach(blocks::put)
         value.put("blocks", blocks)
         return value
     }
@@ -42,7 +42,7 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
         content.optJSONArray("blocks")?.let { array -> for (i in 0 until array.length()) children.add(array.getInt(i)) }
         return ContainerBlockController(content.optString("name", ""), children, id = id)
     }
-    override fun edit(block: BlockController) { with(block) {
+    override fun edit(block: BlockController) { with(block as ContainerBlockController) {
 
         val layout =
             android.view.LayoutInflater

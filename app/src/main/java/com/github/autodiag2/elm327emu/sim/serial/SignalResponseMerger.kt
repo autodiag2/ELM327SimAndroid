@@ -168,43 +168,39 @@ fun ByteArray.toHex(): String =
     joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
 
 fun BlockController.toSignalMergeSource(interpolate: (String) -> String): SignalMergeSource {
-    return when {
-        type == BlockController.Type.SEND_SIGNAL -> {
+    return when (this) {
+        is SignalSendBlockController -> {
             val signal = getSignal()
                 ?: throw IllegalArgumentException("Unknown signal: $signalPath")
             updateSignalValue(signalValue)
             val baseline = requireNotNull(libautodiag.getObdSignalResponse(signalPath, signal.min)) {
-                "Signal '$signalPath' has no supported OBD response."
+                "Signal '${signal.name}' has no supported OBD response."
             }
             val response = requireNotNull(libautodiag.getObdSignalResponse(signalPath, signalValue)) {
-                "Signal '$signalPath' has no supported OBD response."
+                "Signal '${signal.name}' has no supported OBD response."
             }
             val mask = requireNotNull(libautodiag.getObdSignalResponseMask(signalPath)) {
-                "Native library cannot determine the bit range for '$signalPath'."
+                "Native library cannot determine the bit range for '${signalPath}'."
             }
             SignalMergeSource(signal.name.ifBlank { signal.path }, response, baseline, mask, "OBD")
         }
-        type == BlockController.Type.SEND_OBD && customSignal != null -> {
-            val obd = this as? ObdResponseBlockController
-                ?: throw IllegalArgumentException("Custom signals require an OBD send block.")
-            val config = requireNotNull(customSignal)
-            updateSignalValue(signalValue)
-            val baseline = obd.buildBaseResponsePayload(interpolate)
-            val response = config.apply(baseline, signalValue)
-            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
-        }
-        type == BlockController.Type.CUSTOM_SIGNAL -> {
-            val obd = this as? CustomSignalBlockController
-                ?: throw IllegalArgumentException("Custom signal blocks must use the OBD send pipeline.")
+        is CustomSignalBlockController -> {
             val config = requireNotNull(customSignal) {
                 "Configure a signal before linking it to a multiplexer."
             }
             updateSignalValue(signalValue)
-            val baseline = obd.buildBaseResponsePayload(interpolate)
+            val baseline = buildBaseResponsePayload(interpolate)
+            val response = config.apply(baseline, signalValue)
+            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
+        }
+        is ObdResponseBlockController -> {
+            val config = customSignal
+                ?: throw IllegalArgumentException("Only signal source blocks can be linked to a signal multiplexer.")
+            updateSignalValue(signalValue)
+            val baseline = buildBaseResponsePayload(interpolate)
             val response = config.apply(baseline, signalValue)
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
         }
         else -> throw IllegalArgumentException("Only signal source blocks can be linked to a signal multiplexer.")
     }
 }
-

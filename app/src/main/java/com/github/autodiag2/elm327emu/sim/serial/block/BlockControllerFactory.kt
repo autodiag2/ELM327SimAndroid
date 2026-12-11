@@ -35,6 +35,29 @@ internal object BlockControllerFactory {
         BlockController.Type.NOT -> NotBlockBehavior
     }
 
+    fun behaviorFor(block: BlockController): BlockControllerBehavior = when (block) {
+        is StartBlockController -> StartBlockBehavior
+        is PathRouterBlockController -> PathRouterBlockBehavior
+        is ShadowBlockController -> ShadowBlockBehavior
+        is DelayBlockController -> DelayBlockBehavior
+        is LogBlockController -> LogBlockBehavior
+        is ClientConnectedBlockController -> ClientConnectedBlockBehavior
+        is ClientDisconnectedBlockController -> ClientDisconnectedBlockBehavior
+        is ReceiveBlockController -> ReceiveBlockBehavior
+        is SendBlockController -> SendBlockBehavior
+        is CustomSignalBlockController -> CustomSignalBlockBehavior
+        is SignalSendBlockController -> SignalSendBlockBehavior
+        is ObdResponseBlockController -> ObdResponseBlockBehavior
+        is SignalMultiplexerBlockController -> SignalMultiplexerBlockBehavior
+        is VariableWriteBlockController -> VariableWriteBlockBehavior
+        is ContainerBlockController -> ContainerBlockBehavior
+        is AndBlockController -> AndBlockBehavior
+        is OrBlockController -> OrBlockBehavior
+        is XorBlockController -> XorBlockBehavior
+        is NotBlockController -> NotBlockBehavior
+        else -> throw IllegalArgumentException("Unsupported block controller: ${block.javaClass.name}")
+    }
+
     fun fromJson(jsonBlock: JSONObject, id: Int, parseErrorHandler: ((String) -> Unit)?): BlockController? {
         val typeString = jsonBlock.getString("type")
         val type = when (typeString) {

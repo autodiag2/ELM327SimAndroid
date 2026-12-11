@@ -28,18 +28,12 @@ class StateMachineTest {
     fun containerLoopCanRepeatThroughBothReceiveSendSequences() = runBlocking {
         host = TestHost()
 
-        val start = BlockController(
-            type = BlockController.Type.START,
-            id = 40
+        val start = StartBlockController(id = 40
         )
-        val containerSeq1 = BlockController(
-            type = BlockController.Type.CONTAINER,
-            children = mutableListOf(50),
+        val containerSeq1 = ContainerBlockController(children = mutableListOf(50),
             id = 41
         )
-        val innerSeq1 = BlockController(
-            type = BlockController.Type.CONTAINER,
-            children = mutableListOf(51, 61),
+        val innerSeq1 = ContainerBlockController(children = mutableListOf(51, 61),
             parent = containerSeq1,
             id = 50
         )
@@ -56,14 +50,10 @@ class StateMachineTest {
                 "5E80300000000000041\\r\\n" +
                 "5E81F3C333100008F49\\r\\n>"
         )
-        val containerSeq2 = BlockController(
-            type = BlockController.Type.CONTAINER,
-            children = mutableListOf(60),
+        val containerSeq2 = ContainerBlockController(children = mutableListOf(60),
             id = 42
         )
-        val innerSeq2 = BlockController(
-            type = BlockController.Type.CONTAINER,
-            children = mutableListOf(52, 62),
+        val innerSeq2 = ContainerBlockController(children = mutableListOf(52, 62),
             parent = containerSeq2,
             id = 60
         )
@@ -149,11 +139,9 @@ class StateMachineTest {
     @Test
     fun shadowBlocksAreNotExecutionRoots() {
         host = TestHost()
-        val entry = BlockController(type = BlockController.Type.LOG, id = 1)
+        val entry = LogBlockController(id = 1)
         val target = sendBlock(id = 2, text = "TARGET")
-        val shadow = BlockController(
-            type = BlockController.Type.SHADOW,
-            shadowTargetId = target.id,
+        val shadow = ShadowBlockController(targetId = target.id,
             id = 3
         )
 
@@ -168,8 +156,8 @@ class StateMachineTest {
     @Test
     fun pathRouterDoesNotExecuteDisabledOutgoingBranch() = runBlocking {
         host = TestHost()
-        val start = BlockController(type = BlockController.Type.START, id = 1)
-        val router = BlockController(type = BlockController.Type.PATH_ROUTER, id = 2).apply {
+        val start = StartBlockController(id = 1)
+        val router = PathRouterBlockController(id = 2).apply {
             disabledPathTargets.add(4)
         }
         val enabled = sendBlock(id = 3, text = "ENABLED")
@@ -198,9 +186,7 @@ class StateMachineTest {
     @Test
     fun cyclicContainerGraphWithoutStartBlockDoesNotRun() = runBlocking {
         host = TestHost()
-        val container1 = BlockController(
-            type = BlockController.Type.CONTAINER,
-            children = mutableListOf(11),
+        val container1 = ContainerBlockController(children = mutableListOf(11),
             id = 1
         )
         val receive1 = receiveBlock(
@@ -208,9 +194,7 @@ class StateMachineTest {
             parent = container1,
             text = "FIRST\\r"
         )
-        val container2 = BlockController(
-            type = BlockController.Type.CONTAINER,
-            children = mutableListOf(21),
+        val container2 = ContainerBlockController(children = mutableListOf(21),
             id = 2
         )
         val receive2 = receiveBlock(
@@ -274,9 +258,7 @@ class StateMachineTest {
     @Test
     fun modelChangeDoesNotRestartRootAndDuplicateLoopResponses() = runBlocking {
         host = TestHost()
-        val start = BlockController(
-            type = BlockController.Type.START,
-            id = 70
+        val start = StartBlockController(id = 70
         )
         val receive = receiveBlock(
             id = 71,
@@ -323,9 +305,7 @@ class StateMachineTest {
     @Test
     fun nonRootReceiveTimesOutAndFailsItsPath() = runBlocking {
         host = TestHost()
-        val start = BlockController(
-            type = BlockController.Type.START,
-            id = 10
+        val start = StartBlockController(id = 10
         )
         val receive = receiveBlock(
             id = 11,
@@ -360,13 +340,9 @@ class StateMachineTest {
         host = TestHost()
         host.currentEol = "\r"
 
-        val start = BlockController(
-            type = BlockController.Type.START,
-            id = 31
+        val start = StartBlockController(id = 31
         )
-        val write = BlockController(
-            type = BlockController.Type.VARIABLE_WRITE,
-            variableName = "answer",
+        val write = VariableWriteBlockController(variableName = "answer",
             valueExpression = "40 + 2",
             id = 32
         )
@@ -398,9 +374,7 @@ class StateMachineTest {
         parent: BlockController? = null,
         text: String,
         timeoutMs: Int = 0
-    ) = BlockController(
-        type = BlockController.Type.RECV,
-        timeoutMs = timeoutMs,
+    ) = ReceiveBlockController(timeoutMs = timeoutMs,
         text = text,
         match = "exact",
         ignoreCase = true,
@@ -412,9 +386,7 @@ class StateMachineTest {
         id: Int,
         parent: BlockController? = null,
         text: String
-    ) = BlockController(
-        type = BlockController.Type.SEND,
-        text = text,
+    ) = SendBlockController(text = text,
         parent = parent,
         id = id
     )

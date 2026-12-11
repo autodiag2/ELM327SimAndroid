@@ -70,7 +70,7 @@ class CustomSignalBlockControllerTest {
 
         val json = block.toJson()
         assertEquals("custom_signal", json.getString("type"))
-        val restored = BlockController.fromJson(json, block.id, null)
+        val restored = BlockController.fromJson(json, block.id, null) as CustomSignalBlockController
 
         assertTrue(restored is CustomSignalBlockController)
         assertEquals("410C0000", restored!!.text)
