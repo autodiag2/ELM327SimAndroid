@@ -1,6 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial.block
 
 import org.json.JSONObject
+import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockBehavior
@@ -78,7 +79,12 @@ internal object BlockControllerFactory {
         else -> throw IllegalArgumentException("Unsupported block controller: ${block.javaClass.name}")
     }
 
-    fun fromJson(jsonBlock: JSONObject, id: Int, parseErrorHandler: ((String) -> Unit)?): BlockController? {
+    fun fromJson(
+        jsonBlock: JSONObject,
+        id: Int,
+        parseErrorHandler: ((String) -> Unit)?,
+        stringResolver: ((Int, Array<out Any?>) -> String)? = null
+    ): BlockController? {
         val typeString = jsonBlock.getString("type")
         val type = when (typeString) {
             "delay" -> BlockController.Type.DELAY
@@ -102,7 +108,12 @@ internal object BlockControllerFactory {
             "variable_write" -> BlockController.Type.VARIABLE_WRITE
             "variable_controller" -> BlockController.Type.VARIABLE_CONTROLLER
             else -> {
-                parseErrorHandler?.invoke("Unknown block type: $typeString")
+                parseErrorHandler?.invoke(
+                    stringResolver?.invoke(
+                        R.string.sim_custom_serial_script_import_unknown_block_type,
+                        arrayOf(typeString)
+                    ) ?: "Unknown block type: $typeString"
+                )
                 return null
             }
         }

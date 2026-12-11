@@ -161,7 +161,7 @@ class CustomController(
             val sources = links
                 .filter { it.to == multiplexer.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } }
-            val error = if (sources.isEmpty()) {
+            val issue = if (sources.isEmpty()) {
                 null
             } else {
                 try {
@@ -171,18 +171,22 @@ class CustomController(
                             !(it is ObdResponseBlockController && it.customSignal != null)
                     }
                     if (unsupported != null) {
-                        "Block '" + unsupported.name + "' is not a signal source. Link a Custom Signal block."
+                        SignalMergeIssue(
+                            R.string.sim_custom_serial_script_signal_multiplexer_unsupported_source,
+                            listOf(unsupported.name)
+                        )
                     } else {
                         SignalResponseMerger.incompatibility(
                             sources.map { it.toSignalMergeSource { expression -> expression } }
                         )
                     }
                 } catch (error: Exception) {
-                    error.message ?: "The linked signals cannot be merged."
+                    (error as? SignalMergeException)?.issue
+                        ?: SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
                 }
             }
-            if (error != null) {
-                multiplexer.linkValidationError = error
+            if (issue != null) {
+                multiplexer.linkValidationError = issue.localizedMessage(service)
                 multiplexer.linkValidationErrorFromAttempt = false
             } else if (!multiplexer.linkValidationErrorFromAttempt) {
                 multiplexer.linkValidationError = null
@@ -257,24 +261,28 @@ class CustomController(
                 .filter { it.to == to.model!!.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } } + from.model!!
             val multiplexer = to.model as SignalMultiplexerBlockController
-            val error = try {
+            val issue = try {
                 val unsupported = sourceBlocks.firstOrNull {
                     it !is CustomSignalBlockController &&
                         it !is SignalSendBlockController &&
                         !(it is ObdResponseBlockController && it.customSignal != null)
                 }
                 if (unsupported != null) {
-                    "Block '${unsupported.name}' is not a signal source. Link a Custom Signal block."
+                    SignalMergeIssue(
+                        R.string.sim_custom_serial_script_signal_multiplexer_unsupported_source,
+                        listOf(unsupported.name)
+                    )
                 } else {
                     SignalResponseMerger.incompatibility(
                         sourceBlocks.map { it.toSignalMergeSource { expression -> expression } }
                     )
                 }
             } catch (error: Exception) {
-                error.message ?: "The linked signals cannot be merged."
+                (error as? SignalMergeException)?.issue
+                    ?: SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
             }
-            if (error != null) {
-                multiplexer.linkValidationError = error
+            if (issue != null) {
+                multiplexer.linkValidationError = issue.localizedMessage(service)
                 multiplexer.linkValidationErrorFromAttempt = true
                 view?.refresh()
                 return
@@ -860,7 +868,7 @@ class CustomController(
     }
 
     private fun getScriptName(): String {
-        return "TODO.json"
+        return getString(R.string.sim_custom_serial_script)
     }
 
     fun onClientConnected(descriptor: String) {
@@ -1572,7 +1580,7 @@ class CustomController(
 
         if (schema != SCHEMA) {
             parseErrorHandler?.invoke(
-                "Unsupported script schema: $schema"
+                getString(R.string.sim_custom_serial_script_import_unsupported_schema, schema)
             )
             return
         }
@@ -1585,7 +1593,7 @@ class CustomController(
 
         if (version != VERSION) {
             parseErrorHandler?.invoke(
-                "Unsupported script version: $version"
+                getString(R.string.sim_custom_serial_script_import_unsupported_version, version)
             )
             return
         }
@@ -1597,7 +1605,7 @@ class CustomController(
 
         if (content == null) {
             parseErrorHandler?.invoke(
-                "Missing script content"
+                getString(R.string.sim_custom_serial_script_import_missing_content)
             )
             return
         }
@@ -1633,7 +1641,7 @@ class CustomController(
 
             if (!blockIds.add(id)) {
                 parseErrorHandler?.invoke(
-                    "Duplicate block id: $id"
+                    getString(R.string.sim_custom_serial_script_import_duplicate_block_id, id)
                 )
                 return
             }
@@ -1657,7 +1665,7 @@ class CustomController(
             val target = importedBlocks.find { it.id == shadow.shadowTargetId }
             if (target == null || target is ShadowBlockController) {
                 parseErrorHandler?.invoke(
-                    "Shadow block #${shadow.id} must reference an existing non-shadow block"
+                    getString(R.string.sim_custom_serial_script_import_invalid_shadow_target, shadow.id)
                 )
                 return
             }
@@ -1675,15 +1683,14 @@ class CustomController(
 
                 if (child == null) {
                     parseErrorHandler?.invoke(
-                        "Block #$childId referenced by " +
-                            "container #${parent.id} does not exist"
+                        getString(R.string.sim_custom_serial_script_import_missing_container_child, childId, parent.id)
                     )
                     return
                 }
 
                 if (child === parent) {
                     parseErrorHandler?.invoke(
-                        "Block #${parent.id} cannot contain itself"
+                        getString(R.string.sim_custom_serial_script_import_container_self_reference, parent.id)
                     )
                     return
                 }
@@ -1693,7 +1700,7 @@ class CustomController(
                     child.parent !== parent
                 ) {
                     parseErrorHandler?.invoke(
-                        "Block #$childId has multiple parents"
+                        getString(R.string.sim_custom_serial_script_import_multiple_parents, childId)
                     )
                     return
                 }
@@ -1786,14 +1793,14 @@ class CustomController(
 
             if (blocks.none { it.id == from }) {
                 parseErrorHandler?.invoke(
-                    "Link source block #$from does not exist"
+                    getString(R.string.sim_custom_serial_script_import_missing_link_source, from)
                 )
                 return
             }
 
             if (blocks.none { it.id == to }) {
                 parseErrorHandler?.invoke(
-                    "Link destination block #$to does not exist"
+                    getString(R.string.sim_custom_serial_script_import_missing_link_destination, to)
                 )
                 return
             }
@@ -1804,7 +1811,7 @@ class CustomController(
                 destination is ShadowBlockController
             ) {
                 parseErrorHandler?.invoke(
-                    "Shadow blocks cannot be connected"
+                    getString(R.string.sim_custom_serial_script_import_shadow_link)
                 )
                 continue
             }
