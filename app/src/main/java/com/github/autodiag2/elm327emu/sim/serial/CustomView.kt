@@ -1302,10 +1302,12 @@ class CustomView(
     }
 
     private fun isNearAutoScrollEdge(x: Float, y: Float): Boolean {
-        return x < autoScrollSensitivityPx ||
-            x > width - autoScrollSensitivityPx ||
-            y < autoScrollSensitivityPx ||
-            y > height - autoScrollSensitivityPx
+        val horizontalSensitivity = min(autoScrollSensitivityPx, width / 2f)
+        val verticalSensitivity = min(autoScrollSensitivityPx, height / 2f)
+        return x < horizontalSensitivity ||
+            x > width - horizontalSensitivity ||
+            y < verticalSensitivity ||
+            y > height - verticalSensitivity
     }
 
     private fun updateLinkPointer(x: Float, y: Float) {
@@ -1515,6 +1517,7 @@ class CustomView(
         }
 
         gestureDetector.onTouchEvent(event)
+        if (linkingFrom != null) return true
 
         when (event.actionMasked) {
 
@@ -1721,7 +1724,13 @@ class CustomView(
         }
     }
 
+    override fun onDetachedFromWindow() {
+        stopAutoScroll()
+        super.onDetachedFromWindow()
+    }
+
     fun resetView() {
+        stopAutoScroll()
         pendingFocusBlock = null
         scale = 1f
         offsetX = 0f
