@@ -639,6 +639,12 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                         target.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_target)
                         return@setOnClickListener
                     }
+                    if (working.withIndex().any {
+                        it.index != existingIndex && it.value.targetVariable == variable
+                    }) {
+                        target.error = context.getString(R.string.sim_custom_serial_script_variable_controller_duplicate_target)
+                        return@setOnClickListener
+                    }
                     val drive = when (spinner.selectedItemPosition) {
                         0 -> {
                             val points = parsePoints(curveInput.text.toString())

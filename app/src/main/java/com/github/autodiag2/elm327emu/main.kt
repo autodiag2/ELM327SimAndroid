@@ -526,11 +526,14 @@ class MainActivity : AppCompatActivity() {
         val rootMenu = actionOptionsMenu ?: return
         window.decorView.post {
             openOptionsMenu()
+            var currentMenu: android.view.Menu = rootMenu
             path.forEach { itemId ->
-                rootMenu.performIdentifierAction(
+                val parentItem = currentMenu.findItem(itemId) ?: return@post
+                currentMenu.performIdentifierAction(
                     itemId,
                     android.view.Menu.FLAG_PERFORM_NO_CLOSE
                 )
+                currentMenu = parentItem.subMenu ?: return@post
             }
         }
     }

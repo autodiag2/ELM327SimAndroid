@@ -569,6 +569,7 @@
     <string name="sim_custom_serial_script_variable_controller_drive_title">Variable drive</string>
     <string name="sim_custom_serial_script_variable_controller_remove">Remove variable</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_target">Enter a valid non-reserved variable name.</string>
+    <string name="sim_custom_serial_script_variable_controller_duplicate_target">Each drive must use a different target variable.</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_curve">Enter at least two valid X:Y points.</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_random_range">Enter a valid random range and seed.</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_cycle">Enter at least one cycle value.</string>
