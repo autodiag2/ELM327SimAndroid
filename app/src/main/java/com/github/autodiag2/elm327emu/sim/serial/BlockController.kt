@@ -124,7 +124,7 @@ open class BlockController(
         VARIABLE_WRITE,
         SEND_OBD,
         SEND_SIGNAL,
-        DEFINE_SIGNAL,
+        CUSTOM_SIGNAL,
         SIGNAL_MULTIPLEXER
     }
 
@@ -231,7 +231,7 @@ open class BlockController(
                     "send" -> Type.SEND
                     "send_obd" -> Type.SEND_OBD
                     "send_signal" -> Type.SEND_SIGNAL
-                    "define_signal" -> Type.DEFINE_SIGNAL
+                    "custom_signal", "define_signal" -> Type.CUSTOM_SIGNAL
                     "signal_multiplexer" -> Type.SIGNAL_MULTIPLEXER
                     "container" -> Type.CONTAINER
                     "and" -> Type.AND
@@ -449,7 +449,7 @@ open class BlockController(
                     )
                 }
 
-                BlockController.Type.DEFINE_SIGNAL -> {
+                BlockController.Type.CUSTOM_SIGNAL -> {
                     val config = blockContent.optJSONObject("customSignal")?.let {
                         CustomSignalConfig(
                             name = it.optString("name", "Signal"),
@@ -465,8 +465,8 @@ open class BlockController(
                             messageType = "OBD"
                         )
                     } ?: CustomSignalConfig()
-                    DefineSignalBlockController(
-                        name = blockContent.optString("name", "Custom Vehicle Signal"),
+                    CustomSignalBlockController(
+                        name = blockContent.optString("name", "Custom Signal"),
                         text = blockContent.optString("text", "410000"),
                         timeoutMs = blockContent.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
                         customSignal = config,
@@ -930,8 +930,8 @@ open class BlockController(
                 jsonBlock.put("content", value)
             }
 
-            BlockController.Type.DEFINE_SIGNAL -> {
-                jsonBlock.put("type", "define_signal")
+            BlockController.Type.CUSTOM_SIGNAL -> {
+                jsonBlock.put("type", "custom_signal")
                 val config = requireNotNull(customSignal)
                 val value = JSONObject()
                 value.put("name", name)
@@ -1095,7 +1095,7 @@ open class BlockController(
             Type.SEND_OBD ->
                 editSend()
 
-            Type.DEFINE_SIGNAL -> editDefineSignal()
+            Type.CUSTOM_SIGNAL -> editCustomSignal()
             Type.SIGNAL_MULTIPLEXER -> editSignalMultiplexer()
 
             Type.SEND_SIGNAL ->
@@ -1400,18 +1400,18 @@ open class BlockController(
     fun hasSignalSlider(): Boolean =
         (type == Type.SEND_SIGNAL && getSignal() != null) ||
             (type == Type.SEND_OBD && customSignal != null) ||
-            (type == Type.DEFINE_SIGNAL && customSignal != null)
+            (type == Type.CUSTOM_SIGNAL && customSignal != null)
 
     fun getSignalMin(): Double? =
-        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.min
+        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.min
         else getSignal()?.let { signalMinOverride ?: it.min }
     fun getSignalMax(): Double? =
-        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.max
+        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.max
         else getSignal()?.let { signalMaxOverride ?: it.max }
     fun getSignalStep(): Double? =
-        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.step else getSignal()?.step
+        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.step else getSignal()?.step
     fun getSignalUnit(): String? =
-        if (type == Type.SEND_OBD || type == Type.DEFINE_SIGNAL) customSignal?.unit else getSignal()?.unit
+        if (type == Type.SEND_OBD || type == Type.CUSTOM_SIGNAL) customSignal?.unit else getSignal()?.unit
 
     fun getSignalDisplayName(context: Context): String {
         customSignal?.let { return it.name }
@@ -1925,7 +1925,7 @@ open class BlockController(
             .show()
     }
 
-    private fun editDefineSignal() {
+    private fun editCustomSignal() {
         val context = view!!.context
         val current = customSignal ?: CustomSignalConfig()
         val layout = LinearLayout(context).apply {
@@ -2162,7 +2162,7 @@ open class BlockController(
         refreshPreview()
 
         val dialog = android.app.AlertDialog.Builder(context)
-            .setTitle("Custom Vehicle Signal")
+            .setTitle("Custom Signal")
             .setView(android.widget.ScrollView(context).apply { addView(layout) })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
@@ -2389,8 +2389,8 @@ class SignalSendBlockController(
     }
 }
 
-class DefineSignalBlockController(
-    name: String = "Custom Vehicle Signal",
+class CustomSignalBlockController(
+    name: String = "Custom Signal",
     text: String = "410000",
     timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     view: BlockView? = null,
@@ -2399,7 +2399,7 @@ class DefineSignalBlockController(
     signalValue: Double = 0.0,
     customSignal: CustomSignalConfig = CustomSignalConfig()
 ) : ObdResponseBlockController(
-    type = BlockController.Type.DEFINE_SIGNAL,
+    type = BlockController.Type.CUSTOM_SIGNAL,
     timeoutMs = timeoutMs,
     name = name,
     text = text,
