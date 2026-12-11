@@ -109,6 +109,8 @@
     <string name="sim_custom_serial_script_save">Save</string>
     <string name="sim_custom_serial_script_save_name">Script name</string>
     <string name="sim_custom_serial_script_save_invalid_name">Enter a script name.</string>
+    <string name="sim_custom_serial_script_save_factory_name_error">This name is reserved for a built-in script. Choose another name.</string>
+    <string name="sim_custom_serial_script_save_overwrite_warning">An existing custom script with this name will be overwritten.</string>
     <string name="sim_custom_serial_script_save_error">Cannot create script directory.</string>
     <string name="sim_custom_serial_script_save_success">Saved %1$s</string>
     <string name="sim_custom_serial_script_save_error_detail">Cannot save script: %1$s</string>

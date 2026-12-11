@@ -3,6 +3,8 @@ package com.github.autodiag2.elm327emu.sim
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.text.TextWatcher
+import androidx.core.content.ContextCompat
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -36,6 +38,7 @@ import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
 import com.github.autodiag2.elm327emu.sim.serial.CustomView
 import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
+import java.util.Locale
 
 const val SELECTED_SCRIPT_KEY = "sim_custom_serial_script_selected_script"
 const val SELECTED_SCRIPT_NAME = "elm327 basic"
@@ -256,25 +259,134 @@ class SimView(private val context: Context): FrameLayout(context) {
                         android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             }
 
+        val density = resources.displayMetrics.density
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                (24 * density).toInt(),
+                (8 * density).toInt(),
+                (24 * density).toInt(),
+                0
+            )
+            addView(
+                input,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        val factoryNameError = TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_save_factory_name_error)
+            setTextColor(ContextCompat.getColor(context, R.color.sol_red))
+            visibility = View.GONE
+            setPadding(0, (8 * density).toInt(), 0, 0)
+        }
+        val overwriteWarning = TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_save_overwrite_warning)
+            setTextColor(ContextCompat.getColor(context, R.color.sol_yellow))
+            visibility = View.GONE
+            setPadding(0, (8 * density).toInt(), 0, 0)
+        }
+        content.addView(factoryNameError)
+        content.addView(overwriteWarning)
+
         assert(context is MainActivity)
-        AlertDialog.Builder(context)
+        val dialog = AlertDialog.Builder(context)
             .setTitle(
                 R.string.sim_custom_serial_script_save
             )
-            .setView(input)
-            .setPositiveButton(
-                android.R.string.ok
-            ) { _, _ ->
-                saveCustomSerialScript(
-                    input.text.toString(),
-                    json
-                )
+            .setView(content)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+
+            fun updateValidation() {
+                val name = input.text.toString()
+                val isFactoryName = isFactoryCustomSerialScriptName(name)
+                val existingScript = findExistingCustomSerialScript(name)
+
+                factoryNameError.visibility = if (isFactoryName) View.VISIBLE else View.GONE
+                overwriteWarning.visibility =
+                    if (!isFactoryName && existingScript != null) View.VISIBLE else View.GONE
+                positiveButton.isEnabled = !isFactoryName
             }
-            .setNegativeButton(
-                android.R.string.cancel,
-                null
-            )
-            .show()
+
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(
+                    text: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
+                ) {
+                }
+
+                override fun onTextChanged(
+                    text: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int
+                ) {
+                    updateValidation()
+                }
+
+                override fun afterTextChanged(text: android.text.Editable?) {
+                }
+            })
+
+            positiveButton.setOnClickListener {
+                val name = input.text.toString()
+                if (isFactoryCustomSerialScriptName(name)) {
+                    updateValidation()
+                    return@setOnClickListener
+                }
+                saveCustomSerialScript(name, json)
+                dialog.dismiss()
+            }
+
+            updateValidation()
+        }
+
+        dialog.show()
+    }
+
+    private fun normalizeCustomSerialScriptName(name: String): String {
+        val trimmedName = name.trim()
+        val withoutExtension = if (trimmedName.endsWith(".json", ignoreCase = true)) {
+            trimmedName.dropLast(5)
+        } else {
+            trimmedName
+        }
+        return withoutExtension
+            .replace('_', ' ')
+            .trim()
+            .split(Regex("\\s+"))
+            .joinToString(" ")
+            .lowercase(Locale.ROOT)
+    }
+
+    private fun isFactoryCustomSerialScriptName(name: String): Boolean {
+        val normalizedName = normalizeCustomSerialScriptName(name)
+        return normalizedName.isNotEmpty() && customSerialExamples.any { example ->
+            example.resourceId != null &&
+                normalizeCustomSerialScriptName(example.name) == normalizedName
+        }
+    }
+
+    private fun findExistingCustomSerialScript(name: String): File? {
+        val normalizedName = normalizeCustomSerialScriptName(name)
+        if (normalizedName.isEmpty()) return null
+
+        val directory = File(activity.filesDir, "sim/elm327/serialscript")
+        return directory.listFiles { file ->
+            file.isFile &&
+                file.extension.equals("json", ignoreCase = true) &&
+                normalizeCustomSerialScriptName(file.nameWithoutExtension) == normalizedName
+        }?.firstOrNull()
     }
 
     private fun toast(text: Any) {
@@ -302,6 +414,13 @@ class SimView(private val context: Context): FrameLayout(context) {
             return
         }
 
+        if (isFactoryCustomSerialScriptName(name)) {
+            toast(R.string.sim_custom_serial_script_save_factory_name_error)
+            return
+        }
+
+        val existingScript = findExistingCustomSerialScript(name)
+
         if (!filename.endsWith(".json", ignoreCase = true)) {
             filename += ".json"
         }
@@ -321,7 +440,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         try {
             val file =
-                File(
+                existingScript ?: File(
                     directory,
                     filename
                 )
