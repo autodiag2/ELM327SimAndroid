@@ -216,7 +216,6 @@
     <string name="sim_custom_serial_script_signal_unavailable_preview">Unavailable</string>
     <string name="sim_custom_serial_script_signal_value_format">%1$s%2$s</string>
     <string name="sim_custom_serial_script_signal_preview_error">Invalid: %1$s</string>
-    <string name="sim_custom_serial_script_block_name_custom_signal">Custom Signal</string>
     <string name="sim_custom_serial_script_play">Play custom serial script</string>
     <string name="sim_custom_serial_script_pause">Pause custom serial script</string>
     <string name="sim_custom_serial_script">Custom serial script</string>
