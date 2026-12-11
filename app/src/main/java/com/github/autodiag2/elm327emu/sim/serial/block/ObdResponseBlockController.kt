@@ -66,9 +66,12 @@ open class ObdResponseBlockController(
         val validationError = validateObdHexAscii(interpolated)
         require(validationError == null) {
             when (validationError) {
-                HexAsciiValidationError.EMPTY -> "OBD data must not be empty"
-                HexAsciiValidationError.INVALID_CHARACTERS -> "OBD data must contain only hexadecimal ASCII characters"
-                HexAsciiValidationError.ODD_LENGTH -> "OBD data must contain complete byte pairs"
+                HexAsciiValidationError.EMPTY ->
+                    view!!.context.getString(R.string.sim_customserial_edit_send_hex_empty)
+                HexAsciiValidationError.INVALID_CHARACTERS ->
+                    view!!.context.getString(R.string.sim_customserial_edit_send_hex_invalid_characters)
+                HexAsciiValidationError.ODD_LENGTH ->
+                    view!!.context.getString(R.string.sim_customserial_edit_send_hex_odd_length)
                 null -> ""
             }
         }
