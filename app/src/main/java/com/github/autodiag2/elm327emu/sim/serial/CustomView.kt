@@ -82,7 +82,7 @@ class CustomView(
     public val blockStandardContentPadding: Float = 40f
     private val autoPlacementMargin: Float = 80f
     private val linkSelectionSensitivity = 60f
-    private val autoScrollSensitivityPx = 50f
+    private val autoScrollSensitivityPx = 200f
     private val autoScrollMaxSpeedPxPerSecond = 900f
     // --------- End Customization settings ---------
 
