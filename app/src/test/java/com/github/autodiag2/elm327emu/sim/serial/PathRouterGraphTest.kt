@@ -226,8 +226,6 @@ class PathRouterGraphTest {
         )
 
         val restored = BlockController.fromJson(json, 10, null)
-            throw IllegalStateException(it)
-        })
 
         assertTrue(restored != null)
         assertEquals(BlockController.Type.PATH_ROUTER, restored!!.type)
