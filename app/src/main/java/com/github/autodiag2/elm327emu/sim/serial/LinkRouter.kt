@@ -45,6 +45,7 @@ object LinkRouter {
     private const val CLEARANCE = 18f
     private const val PORT_STUB = 18f
     private const val TURN_COST = 24.0
+    private const val FIRST_HORIZONTAL_PENALTY = 0.1
 
     fun route(
         nodes: List<Node>,
@@ -178,7 +179,10 @@ object LinkRouter {
         val stateCount = pointCount * 3
         val distances = DoubleArray(stateCount) { Double.POSITIVE_INFINITY }
         val previous = IntArray(stateCount) { -1 }
-        val queue = PriorityQueue(compareBy<QueueEntry> { it.cost })
+        val queue = PriorityQueue(
+            compareBy<QueueEntry> { it.cost }
+                .thenBy { it.state }
+        )
         val initialState = startIndex * 3
         distances[initialState] = 0.0
         queue.add(QueueEntry(initialState, 0.0))
@@ -196,7 +200,10 @@ object LinkRouter {
             }
             for (neighbor in adjacency[currentPoint]) {
                 val turnCost = if (previousDirection == 0 || previousDirection == neighbor.direction) 0.0 else TURN_COST
-                val nextCost = current.cost + neighbor.length + turnCost
+                val initialDirectionPenalty = if (
+                    previousDirection == 0 && neighbor.direction == 1
+                ) FIRST_HORIZONTAL_PENALTY else 0.0
+                val nextCost = current.cost + neighbor.length + turnCost + initialDirectionPenalty
                 val nextState = neighbor.index * 3 + neighbor.direction
                 if (nextCost < distances[nextState]) {
                     distances[nextState] = nextCost

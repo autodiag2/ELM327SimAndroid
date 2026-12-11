@@ -23,6 +23,25 @@ class LinkRouterTest {
     }
 
     @Test
+    fun offsetSequentialBlocksKeepAStableVerticalFirstRoute() {
+        val nodes = listOf(
+            LinkRouter.Node(1, 100f, 0f, 200f, 80f),
+            LinkRouter.Node(2, 120f, 240f, 200f, 80f)
+        )
+        val edges = listOf(LinkRouter.Edge(1, 2))
+
+        val routes = (0 until 20).map {
+            LinkRouter.route(nodes, edges).getValue(Pair(1, 2))
+        }
+        val route = routes.first()
+
+        assertTrue(route.size >= 5)
+        assertEquals(route[1].x, route[2].x)
+        assertEquals(route[2].y, route[3].y)
+        assertTrue(routes.all { it == route })
+    }
+
+    @Test
     fun routeUsesNearestLocalDetourAroundAnIntermediateBlock() {
         val nodes = listOf(
             LinkRouter.Node(1, 100f, 0f, 200f, 80f),
