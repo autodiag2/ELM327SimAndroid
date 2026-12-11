@@ -512,7 +512,6 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean(
             STATE_CUSTOM_SERIAL_SCRIPT_OPEN,
             ::simView.isInitialized &&
-                ::activeScreen.isInitialized &&
                 activeScreen === simView.customViewContainer
         )
         super.onSaveInstanceState(outState)
