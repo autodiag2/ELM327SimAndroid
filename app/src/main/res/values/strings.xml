@@ -537,6 +537,7 @@
     <string name="sim_custom_serial_script_block_name_path_router">Path router</string>
     <string name="sim_custom_serial_script_shadow_copy">Shadow copy</string>
 
+    <string name="sim_custom_serial_script_menu_back">Back</string>
     <string name="sim_custom_serial_script_add_variable_controller">Variable controller</string>
     <string name="sim_custom_serial_script_block_name_variable_controller">Variable controller</string>
     <string name="sim_custom_serial_script_variable_controller_summary">%1$s\nInput: %2$.2f</string>

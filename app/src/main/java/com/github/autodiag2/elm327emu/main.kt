@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var contentFrame: FrameLayout
     private lateinit var drawer: DrawerLayout
     lateinit var toolbar: Toolbar
+    private var actionOptionsMenu: android.view.Menu? = null
 
     lateinit var simView: SimView
     lateinit var logView: LogView
@@ -517,11 +518,52 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
         menuInflater.inflate(R.menu.menu, menu)
+        actionOptionsMenu = menu
         return true
+    }
+
+    private fun navigateActionMenuTo(vararg path: Int) {
+        val rootMenu = actionOptionsMenu ?: return
+        window.decorView.post {
+            openOptionsMenu()
+            path.forEach { itemId ->
+                rootMenu.performIdentifierAction(
+                    itemId,
+                    android.view.Menu.FLAG_PERFORM_NO_CLOSE
+                )
+            }
+        }
     }
 
     override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.sim_action_menu_back_add_block -> {
+                navigateActionMenuTo()
+                true
+            }
+            R.id.sim_action_menu_back_logic -> {
+                navigateActionMenuTo(R.id.sim_custom_serial_script_add_block)
+                true
+            }
+            R.id.sim_action_menu_back_block_state -> {
+                navigateActionMenuTo(
+                    R.id.sim_custom_serial_script_add_block,
+                    R.id.sim_custom_serial_script_category_logic
+                )
+                true
+            }
+            R.id.sim_action_menu_back_misc,
+            R.id.sim_action_menu_back_network -> {
+                navigateActionMenuTo(R.id.sim_custom_serial_script_add_block)
+                true
+            }
+            R.id.sim_action_menu_back_execution,
+            R.id.sim_action_menu_back_import,
+            R.id.sim_action_menu_back_export -> {
+                navigateActionMenuTo()
+                true
+            }
+
 
             R.id.sim_menu_clear -> {
                 service!!.sim.ecuClear()

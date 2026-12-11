@@ -92,13 +92,22 @@
         <item
             android:id="@+id/sim_custom_serial_script_add_block"
             android:title="@string/sim_custom_serial_script_add_block">
-            <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_add_block"
+                    android:title="@string/sim_custom_serial_script_menu_back" />            <menu>
                 <item
                     android:title="@string/sim_custom_serial_script_category_logic">
-                    <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_logic"
+                    android:title="@string/sim_custom_serial_script_menu_back" />                    <menu>
                         <item
                             android:title="@string/sim_custom_serial_script_category_block_state">
-                            <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_block_state"
+                    android:title="@string/sim_custom_serial_script_menu_back" />                            <menu>
                                 <item
                                     android:id="@+id/sim_custom_serial_script_add_and"
                                     android:title="@string/sim_custom_serial_script_add_and" />
@@ -129,7 +138,10 @@
                 </item>
                 <item
                     android:title="@string/sim_custom_serial_script_category_misc">
-                    <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_misc"
+                    android:title="@string/sim_custom_serial_script_menu_back" />                    <menu>
                         <item
                             android:id="@+id/sim_custom_serial_script_add_container"
                             android:title="@string/sim_custom_serial_script_add_container" />
@@ -140,7 +152,10 @@
                 </item>
                 <item
                     android:title="@string/sim_custom_serial_script_category_network">
-                    <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_network"
+                    android:title="@string/sim_custom_serial_script_menu_back" />                    <menu>
                         <item
                             android:id="@+id/sim_custom_serial_script_add_send"
                             android:title="@string/sim_custom_serial_script_add_send" />
@@ -175,7 +190,10 @@
         <item
             android:id="@+id/sim_custom_serial_script_execution"
             android:title="@string/sim_custom_serial_script_execution">
-            <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_execution"
+                    android:title="@string/sim_custom_serial_script_menu_back" />            <menu>
                 <item
                     android:id="@+id/sim_custom_serial_script_start"
                     android:title="@string/sim_custom_serial_script_start" />
@@ -193,7 +211,10 @@
         <item
             android:id="@+id/sim_custom_serial_script_import_menu"
             android:title="@string/sim_custom_serial_script_import_menu" >
-            <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_import"
+                    android:title="@string/sim_custom_serial_script_menu_back" />            <menu>
                 <item
                     android:id="@+id/sim_custom_serial_script_import_clipboard"
                     android:title="@string/sim_custom_serial_script_import_clipboard" />
@@ -205,7 +226,10 @@
         <item
             android:id="@+id/sim_custom_serial_script_export_menu"
             android:title="@string/sim_custom_serial_script_export_menu" >
-            <menu>
+
+                <item
+                    android:id="@+id/sim_action_menu_back_export"
+                    android:title="@string/sim_custom_serial_script_menu_back" />            <menu>
                 <item
                     android:id="@+id/sim_custom_serial_script_export_clipboard"
                     android:title="@string/sim_custom_serial_script_export_clipboard" />
