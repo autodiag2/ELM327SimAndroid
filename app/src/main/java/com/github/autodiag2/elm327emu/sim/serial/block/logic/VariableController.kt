@@ -394,7 +394,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
 
         fun openDriveEditor(existingIndex: Int?) {
             val current = existingIndex?.let { working.getOrNull(it)?.copyDrive() }
-                ?: ExpressionVariableDrive("", "\$input")
+                ?: CurveVariableDrive("")
             val detail = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(20)
@@ -442,11 +442,88 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 return caption to input
             }
 
-            val curve = (current as? CurveVariableDrive)?.points
-                ?.joinToString(", ") { "${it.x}:${it.y}" } ?: "0:0, 100:100"
+            fun parsePoints(value: String): List<VariableCurvePoint> {
+                return value.split(',', ';', '\n')
+                    .mapNotNull { item ->
+                        val pair = item.trim().split(':', limit = 2)
+                        if (pair.size != 2) {
+                            null
+                        } else {
+                            val x = pair[0].trim().toDoubleOrNull()
+                            val y = pair[1].trim().toDoubleOrNull()
+                            if (x == null || y == null || !x.isFinite() || !y.isFinite()) {
+                                null
+                            } else {
+                                VariableCurvePoint(x, y)
+                            }
+                        }
+                    }
+                    .sortedBy { it.x }
+            }
+
+            val curveDrive = current as? CurveVariableDrive
+            val curveText = curveDrive?.points?.joinToString(", ") {
+                it.x.toString() + ":" + it.y.toString()
+            } ?: "0:0, 100:1"
             val (curveLabel, curveInput) = field(
-                R.string.sim_custom_serial_script_variable_controller_curve_points, curve, true
+                R.string.sim_custom_serial_script_variable_controller_curve_points,
+                curveText,
+                true
             )
+            val relativeY = CheckBox(context).apply {
+                setText(R.string.sim_custom_serial_script_variable_controller_relative_y)
+                isChecked = curveDrive?.relativeY ?: true
+            }
+            detail.addView(relativeY)
+            val (curveMinimumLabel, curveMinimum) = field(
+                R.string.sim_custom_serial_script_variable_controller_y_minimum,
+                curveDrive?.minimumExpression ?: curveDrive?.minimum?.toString() ?: "0"
+            )
+            val (curveMaximumLabel, curveMaximum) = field(
+                R.string.sim_custom_serial_script_variable_controller_y_maximum,
+                curveDrive?.maximumExpression ?: curveDrive?.maximum?.toString() ?: "100"
+            )
+            val curveGraph = VariableCurveGraphView(context).apply {
+                updateCurve(parsePoints(curveInput.text.toString()), relativeY.isChecked)
+            }
+            detail.addView(
+                curveGraph,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (180 * context.resources.displayMetrics.density).toInt()
+                )
+            )
+            val (pointEntryLabel, pointEntry) = field(
+                R.string.sim_custom_serial_script_variable_controller_add_point_entry,
+                ""
+            )
+            val addPointButton = Button(context).apply {
+                setText(R.string.sim_custom_serial_script_variable_controller_add_point)
+            }
+            detail.addView(addPointButton)
+            curveInput.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                    curveGraph.updateCurve(parsePoints(value?.toString().orEmpty()), relativeY.isChecked)
+                }
+                override fun afterTextChanged(value: Editable?) {}
+            })
+            addPointButton.setOnClickListener {
+                val pair = pointEntry.text.toString().trim().split(':', limit = 2)
+                val x = pair.getOrNull(0)?.trim()?.toDoubleOrNull()
+                val y = pair.getOrNull(1)?.trim()?.toDoubleOrNull()
+                if (pair.size != 2 || x == null || y == null || !x.isFinite() || !y.isFinite()) {
+                    pointEntry.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_point)
+                    return@setOnClickListener
+                }
+                val points = parsePoints(curveInput.text.toString()).toMutableList()
+                points.add(VariableCurvePoint(x, y))
+                curveInput.setText(points.sortedBy { it.x }.joinToString(", ") {
+                    it.x.toString() + ":" + it.y.toString()
+                })
+                pointEntry.setText("")
+            }
+
             val random = current as? RandomVariableDrive
             val (randomMinLabel, randomMin) = field(
                 R.string.sim_custom_serial_script_variable_controller_random_minimum,
@@ -460,9 +537,19 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 R.string.sim_custom_serial_script_variable_controller_random_seed,
                 random?.seed?.toString() ?: "0"
             )
-            val cycle = (current as? CyclicVariableDrive)?.values?.joinToString(", ") ?: "0, 1, 2, 3"
-            val (cycleLabel, cycleInput) = field(
-                R.string.sim_custom_serial_script_variable_controller_cycle_values, cycle, true
+
+            val cycle = current as? CyclicVariableDrive
+            val (cycleMinimumLabel, cycleMinimum) = field(
+                R.string.sim_custom_serial_script_variable_controller_y_minimum,
+                cycle?.minimumExpression ?: cycle?.minimum?.toString() ?: "0"
+            )
+            val (cycleMaximumLabel, cycleMaximum) = field(
+                R.string.sim_custom_serial_script_variable_controller_y_maximum,
+                cycle?.maximumExpression ?: cycle?.maximum?.toString() ?: "100"
+            )
+            val (cycleGearsLabel, cycleGears) = field(
+                R.string.sim_custom_serial_script_variable_controller_cycle_gears,
+                (cycle?.legacyValues?.size ?: cycle?.gearCount ?: 4).toString()
             )
             val (expressionLabel, expression) = field(
                 R.string.sim_custom_serial_script_variable_controller_expression,
@@ -477,16 +564,39 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 val expressionVisibility = if (type == 3) View.VISIBLE else View.GONE
                 curveLabel.visibility = curveVisibility
                 curveInput.visibility = curveVisibility
+                relativeY.visibility = curveVisibility
+                val yRangeVisibility = if (curveVisibility == View.VISIBLE && relativeY.isChecked) View.VISIBLE else View.GONE
+                curveMinimumLabel.visibility = yRangeVisibility
+                curveMinimum.visibility = yRangeVisibility
+                curveMaximumLabel.visibility = yRangeVisibility
+                curveMaximum.visibility = yRangeVisibility
+                curveGraph.visibility = curveVisibility
+                pointEntryLabel.visibility = curveVisibility
+                pointEntry.visibility = curveVisibility
+                addPointButton.visibility = curveVisibility
                 randomMinLabel.visibility = randomVisibility
                 randomMin.visibility = randomVisibility
                 randomMaxLabel.visibility = randomVisibility
                 randomMax.visibility = randomVisibility
                 seedLabel.visibility = randomVisibility
                 seed.visibility = randomVisibility
-                cycleLabel.visibility = cycleVisibility
-                cycleInput.visibility = cycleVisibility
+                cycleMinimumLabel.visibility = cycleVisibility
+                cycleMinimum.visibility = cycleVisibility
+                cycleMaximumLabel.visibility = cycleVisibility
+                cycleMaximum.visibility = cycleVisibility
+                cycleGearsLabel.visibility = cycleVisibility
+                cycleGears.visibility = cycleVisibility
                 expressionLabel.visibility = expressionVisibility
                 expression.visibility = expressionVisibility
+            }
+
+            relativeY.setOnCheckedChangeListener { _, checked ->
+                val visibility = if (spinner.selectedItemPosition == 0 && checked) View.VISIBLE else View.GONE
+                curveMinimumLabel.visibility = visibility
+                curveMinimum.visibility = visibility
+                curveMaximumLabel.visibility = visibility
+                curveMaximum.visibility = visibility
+                curveGraph.updateCurve(parsePoints(curveInput.text.toString()), checked)
             }
             spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
@@ -495,6 +605,15 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 }
             }
             updateFields(current.type.ordinal)
+
+            fun parseRange(input: EditText, fallback: Double): Pair<Double, String?>? {
+                val raw = input.text.toString().trim()
+                val numeric = raw.toDoubleOrNull()
+                if (numeric != null && numeric.isFinite()) return numeric to null
+                if (hasConfigurationVariableReference(raw)) return fallback to raw
+                input.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_y_range)
+                return null
+            }
 
             val editor = AlertDialog.Builder(context)
                 .setTitle(R.string.sim_custom_serial_script_variable_controller_drive_title)
@@ -516,22 +635,32 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     }
                     val drive = when (spinner.selectedItemPosition) {
                         0 -> {
-                            val points = curveInput.text.toString()
-                                .split(',', ';', '\n')
-                                .mapNotNull { item ->
-                                    val pair = item.trim().split(':', limit = 2)
-                                    if (pair.size != 2) null else {
-                                        val x = pair[0].trim().toDoubleOrNull()
-                                        val y = pair[1].trim().toDoubleOrNull()
-                                        if (x == null || y == null || !x.isFinite() || !y.isFinite()) null
-                                        else VariableCurvePoint(x, y)
-                                    }
-                                }.sortedBy { it.x }
+                            val points = parsePoints(curveInput.text.toString())
                             if (points.size < 2 || points.zipWithNext().any { it.first.x == it.second.x }) {
                                 curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_curve)
                                 return@setOnClickListener
                             }
-                            CurveVariableDrive(variable, points.toMutableList())
+                            if (relativeY.isChecked && points.any { it.y < 0.0 || it.y > 1.0 }) {
+                                curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_relative_y)
+                                return@setOnClickListener
+                            }
+                            val minimum = if (relativeY.isChecked) parseRange(curveMinimum, curveDrive?.minimum ?: 0.0) else (curveDrive?.minimum ?: 0.0) to null
+                            if (minimum == null) return@setOnClickListener
+                            val maximum = if (relativeY.isChecked) parseRange(curveMaximum, curveDrive?.maximum ?: 100.0) else (curveDrive?.maximum ?: 100.0) to null
+                            if (maximum == null) return@setOnClickListener
+                            if (minimum.first > maximum.first) {
+                                curveMaximum.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_y_range)
+                                return@setOnClickListener
+                            }
+                            CurveVariableDrive(
+                                variable,
+                                points.toMutableList(),
+                                minimum.first,
+                                maximum.first,
+                                relativeY.isChecked,
+                                minimum.second,
+                                maximum.second
+                            )
                         }
                         1 -> {
                             val minimum = randomMin.text.toString().trim().toDoubleOrNull()
@@ -546,15 +675,23 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                             RandomVariableDrive(variable, minimum, maximum, randomSeed)
                         }
                         2 -> {
-                            val values = cycleInput.text.toString()
-                                .split(',', ';', '\n')
-                                .map { it.trim() }
-                                .filter { it.isNotEmpty() }
-                            if (values.isEmpty()) {
-                                cycleInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_cycle)
+                            val minimum = parseRange(cycleMinimum, cycle?.minimum ?: 0.0)
+                            if (minimum == null) return@setOnClickListener
+                            val maximum = parseRange(cycleMaximum, cycle?.maximum ?: 100.0)
+                            if (maximum == null) return@setOnClickListener
+                            val gears = cycleGears.text.toString().trim().toIntOrNull()
+                            if (minimum.first > maximum.first || gears == null || gears < 1) {
+                                cycleGears.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_cycle_gears)
                                 return@setOnClickListener
                             }
-                            CyclicVariableDrive(variable, values.toMutableList())
+                            CyclicVariableDrive(
+                                targetVariable = variable,
+                                minimum = minimum.first,
+                                maximum = maximum.first,
+                                gearCount = gears,
+                                minimumExpression = minimum.second,
+                                maximumExpression = maximum.second
+                            )
                         }
                         else -> {
                             val formula = expression.text.toString().trim()
@@ -658,5 +795,66 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             }
         }
         dialog.show()
+    }
+}
+
+private class VariableCurveGraphView(context: Context) : View(context) {
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.LTGRAY
+        strokeWidth = 1f
+        style = Paint.Style.STROKE
+    }
+    private val curvePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLUE
+        strokeWidth = 3f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val pointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLUE
+        style = Paint.Style.FILL
+    }
+    private var points = emptyList<VariableCurvePoint>()
+    private var relativeY = true
+
+    fun updateCurve(points: List<VariableCurvePoint>, relativeY: Boolean) {
+        this.points = points.sortedBy { it.x }
+        this.relativeY = relativeY
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val density = resources.displayMetrics.density
+        val left = 28f * density
+        val right = width - 12f * density
+        val top = 12f * density
+        val bottom = height - 24f * density
+        if (right <= left || bottom <= top) return
+        canvas.drawColor(Color.WHITE)
+        for (index in 0..4) {
+            val y = top + (bottom - top) * index / 4f
+            canvas.drawLine(left, y, right, y, gridPaint)
+        }
+        for (index in 0..4) {
+            val x = left + (right - left) * index / 4f
+            canvas.drawLine(x, top, x, bottom, gridPaint)
+        }
+        if (points.isEmpty()) return
+        val minimumX = points.first().x
+        val maximumX = if (points.last().x > minimumX) points.last().x else minimumX + 1.0
+        val minimumY = if (relativeY) 0.0 else points.minOf { it.y }
+        val maximumY = if (relativeY) 1.0 else points.maxOf { it.y }.let {
+            if (it > minimumY) it else minimumY + 1.0
+        }
+        val path = Path()
+        points.forEachIndexed { index, point ->
+            val x = left + ((point.x - minimumX) / (maximumX - minimumX)).toFloat() * (right - left)
+            val y = bottom - ((point.y - minimumY) / (maximumY - minimumY)).toFloat() * (bottom - top)
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            canvas.drawCircle(x, y, 4f * density, pointPaint)
+        }
+        canvas.drawPath(path, curvePaint)
     }
 }
