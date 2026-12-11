@@ -22,6 +22,11 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -53,10 +58,9 @@ internal fun editSendBlock(block: BlockController) {
                 R.id.sim_customserial_edit_send_timeout
             )
 
-        timeout.setText(
-            timeoutMs
-                .toString()
-        )
+        val nameInput = addNameConfigurationEditor(layout)
+        timeout.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        timeout.setText(configurationInput("timeoutMs", timeoutMs))
 
         val initial_text_label =
             layout.findViewById<TextView>(
@@ -149,12 +153,11 @@ internal fun editSendBlock(block: BlockController) {
                     return@setOnClickListener
                 }
 
-                timeoutMs =
-                    timeout.text
-                        .toString()
-                        .toIntOrNull()
-                        ?.coerceAtLeast(0)
-                        ?: DEFAULT_TIMEOUT_MS
+                saveNameConfiguration(nameInput)
+                val timeoutExpression = timeout.text.toString()
+                if (!setConfigurationExpression("timeoutMs", timeoutExpression, ConfigurationExpressionType.INTEGER, timeoutMs)) {
+                    timeoutMs = timeoutExpression.toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                }
 
                 text = initial_text.text.toString()
                 interpretEscapes = escapes.isChecked

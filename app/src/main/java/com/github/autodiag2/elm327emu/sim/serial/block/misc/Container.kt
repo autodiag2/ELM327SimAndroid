@@ -21,6 +21,8 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -59,9 +61,7 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
                 R.id.sim_customserial_edit_container_name
             )
 
-        input.setText(
-            block.name
-        )
+        input.setText(configurationInput("name", name))
 
         android.app.AlertDialog.Builder(
             view!!.context
@@ -73,8 +73,7 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
             .setPositiveButton(
                 android.R.string.ok
             ) { _, _ ->
-                name =
-                    input.text.toString()
+                saveNameConfiguration(input)
 
                 onDataChanged()
             }

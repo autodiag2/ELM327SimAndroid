@@ -21,6 +21,10 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -75,7 +79,7 @@ internal object PathRouterBlockBehavior : BlockControllerBehavior {
         val input = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setSingleLine(true)
-            setText(name)
+            setText(configurationInput("name", name))
         }
         layout.addView(
             input,
@@ -88,10 +92,12 @@ internal object PathRouterBlockBehavior : BlockControllerBehavior {
             val buttonInput = EditText(context).apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 setSingleLine(true)
-                hint = "Button " + (index + 1)
-                setText(pathButtonLabels[target.id] ?: (index + 1).toString())
+                hint = context.getString(R.string.sim_custom_serial_script_path_button_hint, index + 1)
+                setText(configurationInput("pathButtonLabel.${target.id}", pathButtonLabels[target.id] ?: (index + 1).toString()))
             }
-            layout.addView(TextView(context).apply { text = "Outgoing path " + (index + 1) })
+            layout.addView(TextView(context).apply {
+                text = context.getString(R.string.sim_custom_serial_script_path_outgoing, index + 1)
+            })
             layout.addView(
                 buttonInput,
                 LinearLayout.LayoutParams(
@@ -106,10 +112,14 @@ internal object PathRouterBlockBehavior : BlockControllerBehavior {
             .setTitle(R.string.sim_custom_serial_script_block_name_path_router)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                name = input.text.toString()
+                saveNameConfiguration(input)
                 pathButtonLabels.clear()
                 buttonInputs.forEachIndexed { index, (targetId, buttonInput) ->
                     val label = buttonInput.text.toString().trim()
+                    val key = "pathButtonLabel.$targetId"
+                    if (setConfigurationExpression(key, label, ConfigurationExpressionType.STRING, index + 1)) {
+                        return@forEachIndexed
+                    }
                     if (label.isNotEmpty() && label != (index + 1).toString()) {
                         pathButtonLabels[targetId] = label
                     }

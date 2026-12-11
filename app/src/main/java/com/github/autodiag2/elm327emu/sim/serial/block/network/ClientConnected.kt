@@ -22,6 +22,11 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -53,9 +58,9 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
                 R.id.sim_customserial_edit_client_connection_state_timeout
             )
 
-        input.setText(
-            timeoutMs.toString()
-        )
+        val nameInput = addNameConfigurationEditor(layout as LinearLayout)
+        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        input.setText(configurationInput("timeoutMs", timeoutMs))
 
         android.app.AlertDialog.Builder(
             view!!.context
@@ -67,12 +72,11 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
             .setPositiveButton(
                 android.R.string.ok
             ) { _, _ ->
-                timeoutMs =
-                    input.text
-                        .toString()
-                        .toIntOrNull()
-                        ?.coerceAtLeast(0)
-                        ?: DEFAULT_TIMEOUT_MS
+                saveNameConfiguration(nameInput)
+                val timeoutExpression = input.text.toString()
+                if (!setConfigurationExpression("timeoutMs", timeoutExpression, ConfigurationExpressionType.INTEGER, timeoutMs)) {
+                    timeoutMs = timeoutExpression.toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                }
 
                 onDataChanged()
             }
