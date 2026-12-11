@@ -12,6 +12,19 @@ class SignalSendBlockControllerTest {
     }
 
     @Test
+    fun obdHexAsciiDefersValidationForVariableExpressionsInEditor() {
+        assertEquals(null, validateObdHexAscii("41 0C $proto", allowExpressions = true))
+    }
+
+    @Test
+    fun escapedDollarIsNotTreatedAsVariableExpression() {
+        assertEquals(
+            HexAsciiValidationError.INVALID_CHARACTERS,
+            validateObdHexAscii("41 $proto", allowExpressions = true)
+        )
+    }
+
+    @Test
     fun obdHexAsciiRejectsOddNumberOfDigits() {
         assertEquals(HexAsciiValidationError.ODD_LENGTH, validateObdHexAscii("410"))
     }
