@@ -186,7 +186,6 @@ object LinkRouter {
         var bestCost = Double.POSITIVE_INFINITY
 
         while (queue.isNotEmpty()) {
-            val current = queue.poll()
             val current = queue.poll() ?: break
             val currentPoint = current.state / 3
             val previousDirection = current.state % 3
