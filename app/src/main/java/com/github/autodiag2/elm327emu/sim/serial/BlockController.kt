@@ -1788,148 +1788,6 @@ open class BlockController(
         val current = previousConfig ?: CustomSignalConfig()
         val layout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24)
-        }
-        val enabled = CheckBox(context).apply {
-            text = "Enable custom signal"
-            isChecked = true
-        }
-        layout.addView(enabled)
-        val fields = linkedMapOf<String, EditText>()
-        fun addField(key: String, label: String, value: String, numeric: Boolean = true) {
-            layout.addView(TextView(context).apply { text = label })
-            val input = EditText(context).apply {
-                inputType = if (numeric) {
-                    InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
-                } else {
-                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                }
-                setSingleLine(true)
-                setText(value)
-            }
-            fields[key] = input
-            layout.addView(input, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-        }
-        addField("name", "Signal name", current.name, false)
-        addField("unit", "Unit", current.unit, false)
-        addField("min", "Minimum", current.min.toString())
-        addField("max", "Maximum", current.max.toString())
-        addField("step", "Slider step", current.step.toString())
-        addField("byteOffset", "Response byte offset (0-based)", current.byteOffset.toString())
-        addField("bitOffset", "Bit offset (LSB first, 0-7)", current.bitOffset.toString())
-        addField("bitLength", "Bit length (1-32)", current.bitLength.toString())
-        addField("factor", "Physical value = raw × factor + offset", current.factor.toString())
-        addField("offset", "Physical value offset", current.offset.toString())
-
-        android.app.AlertDialog.Builder(context)
-            .setTitle("Custom OBD signal")
-            .setView(android.widget.ScrollView(context).apply { addView(layout) })
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                if (!enabled.isChecked) {
-                    customSignal = null
-                    signalValue = 0.0
-                } else {
-                    try {
-                        val config = CustomSignalConfig(
-                            name = fields.getValue("name").text.toString().trim().ifBlank { "Signal" },
-                            unit = fields.getValue("unit").text.toString().trim(),
-                            min = fields.getValue("min").text.toString().toDouble(),
-                            max = fields.getValue("max").text.toString().toDouble(),
-                            step = fields.getValue("step").text.toString().toDouble(),
-                            byteOffset = fields.getValue("byteOffset").text.toString().toInt(),
-                            bitOffset = fields.getValue("bitOffset").text.toString().toInt(),
-                            bitLength = fields.getValue("bitLength").text.toString().toInt(),
-                            factor = fields.getValue("factor").text.toString().toDouble(),
-                            offset = fields.getValue("offset").text.toString().toDouble()
-                        )
-                        require(config.min.isFinite() && config.max.isFinite() && config.min <= config.max) {
-                            "Minimum and maximum must be finite and minimum must not exceed maximum."
-                        }
-                        require(config.step > 0.0 && config.step.isFinite()) { "Slider step must be positive." }
-                        require(config.factor != 0.0 && config.factor.isFinite() && config.offset.isFinite()) {
-                            "Factor must be finite and non-zero; offset must be finite."
-                        }
-                        require(config.byteOffset >= 0 && config.bitOffset in 0..7 && config.bitLength in 1..32) {
-                            "Response byte offset must be non-negative, bit offset 0-7 and bit length 1-32."
-                        }
-                        customSignal = config
-                        updateSignalValue(if (previousConfig != null) signalValue else config.min)
-                        onDataChanged()
-                    } catch (error: Exception) {
-                        android.app.AlertDialog.Builder(context)
-                            .setTitle("Invalid custom signal")
-                            .setMessage(error.message ?: "Invalid signal configuration.")
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show()
-                    }
-                }
-                onDataChanged()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun editSignalMultiplexer() {
-        val context = view!!.context
-        val controller = view!!.parentView.model!!
-        val sources = controller.links
-            .filter { it.to == id }
-            .mapNotNull { link -> controller.blocks.find { it.id == link.from } }
-        val layout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(20)
-        }
-        val nameInput = EditText(context).apply {
-            setSingleLine(true)
-            setText(name)
-            hint = "Name"
-        }
-        val timeoutInput = EditText(context).apply {
-            setSingleLine(true)
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(timeoutMs.toString())
-            hint = "Timeout (ms)"
-        }
-        val targetsLabel = TextView(context).apply {
-            text = "Targets"
-        }
-        val targets = TextView(context).apply {
-            text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.name.ifBlank { it.type.name } }
-                ?: "No linked signals"
-        }
-        val error = TextView(context).apply {
-            text = linkValidationError.orEmpty()
-            setTextColor(android.graphics.Color.RED)
-            visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
-        }
-        layout.addView(nameInput)
-        layout.addView(TextView(context).apply { text = "Timeout (ms)" })
-        layout.addView(timeoutInput)
-        layout.addView(targetsLabel)
-        layout.addView(targets)
-        layout.addView(error)
-        android.app.AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
-            .setView(layout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
-                timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
-                linkValidationError = null
-                linkValidationErrorFromAttempt = false
-                onDataChanged()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun editCustomSignal() {
-        val context = view!!.context
-        val current = customSignal ?: CustomSignalConfig()
-        val layout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
             setPadding(18)
         }
         val fields = linkedMapOf<String, EditText>()
@@ -2008,7 +1866,7 @@ open class BlockController(
             Triple("bitLength", "Bit span", current.bitLength.toString())
         )
 
-        var selectedValue = signalValue
+        var selectedValue = previousConfig?.let { signalValue } ?: current.min
         var activeConfig: CustomSignalConfig? = null
         var activeBase: ByteArray? = null
         var updatingSlider = false
@@ -2176,12 +2034,67 @@ open class BlockController(
                 customSignal = config.copy(messageType = "OBD")
                 updateSignalValue(selectedValue)
                 linkValidationError = null
+                linkValidationErrorFromAttempt = false
                 onDataChanged()
                 dialog.dismiss()
             }
         }
         dialog.show()
     }
+
+    private fun editSignalMultiplexer() {
+        val context = view!!.context
+        val controller = view!!.parentView.model!!
+        val sources = controller.links
+            .filter { it.to == id }
+            .mapNotNull { link -> controller.blocks.find { it.id == link.from } }
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20)
+        }
+        val nameInput = EditText(context).apply {
+            setSingleLine(true)
+            setText(name)
+            hint = "Name"
+        }
+        val timeoutInput = EditText(context).apply {
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(timeoutMs.toString())
+            hint = "Timeout (ms)"
+        }
+        val targetsLabel = TextView(context).apply {
+            text = "Targets"
+        }
+        val targets = TextView(context).apply {
+            text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.name.ifBlank { it.type.name } }
+                ?: "No linked signals"
+        }
+        val error = TextView(context).apply {
+            text = linkValidationError.orEmpty()
+            setTextColor(android.graphics.Color.RED)
+            visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        }
+        layout.addView(nameInput)
+        layout.addView(TextView(context).apply { text = "Timeout (ms)" })
+        layout.addView(timeoutInput)
+        layout.addView(targetsLabel)
+        layout.addView(targets)
+        layout.addView(error)
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
+                timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                linkValidationError = null
+                linkValidationErrorFromAttempt = false
+                onDataChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
 
     private fun editVariableWrite() {
         val layout =
