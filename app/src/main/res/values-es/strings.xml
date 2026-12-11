@@ -505,4 +505,5 @@
     <string name="sim_custom_serial_log_collapse_description">Contraer panel de registro</string>
     <string name="custom_serial_replay_speed_format_low">x%1$.2f</string>
     <string name="custom_serial_replay_speed_format">x%1$.1f</string>
+    <string name="sim_custom_serial_script_file_name">custom_serial_script.json</string>
 </resources>

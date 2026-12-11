@@ -868,7 +868,7 @@ class CustomController(
     }
 
     private fun getScriptName(): String {
-        return getString(R.string.sim_custom_serial_script)
+        return getString(R.string.sim_custom_serial_script_file_name)
     }
 
     fun onClientConnected(descriptor: String) {
