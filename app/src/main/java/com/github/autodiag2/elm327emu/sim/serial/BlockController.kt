@@ -60,6 +60,8 @@ abstract class BlockController(
     view = view,
     id = id
 ) {
+    internal val configurationExpressions = mutableMapOf<String, BlockConfigurationExpression>()
+
     enum class State {
         IDLE,
         IN_PROGRESS,
@@ -227,6 +229,17 @@ abstract class BlockController(
         val behavior = BlockControllerFactory.behaviorFor(this)
         jsonBlock.put("type", behavior.typeName)
         jsonBlock.put("content", behavior.toJsonContent(this))
+        if (configurationExpressions.isNotEmpty()) {
+            jsonBlock.put("expressions", JSONObject().apply {
+                configurationExpressions.forEach { (key, expression) ->
+                    put(key, JSONObject().apply {
+                        put("expression", expression.expression)
+                        put("type", expression.type.name)
+                        put("fallback", expression.fallback)
+                    })
+                }
+            })
+        }
         view?.let { blockView ->
             jsonBlock.put("view", JSONObject().apply {
                 put("x", blockView.x)

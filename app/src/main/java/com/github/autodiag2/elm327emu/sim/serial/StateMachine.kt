@@ -1562,6 +1562,8 @@ class StateMachine(
 
         logDebug("EXEC $blockType($blockId) path=${path.id}")
 
+        block.applyConfigurationExpressions(expressionEngine)
+
         if (block is ContainerBlockController) {
             resetContainerChildren(block)
         }
@@ -2145,6 +2147,12 @@ class StateMachine(
 
     fun isRunning(): Boolean {
         return running
+    }
+
+    fun getVariablesSnapshot(): Map<String, Any?> {
+        return synchronized(variables) {
+            variables.toSortedMap()
+        }
     }
 
     private fun String.escape(): String {

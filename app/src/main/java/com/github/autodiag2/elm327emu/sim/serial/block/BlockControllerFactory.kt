@@ -102,7 +102,27 @@ internal object BlockControllerFactory {
                 return null
             }
         }
-        return behaviorFor(type).fromJson(jsonBlock.getJSONObject("content"), id)
+        val block = behaviorFor(type).fromJson(jsonBlock.getJSONObject("content"), id)
+        jsonBlock.optJSONObject("expressions")?.let { expressions ->
+            val keys = expressions.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val value = expressions.optJSONObject(key) ?: continue
+                val expression = value.optString("expression", "")
+                val expressionType = runCatching {
+                    com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType.valueOf(
+                        value.optString("type", "")
+                    )
+                }.getOrNull() ?: continue
+                block.configurationExpressions[key] =
+                    com.github.autodiag2.elm327emu.sim.serial.BlockConfigurationExpression(
+                        expression = expression,
+                        type = expressionType,
+                        fallback = value.optString("fallback", "")
+                    )
+            }
+        }
+        return block
     }
 
     fun createDefault(type: BlockController.Type, name: String, interpretEscapes: Boolean): BlockController = when (type) {
