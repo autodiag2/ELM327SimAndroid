@@ -54,6 +54,7 @@ import android.os.IBinder
 import android.view.ViewGroup
 
 private const val REQUEST_CODE = 1
+private const val STATE_CUSTOM_SERIAL_SCRIPT_OPEN = "custom_serial_script_open"
 
 class MainActivity : AppCompatActivity() {
 
@@ -388,6 +389,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         if (emulatorService != null) {
+            emulatorService?.log?.detachView()
+            emulatorService?.sim?.detachView()
+            emulatorService?.stats?.detachView()
             unbindService(serviceConnection)
             emulatorService = null
         }
@@ -460,6 +464,9 @@ class MainActivity : AppCompatActivity() {
 
         // Default screen
         show(simView)
+        if (savedInstanceState?.getBoolean(STATE_CUSTOM_SERIAL_SCRIPT_OPEN) == true) {
+            showNestedScreen(simView.customViewContainer)
+        }
 
         // ---- Drawer navigation ----
         navView.setNavigationItemSelectedListener { item ->
@@ -499,6 +506,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         startEmulatorService()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(
+            STATE_CUSTOM_SERIAL_SCRIPT_OPEN,
+            ::simView.isInitialized &&
+                ::activeScreen.isInitialized &&
+                activeScreen === simView.customViewContainer
+        )
+        super.onSaveInstanceState(outState)
     }
 
     fun startEmulatorService() {

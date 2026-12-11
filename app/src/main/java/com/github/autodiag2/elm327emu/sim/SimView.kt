@@ -55,6 +55,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private lateinit var customSerialScriptSpinner: Spinner
     private lateinit var customSerialScriptAdapter: ArrayAdapter<String>
     private var customSerialExamples = emptyList<CustomSerialExample>()
+    private var customSerialScriptsSetup = false
     private fun selectedType(): EcuType = EcuType.entries[ecuAddSelect.selectedItemPosition]
     private val activity: MainActivity
 
@@ -553,6 +554,9 @@ class SimView(private val context: Context): FrameLayout(context) {
     }
 
     public fun setupCustomSerialScripts() {
+        if (customSerialScriptsSetup) return
+        customSerialScriptsSetup = true
+
         customSerialScriptSpinner =
             findViewById(
                 R.id.custom_serial_script_spinner
