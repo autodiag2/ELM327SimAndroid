@@ -96,6 +96,7 @@ class CustomView(
 
     private var offsetX = 0f
     private var offsetY = 0f
+    private var pendingFocusBlock: BlockController? = null
 
     private var draggingBlock: BlockView? = null
     private var signalSliderBlock: BlockView? = null
@@ -1578,7 +1579,48 @@ class CustomView(
         return false
     }
 
+    fun focusBlock(block: BlockController?) {
+        if (block == null) {
+            resetView()
+            return
+        }
+
+        pendingFocusBlock = block
+        if (width > 0 && height > 0) {
+            post { applyPendingFocus() }
+        }
+    }
+
+    private fun applyPendingFocus() {
+        val block = pendingFocusBlock ?: return
+        if (width <= 0 || height <= 0) return
+
+        val blockView = block.view ?: return
+        updateAllContainerBounds()
+
+        val position = blockView.getWorldCoords()
+        scale = 1f
+        offsetX = width / 2f - (position.x + blockView.width / 2f)
+        offsetY = height / 2f - (position.y + blockView.height / 2f)
+        pendingFocusBlock = null
+
+        invalidate()
+    }
+
+    override fun onSizeChanged(
+        width: Int,
+        height: Int,
+        oldWidth: Int,
+        oldHeight: Int
+    ) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight)
+        if (width > 0 && height > 0 && pendingFocusBlock != null) {
+            post { applyPendingFocus() }
+        }
+    }
+
     fun resetView() {
+        pendingFocusBlock = null
         scale = 1f
         offsetX = 0f
         offsetY = 0f

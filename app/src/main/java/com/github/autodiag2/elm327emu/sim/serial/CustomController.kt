@@ -26,6 +26,7 @@ import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.log.LogEntry
 import com.github.autodiag2.elm327emu.sim.EmuInterface
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -1792,6 +1793,10 @@ class CustomController(
         debugBlockTree()
 
         onDataChanged()
+        view?.focusBlock(
+            blocks.firstOrNull { it is StartBlockController }
+                ?: blocks.firstOrNull()
+        )
     }
 
     public fun dp(
