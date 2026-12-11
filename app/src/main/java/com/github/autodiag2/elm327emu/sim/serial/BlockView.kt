@@ -859,7 +859,7 @@ open class BlockView(
     }
 
     private fun pathRouterButtonLabel(target: BlockController, index: Int): String {
-        val router = contentModel() as? PathRouterBlockController ?: return
+        val router = contentModel() as? PathRouterBlockController ?: return ""
         return router.pathButtonLabels[target.id] ?: (index + 1).toString()
     }
 
