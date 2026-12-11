@@ -1,5 +1,10 @@
 package com.github.autodiag2.elm327emu.sim.serial.block
 
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
+import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
+
 import android.content.Context
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.log.LogLevel

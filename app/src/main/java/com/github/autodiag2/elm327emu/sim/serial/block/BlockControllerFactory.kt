@@ -1,0 +1,89 @@
+package com.github.autodiag2.elm327emu.sim.serial.block
+
+import org.json.JSONObject
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
+
+internal interface BlockControllerBehavior {
+    val typeName: String
+    fun toJsonContent(block: BlockController): JSONObject
+    fun fromJson(content: JSONObject, id: Int): BlockController
+    fun edit(block: BlockController) {}
+    fun recvMatches(block: BlockController, received: ByteArray, expectedText: String): Boolean = false
+}
+
+internal object BlockControllerFactory {
+    fun behaviorFor(type: BlockController.Type): BlockControllerBehavior = when (type) {
+        BlockController.Type.START -> StartBlockBehavior
+        BlockController.Type.PATH_ROUTER -> PathRouterBlockBehavior
+        BlockController.Type.SHADOW -> ShadowBlockBehavior
+        BlockController.Type.DELAY -> DelayBlockBehavior
+        BlockController.Type.LOG -> LogBlockBehavior
+        BlockController.Type.CLIENT_CONNECTED -> ClientConnectedBlockBehavior
+        BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockBehavior
+        BlockController.Type.RECV -> ReceiveBlockBehavior
+        BlockController.Type.SEND -> SendBlockBehavior
+        BlockController.Type.SEND_OBD -> ObdResponseBlockBehavior
+        BlockController.Type.SEND_SIGNAL -> SignalSendBlockBehavior
+        BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockBehavior
+        BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockBehavior
+        BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockBehavior
+        BlockController.Type.CONTAINER -> ContainerBlockBehavior
+        BlockController.Type.AND -> AndBlockBehavior
+        BlockController.Type.OR -> OrBlockBehavior
+        BlockController.Type.XOR -> XorBlockBehavior
+        BlockController.Type.NOT -> NotBlockBehavior
+    }
+
+    fun fromJson(jsonBlock: JSONObject, id: Int, parseErrorHandler: ((String) -> Unit)?): BlockController? {
+        val typeString = jsonBlock.getString("type")
+        val type = when (typeString) {
+            "delay" -> BlockController.Type.DELAY
+            "recv" -> BlockController.Type.RECV
+            "send" -> BlockController.Type.SEND
+            "send_obd" -> BlockController.Type.SEND_OBD
+            "send_signal" -> BlockController.Type.SEND_SIGNAL
+            "custom_signal", "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
+            "signal_multiplexer" -> BlockController.Type.SIGNAL_MULTIPLEXER
+            "container" -> BlockController.Type.CONTAINER
+            "and" -> BlockController.Type.AND
+            "or" -> BlockController.Type.OR
+            "xor" -> BlockController.Type.XOR
+            "not" -> BlockController.Type.NOT
+            "log" -> BlockController.Type.LOG
+            "client_connected" -> BlockController.Type.CLIENT_CONNECTED
+            "client_disconnected" -> BlockController.Type.CLIENT_DISCONNECTED
+            "start" -> BlockController.Type.START
+            "path_router" -> BlockController.Type.PATH_ROUTER
+            "shadow" -> BlockController.Type.SHADOW
+            "variable_write" -> BlockController.Type.VARIABLE_WRITE
+            else -> {
+                parseErrorHandler?.invoke("Unknown block type: $typeString")
+                return null
+            }
+        }
+        return behaviorFor(type).fromJson(jsonBlock.getJSONObject("content"), id)
+    }
+
+    fun createDefault(type: BlockController.Type, name: String, interpretEscapes: Boolean): BlockController = when (type) {
+        BlockController.Type.START -> StartBlockController(name = name.ifBlank { "Start" })
+        BlockController.Type.PATH_ROUTER -> PathRouterBlockController(name = name.ifBlank { "Path router" })
+        BlockController.Type.SHADOW -> ShadowBlockController()
+        BlockController.Type.DELAY -> DelayBlockController(name = name.ifBlank { "Delay" }, timeoutMs = 10)
+        BlockController.Type.LOG -> LogBlockController(name = name.ifBlank { "Log" })
+        BlockController.Type.CLIENT_CONNECTED -> ClientConnectedBlockController(name = name.ifBlank { "Client connected" })
+        BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockController(name = name.ifBlank { "Client disconnected" })
+        BlockController.Type.RECV -> ReceiveBlockController(name = name.ifBlank { "Recv" }, interpretEscapes = interpretEscapes)
+        BlockController.Type.SEND -> SendBlockController(name = name.ifBlank { "Send" }, interpretEscapes = interpretEscapes)
+        BlockController.Type.SEND_OBD -> ObdResponseBlockController(name = name.ifBlank { "Send OBD" }, interpretEscapes = interpretEscapes)
+        BlockController.Type.SEND_SIGNAL -> SignalSendBlockController(name = name.ifBlank { "Send signal" })
+        BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockController(name = name.ifBlank { "Custom Signal" })
+        BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockController(name = name.ifBlank { "Signal multiplexer" })
+        BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockController(name = name.ifBlank { "Write variable" })
+        BlockController.Type.CONTAINER -> ContainerBlockController(name = name)
+        BlockController.Type.AND -> AndBlockController(name = name.ifBlank { "AND" })
+        BlockController.Type.OR -> OrBlockController(name = name.ifBlank { "OR" })
+        BlockController.Type.XOR -> XorBlockController(name = name.ifBlank { "XOR" })
+        BlockController.Type.NOT -> NotBlockController(name = name.ifBlank { "NOT" })
+    }
+}
