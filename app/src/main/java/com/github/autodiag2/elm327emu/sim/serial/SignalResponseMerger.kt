@@ -193,9 +193,9 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
             val response = config.apply(baseline, signalValue)
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
         }
-        type == BlockController.Type.DEFINE_SIGNAL -> {
+        type == BlockController.Type.CUSTOM_SIGNAL -> {
             val obd = this as? DefineSignalBlockController
-                ?: throw IllegalArgumentException("Define signal blocks must use the OBD send pipeline.")
+                ?: throw IllegalArgumentException("Custom signal blocks must use the OBD send pipeline.")
             val config = requireNotNull(customSignal) {
                 "Configure a signal before linking it to a multiplexer."
             }
