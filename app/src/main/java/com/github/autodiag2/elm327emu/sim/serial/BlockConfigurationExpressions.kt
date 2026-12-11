@@ -16,6 +16,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ObdResponseBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 enum class ConfigurationExpressionType {
     STRING,
     DOUBLE,
@@ -159,8 +160,12 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
 
     val previousSignalMin = (this as? SignalSendBlockController)?.signalMinOverride
     val previousSignalMax = (this as? SignalSendBlockController)?.signalMaxOverride
+    val previousInputMinimum = (this as? VariableControllerBlockController)?.inputMinimum
+    val previousInputMaximum = (this as? VariableControllerBlockController)?.inputMaximum
+    val previousInputValue = (this as? VariableControllerBlockController)?.inputValue
     val previousCustomSignal = (this as? ObdResponseBlockController)?.customSignal
     var evaluatedSignalValue: Double? = null
+    var evaluatedInputValue: Double? = null
 
     for ((key, expression) in configurationExpressions.toMap()) {
         val value = expression.evaluate(engine) ?: continue
@@ -170,6 +175,9 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             "text" -> (this as? TextBlockController)?.text = value as String
             "interpretEscapes" -> (this as? TimedTextBlockController)?.interpretEscapes = value as Boolean
             "signal.value" -> evaluatedSignalValue = value as Double
+            "input.min" -> (this as? VariableControllerBlockController)?.inputMinimum = value as Double
+            "input.max" -> (this as? VariableControllerBlockController)?.inputMaximum = value as Double
+            "input.value" -> evaluatedInputValue = value as Double
             "signal.min" -> when (this) {
                 is SignalSendBlockController -> signalMinOverride = value as Double
                 is ObdResponseBlockController -> customSignal = customSignal?.copy(min = value as Double)
@@ -261,6 +269,14 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             customSignal = valid
         }
         updateSignalValue(evaluatedSignalValue ?: signalValue)
+    }
+
+    if (this is VariableControllerBlockController) {
+        if (!inputMinimum.isFinite() || !inputMaximum.isFinite() || inputMinimum > inputMaximum) {
+            inputMinimum = previousInputMinimum ?: 0.0
+            inputMaximum = previousInputMaximum ?: 100.0
+        }
+        updateSignalValue(evaluatedInputValue ?: previousInputValue ?: inputValue)
     }
 
     view?.parentView?.refresh()

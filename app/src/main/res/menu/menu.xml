@@ -117,6 +117,9 @@
                             android:id="@+id/sim_custom_serial_script_add_variable_write"
                             android:title="@string/sim_custom_serial_script_add_variable_write" />
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_variable_controller"
+                            android:title="@string/sim_custom_serial_script_add_variable_controller" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_path_router"
                             android:title="@string/sim_custom_serial_script_add_path_router" />
                         <item

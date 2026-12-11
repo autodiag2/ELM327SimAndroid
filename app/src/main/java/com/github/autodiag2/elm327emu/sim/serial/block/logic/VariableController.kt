@@ -1,0 +1,556 @@
+package com.github.autodiag2.elm327emu.sim.serial.block.logic
+
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.text.InputType
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.GridLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.core.view.setPadding
+import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
+import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Random
+
+enum class VariableDriveType { CURVE, RANDOM, CYCLE, EXPRESSION }
+
+data class VariableCurvePoint(val x: Double, val y: Double)
+
+sealed class VariableDrive(open var targetVariable: String) {
+    abstract val type: VariableDriveType
+    internal abstract fun evaluate(input: Double, engine: SerialExpressionEngine): Any?
+    abstract fun copyDrive(): VariableDrive
+    abstract fun toJson(): JSONObject
+
+    companion object {
+        fun fromJson(json: JSONObject): VariableDrive? {
+            val target = json.optString("target", "")
+            if (!target.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || SerialExpressionEngine.isManagedSpecialVariable(target)) return null
+            return when (runCatching { VariableDriveType.valueOf(json.optString("type")) }.getOrNull()) {
+                VariableDriveType.CURVE -> {
+                    val points = mutableListOf<VariableCurvePoint>()
+                    json.optJSONArray("points")?.let { values ->
+                        for (index in 0 until values.length()) {
+                            val point = values.optJSONObject(index) ?: continue
+                            points.add(VariableCurvePoint(point.optDouble("x"), point.optDouble("y")))
+                        }
+                    }
+                    CurveVariableDrive(target, points)
+                }
+                VariableDriveType.RANDOM -> RandomVariableDrive(
+                    target,
+                    json.optDouble("minimum", 0.0),
+                    json.optDouble("maximum", 100.0),
+                    json.optLong("seed", 0L)
+                )
+                VariableDriveType.CYCLE -> {
+                    val values = mutableListOf<String>()
+                    json.optJSONArray("values")?.let { array ->
+                        for (index in 0 until array.length()) values.add(array.optString(index))
+                    }
+                    CyclicVariableDrive(target, values, json.optInt("index", 0))
+                }
+                VariableDriveType.EXPRESSION -> ExpressionVariableDrive(target, json.optString("expression", "\$input"))
+                null -> null
+            }
+        }
+    }
+}
+
+class CurveVariableDrive(
+    override var targetVariable: String,
+    val points: MutableList<VariableCurvePoint> = mutableListOf(
+        VariableCurvePoint(0.0, 0.0),
+        VariableCurvePoint(100.0, 100.0)
+    )
+) : VariableDrive(targetVariable) {
+    override val type = VariableDriveType.CURVE
+
+    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
+        val sorted = points.sortedBy { it.x }
+        if (sorted.isEmpty()) return 0.0
+        if (input <= sorted.first().x) return sorted.first().y
+        if (input >= sorted.last().x) return sorted.last().y
+        val upper = sorted.indexOfFirst { it.x >= input }
+        val left = sorted[upper - 1]
+        val right = sorted[upper]
+        if (right.x == left.x) return right.y
+        val fraction = (input - left.x) / (right.x - left.x)
+        return left.y + (right.y - left.y) * fraction
+    }
+
+    override fun copyDrive() = CurveVariableDrive(targetVariable, points.toMutableList())
+
+    override fun toJson() = JSONObject().apply {
+        put("type", type.name)
+        put("target", targetVariable)
+        put("points", JSONArray().apply {
+            points.forEach { put(JSONObject().put("x", it.x).put("y", it.y)) }
+        })
+    }
+}
+
+class RandomVariableDrive(
+    override var targetVariable: String,
+    var minimum: Double = 0.0,
+    var maximum: Double = 100.0,
+    seed: Long = 0L
+) : VariableDrive(targetVariable) {
+    override val type = VariableDriveType.RANDOM
+    var seed: Long = seed
+        set(value) {
+            field = value
+            random = Random(value)
+        }
+    private var random = Random(seed)
+
+    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? =
+        minimum + random.nextDouble() * (maximum - minimum)
+
+    override fun copyDrive() = RandomVariableDrive(targetVariable, minimum, maximum, seed)
+
+    override fun toJson() = JSONObject().apply {
+        put("type", type.name)
+        put("target", targetVariable)
+        put("minimum", minimum)
+        put("maximum", maximum)
+        put("seed", seed)
+    }
+}
+
+class CyclicVariableDrive(
+    override var targetVariable: String,
+    val values: MutableList<String> = mutableListOf("0", "1", "2", "3"),
+    var index: Int = 0
+) : VariableDrive(targetVariable) {
+    override val type = VariableDriveType.CYCLE
+
+    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
+        if (values.isEmpty()) return null
+        val result = engine.evaluate(values[index.mod(values.size)])
+        index = (index + 1).mod(values.size)
+        return result
+    }
+
+    override fun copyDrive() = CyclicVariableDrive(targetVariable, values.toMutableList(), index)
+
+    override fun toJson() = JSONObject().apply {
+        put("type", type.name)
+        put("target", targetVariable)
+        put("values", JSONArray(values))
+        put("index", index)
+    }
+}
+
+class ExpressionVariableDrive(
+    override var targetVariable: String,
+    var expression: String = "\$input"
+) : VariableDrive(targetVariable) {
+    override val type = VariableDriveType.EXPRESSION
+
+    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
+        val assignment = Regex("^\\s*\\$" + Regex.escape(targetVariable) + "\\s*=\\s*")
+        return engine.evaluate(assignment.replaceFirst(expression.trim(), ""))
+    }
+
+    override fun copyDrive() = ExpressionVariableDrive(targetVariable, expression)
+
+    override fun toJson() = JSONObject().apply {
+        put("type", type.name)
+        put("target", targetVariable)
+        put("expression", expression)
+    }
+}
+
+class VariableControllerBlockController(
+    name: String = "Variable controller",
+    var inputValue: Double = 0.0,
+    var inputMinimum: Double = 0.0,
+    var inputMaximum: Double = 100.0,
+    val drives: MutableList<VariableDrive> = mutableListOf(),
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null
+) : BlockController(name, view, parent, id), SignalSliderController {
+    override val signalValue: Double get() = inputValue
+    override fun hasSignalSlider() = drives.any { it is CurveVariableDrive || it is ExpressionVariableDrive }
+    override fun getSignal(): com.github.autodiag2.elm327emu.SimSignal? = null
+    override fun getSignalMin() = inputMinimum
+    override fun getSignalMax() = inputMaximum
+    override fun getSignalStep() = 1.0
+    override fun getSignalUnit(): String? = null
+    override fun getSignalDisplayName(context: Context) = name
+
+    override fun updateSignalValue(value: Double) {
+        inputValue = value.coerceIn(minOf(inputMinimum, inputMaximum), maxOf(inputMinimum, inputMaximum))
+    }
+
+    internal fun evaluateDrives(engine: SerialExpressionEngine) {
+        engine.setVariable("input", inputValue)
+        drives.forEach { drive ->
+            if (!SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)) {
+                engine.setVariable(drive.targetVariable, drive.evaluate(inputValue, engine))
+            }
+        }
+    }
+}
+
+internal object VariableControllerBlockBehavior : BlockControllerBehavior {
+    override val typeName = "variable_controller"
+
+    override fun toJsonContent(block: BlockController) = (block as VariableControllerBlockController).let { controller ->
+        JSONObject().apply {
+            put("name", controller.name)
+            put("inputValue", controller.inputValue)
+            put("inputMinimum", controller.inputMinimum)
+            put("inputMaximum", controller.inputMaximum)
+            put("drives", JSONArray().apply { controller.drives.forEach { put(it.toJson()) } })
+        }
+    }
+
+    override fun fromJson(content: JSONObject, id: Int): BlockController {
+        val drives = mutableListOf<VariableDrive>()
+        content.optJSONArray("drives")?.let { array ->
+            for (index in 0 until array.length()) {
+                VariableDrive.fromJson(array.optJSONObject(index) ?: continue)?.let(drives::add)
+            }
+        }
+        return VariableControllerBlockController(
+            name = content.optString("name", "Variable controller"),
+            inputValue = content.optDouble("inputValue", 0.0),
+            inputMinimum = content.optDouble("inputMinimum", 0.0),
+            inputMaximum = content.optDouble("inputMaximum", 100.0),
+            drives = drives,
+            id = id
+        )
+    }
+
+    override fun edit(block: BlockController) {
+        val controller = block as VariableControllerBlockController
+        val context = controller.view?.context ?: return
+        val working = controller.drives.map { it.copyDrive() }.toMutableList()
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20)
+        }
+        val nameInput = controller.addNameConfigurationEditor(layout)
+
+        fun addField(label: Int, value: String): EditText {
+            layout.addView(TextView(context).apply { setText(label) })
+            return EditText(context).apply {
+                setSingleLine(true)
+                setText(value)
+                layout.addView(this)
+            }
+        }
+
+        val minimumInput = addField(
+            R.string.sim_custom_serial_script_variable_controller_input_minimum,
+            controller.configurationInput("input.min", controller.inputMinimum)
+        )
+        val maximumInput = addField(
+            R.string.sim_custom_serial_script_variable_controller_input_maximum,
+            controller.configurationInput("input.max", controller.inputMaximum)
+        )
+        val valueInput = addField(
+            R.string.sim_custom_serial_script_variable_controller_input_value,
+            controller.configurationInput("input.value", controller.inputValue)
+        )
+        val cards = GridLayout(context).apply {
+            columnCount = 2
+            useDefaultMargins = true
+        }
+        layout.addView(cards)
+        val addButton = Button(context).apply {
+            setText(R.string.sim_custom_serial_script_variable_controller_add_drive)
+        }
+        layout.addView(addButton)
+
+        lateinit var refreshCards: () -> Unit
+
+        fun openDriveEditor(existingIndex: Int?) {
+            val current = existingIndex?.let { working.getOrNull(it)?.copyDrive() }
+                ?: ExpressionVariableDrive("", "\$input")
+            val detail = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(20)
+            }
+            detail.addView(TextView(context).apply {
+                setText(R.string.sim_custom_serial_script_variable_controller_target)
+            })
+            val target = EditText(context).apply {
+                setSingleLine(true)
+                setText(current.targetVariable)
+            }
+            detail.addView(target)
+            detail.addView(TextView(context).apply {
+                setText(R.string.sim_custom_serial_script_variable_controller_drive_type)
+            })
+            val spinner = Spinner(context).apply {
+                adapter = ArrayAdapter(
+                    context,
+                    android.R.layout.simple_spinner_item,
+                    listOf(
+                        context.getString(R.string.sim_custom_serial_script_variable_controller_curve),
+                        context.getString(R.string.sim_custom_serial_script_variable_controller_random),
+                        context.getString(R.string.sim_custom_serial_script_variable_controller_cycle),
+                        context.getString(R.string.sim_custom_serial_script_variable_controller_expression)
+                    )
+                ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                setSelection(current.type.ordinal)
+            }
+            detail.addView(spinner)
+
+            fun field(label: Int, value: String, multiline: Boolean = false): Pair<TextView, EditText> {
+                val caption = TextView(context).apply { setText(label) }
+                val input = EditText(context).apply {
+                    setText(value)
+                    if (multiline) {
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        minLines = 3
+                    } else {
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                        setSingleLine(true)
+                    }
+                }
+                detail.addView(caption)
+                detail.addView(input)
+                return caption to input
+            }
+
+            val curve = (current as? CurveVariableDrive)?.points
+                ?.joinToString(", ") { "${it.x}:${it.y}" } ?: "0:0, 100:100"
+            val (curveLabel, curveInput) = field(
+                R.string.sim_custom_serial_script_variable_controller_curve_points, curve, true
+            )
+            val random = current as? RandomVariableDrive
+            val (randomMinLabel, randomMin) = field(
+                R.string.sim_custom_serial_script_variable_controller_random_minimum,
+                random?.minimum?.toString() ?: "0"
+            )
+            val (randomMaxLabel, randomMax) = field(
+                R.string.sim_custom_serial_script_variable_controller_random_maximum,
+                random?.maximum?.toString() ?: "100"
+            )
+            val (seedLabel, seed) = field(
+                R.string.sim_custom_serial_script_variable_controller_random_seed,
+                random?.seed?.toString() ?: "0"
+            )
+            val cycle = (current as? CyclicVariableDrive)?.values?.joinToString(", ") ?: "0, 1, 2, 3"
+            val (cycleLabel, cycleInput) = field(
+                R.string.sim_custom_serial_script_variable_controller_cycle_values, cycle, true
+            )
+            val (expressionLabel, expression) = field(
+                R.string.sim_custom_serial_script_variable_controller_expression,
+                (current as? ExpressionVariableDrive)?.expression ?: "\$input",
+                true
+            )
+
+            fun updateFields(type: Int) {
+                val curveVisibility = if (type == 0) View.VISIBLE else View.GONE
+                val randomVisibility = if (type == 1) View.VISIBLE else View.GONE
+                val cycleVisibility = if (type == 2) View.VISIBLE else View.GONE
+                val expressionVisibility = if (type == 3) View.VISIBLE else View.GONE
+                curveLabel.visibility = curveVisibility
+                curveInput.visibility = curveVisibility
+                randomMinLabel.visibility = randomVisibility
+                randomMin.visibility = randomVisibility
+                randomMaxLabel.visibility = randomVisibility
+                randomMax.visibility = randomVisibility
+                seedLabel.visibility = randomVisibility
+                seed.visibility = randomVisibility
+                cycleLabel.visibility = cycleVisibility
+                cycleInput.visibility = cycleVisibility
+                expressionLabel.visibility = expressionVisibility
+                expression.visibility = expressionVisibility
+            }
+            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    updateFields(position)
+                }
+            }
+            updateFields(current.type.ordinal)
+
+            val editor = AlertDialog.Builder(context)
+                .setTitle(R.string.sim_custom_serial_script_variable_controller_drive_title)
+                .setView(ScrollView(context).apply { addView(detail) })
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .apply {
+                    if (existingIndex != null) {
+                        setNeutralButton(R.string.sim_custom_serial_script_variable_controller_remove, null)
+                    }
+                }
+                .create()
+            editor.setOnShowListener {
+                editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val variable = target.text.toString().trim()
+                    if (!variable.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || SerialExpressionEngine.isManagedSpecialVariable(variable)) {
+                        target.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_target)
+                        return@setOnClickListener
+                    }
+                    val drive = when (spinner.selectedItemPosition) {
+                        0 -> {
+                            val points = curveInput.text.toString()
+                                .split(',', ';', '\n')
+                                .mapNotNull { item ->
+                                    val pair = item.trim().split(':', limit = 2)
+                                    if (pair.size != 2) null else {
+                                        val x = pair[0].trim().toDoubleOrNull()
+                                        val y = pair[1].trim().toDoubleOrNull()
+                                        if (x == null || y == null || !x.isFinite() || !y.isFinite()) null
+                                        else VariableCurvePoint(x, y)
+                                    }
+                                }.sortedBy { it.x }
+                            if (points.size < 2 || points.zipWithNext().any { it.first.x == it.second.x }) {
+                                curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_curve)
+                                return@setOnClickListener
+                            }
+                            CurveVariableDrive(variable, points.toMutableList())
+                        }
+                        1 -> {
+                            val minimum = randomMin.text.toString().trim().toDoubleOrNull()
+                            val maximum = randomMax.text.toString().trim().toDoubleOrNull()
+                            val randomSeed = seed.text.toString().trim().toLongOrNull()
+                            if (minimum == null || maximum == null || randomSeed == null ||
+                                !minimum.isFinite() || !maximum.isFinite() || minimum > maximum
+                            ) {
+                                randomMax.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_random_range)
+                                return@setOnClickListener
+                            }
+                            RandomVariableDrive(variable, minimum, maximum, randomSeed)
+                        }
+                        2 -> {
+                            val values = cycleInput.text.toString()
+                                .split(',', ';', '\n')
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                            if (values.isEmpty()) {
+                                cycleInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_cycle)
+                                return@setOnClickListener
+                            }
+                            CyclicVariableDrive(variable, values.toMutableList())
+                        }
+                        else -> {
+                            val formula = expression.text.toString().trim()
+                            if (formula.isEmpty()) {
+                                expression.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_expression)
+                                return@setOnClickListener
+                            }
+                            ExpressionVariableDrive(variable, formula)
+                        }
+                    }
+                    if (existingIndex == null) working.add(drive) else working[existingIndex] = drive
+                    refreshCards()
+                    editor.dismiss()
+                }
+                if (existingIndex != null) {
+                    editor.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                        working.removeAt(existingIndex)
+                        refreshCards()
+                        editor.dismiss()
+                    }
+                }
+            }
+            editor.show()
+        }
+
+        refreshCards = {
+            cards.removeAllViews()
+            working.forEachIndexed { index, drive ->
+                val card = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(18)
+                    background = GradientDrawable().apply {
+                        setColor(context.resources.getColor(android.R.color.background_light))
+                        setStroke(1, context.resources.getColor(android.R.color.darker_gray))
+                        cornerRadius = 12f
+                    }
+                    addView(TextView(context).apply {
+                        text = drive.targetVariable.ifBlank {
+                            context.getString(R.string.sim_custom_serial_script_variable_controller_unnamed_target)
+                        }
+                        textSize = 16f
+                    })
+                    addView(TextView(context).apply {
+                        setText(when (drive.type) {
+                            VariableDriveType.CURVE -> R.string.sim_custom_serial_script_variable_controller_curve
+                            VariableDriveType.RANDOM -> R.string.sim_custom_serial_script_variable_controller_random
+                            VariableDriveType.CYCLE -> R.string.sim_custom_serial_script_variable_controller_cycle
+                            VariableDriveType.EXPRESSION -> R.string.sim_custom_serial_script_variable_controller_expression
+                        })
+                    })
+                    setOnClickListener { openDriveEditor(index) }
+                }
+                cards.addView(card, GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = GridLayout.LayoutParams.WRAP_CONTENT
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(4, 4, 4, 4)
+                })
+            }
+        }
+        refreshCards()
+        addButton.setOnClickListener { openDriveEditor(null) }
+
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_block_name_variable_controller)
+            .setView(ScrollView(context).apply { addView(layout) })
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val minValue = minimumInput.text.toString().trim().toDoubleOrNull()
+                val maxValue = maximumInput.text.toString().trim().toDoubleOrNull()
+                val minExpression = minimumInput.text.toString()
+                val maxExpression = maximumInput.text.toString()
+                if ((minValue == null && !hasConfigurationVariableReference(minExpression)) ||
+                    (maxValue == null && !hasConfigurationVariableReference(maxExpression))
+                ) {
+                    minimumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
+                    return@setOnClickListener
+                }
+                val resolvedMin = minValue ?: controller.inputMinimum
+                val resolvedMax = maxValue ?: controller.inputMaximum
+                if (!resolvedMin.isFinite() || !resolvedMax.isFinite() || resolvedMin > resolvedMax) {
+                    maximumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
+                    return@setOnClickListener
+                }
+                controller.saveNameConfiguration(nameInput)
+                controller.setConfigurationExpression("input.min", minExpression, ConfigurationExpressionType.DOUBLE, controller.inputMinimum)
+                controller.setConfigurationExpression("input.max", maxExpression, ConfigurationExpressionType.DOUBLE, controller.inputMaximum)
+                controller.setConfigurationExpression("input.value", valueInput.text.toString(), ConfigurationExpressionType.DOUBLE, controller.inputValue)
+                if (minValue != null) controller.inputMinimum = minValue
+                if (maxValue != null) controller.inputMaximum = maxValue
+                if (!hasConfigurationVariableReference(valueInput.text.toString())) {
+                    valueInput.text.toString().trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let(controller::updateSignalValue)
+                }
+                controller.drives.clear()
+                controller.drives.addAll(working)
+                controller.onDataChanged()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+}

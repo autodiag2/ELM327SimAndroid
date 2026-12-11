@@ -1,0 +1,68 @@
+package com.github.autodiag2.elm327emu.sim.serial
+
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.CurveVariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.CyclicVariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.ExpressionVariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.RandomVariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableCurvePoint
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VariableControllerTest {
+
+    private fun engine() = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+
+    @Test
+    fun curveInterpolatesBetweenPointsAndClampsAtEnds() {
+        val drive = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(0.0, 0.0),
+                VariableCurvePoint(50.0, 20.0),
+                VariableCurvePoint(100.0, 100.0)
+            )
+        )
+
+        assertEquals(0.0, drive.evaluate(-10.0, engine()) as Double, 0.000001)
+        assertEquals(60.0, drive.evaluate(75.0, engine()) as Double, 0.000001)
+        assertEquals(100.0, drive.evaluate(120.0, engine()) as Double, 0.000001)
+    }
+
+    @Test
+    fun expressionUsesInputAndOtherVariablesAndAcceptsAssignmentSyntax() {
+        val engine = engine()
+        engine.setVariable("rpm", 100.0)
+        engine.setVariable("input", 20.0)
+        val drive = ExpressionVariableDrive("speed", "\$speed = \$input * 2 + \$rpm")
+
+        assertEquals(140.0, (drive.evaluate(20.0, engine) as Number).toDouble(), 0.000001)
+    }
+
+    @Test
+    fun cyclicDriveRepeatsValues() {
+        val drive = CyclicVariableDrive("gear", mutableListOf("1", "2", "3"))
+        val engine = engine()
+
+        assertEquals("1", engine.toText(drive.evaluate(0.0, engine)))
+        assertEquals("2", engine.toText(drive.evaluate(0.0, engine)))
+        assertEquals("3", engine.toText(drive.evaluate(0.0, engine)))
+        assertEquals("1", engine.toText(drive.evaluate(0.0, engine)))
+    }
+
+    @Test
+    fun randomDriveIsReproducibleFromItsSeed() {
+        val first = RandomVariableDrive("value", 0.0, 1.0, 42L)
+        val second = RandomVariableDrive("value", 0.0, 1.0, 42L)
+        val engine = engine()
+
+        repeat(5) {
+            assertEquals(
+                first.evaluate(0.0, engine) as Double,
+                second.evaluate(0.0, engine) as Double,
+                0.000001
+            )
+        }
+        assertTrue((first.evaluate(0.0, engine) as Double) in 0.0..1.0)
+    }
+}

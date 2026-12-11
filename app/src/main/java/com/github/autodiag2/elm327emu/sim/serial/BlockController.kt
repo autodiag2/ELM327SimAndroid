@@ -85,6 +85,7 @@ abstract class BlockController(
         PATH_ROUTER,
         SHADOW,
         VARIABLE_WRITE,
+        VARIABLE_CONTROLLER,
         SEND_OBD,
         SEND_SIGNAL,
         CUSTOM_SIGNAL,
@@ -99,6 +100,7 @@ abstract class BlockController(
             is ObdResponseBlockController -> Type.SEND_OBD
             is ReceiveBlockController -> Type.RECV
             is SendBlockController -> Type.SEND
+            is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
             is VariableWriteBlockController -> Type.VARIABLE_WRITE
             is ContainerBlockController -> Type.CONTAINER
             is PathRouterBlockController -> Type.PATH_ROUTER
@@ -295,6 +297,7 @@ typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.blo
 typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SendBlockController
 typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ContainerBlockController
 typealias VariableWriteBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableWriteBlockController
+typealias VariableControllerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableControllerBlockController
 typealias GateBlockController = com.github.autodiag2.elm327emu.sim.serial.block.GateBlockController
 typealias AndBlockController = com.github.autodiag2.elm327emu.sim.serial.block.AndBlockController
 typealias OrBlockController = com.github.autodiag2.elm327emu.sim.serial.block.OrBlockController

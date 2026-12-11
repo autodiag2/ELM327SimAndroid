@@ -1601,6 +1601,14 @@ class StateMachine(
 
                     advance(path)
                 }
+                is VariableControllerBlockController -> {
+                    synchronized(variables) {
+                        block.evaluateDrives(expressionEngine)
+                    }
+                    setBlockState(block, BlockController.State.SUCCESS)
+                    advance(path)
+                    refreshReceiveMatchers()
+                }
                 is VariableWriteBlockController -> {
                     expressionEngine.setVariable(
                         block.variableName,
@@ -2153,6 +2161,13 @@ class StateMachine(
         return synchronized(variables) {
             variables.toSortedMap()
         }
+    }
+
+    fun updateVariableController(block: VariableControllerBlockController) {
+        synchronized(variables) {
+            block.evaluateDrives(expressionEngine)
+        }
+        refreshReceiveMatchers()
     }
 
     fun formatVariableValue(value: Any?): String {

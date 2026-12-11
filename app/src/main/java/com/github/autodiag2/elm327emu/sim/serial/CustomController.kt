@@ -410,6 +410,10 @@ class CustomController(
         }
     }
 
+    fun updateVariableControllerValue(block: VariableControllerBlockController) {
+        stateMachine.updateVariableController(block)
+    }
+
     fun onShowVariables() {
         val activity = view?.context as? MainActivity ?: return
         val variables = stateMachine.getVariablesSnapshot()

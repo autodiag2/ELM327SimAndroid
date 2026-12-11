@@ -1013,6 +1013,9 @@ open class BlockView(
         val bounds = getSignalSliderBounds()
         val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
         content.updateSignalValue(minValue + (maxValue - minValue) * fraction)
+        if (content is VariableControllerBlockController) {
+            parentView.model?.updateVariableControllerValue(content)
+        }
         parentView.refresh()
     }
 

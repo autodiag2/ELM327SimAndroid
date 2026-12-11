@@ -536,4 +536,32 @@
     <string name="sim_custom_serial_script_add_path_router">Path router</string>
     <string name="sim_custom_serial_script_block_name_path_router">Path router</string>
     <string name="sim_custom_serial_script_shadow_copy">Shadow copy</string>
+
+    <string name="sim_custom_serial_script_add_variable_controller">Variable controller</string>
+    <string name="sim_custom_serial_script_block_name_variable_controller">Variable controller</string>
+    <string name="sim_custom_serial_script_variable_controller_summary">%1$s\nInput: %2$.2f</string>
+    <string name="sim_custom_serial_script_variable_controller_input_minimum">Input minimum</string>
+    <string name="sim_custom_serial_script_variable_controller_input_maximum">Input maximum</string>
+    <string name="sim_custom_serial_script_variable_controller_input_value">Input value or expression</string>
+    <string name="sim_custom_serial_script_variable_controller_add_drive">Add variable</string>
+    <string name="sim_custom_serial_script_variable_controller_target">Target variable</string>
+    <string name="sim_custom_serial_script_variable_controller_drive_type">Drive type</string>
+    <string name="sim_custom_serial_script_variable_controller_curve">Curve (X/Y)</string>
+    <string name="sim_custom_serial_script_variable_controller_random">Random</string>
+    <string name="sim_custom_serial_script_variable_controller_cycle">Cyclic values</string>
+    <string name="sim_custom_serial_script_variable_controller_expression">Expression (Y)</string>
+    <string name="sim_custom_serial_script_variable_controller_curve_points">Curve points (X:Y, comma-separated)</string>
+    <string name="sim_custom_serial_script_variable_controller_random_minimum">Random minimum</string>
+    <string name="sim_custom_serial_script_variable_controller_random_maximum">Random maximum</string>
+    <string name="sim_custom_serial_script_variable_controller_random_seed">Random seed</string>
+    <string name="sim_custom_serial_script_variable_controller_cycle_values">Cycle values (comma-separated expressions)</string>
+    <string name="sim_custom_serial_script_variable_controller_drive_title">Variable drive</string>
+    <string name="sim_custom_serial_script_variable_controller_remove">Remove variable</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_target">Enter a valid non-reserved variable name.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_curve">Enter at least two valid X:Y points.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_random_range">Enter a valid random range and seed.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_cycle">Enter at least one cycle value.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_expression">Enter an expression using $input.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_input_range">Enter a valid input range.</string>
+    <string name="sim_custom_serial_script_variable_controller_unnamed_target">Unnamed variable</string>
 </resources>

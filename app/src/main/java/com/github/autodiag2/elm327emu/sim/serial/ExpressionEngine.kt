@@ -10,7 +10,7 @@ internal class SerialExpressionEngine(
     private val eolProvider: () -> String
 ) {
     companion object {
-        private val MANAGED_SPECIAL_VARIABLES = setOf("eol", "proto", "spaces", "headers", "protostr")
+        private val MANAGED_SPECIAL_VARIABLES = setOf("eol", "proto", "spaces", "headers", "protostr", "input")
 
         fun isManagedSpecialVariable(name: String): Boolean {
             return name.trim().removePrefix("\$").lowercase() in MANAGED_SPECIAL_VARIABLES

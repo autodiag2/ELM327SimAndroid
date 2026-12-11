@@ -6,6 +6,7 @@ import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.AndBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.NotBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockBehavior
@@ -45,6 +46,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockBehavior
         BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockBehavior
         BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockBehavior
+        BlockController.Type.VARIABLE_CONTROLLER -> VariableControllerBlockBehavior
         BlockController.Type.CONTAINER -> ContainerBlockBehavior
         BlockController.Type.AND -> AndBlockBehavior
         BlockController.Type.OR -> OrBlockBehavior
@@ -66,6 +68,7 @@ internal object BlockControllerFactory {
         is SignalSendBlockController -> SignalSendBlockBehavior
         is ObdResponseBlockController -> ObdResponseBlockBehavior
         is SignalMultiplexerBlockController -> SignalMultiplexerBlockBehavior
+        is VariableControllerBlockController -> VariableControllerBlockBehavior
         is VariableWriteBlockController -> VariableWriteBlockBehavior
         is ContainerBlockController -> ContainerBlockBehavior
         is AndBlockController -> AndBlockBehavior
@@ -97,6 +100,7 @@ internal object BlockControllerFactory {
             "path_router" -> BlockController.Type.PATH_ROUTER
             "shadow" -> BlockController.Type.SHADOW
             "variable_write" -> BlockController.Type.VARIABLE_WRITE
+            "variable_controller" -> BlockController.Type.VARIABLE_CONTROLLER
             else -> {
                 parseErrorHandler?.invoke("Unknown block type: $typeString")
                 return null
@@ -140,6 +144,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockController(name = name.ifBlank { "Custom Signal" })
         BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockController(name = name.ifBlank { "Signal multiplexer" })
         BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockController(name = name.ifBlank { "Write variable" })
+        BlockController.Type.VARIABLE_CONTROLLER -> VariableControllerBlockController(name = name.ifBlank { "Variable controller" })
         BlockController.Type.CONTAINER -> ContainerBlockController(name = name)
         BlockController.Type.AND -> AndBlockController(name = name.ifBlank { "AND" })
         BlockController.Type.OR -> OrBlockController(name = name.ifBlank { "OR" })

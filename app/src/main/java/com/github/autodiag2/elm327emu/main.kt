@@ -673,6 +673,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddVariableWrite()
                 true
             }
+            R.id.sim_custom_serial_script_add_variable_controller -> {
+                service!!.sim.customSerialScreen.onAddVariableController()
+                true
+            }
             R.id.sim_custom_serial_script_add_container -> {
                 service!!.sim.customSerialScreen.onAddContainer()
                 true
