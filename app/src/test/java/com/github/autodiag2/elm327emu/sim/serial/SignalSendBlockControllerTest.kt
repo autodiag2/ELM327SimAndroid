@@ -58,7 +58,7 @@ class SignalSendBlockControllerTest {
             signalMaxOverride = 2500.0
         )
 
-        val restored = BlockController.fromJson(block.toJson(), block.id, interpolate = { it }, signalSources = emptyList())
+        val restored = BlockController.fromJson(block.toJson(), block.id)
 
         assertTrue(restored is SignalSendBlockController)
         assertEquals(500.0, restored!!.signalMinOverride!!, 0.0)
@@ -69,7 +69,7 @@ class SignalSendBlockControllerTest {
     fun obdResponseBlockBuildsPayloadBeforeProtocolFormatting() {
         val block = ObdResponseBlockController(text = "41 0C 0F A0")
 
-        val payload = block.buildResponsePayload { it }
+        val payload = block.buildResponsePayload({ it }, emptyList())
 
         assertArrayEquals(
             byteArrayOf(0x41, 0x0C, 0x0F, 0xA0.toByte()),
