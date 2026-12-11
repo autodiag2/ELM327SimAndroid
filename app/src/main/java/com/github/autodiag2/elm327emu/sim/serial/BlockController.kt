@@ -28,6 +28,24 @@ import android.content.Context
 
 private val DEFAULT_TIMEOUT_MS: Int = 0
 
+internal enum class HexAsciiValidationError {
+    EMPTY,
+    INVALID_CHARACTERS,
+    ODD_LENGTH
+}
+
+internal fun validateObdHexAscii(value: String): HexAsciiValidationError? {
+    val normalized = value
+        .replace("0x", "", ignoreCase = true)
+        .replace(Regex("[\\s,;:_-]"), "")
+    return when {
+        normalized.isEmpty() -> HexAsciiValidationError.EMPTY
+        normalized.any { it !in "0123456789abcdefABCDEF" } -> HexAsciiValidationError.INVALID_CHARACTERS
+        normalized.length % 2 != 0 -> HexAsciiValidationError.ODD_LENGTH
+        else -> null
+    }
+}
+
 open class BlockController(
     var type: BlockController.Type,
     var timeoutMs: Int = DEFAULT_TIMEOUT_MS,
@@ -1627,6 +1645,11 @@ open class BlockController(
                 .toString()
         )
 
+        val initial_text_label =
+            layout.findViewById<TextView>(
+                R.id.sim_customserial_edit_send_text_label
+            )
+
         val initial_text =
             layout.findViewById<EditText>(
                 R.id.sim_customserial_edit_send_text
@@ -1635,6 +1658,43 @@ open class BlockController(
         initial_text.setText(
             this@BlockController.text
         )
+
+        val hexValidationError = TextView(view!!.context).apply {
+            setTextColor(0xffb00020.toInt())
+            textSize = 12f
+            visibility = android.view.View.GONE
+        }
+
+        if (type == Type.SEND_OBD) {
+            initial_text_label.setText(R.string.sim_customserial_edit_send_hex_text_label)
+            layout.addView(hexValidationError, layout.indexOfChild(initial_text) + 1)
+
+            fun updateHexValidation() {
+                val error = validateObdHexAscii(initial_text.text.toString())
+                hexValidationError.text = when (error) {
+                    HexAsciiValidationError.EMPTY ->
+                        view!!.context.getString(R.string.sim_customserial_edit_send_hex_empty)
+                    HexAsciiValidationError.INVALID_CHARACTERS ->
+                        view!!.context.getString(R.string.sim_customserial_edit_send_hex_invalid_characters)
+                    HexAsciiValidationError.ODD_LENGTH ->
+                        view!!.context.getString(R.string.sim_customserial_edit_send_hex_odd_length)
+                    null -> ""
+                }
+                hexValidationError.visibility =
+                    if (error == null) android.view.View.GONE else android.view.View.VISIBLE
+            }
+
+            initial_text.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    updateHexValidation()
+                }
+
+                override fun afterTextChanged(s: Editable?) {}
+            })
+            updateHexValidation()
+        }
 
         val escapes =
             layout.findViewById<CheckBox>(
@@ -1653,7 +1713,7 @@ open class BlockController(
             initial_text.visibility = android.view.View.GONE
         }
 
-        val builder = android.app.AlertDialog.Builder(view!!.context)
+        val dialog = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
                 when (type) {
                     Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
@@ -1662,7 +1722,27 @@ open class BlockController(
                 }
             )
             .setView(layout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (type == Type.SEND_OBD && validateObdHexAscii(initial_text.text.toString()) != null) {
+                    val error = validateObdHexAscii(initial_text.text.toString())
+                    hexValidationError.text = when (error) {
+                        HexAsciiValidationError.EMPTY ->
+                            view!!.context.getString(R.string.sim_customserial_edit_send_hex_empty)
+                        HexAsciiValidationError.INVALID_CHARACTERS ->
+                            view!!.context.getString(R.string.sim_customserial_edit_send_hex_invalid_characters)
+                        HexAsciiValidationError.ODD_LENGTH ->
+                            view!!.context.getString(R.string.sim_customserial_edit_send_hex_odd_length)
+                        null -> ""
+                    }
+                    hexValidationError.visibility = android.view.View.VISIBLE
+                    return@setOnClickListener
+                }
+
                 timeoutMs =
                     timeout.text
                         .toString()
@@ -1670,17 +1750,13 @@ open class BlockController(
                         ?.coerceAtLeast(0)
                         ?: DEFAULT_TIMEOUT_MS
 
-                text =
-                    initial_text.text.toString()
-
-                interpretEscapes =
-                    escapes.isChecked
-
+                text = initial_text.text.toString()
+                interpretEscapes = escapes.isChecked
                 onDataChanged()
+                dialog.dismiss()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-
-        builder.show()
+        }
+        dialog.show()
     }
 
     private fun editCustomSignal() {
@@ -2227,12 +2303,19 @@ open class ObdResponseBlockController(
     signalMaxOverride = signalMaxOverride
 ) {
     fun buildBaseResponsePayload(interpolate: (String) -> String): ByteArray {
-        val input = interpolate(text)
+        val interpolated = interpolate(text)
+        val validationError = validateObdHexAscii(interpolated)
+        require(validationError == null) {
+            when (validationError) {
+                HexAsciiValidationError.EMPTY -> "OBD data must not be empty"
+                HexAsciiValidationError.INVALID_CHARACTERS -> "OBD data must contain only hexadecimal ASCII characters"
+                HexAsciiValidationError.ODD_LENGTH -> "OBD data must contain complete byte pairs"
+                null -> ""
+            }
+        }
+        val input = interpolated
             .replace("0x", "", ignoreCase = true)
             .replace(Regex("[\\s,;:_-]"), "")
-        require(input.isNotEmpty() && input.length % 2 == 0 && input.all { it in "0123456789abcdefABCDEF" }) {
-            "OBD data must contain an even number of hexadecimal characters"
-        }
         return ByteArray(input.length / 2) { index ->
             input.substring(index * 2, index * 2 + 2).toInt(16).toByte()
         }
