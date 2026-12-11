@@ -1656,7 +1656,7 @@ open class BlockController(
                 .inflate(
                     R.layout.sim_customserial_edit_send,
                     null
-                )
+                ) as LinearLayout
 
         val timeout =
             layout.findViewById<EditText>(
