@@ -30,12 +30,17 @@ import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.SignalMergeIssue
+import com.github.autodiag2.elm327emu.sim.serial.SignalMergeException
+import com.github.autodiag2.elm327emu.sim.serial.localizedSignalMergeMessage
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class CustomSignalBlockController(name: String = "Custom Signal", text: String = "410000", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalValue: Double = 0.0, customSignal: CustomSignalConfig = CustomSignalConfig()) :
     ObdResponseBlockController(timeoutMs = timeoutMs, name = name, text = text, view = view, parent = parent, id = id, signalValue = signalValue, customSignal = customSignal) {
     override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
-        val config = requireNotNull(customSignal) { "Configure the signal before sending its response." }
+        val config = customSignal ?: throw SignalMergeException(
+            SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_configure_before_sending)
+        )
         updateSignalValue(signalValue)
         return config.apply(buildBaseResponsePayload(interpolate), signalValue)
     }
@@ -253,8 +258,12 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                         validation["byteOffset"] = context.getString(R.string.sim_custom_serial_script_signal_obd_header_invalid)
                     }
                 } catch (error: Exception) {
-                    val message = error.message ?: context.getString(R.string.sim_custom_serial_script_signal_range_exceeds_response)
-                    val field = if (message.contains("exceeds")) "byteOffset" else "bitLength"
+                    val issue = (error as? SignalMergeException)?.issue
+                    val message = error.localizedSignalMergeMessage(context)
+                        ?: context.getString(R.string.sim_custom_serial_script_signal_invalid_configuration)
+                    val field = if (
+                        issue?.messageResId == R.string.sim_custom_serial_script_signal_range_exceeds_response
+                    ) "byteOffset" else "bitLength"
                     validation[field] = message
                 }
             }
@@ -301,7 +310,8 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             preview.text = try {
                 validConfig.apply(validBase, selectedValue).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
             } catch (error: Exception) {
-                context.getString(R.string.sim_custom_serial_script_signal_preview_error, error.message ?: "")
+                error.localizedSignalMergeMessage(context)
+                    ?: context.getString(R.string.sim_custom_serial_script_signal_preview_error, "")
             }
             return true
         }
@@ -339,7 +349,8 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     config.apply(activeBase ?: return, selectedValue)
                         .joinToString("") { "%02X".format(it.toInt() and 0xFF) }
                 } catch (error: Exception) {
-                    context.getString(R.string.sim_custom_serial_script_signal_preview_error, error.message ?: "")
+                    error.localizedSignalMergeMessage(context)
+                    ?: context.getString(R.string.sim_custom_serial_script_signal_preview_error, "")
                 }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}

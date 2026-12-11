@@ -44,6 +44,7 @@ class LogPanel(val custom: CustomController) {
         val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
         val context = logText.context
         val toggle = panel.findViewById<TextView>(R.id.custom_serial_log_toggle)
+        updateToggleDescription(toggle)
         toggle.setOnClickListener {
             visibilityToggle()
         }
@@ -115,15 +116,28 @@ class LogPanel(val custom: CustomController) {
             panel.layoutParams = panel.layoutParams.apply {
                 width = expandedWidth
             }
-            toggle.text = "›"
         } else {
             content.visibility = View.GONE
             panel.layoutParams = panel.layoutParams.apply {
                 width = collapsedWidth
             }
-            toggle.text = "‹"
         }
+        updateToggleDescription(toggle)
         panel.requestLayout()
+    }
+
+    private fun updateToggleDescription(toggle: TextView) {
+        if (expanded) {
+            toggle.setText(R.string.sim_custom_serial_log_collapse_symbol)
+            toggle.contentDescription = panel.context.getString(
+                R.string.sim_custom_serial_log_collapse_description
+            )
+        } else {
+            toggle.setText(R.string.sim_custom_serial_log_expand_symbol)
+            toggle.contentDescription = panel.context.getString(
+                R.string.sim_custom_serial_log_expand_description
+            )
+        }
     }
 
 }

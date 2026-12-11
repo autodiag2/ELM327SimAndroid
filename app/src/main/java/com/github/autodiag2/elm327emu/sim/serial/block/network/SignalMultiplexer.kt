@@ -57,20 +57,21 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
         val nameInput = EditText(context).apply {
             setSingleLine(true)
             setText(name)
-            hint = "Name"
+            hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_name_hint)
         }
         val timeoutInput = EditText(context).apply {
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(timeoutMs.toString())
-            hint = "Timeout (ms)"
+            hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
         }
         val targetsLabel = TextView(context).apply {
-            text = "Targets"
+            setText(R.string.sim_custom_serial_script_signal_multiplexer_targets)
         }
         val targets = TextView(context).apply {
-            text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.name.ifBlank { it.type.name } }
-                ?: "No linked signals"
+            text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") {
+                it.name.ifBlank { context.getString(R.string.sim_custom_serial_script_signal_multiplexer_unnamed_source) }
+            } ?: context.getString(R.string.sim_custom_serial_script_signal_multiplexer_no_linked_signals)
         }
         val error = TextView(context).apply {
             text = linkValidationError.orEmpty()
@@ -78,7 +79,9 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
         }
         layout.addView(nameInput)
-        layout.addView(TextView(context).apply { text = "Timeout (ms)" })
+        layout.addView(TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
+        })
         layout.addView(timeoutInput)
         layout.addView(targetsLabel)
         layout.addView(targets)
@@ -87,7 +90,9 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                name = nameInput.text.toString().trim().ifBlank { "Signal multiplexer" }
+                name = nameInput.text.toString().trim().ifBlank {
+                    context.getString(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
+                }
                 timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
                 linkValidationError = null
                 linkValidationErrorFromAttempt = false

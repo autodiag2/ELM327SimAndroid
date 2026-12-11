@@ -181,8 +181,14 @@ abstract class BlockController(
         fun fromJson(
             jsonBlock: JSONObject,
             id: Int,
-            parseErrorHandler: ((String) -> Unit)?
-        ): BlockController? = BlockControllerFactory.fromJson(jsonBlock, id, parseErrorHandler)
+            parseErrorHandler: ((String) -> Unit)?,
+            stringResolver: ((Int, Array<out Any?>) -> String)? = null
+        ): BlockController? = BlockControllerFactory.fromJson(
+            jsonBlock,
+            id,
+            parseErrorHandler,
+            stringResolver
+        )
 
         fun create(
             type: Type,

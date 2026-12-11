@@ -106,7 +106,35 @@ internal object BlockControllerFactory {
                 return null
             }
         }
-        val block = behaviorFor(type).fromJson(jsonBlock.getJSONObject("content"), id)
+        val content = jsonBlock.getJSONObject("content")
+        val block = behaviorFor(type).fromJson(content, id)
+        if (!content.has("name") && stringResolver != null) {
+            val nameResource = when (type) {
+                BlockController.Type.START -> R.string.sim_custom_serial_script_block_name_start
+                BlockController.Type.PATH_ROUTER -> R.string.sim_custom_serial_script_block_name_path_router
+                BlockController.Type.SHADOW -> 0
+                BlockController.Type.DELAY -> R.string.sim_custom_serial_script_block_name_delay
+                BlockController.Type.LOG -> R.string.sim_custom_serial_script_block_name_log
+                BlockController.Type.CLIENT_CONNECTED -> R.string.sim_custom_serial_script_block_name_client_connected
+                BlockController.Type.CLIENT_DISCONNECTED -> R.string.sim_custom_serial_script_block_name_client_disconnected
+                BlockController.Type.RECV -> R.string.sim_custom_serial_script_block_name_recv
+                BlockController.Type.SEND -> R.string.sim_custom_serial_script_block_name_send
+                BlockController.Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
+                BlockController.Type.SEND_SIGNAL -> R.string.sim_custom_serial_script_block_name_send_signal
+                BlockController.Type.CUSTOM_SIGNAL -> R.string.sim_custom_serial_script_block_name_custom_signal
+                BlockController.Type.SIGNAL_MULTIPLEXER -> R.string.sim_custom_serial_script_block_name_signal_multiplexer
+                BlockController.Type.VARIABLE_WRITE -> R.string.sim_custom_serial_script_block_name_variable_write
+                BlockController.Type.VARIABLE_CONTROLLER -> R.string.sim_custom_serial_script_block_name_variable_controller
+                BlockController.Type.CONTAINER -> R.string.sim_custom_serial_script_block_name_container
+                BlockController.Type.AND -> R.string.sim_custom_serial_script_block_name_and
+                BlockController.Type.OR -> R.string.sim_custom_serial_script_block_name_or
+                BlockController.Type.XOR -> R.string.sim_custom_serial_script_block_name_xor
+                BlockController.Type.NOT -> R.string.sim_custom_serial_script_block_name_not
+            }
+            if (nameResource != 0) {
+                block.name = stringResolver.invoke(nameResource, emptyArray())
+            }
+        }
         jsonBlock.optJSONObject("expressions")?.let { expressions ->
             val keys = expressions.keys()
             while (keys.hasNext()) {

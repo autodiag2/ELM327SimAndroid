@@ -30,6 +30,8 @@ import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.SignalMergeIssue
+import com.github.autodiag2.elm327emu.sim.serial.SignalMergeException
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SignalSendBlockController(name: String = "Send signal", view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalPath: String = "", signalValue: Double = 0.0, signalMinOverride: Double? = null, signalMaxOverride: Double? = null) :
@@ -56,8 +58,10 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
         return if (resourceId != 0) context.getString(resourceId) else signal.name.ifBlank { signal.path }
     }
     fun setSignalRange(min: Double, max: Double) {
-        require(min.isFinite() && max.isFinite() && min <= max) {
-            "Signal minimum and maximum must be finite and minimum must not exceed maximum."
+        if (!min.isFinite() || !max.isFinite() || min > max) {
+            throw SignalMergeException(
+                SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_invalid_range)
+            )
         }
         signalMinOverride = min
         signalMaxOverride = max
@@ -74,9 +78,17 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
         view?.parentView?.refresh()
     }
     override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
-        require(getSignal() != null) { "Unknown signal: " + signalPath }
+        val signal = getSignal() ?: throw SignalMergeException(
+            SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_unknown_signal, listOf(signalPath))
+        )
         updateSignalValue(signalValue)
-        return requireNotNull(libautodiag.getObdSignalResponse(signalPath, signalValue)) { "Signal has no supported OBD response: " + signalPath }
+        return libautodiag.getObdSignalResponse(signalPath, signalValue)
+            ?: throw SignalMergeException(
+                SignalMergeIssue(
+                    R.string.sim_custom_serial_script_signal_merge_unsupported_obd_response,
+                    listOf(signal.name)
+                )
+            )
     }
 }
 

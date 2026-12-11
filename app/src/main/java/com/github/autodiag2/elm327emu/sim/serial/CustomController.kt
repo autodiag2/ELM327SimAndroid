@@ -1642,7 +1642,10 @@ class CustomController(
                 BlockController.fromJson(
                     jsonBlock,
                     id,
-                    parseErrorHandler
+                    parseErrorHandler,
+                    stringResolver = { resourceId, arguments ->
+                        getString(resourceId, *arguments)
+                    }
                 )
 
             if (block != null) {

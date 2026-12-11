@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.R
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -68,9 +69,8 @@ class SignalResponseMergerTest {
         val error = SignalResponseMerger.incompatibility(sources)
 
         assertNotNull(error)
-        assertTrue(error!!.contains("same bit"))
-        assertTrue(error.contains("first"))
-        assertTrue(error.contains("second"))
+        assertEquals(R.string.sim_custom_serial_script_signal_merge_overlapping_bits, error!!.messageResId)
+        assertEquals(listOf("first", "second", 2, 1), error.formatArgs)
     }
 
     @Test
@@ -83,9 +83,8 @@ class SignalResponseMergerTest {
         val error = SignalResponseMerger.incompatibility(sources)
 
         assertNotNull(error)
-        assertTrue(error!!.contains("different OBD commands"))
-        assertTrue(error.contains("41 0C"))
-        assertTrue(error.contains("41 0D"))
+        assertEquals(R.string.sim_custom_serial_script_signal_merge_obd_command_mismatch, error!!.messageResId)
+        assertEquals(listOf("41 0C", "41 0D"), error.formatArgs)
     }
 
     @Test
@@ -102,7 +101,8 @@ class SignalResponseMergerTest {
         val error = SignalResponseMerger.incompatibility(sources)
 
         assertNotNull(error)
-        assertTrue(error!!.contains("service or PID"))
+        assertEquals(R.string.sim_custom_serial_script_signal_merge_obd_header_bits, error!!.messageResId)
+        assertEquals(listOf("custom"), error.formatArgs)
     }
 
     @Test
@@ -134,6 +134,9 @@ class SignalResponseMergerTest {
         }.exceptionOrNull()
 
         assertNotNull(error)
-        assertTrue(error!!.message!!.contains("exceeds"))
+        assertEquals(
+            R.string.sim_custom_serial_script_signal_range_exceeds_response,
+            (error as SignalMergeException).issue.messageResId
+        )
     }
 }

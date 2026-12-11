@@ -369,13 +369,10 @@ class ReplayToolbar(
     ): String {
         return when {
             speed < 1.0 ->
-                "x%.2f".format(speed)
-
-            speed < 2.0 ->
-                "x%.1f".format(speed)
+                getString(R.string.custom_serial_replay_speed_format_low, speed)
 
             else ->
-                "x%.1f".format(speed)
+                getString(R.string.custom_serial_replay_speed_format, speed)
         }
     }
 

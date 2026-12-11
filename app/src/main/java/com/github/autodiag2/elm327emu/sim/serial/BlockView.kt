@@ -279,7 +279,14 @@ open class BlockView(
         val content = contentModel()
         val summary = when (content) {
             is StartBlockController -> ""
-            is DelayBlockController -> "undefinedms"
+            is DelayBlockController -> {
+                val timeoutExpression = content.configurationExpressions["timeoutMs"]?.expression
+                    ?.takeIf { it.isNotBlank() }
+                context.getString(
+                    R.string.sim_custom_serial_script_delay_summary,
+                    timeoutExpression ?: content.timeoutMs.toString()
+                )
+            }
             is SendBlockController -> content.text
             is SignalSendBlockController -> {
                 val signal = content.getSignal()
@@ -321,9 +328,12 @@ open class BlockView(
             is VariableWriteBlockController -> content.variableName + " = " + content.valueExpression
             is SignalMultiplexerBlockController ->
                 if (content.linkValidationError.isNullOrBlank()) {
-                    "Merge " + (parentView.model?.links?.count { it.to == content.id } ?: 0) + " signals"
+                    context.getString(
+                        R.string.sim_custom_serial_script_signal_multiplexer_summary,
+                        parentView.model?.links?.count { it.to == content.id } ?: 0
+                    )
                 } else {
-                    "Invalid signal links"
+                    context.getString(R.string.sim_custom_serial_script_signal_multiplexer_invalid_links)
                 }
             else -> ""
         }
