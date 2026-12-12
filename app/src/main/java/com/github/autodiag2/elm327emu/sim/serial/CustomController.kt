@@ -799,7 +799,10 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_delay
                         )
-
+                    BlockController.Type.JOIN ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_join
+                        )
                     BlockController.Type.RECV ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_recv
