@@ -33,7 +33,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
-class ReceiveBlockController(
+abstract class ReceiveBlockBaseController(
     name: String = "Recv", timeoutMs: Int = DEFAULT_TIMEOUT_MS, match: String = "regex",
     ignoreCase: Boolean = false, text: String = "", interpretEscapes: Boolean = true,
     view: BlockView? = null, parent: BlockController? = null, id: Int? = null,
@@ -42,6 +42,15 @@ class ReceiveBlockController(
     var match: String = match
     var ignoreCase: Boolean = ignoreCase
 }
+
+class ReceiveBlockController(
+    name: String = "Recv", timeoutMs: Int = DEFAULT_TIMEOUT_MS, match: String = "regex",
+    ignoreCase: Boolean = false, text: String = "", interpretEscapes: Boolean = true,
+    view: BlockView? = null, parent: BlockController? = null, id: Int? = null,
+    restartOnUnmatch: Boolean = true
+) : ReceiveBlockBaseController(
+    name, timeoutMs, match, ignoreCase, text, interpretEscapes, view, parent, id, restartOnUnmatch
+)
 
 internal object ReceiveBlockBehavior : BlockControllerBehavior {
     override val typeName = "recv"
@@ -248,7 +257,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
     
     } }
     override fun recvMatches(block: BlockController, received: ByteArray, expectedText: String): Boolean {
-        with(block as ReceiveBlockController) {
+        with(block as ReceiveBlockBaseController) {
 
         val expected =
             if (interpretEscapes) {
