@@ -41,6 +41,22 @@ class VehicleCommandQueryParserTest {
     }
 
     @Test
+    fun ignoresResponseLineCountForOtherObdServices() {
+        assertEquals(
+            listOf("03"),
+            VehicleCommandQueryParser.parse("034\\r", "\\r")
+        )
+    }
+
+    @Test
+    fun ignoresResponseLineCountForVehicleSpecificCommands() {
+        assertEquals(
+            listOf("2EF190AA"),
+            VehicleCommandQueryParser.parse("2EF190AA4\\r", "\\r")
+        )
+    }
+
+    @Test
     fun splitsVehicleSpecificReadDataIdentifiers() {
         assertEquals(
             listOf("22F190", "22F191"),
