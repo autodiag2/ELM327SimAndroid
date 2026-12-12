@@ -561,4 +561,5 @@
     <string name="settings_about_git_status_clean">Nessuna modifica</string>
     <string name="settings_about_git_status_dirty">Modifiche non registrate</string>
     <string name="settings_about_not_available">Non disponibile</string>
+    <string name="sim_customserial_edit_recv_restart_on_unmatch">Riavvia in caso di mancata corrispondenza</string>
 </resources>
