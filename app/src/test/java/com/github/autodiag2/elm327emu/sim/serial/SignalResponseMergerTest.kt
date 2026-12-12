@@ -74,6 +74,30 @@ class SignalResponseMergerTest {
     }
 
     @Test
+    fun mergesDifferentObdHeadersWhenTheHeaderBytesAreTargeted() {
+        val sources = listOf(
+            SignalMergeSource(
+                "service",
+                byteArrayOf(0x42, 0x0C, 0x00),
+                byteArrayOf(0x41, 0x0C, 0x00),
+                byteArrayOf(0x03, 0x00, 0x00)
+            ),
+            SignalMergeSource(
+                "pid",
+                byteArrayOf(0x42, 0x0D, 0x00),
+                byteArrayOf(0x42, 0x0C, 0x00),
+                byteArrayOf(0x00, 0xFF.toByte(), 0x00)
+            )
+        )
+
+        assertNull(SignalResponseMerger.incompatibility(sources))
+        assertArrayEquals(
+            byteArrayOf(0x42, 0x0D, 0x00),
+            SignalResponseMerger.merge(sources)
+        )
+    }
+
+    @Test
     fun rejectsDifferentObdPidsWhenTheirPidBytesAreNotTargeted() {
         val sources = listOf(
             SignalMergeSource("rpm", byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0, 0, 0xFF.toByte())),
@@ -88,7 +112,7 @@ class SignalResponseMergerTest {
     }
 
     @Test
-    fun allowsSignalsToTargetObdServiceAndPidBytes() {
+    fun allowsObdHeaderTargetingAndIgnoresUnmaskedResponseBits() {
         val sources = listOf(
             SignalMergeSource(
                 "custom",

@@ -213,14 +213,6 @@ object SignalResponseMerger {
                     owners[index][bit] = source.name
                 }
                 combinedMask[index] = (combinedMask[index].toInt() or mask).toByte()
-                val changedOutsideMask =
-                    ((source.response[index].toInt() xor source.baseline[index].toInt()) and mask.inv()) and 0xFF
-                if (changedOutsideMask != 0) {
-                    return SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_merge_outside_range,
-                        listOf(source.name)
-                    )
-                }
             }
         }
 
