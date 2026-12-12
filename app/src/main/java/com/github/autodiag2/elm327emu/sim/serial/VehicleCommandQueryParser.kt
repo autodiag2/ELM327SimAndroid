@@ -28,7 +28,7 @@ internal object VehicleCommandQueryParser {
 
         val service = request.substring(0, 2).toIntOrNull(16) ?: return emptyList()
         val parameterWidth = when (service) {
-            0x01, 0x05, 0x06, 0x08, 0x09, 0x0A, 0x1A, 0x21 -> 2
+            0x01, 0x05, 0x06, 0x08, 0x09, 0x1A, 0x21 -> 2
             0x02, 0x22, 0x23 -> 4
             else -> return listOf(request)
         }
