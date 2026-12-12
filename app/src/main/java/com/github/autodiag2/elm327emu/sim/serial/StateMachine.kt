@@ -1400,14 +1400,14 @@ class StateMachine(
         )
         block.state = BlockController.State.FAILED
         listener?.onBlockStateChanged(block, BlockController.State.FAILED)
-        controller.appendLog(message, LogLevel.ERROR)
-        controller.onExecutionStatus(title, message, details, LogLevel.ERROR)
-        listener?.onExecutionFailure(block)
         running = false
         inputJob?.cancel()
         inputJob = null
         paths.clear()
         refreshReceiveMatchers()
+        controller.appendLog(message, LogLevel.ERROR)
+        controller.onExecutionStatus(title, message, details, LogLevel.ERROR)
+        listener?.onExecutionFailure(block)
         logDebug("Execution rate exceeded for block ${block.id}: $observed/$maxBlockExecutionsPerSecond per second")
     }
 

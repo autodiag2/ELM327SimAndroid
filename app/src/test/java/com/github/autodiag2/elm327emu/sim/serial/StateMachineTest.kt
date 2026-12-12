@@ -180,7 +180,10 @@ class StateMachineTest {
         stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 4)
         stateMachine.start()
 
-        awaitCondition { host.statuses.any { it.level == LogLevel.ERROR } }
+        awaitCondition {
+            !stateMachine.isRunning() &&
+                host.statuses.any { it.level == LogLevel.ERROR }
+        }
 
         assertFalse(stateMachine.isRunning())
         assertEquals(BlockController.State.FAILED, loop.state)

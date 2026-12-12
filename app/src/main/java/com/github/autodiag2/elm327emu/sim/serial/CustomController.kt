@@ -262,7 +262,8 @@ class CustomController(
         to: BlockView
     ) {
         if (from.model is ShadowBlockController ||
-            to.model is ShadowBlockController
+            to.model is ShadowBlockController ||
+            (to.model is StartBlockController && to.model.parent == null)
         ) return
         val existingLink = links.find {
             it.from == from.model!!.id &&

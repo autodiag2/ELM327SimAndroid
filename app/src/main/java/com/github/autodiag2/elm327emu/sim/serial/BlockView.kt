@@ -1016,17 +1016,19 @@ open class BlockView(
         val nodeWorldPos = getWorldCoords()
         val centerX = nodeWorldPos.x + width / 2f
 
-        portPaint.color = if (portIsDestination() || selected) {
-            colorAccent
-        } else {
-            0xff555555.toInt()
+        if (model !is StartBlockController || model.parent != null) {
+            portPaint.color = if (portIsDestination() || selected) {
+                colorAccent
+            } else {
+                0xff555555.toInt()
+            }
+            canvas.drawCircle(
+                centerX,
+                nodeWorldPos.y,
+                portRadius,
+                portPaint
+            )
         }
-        canvas.drawCircle(
-            centerX,
-            nodeWorldPos.y,
-            portRadius,
-            portPaint
-        )
 
         portPaint.color = if (portIsSource() || selected) {
             colorAccent
