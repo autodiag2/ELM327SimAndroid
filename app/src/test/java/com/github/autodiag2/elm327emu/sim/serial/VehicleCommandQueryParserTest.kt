@@ -57,6 +57,14 @@ class VehicleCommandQueryParserTest {
     }
 
     @Test
+    fun keepsFreezeFramePidAndFrameNumberTogether() {
+        assertEquals(
+            listOf("020C01", "020D01"),
+            VehicleCommandQueryParser.parse("020C010D01\\r", "\\r")
+        )
+    }
+
+    @Test
     fun splitsVehicleSpecificReadDataIdentifiers() {
         assertEquals(
             listOf("22F190", "22F191"),
