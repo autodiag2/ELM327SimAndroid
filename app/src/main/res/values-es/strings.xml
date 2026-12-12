@@ -146,6 +146,8 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Eliminar</string>
     <string name="sim_custom_serial_script_add_send">Enviar</string>
     <string name="sim_custom_serial_script_add_variable_write">Escribir variable</string>
+    <string name="sim_custom_serial_script_add_join">Unión</string>
+    <string name="sim_custom_serial_script_block_name_join">Unión</string>
     <string name="sim_custom_serial_script_add_start">Inicio</string>
     <string name="sim_custom_serial_script_add_container">Contenedor</string>
     <string name="sim_custom_serial_script_clear">Borrar</string>

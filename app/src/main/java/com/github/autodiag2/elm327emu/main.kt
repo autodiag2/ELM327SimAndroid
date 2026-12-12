@@ -815,6 +815,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddPathRouter()
                 true
             }
+            R.id.sim_custom_serial_script_add_join -> {
+                service!!.sim.customSerialScreen.onAddJoin()
+                true
+            }
             R.id.sim_custom_serial_script_add_client_connected -> {
                 service!!.sim.customSerialScreen.onAddClientConnected()
                 true

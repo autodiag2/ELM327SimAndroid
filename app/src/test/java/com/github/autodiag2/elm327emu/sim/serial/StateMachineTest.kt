@@ -1,6 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -632,6 +633,44 @@ class StateMachineTest {
 
         assertEquals(BlockController.State.SUCCESS, write.state)
         assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
+    fun joinWaitsForEveryIncomingPathAndContinuesOnce() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 901)
+        val first = LogBlockController(text = "first", id = 902)
+        val delay = DelayBlockController(timeoutMs = 150, id = 903)
+        val second = LogBlockController(text = "second", id = 904)
+        val join = JoinBlockController(id = 905)
+        val send = sendBlock(id = 906, text = "JOINED")
+
+        host.blocks.addAll(listOf(start, first, delay, second, join, send))
+        host.links.addAll(
+            listOf(
+                LinkController(901, 902),
+                LinkController(901, 903),
+                LinkController(903, 904),
+                LinkController(902, 905),
+                LinkController(904, 905),
+                LinkController(905, 906)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition {
+            first.state == BlockController.State.SUCCESS &&
+                join.state == BlockController.State.IN_PROGRESS
+        }
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        awaitCondition { send.state == BlockController.State.SUCCESS }
+        assertEquals("JOINED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, join.state)
     }
 
     private fun receiveBlock(

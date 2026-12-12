@@ -6,6 +6,7 @@ typealias NotBlockController = com.github.autodiag2.elm327emu.sim.serial.block.l
 typealias OrBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockController
 typealias XorBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.XorBlockController
 typealias PathRouterBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+typealias JoinBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
 typealias VariableWriteBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
 typealias VariableControllerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController

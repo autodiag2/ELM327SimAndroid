@@ -146,6 +146,8 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">删除</string>
     <string name="sim_custom_serial_script_add_send">发送</string>
     <string name="sim_custom_serial_script_add_variable_write">写入变量</string>
+    <string name="sim_custom_serial_script_add_join">汇合</string>
+    <string name="sim_custom_serial_script_block_name_join">汇合</string>
     <string name="sim_custom_serial_script_add_start">开始</string>
     <string name="sim_custom_serial_script_add_container">容器</string>
     <string name="sim_custom_serial_script_clear">清除</string>

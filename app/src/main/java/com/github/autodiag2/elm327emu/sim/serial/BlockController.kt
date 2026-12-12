@@ -90,6 +90,7 @@ abstract class BlockController(
         CLIENT_DISCONNECTED,
         START,
         PATH_ROUTER,
+        JOIN,
         SHADOW,
         VARIABLE_WRITE,
         VARIABLE_CONTROLLER,
@@ -113,6 +114,7 @@ abstract class BlockController(
             is EcuContainerBlockController -> Type.ECU
             is ContainerBlockController -> Type.CONTAINER
             is PathRouterBlockController -> Type.PATH_ROUTER
+            is JoinBlockController -> Type.JOIN
             is ShadowBlockController -> Type.SHADOW
             is DelayBlockController -> Type.DELAY
             is LogBlockController -> Type.LOG

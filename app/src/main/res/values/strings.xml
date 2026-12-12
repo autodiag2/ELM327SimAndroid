@@ -242,6 +242,8 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Remove</string>
     <string name="sim_custom_serial_script_add_send">Raw send</string>
     <string name="sim_custom_serial_script_add_variable_write">Write variable</string>
+    <string name="sim_custom_serial_script_add_join">Join</string>
+    <string name="sim_custom_serial_script_block_name_join">Join</string>
     <string name="sim_custom_serial_script_add_start">Start</string>
     <string name="sim_custom_serial_script_add_container">Container</string>
     <string name="sim_custom_serial_script_clear">Clear</string>

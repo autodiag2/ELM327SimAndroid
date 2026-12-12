@@ -6,6 +6,7 @@ import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.AndBlockBehavior
@@ -37,6 +38,7 @@ internal object BlockControllerFactory {
     fun behaviorFor(type: BlockController.Type): BlockControllerBehavior = when (type) {
         BlockController.Type.START -> StartBlockBehavior
         BlockController.Type.PATH_ROUTER -> PathRouterBlockBehavior
+        BlockController.Type.JOIN -> JoinBlockBehavior
         BlockController.Type.SHADOW -> ShadowBlockBehavior
         BlockController.Type.DELAY -> DelayBlockBehavior
         BlockController.Type.LOG -> LogBlockBehavior
@@ -62,6 +64,7 @@ internal object BlockControllerFactory {
     fun behaviorFor(block: BlockController): BlockControllerBehavior = when (block) {
         is StartBlockController -> StartBlockBehavior
         is PathRouterBlockController -> PathRouterBlockBehavior
+        is JoinBlockController -> JoinBlockBehavior
         is ShadowBlockController -> ShadowBlockBehavior
         is DelayBlockController -> DelayBlockBehavior
         is LogBlockController -> LogBlockBehavior
@@ -112,6 +115,7 @@ internal object BlockControllerFactory {
             "client_disconnected" -> BlockController.Type.CLIENT_DISCONNECTED
             "start" -> BlockController.Type.START
             "path_router" -> BlockController.Type.PATH_ROUTER
+            "join" -> BlockController.Type.JOIN
             "shadow" -> BlockController.Type.SHADOW
             "variable_write" -> BlockController.Type.VARIABLE_WRITE
             "variable_controller" -> BlockController.Type.VARIABLE_CONTROLLER
@@ -131,6 +135,7 @@ internal object BlockControllerFactory {
             val nameResource = when (type) {
                 BlockController.Type.START -> R.string.sim_custom_serial_script_block_name_start
                 BlockController.Type.PATH_ROUTER -> R.string.sim_custom_serial_script_block_name_path_router
+                BlockController.Type.JOIN -> R.string.sim_custom_serial_script_block_name_join
                 BlockController.Type.SHADOW -> 0
                 BlockController.Type.DELAY -> R.string.sim_custom_serial_script_block_name_delay
                 BlockController.Type.LOG -> R.string.sim_custom_serial_script_block_name_log
@@ -181,6 +186,7 @@ internal object BlockControllerFactory {
     fun createDefault(type: BlockController.Type, name: String, interpretEscapes: Boolean): BlockController = when (type) {
         BlockController.Type.START -> StartBlockController(name = name.ifBlank { "Start" })
         BlockController.Type.PATH_ROUTER -> PathRouterBlockController(name = name.ifBlank { "Path router" })
+        BlockController.Type.JOIN -> JoinBlockController(name = name.ifBlank { "Join" })
         BlockController.Type.SHADOW -> ShadowBlockController()
         BlockController.Type.DELAY -> DelayBlockController(name = name.ifBlank { "Delay" }, timeoutMs = 10)
         BlockController.Type.LOG -> LogBlockController(name = name.ifBlank { "Log" })

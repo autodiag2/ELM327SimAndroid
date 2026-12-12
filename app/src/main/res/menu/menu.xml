@@ -140,6 +140,9 @@
                             android:id="@+id/sim_custom_serial_script_add_path_router"
                             android:title="@string/sim_custom_serial_script_add_path_router" />
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_join"
+                            android:title="@string/sim_custom_serial_script_add_join" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_start"
                             android:title="@string/sim_custom_serial_script_add_start" />
                     </menu>

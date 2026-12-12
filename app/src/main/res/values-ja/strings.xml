@@ -146,6 +146,8 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">削除</string>
     <string name="sim_custom_serial_script_add_send">送信</string>
     <string name="sim_custom_serial_script_add_variable_write">変数に書き込む</string>
+    <string name="sim_custom_serial_script_add_join">合流</string>
+    <string name="sim_custom_serial_script_block_name_join">合流</string>
     <string name="sim_custom_serial_script_add_start">開始</string>
     <string name="sim_custom_serial_script_add_container">コンテナ</string>
     <string name="sim_custom_serial_script_clear">クリア</string>

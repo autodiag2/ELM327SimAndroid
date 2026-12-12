@@ -1177,6 +1177,10 @@ class CustomController(
         addBlock(BlockController.Type.PATH_ROUTER)
     }
 
+    public fun onAddJoin() {
+        addBlock(BlockController.Type.JOIN)
+    }
+
     fun togglePathRouterPath(
         router: BlockController,
         targetId: Int
