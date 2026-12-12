@@ -561,4 +561,5 @@
     <string name="settings_about_git_status_clean">无未提交更改</string>
     <string name="settings_about_git_status_dirty">有未提交更改</string>
     <string name="settings_about_not_available">不可用</string>
+    <string name="sim_customserial_edit_recv_restart_on_unmatch">不匹配时重新开始</string>
 </resources>
