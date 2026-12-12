@@ -2047,36 +2047,17 @@ class StateMachine(
         }
     }
 
-    private fun orderedOutgoingTargets(block: BlockController): List<BlockController> {
-        return controller.links
-            .filter { it.from == block.id }
-            .mapNotNull { link ->
-                controller.blocks.find {
-                    it.id == link.to && it !is ShadowBlockController
-                }
-            }
-            .distinctBy { it.id }
-            .sortedWith(
-                compareBy<BlockController> { it.view?.getWorldCoords()?.x ?: Float.MAX_VALUE }
-                    .thenBy { it.view?.getWorldCoords()?.y ?: Float.MAX_VALUE }
-                    .thenBy { it.id }
-            )
-    }
-
     private fun advanceReceiveVehicleCommands(
         path: Path,
         matched: List<Pair<Int, ReceiveVehicleCommandTrigger>>
     ) {
         val receive = path.block as? ReceiveVehicleCommandsBlockController ?: return
-        val outgoing = orderedOutgoingTargets(receive)
-        val targetIds = matched.mapNotNull { (index, trigger) ->
-            trigger.targetId ?: outgoing.getOrNull(index)?.id
+        val targetIds = matched.mapNotNull { (_, trigger) ->
+            trigger.targetId
         }.distinct()
 
         if (receive.commands.size <= 1) {
-            val selectedTarget = matched.firstOrNull()?.let { (index, trigger) ->
-                trigger.targetId ?: outgoing.getOrNull(index)?.id
-            }
+            val selectedTarget = matched.firstOrNull()?.second?.targetId
             if (selectedTarget == null) {
                 advance(path)
             } else {
