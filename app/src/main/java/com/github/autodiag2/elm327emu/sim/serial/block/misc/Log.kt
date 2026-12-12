@@ -24,6 +24,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
@@ -67,10 +68,12 @@ internal object LogBlockBehavior : BlockControllerBehavior {
             setSingleLine(true)
             setText(configurationInput("logLevel", ""))
         }
-        (layout as LinearLayout).addView(TextView(view!!.context).apply {
+        val levelExpressionLabel = TextView(view!!.context).apply {
             setText(R.string.sim_custom_serial_script_log_level_expression)
-        })
+        }
+        (layout as LinearLayout).addView(levelExpressionLabel)
         layout.addView(levelExpression)
+        layout.addAdvancedModeToggle(levelExpressionLabel, levelExpression)
 
         level.setSelection(
             levels.indexOf(logLevel).coerceAtLeast(0)

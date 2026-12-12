@@ -23,6 +23,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
@@ -132,9 +133,10 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             setSingleLine(true)
             setText(configurationInput("signal.path", signalPath))
         }
-        layout.addView(TextView(context).apply {
+        val signalPathLabel = TextView(context).apply {
             setText(R.string.sim_custom_serial_script_signal_path)
-        })
+        }
+        layout.addView(signalPathLabel)
         layout.addView(signalPathInput)
         val choices = Spinner(context)
         choices.adapter = ArrayAdapter(
@@ -199,9 +201,10 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             setSingleLine(true)
             setText(configurationInput("signal.value", selectedValue))
         }
-        layout.addView(TextView(context).apply {
+        val signalValueLabel = TextView(context).apply {
             setText(R.string.sim_custom_serial_script_signal_value)
-        })
+        }
+        layout.addView(signalValueLabel)
         layout.addView(signalValueInput)
 
         fun formatNumber(value: Double): String =
@@ -321,6 +324,14 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             }
         }
         configureSignal(selectedSignal)
+        layout.addAdvancedModeToggle(
+            signalPathLabel,
+            signalPathInput,
+            rangeRow,
+            rangeError,
+            signalValueLabel,
+            signalValueInput
+        )
 
         val dialog = android.app.AlertDialog.Builder(context)
             .setTitle(R.string.sim_custom_serial_script_block_name_send_signal)

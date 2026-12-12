@@ -525,4 +525,5 @@
     <string name="sim_custom_serial_script_ecu_invalid_response_address">Ungültige Antwortadresse. Verwenden Sie 2, 3 oder 8 hexadezimale Ziffern.</string>
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">Die konfigurierten Protokolle passen zu keinem Anfrageadressformat.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">Das Antwortadressformat passt nicht zu den konfigurierten Protokollen.</string>
+    <string name="sim_custom_serial_script_advanced">Erweitert</string>
     </resources>

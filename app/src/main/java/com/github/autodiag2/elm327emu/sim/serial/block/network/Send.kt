@@ -24,6 +24,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
@@ -53,6 +54,7 @@ internal fun editSendBlock(block: BlockController) {
                     null
                 ) as LinearLayout
 
+        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_send_timeout_label)
         val timeout =
             layout.findViewById<EditText>(
                 R.id.sim_customserial_edit_send_timeout
@@ -126,13 +128,21 @@ internal fun editSendBlock(block: BlockController) {
             setSingleLine(true)
             setText(configurationInput("interpretEscapes", ""))
         }
-        (layout as LinearLayout).addView(TextView(view!!.context).apply {
+        val escapesExpressionLabel = TextView(view!!.context).apply {
             setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
-        })
+        }
+        (layout as LinearLayout).addView(escapesExpressionLabel)
         layout.addView(escapesExpression)
-        if (this is ObdResponseBlockController) {
+        val isObdResponse = this is ObdResponseBlockController
+        if (isObdResponse) {
             escapes.visibility = android.view.View.GONE
+            escapesExpressionLabel.visibility = android.view.View.GONE
             escapesExpression.visibility = android.view.View.GONE
+        }
+        if (isObdResponse) {
+            layout.addAdvancedModeToggle(timeoutLabel, timeout)
+        } else {
+            layout.addAdvancedModeToggle(timeoutLabel, timeout, escapesExpressionLabel, escapesExpression)
         }
 
         val dialog = android.app.AlertDialog.Builder(view!!.context)

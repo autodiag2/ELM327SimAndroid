@@ -6,7 +6,6 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
-import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -306,23 +305,6 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             protocolChecks[protocol] = checkBox
             protocolLayout.addView(checkBox)
         }
-
-        val detectButton = Button(context).apply {
-            setText(R.string.sim_custom_serial_script_ecu_detect_protocols)
-            setOnClickListener {
-                val detected = EcuAddressParser.detectProtocols(requestAddressInput.text.toString())
-                if (detected.isNullOrEmpty()) {
-                    warning.setText(R.string.sim_custom_serial_script_ecu_invalid_request_address)
-                    warning.visibility = View.VISIBLE
-                    return@setOnClickListener
-                }
-                protocolChecks.forEach { (protocol, checkBox) ->
-                    checkBox.isChecked = protocol in detected
-                }
-                updateWarning()
-            }
-        }
-        layout.addView(detectButton, layout.indexOfChild(protocolLayout))
 
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

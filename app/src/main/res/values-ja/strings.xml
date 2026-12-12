@@ -525,4 +525,5 @@
     <string name="sim_custom_serial_script_ecu_invalid_response_address">応答アドレスが無効です。16進数2桁、3桁、または8桁を入力してください。</string>
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">設定されたプロトコルに一致する要求アドレス形式がありません。</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">応答アドレスの形式が設定されたプロトコルと一致しません。</string>
+    <string name="sim_custom_serial_script_advanced">詳細設定</string>
     </resources>

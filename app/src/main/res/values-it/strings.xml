@@ -525,4 +525,5 @@
     <string name="sim_custom_serial_script_ecu_invalid_response_address">Indirizzo di risposta non valido. Usa 2, 3 o 8 cifre esadecimali.</string>
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">I protocolli configurati non corrispondono ad alcun formato di indirizzo di richiesta.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">Il formato dell’indirizzo di risposta non corrisponde ai protocolli configurati.</string>
+    <string name="sim_custom_serial_script_advanced">Avanzate</string>
     </resources>

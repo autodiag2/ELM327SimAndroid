@@ -100,6 +100,38 @@ fun BlockController.setConfigurationExpression(
     return false
 }
 
+fun LinearLayout.addAdvancedModeToggle(vararg advancedViews: android.view.View) {
+    val toggle = android.widget.Switch(context).apply {
+        setText(R.string.sim_custom_serial_script_advanced)
+    }
+    val header = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+        addView(
+            toggle,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+    addView(
+        header,
+        0,
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+    )
+    fun updateVisibility(advanced: Boolean) {
+        advancedViews.forEach {
+            it.visibility = if (advanced) android.view.View.VISIBLE else android.view.View.GONE
+        }
+    }
+    toggle.setOnCheckedChangeListener { _, checked -> updateVisibility(checked) }
+    updateVisibility(toggle.isChecked)
+}
+
 fun BlockController.addNameConfigurationEditor(layout: LinearLayout): EditText {
     val context = layout.context
     val column = LinearLayout(context).apply {

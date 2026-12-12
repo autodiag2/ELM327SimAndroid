@@ -24,6 +24,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
@@ -69,6 +70,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
                     null
                 )
 
+        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_recv_timeout_label)
         val timeout =
             layout.findViewById<EditText>(
                 R.id.sim_customserial_edit_recv_timeout
@@ -78,6 +80,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
         timeout.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         timeout.setText(configurationInput("timeoutMs", timeoutMs))
 
+        val modeLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_recv_match_label)
         val mode =
             layout.findViewById<Spinner>(
                 R.id.sim_customserial_edit_recv_match
@@ -145,18 +148,33 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             setSingleLine(true)
             setText(configurationInput("interpretEscapes", ""))
         }
-        (layout as LinearLayout).addView(TextView(view!!.context).apply {
+        val matchExpressionLabel = TextView(view!!.context).apply {
             setText(R.string.sim_custom_serial_script_match_expression)
-        })
-        layout.addView(matchExpression)
-        layout.addView(TextView(view!!.context).apply {
+        }
+        val ignoreCaseExpressionLabel = TextView(view!!.context).apply {
             setText(R.string.sim_custom_serial_script_ignore_case_expression)
-        })
-        layout.addView(ignoreCaseExpression)
-        layout.addView(TextView(view!!.context).apply {
+        }
+        val interpretEscapesExpressionLabel = TextView(view!!.context).apply {
             setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
-        })
+        }
+        (layout as LinearLayout).addView(matchExpressionLabel)
+        layout.addView(matchExpression)
+        layout.addView(ignoreCaseExpressionLabel)
+        layout.addView(ignoreCaseExpression)
+        layout.addView(interpretEscapesExpressionLabel)
         layout.addView(interpretEscapesExpression)
+        layout.addAdvancedModeToggle(
+            timeoutLabel,
+            timeout,
+            modeLabel,
+            mode,
+            matchExpressionLabel,
+            matchExpression,
+            ignoreCaseExpressionLabel,
+            ignoreCaseExpression,
+            interpretEscapesExpressionLabel,
+            interpretEscapesExpression
+        )
 
         android.app.AlertDialog.Builder(
             view!!.context

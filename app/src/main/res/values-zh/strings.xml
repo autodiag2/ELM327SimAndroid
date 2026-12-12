@@ -525,4 +525,5 @@
     <string name="sim_custom_serial_script_ecu_invalid_response_address">响应地址无效。请输入 2、3 或 8 位十六进制数字。</string>
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">配置的协议与任何请求地址格式都不匹配。</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">响应地址格式与配置的协议不匹配。</string>
+    <string name="sim_custom_serial_script_advanced">高级</string>
     </resources>

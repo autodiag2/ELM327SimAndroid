@@ -24,6 +24,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
@@ -53,6 +54,7 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
                     null
                 )
 
+        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_client_connection_state_timeout_label)
         val input =
             layout.findViewById<EditText>(
                 R.id.sim_customserial_edit_client_connection_state_timeout
@@ -61,6 +63,7 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
         val nameInput = addNameConfigurationEditor(layout as LinearLayout)
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.setText(configurationInput("timeoutMs", timeoutMs))
+        (layout as LinearLayout).addAdvancedModeToggle(timeoutLabel, input)
 
         android.app.AlertDialog.Builder(
             view!!.context
