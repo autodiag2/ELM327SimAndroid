@@ -60,7 +60,7 @@ class VehicleCommandQueryParserTest {
     fun keepsFreezeFramePidAndFrameNumberTogether() {
         assertEquals(
             listOf("020C01", "020D01"),
-            VehicleCommandQueryParser.parse("020C010D01\\r", "\\r")
+            VehicleCommandQueryParser.parse("020C010D01\r", "\r")
         )
     }
 
