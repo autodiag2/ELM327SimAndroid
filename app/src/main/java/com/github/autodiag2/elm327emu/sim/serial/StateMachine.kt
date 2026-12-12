@@ -1996,6 +1996,120 @@ class StateMachine(
         }
     }
 
+    private fun matchVehicleCommandTriggers(
+        block: ReceiveVehicleCommandsBlockController,
+        bytes: ByteArray
+    ): List<Pair<Int, ReceiveVehicleCommandTrigger>> {
+        refreshEmulatorStateVariables()
+        val elm = try {
+            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val spaces = elm.optBoolean("spaces", variables["spaces"] as? Boolean ?: true)
+        val lineEnding = expressionEngine.getEol()
+        val query = bytes.toString(Charsets.ISO_8859_1)
+        val requests = VehicleCommandQueryParser.parse(query, lineEnding)
+        if (requests.isEmpty()) return emptyList()
+
+        val candidates = requests.flatMap { request ->
+            val spaced = VehicleCommandQueryParser.format(request, true)
+            listOf(
+                request,
+                spaced,
+                request + lineEnding,
+                spaced + lineEnding,
+                request + "\r",
+                request + "\r\n",
+                spaced + "\r",
+                spaced + "\r\n"
+            )
+        }.distinct()
+
+        return block.commands.mapIndexedNotNull { index, trigger ->
+            val expected = try {
+                expressionEngine.interpolate(trigger.command)
+            } catch (e: Exception) {
+                logDebug("Cannot evaluate vehicle command pattern in block ${block.id}: ${e.message}")
+                return@mapIndexedNotNull null
+            }
+            if (candidates.any { candidate ->
+                    try {
+                        block.recvMatches(
+                            candidate.toByteArray(Charsets.ISO_8859_1),
+                            expected
+                        )
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+            ) {
+                index to trigger
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun orderedOutgoingTargets(block: BlockController): List<BlockController> {
+        return controller.links
+            .filter { it.from == block.id }
+            .mapNotNull { link ->
+                controller.blocks.find {
+                    it.id == link.to && it !is ShadowBlockController
+                }
+            }
+            .distinctBy { it.id }
+            .sortedWith(
+                compareBy<BlockController> { it.view?.getWorldCoords()?.x ?: Float.MAX_VALUE }
+                    .thenBy { it.view?.getWorldCoords()?.y ?: Float.MAX_VALUE }
+                    .thenBy { it.id }
+            )
+    }
+
+    private fun advanceReceiveVehicleCommands(
+        path: Path,
+        matched: List<Pair<Int, ReceiveVehicleCommandTrigger>>
+    ) {
+        val receive = path.block as? ReceiveVehicleCommandsBlockController ?: return
+        val outgoing = orderedOutgoingTargets(receive)
+        val targetIds = matched.mapNotNull { (index, trigger) ->
+            trigger.targetId ?: outgoing.getOrNull(index)?.id
+        }.distinct()
+
+        if (receive.commands.size <= 1) {
+            val selectedTarget = matched.firstOrNull()?.let { (index, trigger) ->
+                trigger.targetId ?: outgoing.getOrNull(index)?.id
+            }
+            if (selectedTarget == null) {
+                advance(path)
+            } else {
+                advance(path, selectedTargetIds = setOf(selectedTarget))
+            }
+            return
+        }
+
+        if (targetIds.isEmpty()) {
+            path.state = State.FINISHED
+            return
+        }
+
+        targetIds.forEachIndexed { index, targetId ->
+            val branch = if (index == 0) {
+                path
+            } else {
+                Path(
+                    id = nextPathId++,
+                    origin = path.origin,
+                    block = path.block,
+                    state = State.READY,
+                    outputHandler = path.outputHandler
+                ).also(paths::add)
+            }
+            advance(branch, selectedTargetIds = setOf(targetId))
+        }
+    }
+
     private suspend fun handleReceive(
         bytes: ByteArray,
         onOutput: ((ByteArray) -> Unit)?
@@ -2010,61 +2124,58 @@ class StateMachine(
             paths
                 .filter {
                     it.state == State.WAIT &&
-                    it.block is ReceiveBlockBaseController
+                        it.block is ReceiveBlockBaseController
                 }
                 .toList()
 
         for (path in waitingPaths) {
             if (!running) break
             if (path !in paths || path.state != State.WAIT) continue
-            val expectedText = try {
-                expressionEngine.interpolate((path.block as ReceiveBlockController).text)
-            } catch (e: Exception) {
-                logDebug("Cannot evaluate receive expression for block " + path.block.id + ": " + e.message)
-                failBlock(path)
-                continue
+            val receive = path.block as ReceiveBlockBaseController
+            val vehicleCommandBlock = receive as? ReceiveVehicleCommandsBlockController
+            val matchedVehicleCommands = vehicleCommandBlock?.let {
+                matchVehicleCommandTriggers(it, bytes)
+            }
+            val matched = if (vehicleCommandBlock != null) {
+                matchedVehicleCommands.orEmpty().isNotEmpty()
+            } else {
+                try {
+                    receive.recvMatches(
+                        bytes,
+                        expressionEngine.interpolate(receive.text)
+                    )
+                } catch (e: Exception) {
+                    logDebug("Cannot evaluate receive expression for block " + path.block.id + ": " + e.message)
+                    failBlock(path)
+                    continue
+                }
             }
 
-            if (
-                path.block.recvMatches(
-                    bytes,
-                    expectedText
-                )
-            ) {
+            if (matched) {
                 path.outputHandler = onOutput
-
                 logDebug("EXEC RECV MATCH ${path.block.type}(${path.block.id}) path=${path.id}")
-
-                setBlockState(
-                    path.block,
-                    BlockController.State.SUCCESS
-                )
-
-                advance(path)
-            } else {
-                val receive = path.block as ReceiveBlockController
-                if (receive.restartOnUnmatch) {
-                    if (restartReceivePath(path)) {
-                        if (hasGateAfter(path.block)) {
-                            failBlock(path)
-                        } else {
-                            path.state = State.FINISHED
-                            setBlockState(path.block, BlockController.State.IN_PROGRESS)
-                        }
-                    }
+                setBlockState(path.block, BlockController.State.SUCCESS)
+                if (vehicleCommandBlock != null) {
+                    advanceReceiveVehicleCommands(path, matchedVehicleCommands.orEmpty())
                 } else {
-                    val isRoot = !hasIncomingLink(path.block)
-
-                    if (isRoot) {
-                        setBlockState(
-                            path.block,
-                            BlockController.State.IN_PROGRESS
-                        )
-
-                        logDebug("EXEC RECV ${path.block.type}(${path.block.id}) path=${path.id} keeping WAIT_RECV")
-                    } else {
+                    advance(path)
+                }
+            } else if (receive.restartOnUnmatch) {
+                if (restartReceivePath(path)) {
+                    if (hasGateAfter(path.block)) {
                         failBlock(path)
+                    } else {
+                        path.state = State.FINISHED
+                        setBlockState(path.block, BlockController.State.IN_PROGRESS)
                     }
+                }
+            } else {
+                val isRoot = !hasIncomingLink(path.block)
+                if (isRoot) {
+                    setBlockState(path.block, BlockController.State.IN_PROGRESS)
+                    logDebug("EXEC RECV ${path.block.type}(${path.block.id}) path=${path.id} keeping WAIT_RECV")
+                } else {
+                    failBlock(path)
                 }
             }
         }
@@ -2079,10 +2190,8 @@ class StateMachine(
             running = false
             refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
-
             inputJob?.cancel()
             inputJob = null
-
             return
         }
 
@@ -2186,7 +2295,8 @@ class StateMachine(
 
     private fun advance(
         path: Path,
-        continueAfterFailure: Boolean = false
+        continueAfterFailure: Boolean = false,
+        selectedTargetIds: Set<Int>? = null
     ) {
         logDebug(
             "ADVANCE ${path.block.type}(${path.block.id}) path=${path.id}"
@@ -2200,6 +2310,7 @@ class StateMachine(
             controller.links
                 .filter {
                     it.from == fromId &&
+                        (selectedTargetIds == null || it.to in selectedTargetIds) &&
                         (
                             (path.block as? PathRouterBlockController)?.let { router ->
                                 it.to !in router.disabledPathTargets
