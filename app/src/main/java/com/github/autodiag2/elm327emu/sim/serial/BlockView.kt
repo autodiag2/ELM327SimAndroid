@@ -327,7 +327,8 @@ open class BlockView(
                         config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
             }
-            is ReceiveBlockController -> content.text
+            is ReceiveVehicleCommandsBlockController -> content.commands.joinToString("\n") { it.command }
+            is ReceiveBlockBaseController -> content.text
             is LogBlockController -> content.text
             is VariableWriteBlockController -> content.variableName + " = " + content.valueExpression
             is SignalMultiplexerBlockController ->
@@ -351,14 +352,24 @@ open class BlockView(
         val content = contentModel()
         if (block is ContainerBlockController) return
 
-        if (content is PathRouterBlockController) {
-            val buttonWidths = getPathRouterButtonWidths()
+        val receiveVehicleCommands = content as? ReceiveVehicleCommandsBlockController
+        if (
+            content is PathRouterBlockController ||
+            (receiveVehicleCommands != null && receiveVehicleCommands.commands.size > 1)
+        ) {
+            val receiveLabels = receiveVehicleCommands?.commands?.map { it.command }
+            val buttonWidths = receiveLabels?.let(::getReceiveVehicleCommandButtonWidths)
+                ?: getPathRouterButtonWidths()
             val buttonTotalWidth = buttonWidths.sum() +
                 (buttonWidths.size - 1).coerceAtLeast(0) * PATH_ROUTER_BUTTON_GAP
             val titleWidth = getTextWidth(content.name) + blockStandardContentPadding * 2f
             width = max(260f, minOf(maxBlockWidth, max(titleWidth, buttonTotalWidth + blockStandardContentPadding * 2f)))
             val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
-            val buttonHeight = getPathRouterButtonHeight()
+            val buttonHeight = if (receiveLabels != null) {
+                getReceiveVehicleCommandButtonHeight(receiveLabels)
+            } else {
+                getPathRouterButtonHeight()
+            }
             height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP + buttonHeight + 48f)
             return
         }
@@ -612,6 +623,10 @@ open class BlockView(
 
             if (contentModel() is PathRouterBlockController) {
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
+            } else if (
+                (contentModel() as? ReceiveVehicleCommandsBlockController)?.commands?.size?.let { it > 1 } == true
+            ) {
+                drawReceiveVehicleCommandsContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
                 val title = if (content is CustomSignalBlockController) {
@@ -791,6 +806,41 @@ open class BlockView(
         }
     }
 
+    private fun getReceiveVehicleCommandButtonWidths(labels: List<String>): List<Float> {
+        val paint = pathRouterLabelPaint()
+        return labels.map { label ->
+            ((paint.measureText(label) + 24f) * PATH_ROUTER_BUTTON_SCALE)
+                .coerceIn(56f * PATH_ROUTER_BUTTON_SCALE, 144f * PATH_ROUTER_BUTTON_SCALE)
+        }
+    }
+
+    private fun getReceiveVehicleCommandButtonHeight(labels: List<String>): Float {
+        if (labels.isEmpty()) return 44f
+        val paint = pathRouterLabelPaint()
+        val maxLines = labels.maxOfOrNull { label ->
+            wrapPathRouterLabel(label, paint, 120f * PATH_ROUTER_BUTTON_SCALE).size
+        } ?: 1
+        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
+        return max(
+            44f * PATH_ROUTER_BUTTON_SCALE,
+            maxLines * lineHeight + 16f * PATH_ROUTER_BUTTON_SCALE
+        )
+    }
+
+    private fun getReceiveVehicleCommandButtonBounds(index: Int): RectF? {
+        val labels = (contentModel() as? ReceiveVehicleCommandsBlockController)
+            ?.commands?.map { it.command } ?: return null
+        if (labels.size <= 1 || index !in labels.indices) return null
+        val nodeWorldPos = getWorldCoords()
+        val widths = getReceiveVehicleCommandButtonWidths(labels)
+        val totalWidth = widths.sum() + PATH_ROUTER_BUTTON_GAP * (widths.size - 1).coerceAtLeast(0)
+        val left = nodeWorldPos.x + (width - totalWidth) / 2f +
+            widths.take(index).sum() + PATH_ROUTER_BUTTON_GAP * index
+        val buttonHeight = getReceiveVehicleCommandButtonHeight(labels)
+        val centerY = nodeWorldPos.y + height - buttonHeight / 2f - 24f
+        return RectF(left, centerY - buttonHeight / 2f, left + widths[index], centerY + buttonHeight / 2f)
+    }
+
     private fun getPathRouterButtonHeight(): Float {
         val targets = getPathRouterTargets()
         if (targets.isEmpty()) return 44f
@@ -841,6 +891,54 @@ open class BlockView(
         val target = getPathRouterTargets().getOrNull(index) ?: return
         val router = model?.contentBlock() ?: return
         parentView.model?.togglePathRouterPath(router, target.id)
+    }
+
+    private fun drawReceiveVehicleCommandsContent(
+        canvas: Canvas,
+        nodeWorldPos: Coordinates,
+        textColor: Int
+    ) {
+        val receive = contentModel() as? ReceiveVehicleCommandsBlockController ?: return
+        val labels = receive.commands.map { it.command }
+        if (labels.size <= 1) return
+        val textPaint = TextPaint(textPaint).apply {
+            color = textColor
+            textSize = getTextSize()
+        }
+        val titleLayout = createWrappedTextLayout(receive.name, textPaint, width - blockStandardContentPadding * 2f)
+        if (titleLayout != null) {
+            canvas.save()
+            canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
+            titleLayout.draw(canvas)
+            canvas.restore()
+        }
+        val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        for ((index, label) in labels.withIndex()) {
+            val bounds = getReceiveVehicleCommandButtonBounds(index) ?: continue
+            paint.style = Paint.Style.FILL
+            paint.color = accentColor
+            paint.alpha = 255
+            canvas.drawRoundRect(bounds, 12f, 12f, paint)
+            textPaint.color = 0xffffffff.toInt()
+            textPaint.textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
+            val wrapped = wrapPathRouterLabel(
+                label,
+                textPaint,
+                bounds.width() - 24f * PATH_ROUTER_BUTTON_SCALE
+            )
+            val metrics = textPaint.fontMetrics
+            val lineHeight = metrics.descent - metrics.ascent + 2f
+            val totalTextHeight = lineHeight * wrapped.size
+            val firstBaseline = bounds.centerY() - totalTextHeight / 2f - metrics.ascent
+            wrapped.forEachIndexed { lineIndex, line ->
+                canvas.drawText(
+                    line,
+                    bounds.centerX() - textPaint.measureText(line) / 2f,
+                    firstBaseline + lineIndex * lineHeight,
+                    textPaint
+                )
+            }
+        }
     }
 
     private fun drawPathRouterContent(
