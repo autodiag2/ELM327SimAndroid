@@ -673,4 +673,5 @@
     <string name="settings_about_git_status_clean">Clean</string>
     <string name="settings_about_git_status_dirty">Modified</string>
     <string name="settings_about_not_available">Not available</string>
+    <string name="sim_customserial_edit_recv_restart_on_unmatch">Restart on unmatch</string>
 </resources>
