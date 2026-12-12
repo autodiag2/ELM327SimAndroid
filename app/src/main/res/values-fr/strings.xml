@@ -582,4 +582,5 @@
     <string name="settings_about_git_status_clean">Aucun changement</string>
     <string name="settings_about_git_status_dirty">Modifications non validées</string>
     <string name="settings_about_not_available">Indisponible</string>
+    <string name="sim_customserial_edit_recv_restart_on_unmatch">Recommencer en cas de non-correspondance</string>
 </resources>
