@@ -66,6 +66,38 @@ tasks.register("bumpVersion") {
   }
 }
 
+def gitOutput = { List<String> command ->
+    try {
+        def process = new ProcessBuilder(command)
+            .directory(rootProject.projectDir)
+            .redirectErrorStream(true)
+            .start()
+
+        def out = new ByteArrayOutputStream()
+        process.inputStream.withStream { it.transferTo(out) }
+
+        if (process.waitFor() != 0) return null
+        return out.toString("UTF-8").trim()
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+def gitCommit = gitOutput(["git", "rev-parse", "--short=12", "HEAD"])
+if (!gitCommit) gitCommit = System.getenv("GITHUB_SHA")?.take(12) ?: "unknown"
+
+def gitBranch = gitOutput(["git", "branch", "--show-current"])
+if (!gitBranch) {
+    gitBranch = System.getenv("GITHUB_HEAD_REF") ?: System.getenv("GITHUB_REF_NAME") ?: "unknown"
+}
+
+def gitStatusOutput = gitOutput(["git", "status", "--porcelain"])
+def gitStatus = gitStatusOutput == null ? "unknown" : (gitStatusOutput.isEmpty() ? "clean" : "dirty")
+def buildDate = new Date().format("yyyy-MM-dd HH:mm:ss 'UTC'", TimeZone.getTimeZone("UTC"))
+def buildConfigString = { String value ->
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+}
+
 def keystorePath = System.getenv("KEYSTORE_PATH")
 
 android {
@@ -110,6 +142,10 @@ android {
         targetSdk 36
         versionCode 33
         versionName "33"
+        buildConfigField "String", "GIT_COMMIT", buildConfigString(gitCommit)
+        buildConfigField "String", "GIT_BRANCH", buildConfigString(gitBranch)
+        buildConfigField "String", "GIT_STATUS", buildConfigString(gitStatus)
+        buildConfigField "String", "BUILD_DATE", buildConfigString(buildDate)
 
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
