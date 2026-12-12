@@ -301,6 +301,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
         root.addAdvancedModeToggle(
             timeoutLabel,
             timeout,
+            matchLabel,
+            matchMode,
             matchExpressionLabel,
             matchExpression,
             ignoreCaseExpressionLabel,
