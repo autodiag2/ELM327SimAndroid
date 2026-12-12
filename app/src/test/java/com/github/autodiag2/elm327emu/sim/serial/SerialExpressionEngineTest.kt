@@ -44,7 +44,7 @@ class SerialExpressionEngineTest {
         val engine = SerialExpressionEngine(mutableMapOf("input" to 17, "count" to 2), { "\r\n" })
 
         assertEquals(8.0, engine.evaluateDoubleWithInput("\$input * \$count", 4.0), 0.0)
-        assertEquals(BigDecimal("17"), engine.evaluate("\$input"))
+        assertEquals(17, engine.evaluate("\$input"))
     }
 
     @Test
