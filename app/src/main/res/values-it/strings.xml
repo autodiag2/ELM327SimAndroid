@@ -549,4 +549,16 @@
     <string name="sim_custom_serial_script_execution_rate_error_title">Esecuzione dello script interrotta: limite di frequenza superato</string>
     <string name="sim_custom_serial_script_execution_rate_error_message">Il blocco %1$s (#%2$d) ha superato il limite di %3$d esecuzioni al secondo (%4$d rilevate).</string>
     <string name="sim_custom_serial_script_execution_rate_error_details">L’esecuzione è stata interrotta per evitare un ciclo eccessivo.\nBlocco: %1$s\nTipo: %2$s\nID: %3$d\nEsecuzioni nell’ultimo secondo: %4$d\nLimite: %5$d</string>
+    <string name="settings_section_about">Informazioni</string>
+    <string name="settings_about_version">Versione dell’app</string>
+    <string name="settings_about_build_type">Tipo di build</string>
+    <string name="settings_about_git_branch">Branch Git</string>
+    <string name="settings_about_git_commit">Commit Git</string>
+    <string name="settings_about_git_status">Stato della directory di lavoro</string>
+    <string name="settings_about_build_date">Data di build</string>
+    <string name="settings_about_build_type_debug">Debug</string>
+    <string name="settings_about_build_type_release">Release</string>
+    <string name="settings_about_git_status_clean">Pulito</string>
+    <string name="settings_about_git_status_dirty">Modificato</string>
+    <string name="settings_about_not_available">Non disponibile</string>
 </resources>
