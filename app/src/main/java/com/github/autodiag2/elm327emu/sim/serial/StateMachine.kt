@@ -99,7 +99,7 @@ class StateMachine(
     private val expressionEngine = SerialExpressionEngine(variables, controller::getEol)
 
     @Volatile
-    private var receiveMatchers: List<ReceiveBlockController> = emptyList()
+    private var receiveMatchers: List<ReceiveBlockBaseController> = emptyList()
 
     private var stateJob: Job? = null
     private var inputJob: Job? = null
@@ -169,11 +169,15 @@ class StateMachine(
             val message = buffer.copyOfRange(start, end)
             if (matchers.any { matcher ->
                     try {
-                        val receive = matcher as ReceiveBlockController
-                        matcher.recvMatches(
-                            message,
-                            expressionEngine.interpolate(receive.text)
-                        )
+                        when (matcher) {
+                            is ReceiveVehicleCommandsBlockController ->
+                                matchVehicleCommandTriggers(matcher, message).isNotEmpty()
+                            else ->
+                                matcher.recvMatches(
+                                    message,
+                                    expressionEngine.interpolate(matcher.text)
+                                )
+                        }
                     } catch (_: Exception) {
                         false
                     }
@@ -192,7 +196,7 @@ class StateMachine(
         receiveMatchers = if (running) {
             paths
                 .filter { it.state == State.WAIT }
-                .mapNotNull { it.block as? ReceiveBlockController }
+                .mapNotNull { it.block as? ReceiveBlockBaseController }
         } else {
             emptyList()
         }
@@ -1032,7 +1036,7 @@ class StateMachine(
                         is DelayBlockController -> {
                             path.wakeTime = now + block.timeoutMs
                         }
-                        is ReceiveBlockController -> {
+                        is ReceiveBlockBaseController -> {
                             path.wakeTime = if (hasIncomingLink(block)) {
                                 now + block.timeoutMs
                             } else {
@@ -1119,7 +1123,7 @@ class StateMachine(
                             is ClientDisconnectedBlockController,
                             is ClientConnectedBlockController,
                             is SendBlockController,
-                            is ReceiveBlockController -> {
+                            is ReceiveBlockBaseController -> {
                                 events.trySend(
                                     Event.Timeout(
                                         path.id
@@ -1831,7 +1835,7 @@ class StateMachine(
                     }
                 }
 
-                is ReceiveBlockController -> {
+                is ReceiveBlockBaseController -> {
                     val isRoot = !hasIncomingLink(block)
 
                     if (isRoot) {
@@ -2006,7 +2010,7 @@ class StateMachine(
             paths
                 .filter {
                     it.state == State.WAIT &&
-                    it.block is ReceiveBlockController
+                    it.block is ReceiveBlockBaseController
                 }
                 .toList()
 
@@ -2104,7 +2108,7 @@ class StateMachine(
             return
         }
 
-        val receive = path.block as? ReceiveBlockController
+        val receive = path.block as? ReceiveBlockBaseController
         val restartReceive = receive?.restartOnUnmatch == true
 
         if (!restartReceive) {
@@ -2153,7 +2157,7 @@ class StateMachine(
     }
 
     private fun restartReceivePath(path: Path): Boolean {
-        val receive = path.block as? ReceiveBlockController ?: return false
+        val receive = path.block as? ReceiveBlockBaseController ?: return false
         val observedExecutions = recordBlockExecution(receive)
         if (observedExecutions != null) {
             failExecutionRate(receive, observedExecutions)
