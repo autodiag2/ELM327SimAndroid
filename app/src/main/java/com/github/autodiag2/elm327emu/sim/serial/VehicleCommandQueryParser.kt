@@ -5,11 +5,11 @@ internal object VehicleCommandQueryParser {
         input: String,
         lineEnding: String
     ): List<String> {
-        var request = input.trim()
+        var request = input
         if (lineEnding.isNotEmpty() && request.endsWith(lineEnding)) {
             request = request.dropLast(lineEnding.length)
         }
-        request = request.trimEnd('\r', '\n', ' ', '\t')
+        request = request.trim().trimEnd('\r', '\n', ' ', '\t')
             .replace(Regex("(?i)0x"), "")
             .replace(Regex("[\\s,;:_-]"), "")
             .uppercase()
