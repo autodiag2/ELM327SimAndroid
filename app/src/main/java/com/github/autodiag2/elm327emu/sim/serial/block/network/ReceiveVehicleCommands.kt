@@ -152,8 +152,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
             val route: Spinner
         )
         val rows = mutableListOf<CommandRow>()
-        val routeLabels = listOf(context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_unassigned)) +
-            routeTargets.map { "#${it.id} · ${it.name.ifBlank { it.type.name }}" }
+        val routeLabels = routeTargets.map { "#${it.id} · ${it.name.ifBlank { it.type.name }}" }
+            .ifEmpty { listOf(context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_unassigned)) }
 
         fun addCommandRow(trigger: ReceiveVehicleCommandTrigger?) {
             val row = LinearLayout(context).apply {
@@ -185,7 +185,12 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 }
                 isEnabled = routeTargets.isNotEmpty()
                 val selected = routeTargets.indexOfFirst { target -> target.id == trigger?.targetId }
-                setSelection(if (selected >= 0) selected + 1 else 0)
+                val defaultSelection = if (selected >= 0) {
+                    selected
+                } else {
+                    rows.size.coerceAtMost((routeTargets.size - 1).coerceAtLeast(0))
+                }
+                setSelection(if (routeTargets.isEmpty()) 0 else defaultSelection)
             }
             fields.addView(
                 routeSpinner,
@@ -348,7 +353,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                     if (command.isEmpty()) {
                         null
                     } else {
-                        val targetIndex = row.route.selectedItemPosition - 1
+                        val targetIndex = row.route.selectedItemPosition
                         ReceiveVehicleCommandTrigger(
                             command = command,
                             targetId = routeTargets.getOrNull(targetIndex)?.id
