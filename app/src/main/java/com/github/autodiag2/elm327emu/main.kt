@@ -745,6 +745,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddRecv()
                 true
             }
+            R.id.sim_custom_serial_script_add_recv_vehicle_commands -> {
+                service!!.sim.customSerialScreen.onAddReceiveVehicleCommands()
+                true
+            }
             R.id.sim_custom_serial_script_add_send -> {
                 service!!.sim.customSerialScreen.onAddSend()
                 true
