@@ -817,9 +817,14 @@ open class BlockView(
     private fun getReceiveVehicleCommandButtonHeight(labels: List<String>): Float {
         if (labels.isEmpty()) return 44f
         val paint = pathRouterLabelPaint()
-        val maxLines = labels.maxOfOrNull { label ->
-            wrapPathRouterLabel(label, paint, 120f * PATH_ROUTER_BUTTON_SCALE).size
-        } ?: 1
+        val widths = getReceiveVehicleCommandButtonWidths(labels)
+        val maxLines = labels.mapIndexed { index, label ->
+            wrapPathRouterLabel(
+                label,
+                paint,
+                widths[index] - 24f * PATH_ROUTER_BUTTON_SCALE
+            ).size
+        }.maxOrNull() ?: 1
         val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
         return max(
             44f * PATH_ROUTER_BUTTON_SCALE,
