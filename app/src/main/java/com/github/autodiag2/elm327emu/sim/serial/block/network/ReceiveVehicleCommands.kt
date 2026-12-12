@@ -11,6 +11,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
