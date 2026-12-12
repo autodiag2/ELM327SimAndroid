@@ -544,6 +544,8 @@ class MainActivity : AppCompatActivity() {
                     R.id.sim_action_menu_back_block_state,
                     R.id.sim_action_menu_back_misc,
                     R.id.sim_action_menu_back_network,
+                    R.id.sim_action_menu_back_send,
+                    R.id.sim_action_menu_back_receive,
                     R.id.sim_action_menu_back_execution,
                     R.id.sim_action_menu_back_import,
                     R.id.sim_action_menu_back_export
@@ -603,6 +605,14 @@ class MainActivity : AppCompatActivity() {
                 navigateActionMenuTo(
                     R.id.sim_custom_serial_script_add_block,
                     R.id.sim_custom_serial_script_category_logic
+                )
+                true
+            }
+            R.id.sim_action_menu_back_send,
+            R.id.sim_action_menu_back_receive -> {
+                navigateActionMenuTo(
+                    R.id.sim_custom_serial_script_add_block,
+                    R.id.sim_custom_serial_script_category_network
                 )
                 true
             }
