@@ -2032,21 +2032,12 @@ class StateMachine(
         }.distinct()
 
         return block.commands.mapIndexedNotNull { index, trigger ->
-            val expected = try {
-                expressionEngine.interpolate(trigger.command)
-            } catch (e: Exception) {
-                logDebug("Cannot evaluate vehicle command pattern in block ${block.id}: ${e.message}")
-                return@mapIndexedNotNull null
-            }
+            val expected = expressionEngine.interpolate(trigger.command)
             if (candidates.any { candidate ->
-                    try {
-                        block.recvMatches(
-                            candidate.toByteArray(Charsets.ISO_8859_1),
-                            expected
-                        )
-                    } catch (_: Exception) {
-                        false
-                    }
+                    block.recvMatches(
+                        candidate.toByteArray(Charsets.ISO_8859_1),
+                        expected
+                    )
                 }
             ) {
                 index to trigger
@@ -2141,8 +2132,16 @@ class StateMachine(
             if (path !in paths || path.state != State.WAIT) continue
             val receive = path.block as ReceiveBlockBaseController
             val vehicleCommandBlock = receive as? ReceiveVehicleCommandsBlockController
-            val matchedVehicleCommands = vehicleCommandBlock?.let {
-                matchVehicleCommandTriggers(it, bytes)
+            val matchedVehicleCommands = if (vehicleCommandBlock != null) {
+                try {
+                    matchVehicleCommandTriggers(vehicleCommandBlock, bytes)
+                } catch (e: Exception) {
+                    logDebug("Cannot evaluate vehicle command pattern in block ${path.block.id}: ${e.message}")
+                    failBlock(path)
+                    continue
+                }
+            } else {
+                null
             }
             val matched = if (vehicleCommandBlock != null) {
                 matchedVehicleCommands.orEmpty().isNotEmpty()
