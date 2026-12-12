@@ -187,7 +187,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CLIENT_CONNECTED -> ClientConnectedBlockController(name = name.ifBlank { "Client connected" })
         BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockController(name = name.ifBlank { "Client disconnected" })
         BlockController.Type.RECV -> ReceiveBlockController(name = name.ifBlank { "Recv" }, interpretEscapes = interpretEscapes)
-        BlockController.Type.RECV_VEHICLE_COMMANDS -> ReceiveVehicleCommandsBlockController(name = name.ifBlank { "Receive vehicle commands" })
+        BlockController.Type.RECV_VEHICLE_COMMANDS -> ReceiveVehicleCommandsBlockController(name = name.ifBlank { "Receive vehicle commands" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND -> SendBlockController(name = name.ifBlank { "Send" }, interpretEscapes = interpretEscapes)
         BlockController.Type.VEHICLE_COMMAND -> VehicleCommandBlockController(name = name.ifBlank { "Vehicle command" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND_SIGNAL -> SignalSendBlockController(name = name.ifBlank { "Send signal" })
