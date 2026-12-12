@@ -315,6 +315,85 @@ class StateMachineTest {
     }
 
     @Test
+    fun nonRootReceiveRestartsAfterUnmatchedInput() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 801)
+        val receive = receiveBlock(id = 802, text = "MATCH\\r", timeoutMs = 2000)
+        val send = sendBlock(id = 803, text = "OK")
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(listOf(LinkController(801, 802), LinkController(802, 803)))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        sendCommand("UNRELATED\\r")
+        delay(100)
+
+        assertTrue(stateMachine.isRunning())
+        assertTrue(stateMachine.canHandle("MATCH\\r".toByteArray(), 6))
+        assertEquals(BlockController.State.IN_PROGRESS, receive.state)
+
+        sendCommand("MATCH\\r")
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+    }
+
+    @Test
+    fun receiveUnmatchExecutesNotGateAndKeepsRetryPath() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 811)
+        val receive = receiveBlock(id = 812, text = "MATCH\\r", timeoutMs = 2000)
+        val not = NotBlockController(id = 813)
+        val send = sendBlock(id = 814, text = "UNMATCHED")
+        host.blocks.addAll(listOf(start, receive, not, send))
+        host.links.addAll(
+            listOf(
+                LinkController(811, 812),
+                LinkController(812, 813),
+                LinkController(813, 814)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        sendCommand("OTHER\\r")
+        assertEquals("UNMATCHED", receiveReply())
+        awaitCondition { not.state == BlockController.State.SUCCESS }
+
+        assertTrue(stateMachine.isRunning())
+        assertTrue(stateMachine.canHandle("MATCH\\r".toByteArray(), 6))
+    }
+
+    @Test
+    fun receiveRestartStopsAtExecutionRateLimit() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 821)
+        val receive = receiveBlock(id = 822, text = "MATCH\\r", timeoutMs = 2000)
+        host.blocks.addAll(listOf(start, receive))
+        host.links.addAll(listOf(LinkController(821, 822)))
+
+        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 2)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        sendCommand("OTHER\\r")
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+        sendCommand("OTHER\\r")
+
+        awaitCondition {
+            !stateMachine.isRunning() &&
+                host.statuses.any { it.level == LogLevel.ERROR }
+        }
+
+        assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
+        assertTrue(host.statuses.last().message.contains("822"))
+    }
+
+    @Test
     fun modelChangeDoesNotRestartRootAndDuplicateLoopResponses() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 70
@@ -369,7 +448,8 @@ class StateMachineTest {
         val receive = receiveBlock(
             id = 11,
             text = "WAIT\\r",
-            timeoutMs = 80
+            timeoutMs = 80,
+            restartOnUnmatch = false
         )
         val send = sendBlock(
             id = 12,
@@ -432,13 +512,15 @@ class StateMachineTest {
         id: Int,
         parent: BlockController? = null,
         text: String,
-        timeoutMs: Int = 0
+        timeoutMs: Int = 0,
+        restartOnUnmatch: Boolean = true
     ) = ReceiveBlockController(timeoutMs = timeoutMs,
         text = text,
         match = "exact",
         ignoreCase = true,
         parent = parent,
-        id = id
+        id = id,
+        restartOnUnmatch = restartOnUnmatch
     )
 
     private fun sendBlock(
