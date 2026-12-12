@@ -2099,16 +2099,19 @@ class StateMachine(
             return
         }
 
+        val receiveBlock = path.block
+        val origin = path.origin
+        val outputHandler = path.outputHandler
         targetIds.forEachIndexed { index, targetId ->
             val branch = if (index == 0) {
                 path
             } else {
                 Path(
                     id = nextPathId++,
-                    origin = path.origin,
-                    block = path.block,
+                    origin = origin,
+                    block = receiveBlock,
                     state = State.READY,
-                    outputHandler = path.outputHandler
+                    outputHandler = outputHandler
                 ).also(paths::add)
             }
             advance(branch, selectedTargetIds = setOf(targetId))
