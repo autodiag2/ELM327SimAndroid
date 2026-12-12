@@ -8,6 +8,17 @@ on:
     branches:
       - feature/script-config-variable-expressions
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run unit tests for the full variant
+        required: false
+        type: boolean
+        default: true
+      lite:
+        description: Run unit tests for the lite variant
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,8 +46,24 @@ jobs:
       - name: Install fixed NDK (side-by-side)
         run: sdkmanager --install "ndk;29.0.14206865"
 
-      - name: Run unit tests
+      - name: Validate selected variants
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          RUN_FULL: ${{ inputs.full }}
+          RUN_LITE: ${{ inputs.lite }}
         run: |
-          chmod +x gradlew
-          ./gradlew :app:testFullDebugUnitTest :app:testLiteDebugUnitTest \
-            -Pandroid.ndkVersion=29.0.14206865
+          if [[ "$RUN_FULL" != "true" && "$RUN_LITE" != "true" ]]; then
+            echo "::error::Select at least one test variant."
+            exit 1
+          fi
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Run full variant unit tests
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.full }}
+        run: ./gradlew :app:testFullDebugUnitTest -Pandroid.ndkVersion=29.0.14206865
+
+      - name: Run lite variant unit tests
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.lite }}
+        run: ./gradlew :app:testLiteDebugUnitTest -Pandroid.ndkVersion=29.0.14206865
