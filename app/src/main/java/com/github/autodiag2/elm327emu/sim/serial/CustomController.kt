@@ -899,6 +899,9 @@ class CustomController(
 
         debugBlockTree()
         onDataChanged()
+        if (view != null) {
+            block.edit()
+        }
         return block
     }
 
@@ -1216,11 +1219,11 @@ class CustomController(
     public fun onAddSendSignal() {
         addBlock(
             BlockController.Type.SEND_SIGNAL
-        )?.edit()
+        )
     }
 
     public fun onAddCustomSignal() {
-        addBlock(BlockController.Type.CUSTOM_SIGNAL)?.edit()
+        addBlock(BlockController.Type.CUSTOM_SIGNAL)
     }
 
     public fun onAddSignalMultiplexer() {
@@ -1234,7 +1237,7 @@ class CustomController(
     }
 
     public fun onAddVariableController() {
-        addBlock(BlockController.Type.VARIABLE_CONTROLLER)?.edit()
+        addBlock(BlockController.Type.VARIABLE_CONTROLLER)
     }
 
     public fun onAddContainer() {
@@ -1244,7 +1247,7 @@ class CustomController(
     }
 
     public fun onAddEcu() {
-        addBlock(BlockController.Type.ECU)?.edit()
+        addBlock(BlockController.Type.ECU)
     }
     fun onStart() {
         if ( ! isRunning() ) {
