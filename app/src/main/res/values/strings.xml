@@ -233,6 +233,13 @@
     <string name="sim_custom_serial_script_add_block">Add block</string>
     <string name="sim_custom_serial_script_add_delay">Delay</string>
     <string name="sim_custom_serial_script_add_recv">Recv</string>
+    <string name="sim_custom_serial_script_block_name_receive_vehicle_commands">Receive vehicle commands</string>
+    <string name="sim_custom_serial_script_add_recv_vehicle_commands">Receive vehicle commands</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Vehicle commands</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">HexASCII command or regular expression, e.g. 010C</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Select output link</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_add">Add command</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Remove</string>
     <string name="sim_custom_serial_script_add_send">Raw send</string>
     <string name="sim_custom_serial_script_add_variable_write">Write variable</string>
     <string name="sim_custom_serial_script_add_start">Start</string>
