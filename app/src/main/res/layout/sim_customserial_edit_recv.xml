@@ -47,6 +47,12 @@
         android:text="@string/sim_customserial_edit_recv_ignore_case" />
 
     <CheckBox
+        android:id="@+id/sim_customserial_edit_recv_restart_on_unmatch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/sim_customserial_edit_recv_restart_on_unmatch" />
+
+    <CheckBox
         android:id="@+id/sim_customserial_edit_recv_interpret_escapes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
