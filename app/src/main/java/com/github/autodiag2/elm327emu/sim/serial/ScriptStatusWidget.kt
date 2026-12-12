@@ -26,8 +26,89 @@ class ScriptStatusWidget(private val root: View) {
 
     fun setup() {
         statusView = root.findViewById(R.id.custom_serial_script_status)
-        statusView?.setOnClickListener {
-            current?.let(::showDialog)
+        statusView?.apply {
+            setOnClickListener {
+                current?.let(::showDialog)
+            }
+
+            var downX = 0f
+            var downY = 0f
+            var swipeStarted = false
+            val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downX = event.rawX
+                        downY = event.rawY
+                        swipeStarted = false
+                        view.animate().cancel()
+                        true
+                    }
+
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        val dx = event.rawX - downX
+                        val dy = event.rawY - downY
+                        if (dx > touchSlop && dx > kotlin.math.abs(dy)) {
+                            swipeStarted = true
+                        }
+                        if (swipeStarted) {
+                            view.translationX = dx.coerceAtLeast(0f)
+                            view.alpha = 1f - (dx / view.width.coerceAtLeast(1)).coerceIn(0f, 0.7f)
+                        }
+                        true
+                    }
+
+                    android.view.MotionEvent.ACTION_UP -> {
+                        val dx = event.rawX - downX
+                        val dy = event.rawY - downY
+                        val dismissDistance = maxOf(
+                            dp(context, 64).toFloat(),
+                            view.width * 0.25f
+                        )
+
+                        if (swipeStarted && dx >= dismissDistance && dx > kotlin.math.abs(dy)) {
+                            current = null
+                            view.animate()
+                                .translationX(view.width.toFloat())
+                                .alpha(0f)
+                                .setDuration(180L)
+                                .withEndAction {
+                                    if (current == null) {
+                                        view.visibility = View.GONE
+                                    }
+                                    view.translationX = 0f
+                                    view.alpha = 1f
+                                }
+                                .start()
+                        } else {
+                            view.animate()
+                                .translationX(0f)
+                                .alpha(1f)
+                                .setDuration(120L)
+                                .start()
+                            if (!swipeStarted &&
+                                kotlin.math.abs(dx) <= touchSlop &&
+                                kotlin.math.abs(dy) <= touchSlop
+                            ) {
+                                view.performClick()
+                            }
+                        }
+                        true
+                    }
+
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        view.animate()
+                            .translationX(0f)
+                            .alpha(1f)
+                            .setDuration(120L)
+                            .start()
+                        true
+                    }
+
+                    else -> true
+                }
+            }
         }
     }
 
@@ -39,6 +120,9 @@ class ScriptStatusWidget(private val root: View) {
         root.post {
             val target = statusView ?: return@post
             if (current !== status) return@post
+            target.animate().cancel()
+            target.translationX = 0f
+            target.alpha = 1f
             val background = statusColor(target.context, level)
             target.text = status.title
             target.setBackgroundColor(background)
@@ -52,7 +136,12 @@ class ScriptStatusWidget(private val root: View) {
     fun clear() {
         current = null
         root.post {
-            statusView?.visibility = View.GONE
+            statusView?.let { target ->
+                target.animate().cancel()
+                target.translationX = 0f
+                target.alpha = 1f
+                target.visibility = View.GONE
+            }
         }
     }
 
