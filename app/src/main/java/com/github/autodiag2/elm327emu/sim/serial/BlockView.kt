@@ -901,11 +901,11 @@ open class BlockView(
         val receive = contentModel() as? ReceiveVehicleCommandsBlockController ?: return
         val labels = receive.commands.map { it.command }
         if (labels.size <= 1) return
-        val textPaint = TextPaint(textPaint).apply {
+        val commandTextPaint = TextPaint(textPaint).apply {
             color = textColor
             textSize = getTextSize()
         }
-        val titleLayout = createWrappedTextLayout(receive.name, textPaint, width - blockStandardContentPadding * 2f)
+        val titleLayout = createWrappedTextLayout(receive.name, commandTextPaint, width - blockStandardContentPadding * 2f)
         if (titleLayout != null) {
             canvas.save()
             canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
@@ -919,23 +919,23 @@ open class BlockView(
             paint.color = accentColor
             paint.alpha = 255
             canvas.drawRoundRect(bounds, 12f, 12f, paint)
-            textPaint.color = 0xffffffff.toInt()
-            textPaint.textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
+            commandTextPaint.color = 0xffffffff.toInt()
+            commandTextPaint.textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
             val wrapped = wrapPathRouterLabel(
                 label,
-                textPaint,
+                commandTextPaint,
                 bounds.width() - 24f * PATH_ROUTER_BUTTON_SCALE
             )
-            val metrics = textPaint.fontMetrics
+            val metrics = commandTextPaint.fontMetrics
             val lineHeight = metrics.descent - metrics.ascent + 2f
             val totalTextHeight = lineHeight * wrapped.size
             val firstBaseline = bounds.centerY() - totalTextHeight / 2f - metrics.ascent
             wrapped.forEachIndexed { lineIndex, line ->
                 canvas.drawText(
                     line,
-                    bounds.centerX() - textPaint.measureText(line) / 2f,
+                    bounds.centerX() - commandTextPaint.measureText(line) / 2f,
                     firstBaseline + lineIndex * lineHeight,
-                    textPaint
+                    commandTextPaint
                 )
             }
         }
