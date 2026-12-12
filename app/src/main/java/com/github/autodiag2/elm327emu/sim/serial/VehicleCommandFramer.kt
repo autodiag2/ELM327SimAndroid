@@ -70,10 +70,3 @@ internal object VehicleCommandFramer {
     }
 }
 
-internal object VehicleCommandFramer {
-    fun split(payload: ByteArray, canProtocol: Boolean): List<ByteArray> =
-        VehicleCommandFramer.split(payload, canProtocol)
-
-    fun removeProtocolControlInformation(frame: ByteArray): ByteArray =
-        VehicleCommandFramer.removeProtocolControlInformation(frame)
-}
