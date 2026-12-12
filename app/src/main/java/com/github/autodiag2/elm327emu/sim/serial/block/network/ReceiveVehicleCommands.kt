@@ -248,7 +248,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
             isChecked = receive.ignoreCase
         }
         val restartOnUnmatch = CheckBox(context).apply {
-            setText(R.string.sim_custom_serial_script_receive_restart_on_unmatch)
+            setText(R.string.sim_customserial_edit_recv_restart_on_unmatch)
             isChecked = receive.restartOnUnmatch
         }
         val interpretEscapes = CheckBox(context).apply {
@@ -320,9 +320,9 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
         val scroll = ScrollView(context).apply {
             addView(
                 root,
-                ScrollView.LayoutParams(
-                    ScrollView.LayoutParams.MATCH_PARENT,
-                    ScrollView.LayoutParams.WRAP_CONTENT
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
                 )
             )
         }
