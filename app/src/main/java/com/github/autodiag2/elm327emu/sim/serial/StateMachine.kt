@@ -2067,7 +2067,7 @@ class StateMachine(
         }
 
         if (targetIds.isEmpty()) {
-            path.state = State.FINISHED
+            failBlock(path)
             return
         }
 
