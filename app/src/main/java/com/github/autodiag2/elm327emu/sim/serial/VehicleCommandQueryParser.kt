@@ -29,7 +29,7 @@ internal object VehicleCommandQueryParser {
         if (
             parameters.isNotEmpty() &&
             parameters.length % parameterWidth != 0 &&
-            parameters.last() in '1'..'9' &&
+            parameters.last() in '0'..'9' &&
             (parameters.length - 1) % parameterWidth == 0
         ) {
             parameters = parameters.dropLast(1)
