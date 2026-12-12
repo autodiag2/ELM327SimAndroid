@@ -304,8 +304,8 @@ class StateMachineTest {
 
         stateMachine = StateMachine(host)
         stateMachine.start()
-        awaitReceive("010D\\r")
-        sendCommand("010D\\r")
+        awaitReceive("010D\r")
+        sendCommand("010D\r")
 
         assertEquals("SECOND", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
@@ -340,8 +340,8 @@ class StateMachineTest {
 
         stateMachine = StateMachine(host)
         stateMachine.start()
-        awaitReceive("010C0D4\\r")
-        sendCommand("010C0D4\\r")
+        awaitReceive("010C0D4\r")
+        sendCommand("010C0D4\r")
 
         val replies = setOf(receiveReply(), receiveReply())
         awaitCondition { !stateMachine.isRunning() }
@@ -355,7 +355,7 @@ class StateMachineTest {
     @Test
     fun vehicleCommandPatternCanUseElm327LineEndingVariable() = runBlocking {
         host = TestHost()
-        host.currentEol = "\\r"
+        host.currentEol = "\r"
 
         val start = StartBlockController(id = 881)
         val send = sendBlock(id = 882, text = "MATCHED")
@@ -363,7 +363,7 @@ class StateMachineTest {
             id = 883,
             timeoutMs = 2000,
             commands = mutableListOf(
-                ReceiveVehicleCommandTrigger("010C\\$eol", send.id)
+                ReceiveVehicleCommandTrigger("010C\$eol", send.id)
             )
         )
         host.blocks.addAll(listOf(start, receive, send))
@@ -376,8 +376,8 @@ class StateMachineTest {
 
         stateMachine = StateMachine(host)
         stateMachine.start()
-        awaitReceive("010C\\r")
-        sendCommand("010C\\r")
+        awaitReceive("010C\r")
+        sendCommand("010C\r")
 
         assertEquals("MATCHED", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
@@ -526,7 +526,7 @@ class StateMachineTest {
         )
         val receive = receiveBlock(
             id = 71,
-            text = "010C\\r"
+            text = "010C\r"
         )
         val send = sendBlock(
             id = 72,
