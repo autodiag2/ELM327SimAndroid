@@ -549,4 +549,16 @@
     <string name="sim_custom_serial_script_execution_rate_error_title">スクリプトの実行を停止しました：実行頻度の上限を超過</string>
     <string name="sim_custom_serial_script_execution_rate_error_message">ブロック %1$s (#%2$d) の実行回数が1秒あたりの上限 %3$d 回を超えました（%4$d 回）。</string>
     <string name="sim_custom_serial_script_execution_rate_error_details">過剰なループを防ぐため、実行を停止しました。\nブロック：%1$s\n種類：%2$s\nID：%3$d\n直近1秒間の実行回数：%4$d\n上限：%5$d</string>
+    <string name="settings_section_about">アプリについて</string>
+    <string name="settings_about_version">アプリのバージョン</string>
+    <string name="settings_about_build_type">ビルドタイプ</string>
+    <string name="settings_about_git_branch">Git ブランチ</string>
+    <string name="settings_about_git_commit">Git コミット</string>
+    <string name="settings_about_git_status">作業ツリーの状態</string>
+    <string name="settings_about_build_date">ビルド日時</string>
+    <string name="settings_about_build_type_debug">デバッグ</string>
+    <string name="settings_about_build_type_release">リリース</string>
+    <string name="settings_about_git_status_clean">変更なし</string>
+    <string name="settings_about_git_status_dirty">変更あり</string>
+    <string name="settings_about_not_available">利用不可</string>
 </resources>
