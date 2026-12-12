@@ -135,7 +135,7 @@ class SignalResponseMergerTest {
             min = 0.0,
             max = 15.0,
             byteOffset = 2,
-            bitOffset = 4,
+            bitOffset = 0,
             bitLength = 4
         )
 
