@@ -13,7 +13,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockBaseController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.VehicleCommandBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
@@ -258,8 +258,8 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             "logLevel" -> (this as? LogBlockController)?.let {
                 it.logLevel = runCatching { LogLevel.valueOf((value as String).uppercase()) }.getOrDefault(it.logLevel)
             }
-            "match" -> (this as? ReceiveBlockController)?.match = value as String
-            "ignoreCase" -> (this as? ReceiveBlockController)?.ignoreCase = value as Boolean
+            "match" -> (this as? ReceiveBlockBaseController)?.match = value as String
+            "ignoreCase" -> (this as? ReceiveBlockBaseController)?.ignoreCase = value as Boolean
             else -> {
                 if (key.startsWith("pathButtonLabel.")) {
                     val targetId = key.substringAfter("pathButtonLabel.").toIntOrNull()
