@@ -558,7 +558,7 @@
     <string name="settings_about_build_date">Fecha de compilación</string>
     <string name="settings_about_build_type_debug">Depuración</string>
     <string name="settings_about_build_type_release">Release</string>
-    <string name="settings_about_git_status_clean">Limpio</string>
-    <string name="settings_about_git_status_dirty">Modificado</string>
+    <string name="settings_about_git_status_clean">Sin cambios pendientes</string>
+    <string name="settings_about_git_status_dirty">Cambios sin confirmar</string>
     <string name="settings_about_not_available">No disponible</string>
 </resources>
