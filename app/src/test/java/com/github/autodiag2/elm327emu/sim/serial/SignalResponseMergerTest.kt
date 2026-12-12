@@ -100,8 +100,8 @@ class SignalResponseMergerTest {
     @Test
     fun rejectsDifferentObdPidsWhenTheirPidBytesAreNotTargeted() {
         val sources = listOf(
-            SignalMergeSource("rpm", byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0, 0, 0xFF.toByte())),
-            SignalMergeSource("speed", byteArrayOf(0x41, 0x0D, 0x00), byteArrayOf(0x41, 0x0D, 0x00), byteArrayOf(0, 0, 0xFF.toByte()))
+            SignalMergeSource("rpm", byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0, 0, 0x0F)),
+            SignalMergeSource("speed", byteArrayOf(0x41, 0x0D, 0x00), byteArrayOf(0x41, 0x0D, 0x00), byteArrayOf(0, 0, 0xF0.toByte()))
         )
 
         val error = SignalResponseMerger.incompatibility(sources)
