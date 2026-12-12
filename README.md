@@ -30,7 +30,7 @@ For user guide check the [wiki](https://github.com/autodiag2/ELM327SimAndroid/wi
 </table>
 
 ## Use cases
-Test your scantool software before going into production ? for example with [autodiag](https://github.com/autodiag2/autodiag/).  
+Test your scantool software before going into production ? Use of custom script to implement the wanted vehicle behaviour.  
 Curious about how your scantool works ?    
 Go more deeper with a playable virtual car linked to the virtual ELM327, Test fuel consumption, evaluate dyno test and much more !
 
