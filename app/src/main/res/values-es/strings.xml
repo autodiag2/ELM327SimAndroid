@@ -510,4 +510,19 @@
     <string name="custom_serial_replay_speed_format_low">x%1$.2f</string>
     <string name="custom_serial_replay_speed_format">x%1$.1f</string>
     <string name="sim_custom_serial_script_file_name">custom_serial_script.json</string>
-</resources>
+
+    <string name="sim_custom_serial_script_add_ecu">ECU</string>
+    <string name="sim_custom_serial_script_block_name_ecu">ECU</string>
+    <string name="sim_custom_serial_script_ecu_dialog_title">Configuración de ECU</string>
+    <string name="sim_custom_serial_script_ecu_request_addresses">Dirección(es) de solicitud</string>
+    <string name="sim_custom_serial_script_ecu_request_addresses_hint">p. ej. 797, 798 o 79?</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">Las direcciones de solicitud se guardan para futuras coincidencias; los bloques de recepción aún no las utilizan.</string>
+    <string name="sim_custom_serial_script_ecu_response_address">Dirección de respuesta</string>
+    <string name="sim_custom_serial_script_ecu_response_address_hint">p. ej. 79A</string>
+    <string name="sim_custom_serial_script_ecu_detect_protocols">Validar direcciones y detectar protocolos</string>
+    <string name="sim_custom_serial_script_ecu_protocols">Protocolos admitidos</string>
+    <string name="sim_custom_serial_script_ecu_invalid_request_address">Dirección de solicitud no válida. Use 2, 3 u 8 dígitos hexadecimales; ? sustituye un dígito.</string>
+    <string name="sim_custom_serial_script_ecu_invalid_response_address">Dirección de respuesta no válida. Use 2, 3 u 8 dígitos hexadecimales.</string>
+    <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">Los protocolos configurados no coinciden con ningún formato de dirección de solicitud.</string>
+    <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">El formato de la dirección de respuesta no coincide con los protocolos configurados.</string>
+    </resources>

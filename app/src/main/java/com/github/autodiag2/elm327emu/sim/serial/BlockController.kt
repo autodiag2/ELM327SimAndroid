@@ -74,6 +74,7 @@ abstract class BlockController(
         RECV,
         SEND,
         CONTAINER,
+        ECU,
         AND,
         OR,
         XOR,
@@ -102,6 +103,7 @@ abstract class BlockController(
             is SendBlockController -> Type.SEND
             is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
             is VariableWriteBlockController -> Type.VARIABLE_WRITE
+            is EcuContainerBlockController -> Type.ECU
             is ContainerBlockController -> Type.CONTAINER
             is PathRouterBlockController -> Type.PATH_ROUTER
             is ShadowBlockController -> Type.SHADOW
@@ -302,6 +304,7 @@ typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim
 typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockController
 typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SendBlockController
 typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ContainerBlockController
+typealias EcuContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.EcuContainerBlockController
 typealias VariableWriteBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableWriteBlockController
 typealias VariableControllerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableControllerBlockController
 typealias GateBlockController = com.github.autodiag2.elm327emu.sim.serial.block.GateBlockController

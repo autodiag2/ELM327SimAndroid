@@ -510,4 +510,19 @@
     <string name="custom_serial_replay_speed_format_low">x%1$.2f</string>
     <string name="custom_serial_replay_speed_format">x%1$.1f</string>
     <string name="sim_custom_serial_script_file_name">custom_serial_script.json</string>
-</resources>
+
+    <string name="sim_custom_serial_script_add_ecu">ECU</string>
+    <string name="sim_custom_serial_script_block_name_ecu">ECU</string>
+    <string name="sim_custom_serial_script_ecu_dialog_title">ECU の設定</string>
+    <string name="sim_custom_serial_script_ecu_request_addresses">要求アドレス</string>
+    <string name="sim_custom_serial_script_ecu_request_addresses_hint">例: 797、798 または 79?</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">要求アドレスは将来の照合用に保存されます。受信ブロックではまだ使用されません。</string>
+    <string name="sim_custom_serial_script_ecu_response_address">応答アドレス</string>
+    <string name="sim_custom_serial_script_ecu_response_address_hint">例: 79A</string>
+    <string name="sim_custom_serial_script_ecu_detect_protocols">アドレスを検証してプロトコルを検出</string>
+    <string name="sim_custom_serial_script_ecu_protocols">対応プロトコル</string>
+    <string name="sim_custom_serial_script_ecu_invalid_request_address">要求アドレスが無効です。16進数2桁、3桁、または8桁を入力してください。? は1桁のワイルドカードです。</string>
+    <string name="sim_custom_serial_script_ecu_invalid_response_address">応答アドレスが無効です。16進数2桁、3桁、または8桁を入力してください。</string>
+    <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">設定されたプロトコルに一致する要求アドレス形式がありません。</string>
+    <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">応答アドレスの形式が設定されたプロトコルと一致しません。</string>
+    </resources>

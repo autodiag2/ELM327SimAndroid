@@ -154,6 +154,9 @@
                         android:title="@string/sim_custom_serial_script_menu_back" />
 
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_ecu"
+                            android:title="@string/sim_custom_serial_script_add_ecu" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_container"
                             android:title="@string/sim_custom_serial_script_add_container" />
                         <item

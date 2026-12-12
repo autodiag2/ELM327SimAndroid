@@ -809,6 +809,10 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_variable_controller
                         )
 
+                    BlockController.Type.ECU ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_ecu
+                        )
                     BlockController.Type.CONTAINER ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_container
@@ -1199,6 +1203,10 @@ class CustomController(
         addBlock(
             BlockController.Type.CONTAINER
         )
+    }
+
+    public fun onAddEcu() {
+        addBlock(BlockController.Type.ECU)?.edit()
     }
     fun onStart() {
         if ( ! isRunning() ) {

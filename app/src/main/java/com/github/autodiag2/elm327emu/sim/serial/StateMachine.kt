@@ -5,6 +5,8 @@ import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.CustomController.*
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.io.ByteArrayOutputStream
@@ -1459,10 +1461,32 @@ class StateMachine(
         return (crc xor 0xFF).toByte()
     }
 
+    private fun findEcuContainer(block: BlockController): EcuContainerBlockController? {
+        var current: BlockController? = block
+        while (current != null) {
+            if (current is EcuContainerBlockController) return current
+            current = current.parent
+        }
+        return null
+    }
+
+    private fun currentDiagnosticProtocol(): Int {
+        refreshEmulatorStateVariables()
+        val selected = (variables["proto"] as? Number)?.toInt() ?: 6
+        if (selected != 0) return selected
+        val state = try {
+            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        return state.optInt("defaultProtocol", 6).takeIf { it > 0 } ?: 6
+    }
+
     private fun executeSendObd(
         block: ObdResponsePayload,
         onOutput: ((ByteArray) -> Unit)?,
-        signalSources: List<BlockController> = emptyList()
+        signalSources: List<BlockController> = emptyList(),
+        sourceBlock: BlockController? = null
     ) {
         refreshEmulatorStateVariables()
         val payload = block.buildResponsePayload(expressionEngine::interpolate, signalSources)
@@ -1501,7 +1525,28 @@ class StateMachine(
         val canProtocol = can11Bits || can29Bits
         val frameData = ObdResponseFramer.split(payload, canProtocol)
 
+        val configuredResponseAddress = sourceBlock?.let(::findEcuContainer)?.responseAddress.orEmpty()
+        val configuredResponseAddressKind = EcuAddressParser.parseResponseAddressKind(configuredResponseAddress)
+        val parsedResponseAddress = EcuAddressParser.parseResponseAddressValue(configuredResponseAddress)
+        val responseAddressOverride = when {
+            can11Bits && configuredResponseAddressKind == EcuAddressKind.CAN_11 -> parsedResponseAddress
+            can29Bits && configuredResponseAddressKind == EcuAddressKind.CAN_29 -> parsedResponseAddress
+            effectiveProtocol in 3..5 && configuredResponseAddressKind == EcuAddressKind.K_LINE -> parsedResponseAddress
+            else -> null
+        }
         val headerBytes = when {
+            can11Bits && responseAddressOverride != null -> byteArrayOf(
+                ((responseAddressOverride shr 8) and 0x07).toByte(),
+                responseAddressOverride.toByte()
+            )
+            can29Bits && responseAddressOverride != null -> byteArrayOf(
+                ((responseAddressOverride ushr 24) and 0xFF).toByte(),
+                ((responseAddressOverride ushr 16) and 0xFF).toByte(),
+                ((responseAddressOverride ushr 8) and 0xFF).toByte(),
+                (responseAddressOverride and 0xFF).toByte()
+            )
+            effectiveProtocol in 3..5 && responseAddressOverride != null ->
+                byteArrayOf(0x41, testerAddress.toByte(), responseAddressOverride.toByte())
             can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
             can29Bits -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
             else -> byteArrayOf(0x41, testerAddress.toByte(), ecuAddress.toByte())
@@ -1566,6 +1611,18 @@ class StateMachine(
 
         if (block is ContainerBlockController) {
             resetContainerChildren(block)
+        }
+
+        if (block is EcuContainerBlockController && block.protocols.isNotEmpty()) {
+            val currentProtocol = currentDiagnosticProtocol()
+            if (currentProtocol !in block.protocols) {
+                logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
+                block.state = BlockController.State.FAILED
+                listener?.onBlockStateChanged(block, BlockController.State.FAILED)
+                block.parent?.let(::setBlockStateBackPropagate)
+                advance(path, continueAfterFailure = true)
+                return
+            }
         }
 
         setBlockState(
@@ -1678,7 +1735,7 @@ class StateMachine(
                         }
                     }
                     if (!isConsumedByMultiplexer) {
-                        executeSendObd(block, path.outputHandler)
+                        executeSendObd(block, path.outputHandler, sourceBlock = block)
                     }
 
                     setBlockState(
@@ -1693,7 +1750,7 @@ class StateMachine(
                     when (evaluateGate(block)) {
                         BlockController.State.SUCCESS -> {
                             val sources = gateInputs(block)
-                            executeSendObd(block, path.outputHandler, sources)
+                            executeSendObd(block, path.outputHandler, sources, sourceBlock = block)
                             setBlockState(block, BlockController.State.SUCCESS)
                             advance(path)
                         }
@@ -2003,7 +2060,8 @@ class StateMachine(
     }
 
     private fun advance(
-        path: Path
+        path: Path,
+        continueAfterFailure: Boolean = false
     ) {
         logDebug(
             "ADVANCE ${path.block.type}(${path.block.id}) path=${path.id}"
@@ -2034,7 +2092,7 @@ class StateMachine(
             return
         }
 
-        val eligibleBlocks = if (currentBlockFailed) {
+        val eligibleBlocks = if (currentBlockFailed && !continueAfterFailure) {
             nextBlocks.filter { isGate(it) }
         } else {
             nextBlocks
