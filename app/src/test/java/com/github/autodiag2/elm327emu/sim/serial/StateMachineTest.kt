@@ -280,6 +280,112 @@ class StateMachineTest {
     }
 
     @Test
+    fun receiveVehicleCommandsRoutesToConfiguredOutgoingLink() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 861)
+        val first = sendBlock(id = 862, text = "FIRST")
+        val second = sendBlock(id = 863, text = "SECOND")
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 864,
+            timeoutMs = 2000,
+            commands = mutableListOf(
+                ReceiveVehicleCommandTrigger("010C", first.id),
+                ReceiveVehicleCommandTrigger("010D", second.id)
+            )
+        )
+        host.blocks.addAll(listOf(start, receive, first, second))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, receive.id),
+                LinkController(receive.id, first.id),
+                LinkController(receive.id, second.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitReceive("010D\\r")
+        sendCommand("010D\\r")
+
+        assertEquals("SECOND", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.IDLE, first.state)
+        assertEquals(BlockController.State.SUCCESS, second.state)
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+    }
+
+    @Test
+    fun optimizedVehicleRequestTriggersAllMatchingCommandPaths() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 871)
+        val first = sendBlock(id = 872, text = "SPEED")
+        val second = sendBlock(id = 873, text = "RPM")
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 874,
+            timeoutMs = 2000,
+            commands = mutableListOf(
+                ReceiveVehicleCommandTrigger("010C", first.id),
+                ReceiveVehicleCommandTrigger("010D", second.id)
+            )
+        )
+        host.blocks.addAll(listOf(start, receive, first, second))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, receive.id),
+                LinkController(receive.id, first.id),
+                LinkController(receive.id, second.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitReceive("010C0D4\\r")
+        sendCommand("010C0D4\\r")
+
+        val replies = setOf(receiveReply(), receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(setOf("SPEED", "RPM"), replies)
+        assertEquals(BlockController.State.SUCCESS, first.state)
+        assertEquals(BlockController.State.SUCCESS, second.state)
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+    }
+
+    @Test
+    fun vehicleCommandPatternCanUseElm327LineEndingVariable() = runBlocking {
+        host = TestHost()
+        host.currentEol = "\\r"
+
+        val start = StartBlockController(id = 881)
+        val send = sendBlock(id = 882, text = "MATCHED")
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 883,
+            timeoutMs = 2000,
+            commands = mutableListOf(
+                ReceiveVehicleCommandTrigger("010C\\$eol", send.id)
+            )
+        )
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, receive.id),
+                LinkController(receive.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitReceive("010C\\r")
+        sendCommand("010C\\r")
+
+        assertEquals("MATCHED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
     fun rootReceiveKeepsWaitingAfterUnmatchedInput() = runBlocking {
         host = TestHost()
         val receive = receiveBlock(
