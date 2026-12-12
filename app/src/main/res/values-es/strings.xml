@@ -549,4 +549,16 @@
     <string name="sim_custom_serial_script_execution_rate_error_title">Ejecución del script detenida: límite de frecuencia superado</string>
     <string name="sim_custom_serial_script_execution_rate_error_message">El bloque %1$s (#%2$d) superó el límite de %3$d ejecuciones por segundo (%4$d detectadas).</string>
     <string name="sim_custom_serial_script_execution_rate_error_details">La ejecución se detuvo para evitar un bucle excesivo.\nBloque: %1$s\nTipo: %2$s\nID: %3$d\nEjecuciones durante el último segundo: %4$d\nLímite: %5$d</string>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="settings_about_version">Versión de la aplicación</string>
+    <string name="settings_about_build_type">Tipo de compilación</string>
+    <string name="settings_about_git_branch">Rama de Git</string>
+    <string name="settings_about_git_commit">Commit de Git</string>
+    <string name="settings_about_git_status">Estado del árbol de trabajo</string>
+    <string name="settings_about_build_date">Fecha de compilación</string>
+    <string name="settings_about_build_type_debug">Depuración</string>
+    <string name="settings_about_build_type_release">Release</string>
+    <string name="settings_about_git_status_clean">Limpio</string>
+    <string name="settings_about_git_status_dirty">Modificado</string>
+    <string name="settings_about_not_available">No disponible</string>
 </resources>
