@@ -56,6 +56,10 @@ class CustomController(
     StateMachine.Listener,
     StateMachine.Host {
 
+    init {
+        AdvancedModeState.reset()
+    }
+
     interface Listener {
         abstract fun customSerialOnRunStateChange(newState: Boolean)
     }
@@ -177,7 +181,10 @@ class CustomController(
                         )
                     } else {
                         SignalResponseMerger.incompatibility(
-                            sources.map { it.toSignalMergeSource { expression -> expression } }
+                            sources.map { it.toSignalMergeSource(
+                                interpolate = { expression -> expression },
+                                valueExpressionEvaluator = { _, _ -> 0.0 }
+                            ) }
                         )
                     }
                 } catch (error: Exception) {
@@ -274,7 +281,10 @@ class CustomController(
                     )
                 } else {
                     SignalResponseMerger.incompatibility(
-                        sourceBlocks.map { it.toSignalMergeSource { expression -> expression } }
+                        sourceBlocks.map { it.toSignalMergeSource(
+                                interpolate = { expression -> expression },
+                                valueExpressionEvaluator = { _, _ -> 0.0 }
+                            ) }
                     )
                 }
             } catch (error: Exception) {
@@ -620,6 +630,7 @@ class CustomController(
     }
     public fun clear() {
         if ( ! feedbackIfRunning() ) {
+            AdvancedModeState.reset()
             blocks.clear()
             links.clear()
             onUnselectAll()

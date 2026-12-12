@@ -24,6 +24,9 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.SignalByteOrder
+import com.github.autodiag2.elm327emu.sim.serial.SignalBitOrder
+import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -84,7 +87,11 @@ open class ObdResponseBlockController(
         return ByteArray(input.length / 2) { index -> input.substring(index * 2, index * 2 + 2).toInt(16).toByte() }
     }
 
-    open override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
+    open override fun buildResponsePayload(
+        interpolate: (String) -> String,
+        signalSources: List<BlockController>,
+        valueExpressionEvaluator: SignalValueExpressionEvaluator?
+    ): ByteArray {
         val base = buildBaseResponsePayload(interpolate)
         val config = customSignal ?: return base
         updateSignalValue(signalValue)
@@ -97,14 +104,18 @@ internal fun customSignalConfigFromJson(value: JSONObject, forceObd: Boolean = f
     min = value.optDouble("min", 0.0), max = value.optDouble("max", 255.0),
     step = value.optDouble("step", 1.0), byteOffset = value.optInt("byteOffset", 2),
     bitOffset = value.optInt("bitOffset", 0), bitLength = value.optInt("bitLength", 8),
-    factor = value.optDouble("factor", 1.0), offset = value.optDouble("offset", 0.0),
+    byteOrder = runCatching { SignalByteOrder.valueOf(value.optString("byteOrder", "LITTLE_ENDIAN")) }
+        .getOrDefault(SignalByteOrder.LITTLE_ENDIAN),
+    bitOrder = runCatching { SignalBitOrder.valueOf(value.optString("bitOrder", "LSB0")) }
+        .getOrDefault(SignalBitOrder.LSB0),
     messageType = if (forceObd) "OBD" else value.optString("messageType", "OBD")
 )
 
 internal fun customSignalConfigToJson(config: CustomSignalConfig, forceObd: Boolean = false) = JSONObject().apply {
     put("name", config.name); put("unit", config.unit); put("min", config.min); put("max", config.max)
     put("step", config.step); put("byteOffset", config.byteOffset); put("bitOffset", config.bitOffset)
-    put("bitLength", config.bitLength); put("factor", config.factor); put("offset", config.offset)
+    put("bitLength", config.bitLength); put("byteOrder", config.byteOrder.name)
+    put("bitOrder", config.bitOrder.name)
     put("messageType", if (forceObd) "OBD" else config.messageType)
 }
 

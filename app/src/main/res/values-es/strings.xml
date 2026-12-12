@@ -526,4 +526,11 @@
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">Los protocolos configurados no coinciden con ningún formato de dirección de solicitud.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">El formato de la dirección de respuesta no coincide con los protocolos configurados.</string>
     <string name="sim_custom_serial_script_advanced">Avanzado</string>
+    <string name="sim_custom_serial_script_signal_value_expression">Expresión del valor</string>
+    <string name="sim_custom_serial_script_signal_byte_order">Orden de bytes</string>
+    <string name="sim_custom_serial_script_signal_byte_order_big">Big-endian</string>
+    <string name="sim_custom_serial_script_signal_byte_order_little">Little-endian</string>
+    <string name="sim_custom_serial_script_signal_bit_order">Numeración de bits</string>
+    <string name="sim_custom_serial_script_signal_bit_order_msb0">MSB 0</string>
+    <string name="sim_custom_serial_script_signal_bit_order_lsb0">LSB 0</string>
     </resources>

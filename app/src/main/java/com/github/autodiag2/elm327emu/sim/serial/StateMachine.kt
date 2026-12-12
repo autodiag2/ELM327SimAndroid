@@ -1489,7 +1489,11 @@ class StateMachine(
         sourceBlock: BlockController? = null
     ) {
         refreshEmulatorStateVariables()
-        val payload = block.buildResponsePayload(expressionEngine::interpolate, signalSources)
+        val payload = block.buildResponsePayload(
+            expressionEngine::interpolate,
+            signalSources,
+            expressionEngine::evaluateDoubleWithInput
+        )
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
         val headers = variables["headers"] as? Boolean ?: false
@@ -2220,6 +2224,9 @@ class StateMachine(
             variables.toSortedMap()
         }
     }
+
+    fun evaluateSignalValueExpression(expression: String, input: Double): Double =
+        expressionEngine.evaluateDoubleWithInput(expression, input)
 
     fun updateVariableController(block: VariableControllerBlockController) {
         synchronized(variables) {

@@ -526,4 +526,11 @@
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">Die konfigurierten Protokolle passen zu keinem Anfrageadressformat.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">Das Antwortadressformat passt nicht zu den konfigurierten Protokollen.</string>
     <string name="sim_custom_serial_script_advanced">Erweitert</string>
+    <string name="sim_custom_serial_script_signal_value_expression">Wertausdruck</string>
+    <string name="sim_custom_serial_script_signal_byte_order">Byte-Reihenfolge</string>
+    <string name="sim_custom_serial_script_signal_byte_order_big">Big-Endian</string>
+    <string name="sim_custom_serial_script_signal_byte_order_little">Little-Endian</string>
+    <string name="sim_custom_serial_script_signal_bit_order">Bit-Nummerierung</string>
+    <string name="sim_custom_serial_script_signal_bit_order_msb0">MSB 0</string>
+    <string name="sim_custom_serial_script_signal_bit_order_lsb0">LSB 0</string>
     </resources>

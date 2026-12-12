@@ -100,9 +100,23 @@ fun BlockController.setConfigurationExpression(
     return false
 }
 
+object AdvancedModeState {
+    var enabled = false
+        private set
+
+    fun setEnabled(value: Boolean) {
+        enabled = value
+    }
+
+    fun reset() {
+        enabled = false
+    }
+}
+
 fun LinearLayout.addAdvancedModeToggle(vararg advancedViews: android.view.View) {
     val toggle = android.widget.Switch(context).apply {
         setText(R.string.sim_custom_serial_script_advanced)
+        isChecked = AdvancedModeState.enabled
     }
     val header = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -128,7 +142,10 @@ fun LinearLayout.addAdvancedModeToggle(vararg advancedViews: android.view.View) 
             it.visibility = if (advanced) android.view.View.VISIBLE else android.view.View.GONE
         }
     }
-    toggle.setOnCheckedChangeListener { _, checked -> updateVisibility(checked) }
+    toggle.setOnCheckedChangeListener { _, checked ->
+        AdvancedModeState.setEnabled(checked)
+        updateVisibility(checked)
+    }
     updateVisibility(toggle.isChecked)
 }
 
@@ -221,12 +238,6 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             "signal.step" -> (this as? ObdResponseBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(step = value as Double)
             }
-            "signal.factor" -> (this as? ObdResponseBlockController)?.let {
-                it.customSignal = it.customSignal?.copy(factor = value as Double)
-            }
-            "signal.offset" -> (this as? ObdResponseBlockController)?.let {
-                it.customSignal = it.customSignal?.copy(offset = value as Double)
-            }
             "signal.byteOffset" -> (this as? ObdResponseBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(byteOffset = value as Int)
             }
@@ -278,26 +289,9 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             if (!valid.step.isFinite() || valid.step <= 0.0) {
                 valid = valid.copy(step = previous.step)
             }
-            if (!valid.factor.isFinite() || valid.factor == 0.0) {
-                valid = valid.copy(factor = previous.factor)
-            }
             if (valid.byteOffset < 0) valid = valid.copy(byteOffset = previous.byteOffset)
             if (valid.bitOffset !in 0..7) valid = valid.copy(bitOffset = previous.bitOffset)
             if (valid.bitLength !in 1..32) valid = valid.copy(bitLength = previous.bitLength)
-            val rawLimit = (1L shl valid.bitLength) - 1L
-            val minimumRaw = (valid.min - valid.offset) / valid.factor
-            val maximumRaw = (valid.max - valid.offset) / valid.factor
-            if (!minimumRaw.isFinite() || !maximumRaw.isFinite() ||
-                minimumRaw < 0.0 || maximumRaw < 0.0 ||
-                minimumRaw > rawLimit.toDouble() || maximumRaw > rawLimit.toDouble()
-            ) {
-                valid = valid.copy(
-                    min = previous.min,
-                    max = previous.max,
-                    factor = previous.factor,
-                    offset = previous.offset
-                )
-            }
             customSignal = valid
         }
         updateSignalValue(evaluatedSignalValue ?: signalValue)

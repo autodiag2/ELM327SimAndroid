@@ -22,6 +22,28 @@ fun Throwable.localizedSignalMergeMessage(context: Context): String? {
     return (this as? SignalMergeException)?.issue?.localizedMessage(context)
 }
 
+enum class SignalByteOrder {
+    BIG_ENDIAN,
+    LITTLE_ENDIAN
+}
+
+enum class SignalBitOrder {
+    MSB0,
+    LSB0
+}
+
+typealias SignalValueExpressionEvaluator = (String, Double) -> Double
+
+internal fun evaluateSignalValueExpression(
+    expression: String,
+    input: Double,
+    evaluator: SignalValueExpressionEvaluator? = null
+): Double {
+    return evaluator?.invoke(expression, input)
+        ?: SerialExpressionEngine(mutableMapOf<String, Any?>("input" to input)) { "" }
+            .evaluateDoubleWithInput(expression, input)
+}
+
 data class CustomSignalConfig(
     val name: String = "Signal",
     val unit: String = "",
@@ -31,10 +53,26 @@ data class CustomSignalConfig(
     val byteOffset: Int = 2,
     val bitOffset: Int = 0,
     val bitLength: Int = 8,
-    val factor: Double = 1.0,
-    val offset: Double = 0.0,
+    val byteOrder: SignalByteOrder = SignalByteOrder.BIG_ENDIAN,
+    val bitOrder: SignalBitOrder = SignalBitOrder.MSB0,
     val messageType: String = "OBD"
 ) {
+    private fun bitPosition(index: Int): Pair<Int, Int> {
+        val absoluteBit = bitOffset + index
+        val byteIndex = byteOffset + absoluteBit / 8
+        val bitInByte = absoluteBit % 8
+        val bitIndex = when (bitOrder) {
+            SignalBitOrder.LSB0 -> bitInByte
+            SignalBitOrder.MSB0 -> 7 - bitInByte
+        }
+        return byteIndex to bitIndex
+    }
+
+    private fun rawBitIndex(index: Int): Int = when (byteOrder) {
+        SignalByteOrder.LITTLE_ENDIAN -> index
+        SignalByteOrder.BIG_ENDIAN -> bitLength - index - 1
+    }
+
     fun mask(size: Int): ByteArray {
         if (byteOffset < 0 || bitOffset !in 0..7 || bitLength !in 1..32) {
             throw SignalMergeException(
@@ -42,20 +80,23 @@ data class CustomSignalConfig(
             )
         }
         val result = ByteArray(size)
-        for (bit in 0 until bitLength) {
-            val absoluteBit = bitOffset + bit
-            val byteIndex = byteOffset + absoluteBit / 8
+        for (index in 0 until bitLength) {
+            val (byteIndex, bitIndex) = bitPosition(index)
             if (byteIndex !in result.indices) {
                 throw SignalMergeException(
                     SignalMergeIssue(R.string.sim_custom_serial_script_signal_range_exceeds_response)
                 )
             }
-            result[byteIndex] = (result[byteIndex].toInt() or (1 shl (absoluteBit % 8))).toByte()
+            result[byteIndex] = (result[byteIndex].toInt() or (1 shl bitIndex)).toByte()
         }
         return result
     }
 
-    fun apply(payload: ByteArray, value: Double): ByteArray {
+    fun apply(
+        payload: ByteArray,
+        value: Double,
+        transform: (Double) -> Double = { it }
+    ): ByteArray {
         if (!min.isFinite() || !max.isFinite()) {
             throw SignalMergeException(
                 SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_number)
@@ -71,19 +112,20 @@ data class CustomSignalConfig(
                 SignalMergeIssue(R.string.sim_custom_serial_script_signal_step_invalid)
             )
         }
-        if (factor == 0.0 || !factor.isFinite()) {
-            throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_factor_invalid)
-            )
-        }
-        if (!value.isFinite() || !offset.isFinite()) {
+        if (!value.isFinite()) {
             throw SignalMergeException(
                 SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_number)
             )
         }
         mask(payload.size)
         val physicalValue = value.coerceIn(min, max)
-        val raw = ((physicalValue - offset) / factor).roundToLong()
+        val rawValue = transform(physicalValue)
+        if (!rawValue.isFinite()) {
+            throw SignalMergeException(
+                SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_number)
+            )
+        }
+        val raw = rawValue.roundToLong()
         val maximumRaw = (1L shl bitLength) - 1L
         if (raw !in 0L..maximumRaw) {
             throw SignalMergeException(
@@ -91,17 +133,12 @@ data class CustomSignalConfig(
             )
         }
         val result = payload.copyOf()
-        for (bit in 0 until bitLength) {
-            val absoluteBit = bitOffset + bit
-            val byteIndex = byteOffset + absoluteBit / 8
-            if (byteIndex !in result.indices) {
-                throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_range_exceeds_response)
-                )
-            }
-            val bitMask = 1 shl (absoluteBit % 8)
+        for (index in 0 until bitLength) {
+            val (byteIndex, bitIndex) = bitPosition(index)
+            val rawBitIndex = rawBitIndex(index)
+            val bitMask = 1 shl bitIndex
             val byteValue = result[byteIndex].toInt() and 0xFF
-            val nextValue = if ((raw and (1L shl bit)) != 0L) {
+            val nextValue = if ((raw and (1L shl rawBitIndex)) != 0L) {
                 byteValue or bitMask
             } else {
                 byteValue and bitMask.inv()
@@ -237,7 +274,10 @@ object SignalResponseMerger {
 fun ByteArray.toHex(): String =
     joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
 
-fun BlockController.toSignalMergeSource(interpolate: (String) -> String): SignalMergeSource {
+fun BlockController.toSignalMergeSource(
+    interpolate: (String) -> String,
+    valueExpressionEvaluator: SignalValueExpressionEvaluator? = null
+): SignalMergeSource {
     return when (this) {
         is SignalSendBlockController -> {
             val signal = getSignal()
@@ -275,7 +315,10 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
                 )
             updateSignalValue(signalValue)
             val baseline = buildBaseResponsePayload(interpolate)
-            val response = config.apply(baseline, signalValue)
+            val expression = (this as? CustomSignalBlockController)?.signalValueExpression ?: "\$input"
+            val response = config.apply(baseline, signalValue) { input ->
+                evaluateSignalValueExpression(expression, input, valueExpressionEvaluator)
+            }
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
         }
         is ObdResponseBlockController -> {
@@ -285,7 +328,9 @@ fun BlockController.toSignalMergeSource(interpolate: (String) -> String): Signal
                 )
             updateSignalValue(signalValue)
             val baseline = buildBaseResponsePayload(interpolate)
-            val response = config.apply(baseline, signalValue)
+            val response = config.apply(baseline, signalValue) { input ->
+                evaluateSignalValueExpression("\$input", input, valueExpressionEvaluator)
+            }
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
         }
         else -> throw SignalMergeException(

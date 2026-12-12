@@ -643,4 +643,11 @@
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">The configured protocols do not match any request address format.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">The response address format does not match the configured protocols.</string>
     <string name="sim_custom_serial_script_advanced">Advanced</string>
+    <string name="sim_custom_serial_script_signal_value_expression">Value expression</string>
+    <string name="sim_custom_serial_script_signal_byte_order">Byte order</string>
+    <string name="sim_custom_serial_script_signal_byte_order_big">Big-endian</string>
+    <string name="sim_custom_serial_script_signal_byte_order_little">Little-endian</string>
+    <string name="sim_custom_serial_script_signal_bit_order">Bit numbering</string>
+    <string name="sim_custom_serial_script_signal_bit_order_msb0">MSB 0</string>
+    <string name="sim_custom_serial_script_signal_bit_order_lsb0">LSB 0</string>
     </resources>

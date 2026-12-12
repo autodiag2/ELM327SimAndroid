@@ -57,6 +57,32 @@ internal class SerialExpressionEngine(
         }
     }
 
+    fun evaluateDoubleWithInput(expression: String, input: Double): Double {
+        val previous = synchronized(variables) {
+            val existed = variables.containsKey("input")
+            val value = variables["input"]
+            variables["input"] = input
+            existed to value
+        }
+        try {
+            val result = evaluate(expression)
+            return when (result) {
+                is Number -> result.toDouble()
+                is String -> result.trim().toDoubleOrNull()
+                else -> null
+            }?.takeIf { it.isFinite() }
+                ?: throw IllegalArgumentException("Signal value expression must return a finite number")
+        } finally {
+            synchronized(variables) {
+                if (previous.first) {
+                    variables["input"] = previous.second
+                } else {
+                    variables.remove("input")
+                }
+            }
+        }
+    }
+
     fun evaluate(expression: String): Any? {
         val source = expression.trim()
         if (source.isEmpty()) return ""

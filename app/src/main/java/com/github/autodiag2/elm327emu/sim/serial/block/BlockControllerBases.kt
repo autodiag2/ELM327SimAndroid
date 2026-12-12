@@ -5,6 +5,7 @@ import com.github.autodiag2.elm327emu.SimSignal
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
 
 abstract class TimedBlockController(
     name: String = "",
@@ -47,6 +48,7 @@ interface SignalSliderController {
 interface ObdResponsePayload {
     fun buildResponsePayload(
         interpolate: (String) -> String,
-        signalSources: List<BlockController> = emptyList()
+        signalSources: List<BlockController> = emptyList(),
+        valueExpressionEvaluator: SignalValueExpressionEvaluator? = null
     ): ByteArray
 }

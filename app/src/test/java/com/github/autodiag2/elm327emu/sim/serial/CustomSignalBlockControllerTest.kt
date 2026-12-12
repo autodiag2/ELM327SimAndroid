@@ -18,7 +18,7 @@ class CustomSignalBlockControllerTest {
                 max = 15.0,
                 step = 1.0,
                 byteOffset = 2,
-                bitOffset = 0,
+                bitOffset = 4,
                 bitLength = 4
             )
         )
@@ -38,7 +38,7 @@ class CustomSignalBlockControllerTest {
                 min = 0.0,
                 max = 15.0,
                 byteOffset = 0,
-                bitOffset = 0,
+                bitOffset = 4,
                 bitLength = 4,
                 messageType = "CAN"
             )
@@ -66,7 +66,8 @@ class CustomSignalBlockControllerTest {
                 bitOffset = 0,
                 bitLength = 16,
                 messageType = "OBD"
-            )
+            ),
+            signalValueExpression = "\$input / 2"
         )
 
         val json = block.toJson()
@@ -79,6 +80,7 @@ class CustomSignalBlockControllerTest {
         assertEquals(1200.0, restoredSignal.signalValue, 0.0)
         assertEquals("OBD", restoredSignal.customSignal!!.messageType)
         assertEquals("RPM", restoredSignal.customSignal!!.name)
+        assertEquals("\$input / 2", restoredSignal.signalValueExpression)
     }
 
     @Test
@@ -94,6 +96,101 @@ class CustomSignalBlockControllerTest {
         val restored = BlockController.fromJson(legacyJson, block.id, null)
 
         assertTrue(restored is CustomSignalBlockController)
+    }
+
+    @Test
+    fun encodesMultiByteSignalsUsingBigEndianMsbZeroConvention() {
+        val block = CustomSignalBlockController(
+            text = "410C0000",
+            signalValue = 0x1234.toDouble(),
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 65535.0,
+                byteOffset = 2,
+                bitOffset = 0,
+                bitLength = 16
+            )
+        )
+
+        assertArrayEquals(
+            byteArrayOf(0x41, 0x0C, 0x12, 0x34),
+            block.buildResponsePayload({ it })
+        )
+    }
+
+    @Test
+    fun supportsLittleEndianLsbZeroConvention() {
+        val block = CustomSignalBlockController(
+            text = "410C0000",
+            signalValue = 0x1234.toDouble(),
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 65535.0,
+                byteOffset = 2,
+                bitOffset = 0,
+                bitLength = 16,
+                byteOrder = SignalByteOrder.LITTLE_ENDIAN,
+                bitOrder = SignalBitOrder.LSB0
+            )
+        )
+
+        assertArrayEquals(
+            byteArrayOf(0x41, 0x0C, 0x34, 0x12),
+            block.buildResponsePayload({ it })
+        )
+    }
+
+    @Test
+    fun appliesValueExpressionWithInputVariable() {
+        val block = CustomSignalBlockController(
+            text = "410000",
+            signalValue = 100.0,
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 255.0,
+                byteOffset = 2,
+                bitLength = 8
+            ),
+            signalValueExpression = "\$input / 4"
+        )
+
+        assertArrayEquals(
+            byteArrayOf(0x41, 0x00, 0x19),
+            block.buildResponsePayload({ it })
+        )
+    }
+
+    @Test
+    fun migratesLegacyFactorAndOffsetToValueExpression() {
+        val block = CustomSignalBlockController(
+            text = "41000000",
+            signalValue = 20.0,
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 65535.0,
+                byteOffset = 2,
+                bitLength = 16
+            )
+        )
+        val legacyJson = block.toJson().apply {
+            getJSONObject("content").remove("signalValueExpression")
+            getJSONObject("content").getJSONObject("customSignal").apply {
+                remove("byteOrder")
+                remove("bitOrder")
+                put("factor", 0.5)
+                put("offset", 10.0)
+            }
+        }
+
+        val restored = BlockController.fromJson(legacyJson, block.id, null) as CustomSignalBlockController
+
+        assertEquals("(\$input - 10.0) / 0.5", restored.signalValueExpression)
+        assertEquals(SignalByteOrder.LITTLE_ENDIAN, restored.customSignal!!.byteOrder)
+        assertEquals(SignalBitOrder.LSB0, restored.customSignal!!.bitOrder)
+        assertArrayEquals(
+            byteArrayOf(0x41, 0x00, 0x14, 0x00),
+            restored.buildResponsePayload({ it })
+        )
     }
 
     @Test

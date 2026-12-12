@@ -526,4 +526,11 @@
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">設定されたプロトコルに一致する要求アドレス形式がありません。</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">応答アドレスの形式が設定されたプロトコルと一致しません。</string>
     <string name="sim_custom_serial_script_advanced">詳細設定</string>
+    <string name="sim_custom_serial_script_signal_value_expression">値の式</string>
+    <string name="sim_custom_serial_script_signal_byte_order">バイト順</string>
+    <string name="sim_custom_serial_script_signal_byte_order_big">ビッグエンディアン</string>
+    <string name="sim_custom_serial_script_signal_byte_order_little">リトルエンディアン</string>
+    <string name="sim_custom_serial_script_signal_bit_order">ビット番号方式</string>
+    <string name="sim_custom_serial_script_signal_bit_order_msb0">MSB 0</string>
+    <string name="sim_custom_serial_script_signal_bit_order_lsb0">LSB 0</string>
     </resources>

@@ -22,6 +22,7 @@ import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
@@ -78,7 +79,11 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
         signalValue = (min + kotlin.math.round((clamped - min) / step) * step).coerceIn(min, max)
         view?.parentView?.refresh()
     }
-    override fun buildResponsePayload(interpolate: (String) -> String, signalSources: List<BlockController>): ByteArray {
+    override fun buildResponsePayload(
+        interpolate: (String) -> String,
+        signalSources: List<BlockController>,
+        valueExpressionEvaluator: SignalValueExpressionEvaluator?
+    ): ByteArray {
         val signal = getSignal() ?: throw SignalMergeException(
             SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_unknown_signal, listOf(signalPath))
         )
