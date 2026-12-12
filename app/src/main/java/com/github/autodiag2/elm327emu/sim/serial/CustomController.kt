@@ -1413,6 +1413,16 @@ class CustomController(
             }
         }
 
+        for ((originalId, duplicate) in originalToDuplicate) {
+            val original = blocks.find { it.id == originalId } as? ReceiveVehicleCommandsBlockController ?: continue
+            val duplicateReceive = duplicate as? ReceiveVehicleCommandsBlockController ?: continue
+            duplicateReceive.commands = original.commands.map { trigger ->
+                trigger.copy(
+                    targetId = trigger.targetId?.let { originalToDuplicate[it]?.id }
+                )
+            }.toMutableList()
+        }
+
         /*
         * Duplicate links whose source and destination were
         * both duplicated.
