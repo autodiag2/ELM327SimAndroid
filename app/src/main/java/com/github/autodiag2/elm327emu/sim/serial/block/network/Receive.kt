@@ -36,7 +36,8 @@ import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 class ReceiveBlockController(
     name: String = "Recv", timeoutMs: Int = DEFAULT_TIMEOUT_MS, match: String = "regex",
     ignoreCase: Boolean = false, text: String = "", interpretEscapes: Boolean = true,
-    view: BlockView? = null, parent: BlockController? = null, id: Int? = null
+    view: BlockView? = null, parent: BlockController? = null, id: Int? = null,
+    var restartOnUnmatch: Boolean = true
 ) : TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id) {
     var match: String = match
     var ignoreCase: Boolean = ignoreCase
@@ -51,6 +52,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             put("timeoutMs", receive.timeoutMs)
             put("match", receive.match)
             put("ignoreCase", receive.ignoreCase)
+            put("restartOnUnmatch", receive.restartOnUnmatch)
             put("text", receive.text)
             put("interpret_esc", receive.interpretEscapes)
         }
@@ -58,7 +60,8 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
     override fun fromJson(content: JSONObject, id: Int) = ReceiveBlockController(
         content.optString("name", "Recv"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
         content.optString("match", "regex"), content.optBoolean("ignoreCase", false),
-        content.optString("text", ""), content.optBoolean("interpret_esc", true), id = id
+        content.optString("text", ""), content.optBoolean("interpret_esc", true),
+        id = id, restartOnUnmatch = content.optBoolean("restartOnUnmatch", true)
     )
     override fun edit(block: BlockController) { with(block as ReceiveBlockController) {
 
@@ -141,6 +144,13 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         ignore_case.isChecked =
             ignoreCase
+
+        val restartOnUnmatchInput =
+            layout.findViewById<CheckBox>(
+                R.id.sim_customserial_edit_recv_restart_on_unmatch
+            )
+
+        restartOnUnmatchInput.isChecked = restartOnUnmatch
 
         val escapes =
             layout.findViewById<CheckBox>(
@@ -225,6 +235,8 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
                 if (!setConfigurationExpression("interpretEscapes", interpretEscapesExpression.text.toString(), ConfigurationExpressionType.BOOLEAN, interpretEscapes)) {
                     interpretEscapes = escapes.isChecked
                 }
+
+                restartOnUnmatch = restartOnUnmatchInput.isChecked
 
                 onDataChanged()
             }
