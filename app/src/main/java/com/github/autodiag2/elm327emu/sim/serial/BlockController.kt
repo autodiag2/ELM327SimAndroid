@@ -77,6 +77,7 @@ abstract class BlockController(
     enum class Type {
         DELAY,
         RECV,
+        RECV_VEHICLE_COMMANDS,
         SEND,
         CONTAINER,
         ECU,
@@ -104,6 +105,7 @@ abstract class BlockController(
             is CustomSignalBlockController -> Type.CUSTOM_SIGNAL
             is SignalSendBlockController -> Type.SEND_SIGNAL
             is VehicleCommandBlockController -> Type.VEHICLE_COMMAND
+            is ReceiveVehicleCommandsBlockController -> Type.RECV_VEHICLE_COMMANDS
             is ReceiveBlockController -> Type.RECV
             is SendBlockController -> Type.SEND
             is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
@@ -227,7 +229,7 @@ abstract class BlockController(
     }
 
     fun recvMatches(received: ByteArray, expectedText: String? = null): Boolean {
-        val receive = this as? ReceiveBlockController ?: return false
+        val receive = this as? ReceiveBlockBaseController ?: return false
         return BlockControllerFactory.behaviorFor(receive)
             .recvMatches(this, received, expectedText ?: receive.text)
     }
@@ -306,7 +308,10 @@ typealias DelayBlockController = com.github.autodiag2.elm327emu.sim.serial.block
 typealias LogBlockController = com.github.autodiag2.elm327emu.sim.serial.block.LogBlockController
 typealias ClientConnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ClientConnectedBlockController
 typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ClientDisconnectedBlockController
+typealias ReceiveBlockBaseController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockBaseController
 typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockController
+typealias ReceiveVehicleCommandsBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveVehicleCommandsBlockController
+typealias ReceiveVehicleCommandTrigger = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveVehicleCommandTrigger
 typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SendBlockController
 typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ContainerBlockController
 typealias EcuContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.EcuContainerBlockController
