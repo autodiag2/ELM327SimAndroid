@@ -327,14 +327,14 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        sendCommand("UNRELATED\\r")
+        sendCommand("UNRELATED\r")
         delay(100)
 
         assertTrue(stateMachine.isRunning())
-        assertTrue(stateMachine.canHandle("MATCH\\r".toByteArray(), 6))
+        assertTrue(stateMachine.canHandle("MATCH\r".toByteArray(), 6))
         assertEquals(BlockController.State.IN_PROGRESS, receive.state)
 
-        sendCommand("MATCH\\r")
+        sendCommand("MATCH\r")
         assertEquals("OK", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
         assertEquals(BlockController.State.SUCCESS, receive.state)
@@ -360,12 +360,12 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        sendCommand("OTHER\\r")
+        sendCommand("OTHER\r")
         assertEquals("UNMATCHED", receiveReply())
         awaitCondition { not.state == BlockController.State.SUCCESS }
 
         assertTrue(stateMachine.isRunning())
-        assertTrue(stateMachine.canHandle("MATCH\\r".toByteArray(), 6))
+        assertTrue(stateMachine.canHandle("MATCH\r".toByteArray(), 6))
     }
 
     @Test
@@ -380,9 +380,9 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        sendCommand("OTHER\\r")
+        sendCommand("OTHER\r")
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
-        sendCommand("OTHER\\r")
+        sendCommand("OTHER\r")
 
         awaitCondition {
             !stateMachine.isRunning() &&
@@ -391,6 +391,26 @@ class StateMachineTest {
 
         assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
         assertTrue(host.statuses.last().message.contains("822"))
+    }
+
+    @Test
+    fun receiveTimeoutRestartsUntilExecutionRateLimit() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 831)
+        val receive = receiveBlock(id = 832, text = "MATCH\\r", timeoutMs = 20)
+        host.blocks.addAll(listOf(start, receive))
+        host.links.addAll(listOf(LinkController(831, 832)))
+
+        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 2)
+        stateMachine.start()
+
+        awaitCondition {
+            !stateMachine.isRunning() &&
+                host.statuses.any { it.level == LogLevel.ERROR }
+        }
+
+        assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
+        assertTrue(host.statuses.last().message.contains("832"))
     }
 
     @Test
