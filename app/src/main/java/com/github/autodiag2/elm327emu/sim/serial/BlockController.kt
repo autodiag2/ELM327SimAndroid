@@ -269,7 +269,7 @@ abstract class BlockController(
             resolveShadowTarget()?.edit()
             return
         }
-        if (this is StartBlockController || isGate()) {
+        if (this is StartBlockController || this is GateBlockController) {
             editNameOnly()
         } else {
             BlockControllerFactory.behaviorFor(this).edit(this)
