@@ -174,26 +174,44 @@
                         android:title="@string/sim_custom_serial_script_menu_back" />
 
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_send"
-                            android:title="@string/sim_custom_serial_script_add_send" />
+                            android:id="@+id/sim_custom_serial_script_send_menu"
+                            android:title="@string/sim_custom_serial_script_send">
+                            <menu>
+                                <item
+                                    android:id="@+id/sim_action_menu_back_send"
+                                    android:title="@string/sim_custom_serial_script_menu_back" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_vehicle_command"
+                                    android:title="@string/sim_custom_serial_script_add_vehicle_command" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_send_signal"
+                                    android:title="@string/sim_custom_serial_script_add_send_signal" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_custom_signal"
+                                    android:title="@string/sim_custom_serial_script_add_custom_signal" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
+                                    android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_send"
+                                    android:title="@string/sim_custom_serial_script_add_send" />
+                            </menu>
+                        </item>
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_vehicle_command"
-                            android:title="@string/sim_custom_serial_script_add_vehicle_command" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
-                            android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_send_signal"
-                            android:title="@string/sim_custom_serial_script_add_send_signal" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_custom_signal"
-                            android:title="@string/sim_custom_serial_script_add_custom_signal" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_recv"
-                            android:title="@string/sim_custom_serial_script_add_recv" />
-                        <item
-                            android:id="@+id/sim_custom_serial_script_add_recv_vehicle_commands"
-                            android:title="@string/sim_custom_serial_script_add_recv_vehicle_commands" />
+                            android:id="@+id/sim_custom_serial_script_receive_menu"
+                            android:title="@string/sim_custom_serial_script_receive">
+                            <menu>
+                                <item
+                                    android:id="@+id/sim_action_menu_back_receive"
+                                    android:title="@string/sim_custom_serial_script_menu_back" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_recv"
+                                    android:title="@string/sim_custom_serial_script_add_recv" />
+                                <item
+                                    android:id="@+id/sim_custom_serial_script_add_recv_vehicle_commands"
+                                    android:title="@string/sim_custom_serial_script_add_recv_vehicle_commands" />
+                            </menu>
+                        </item>
                         <item
                             android:id="@+id/sim_custom_serial_script_add_client_connected"
                             android:title="@string/sim_custom_serial_script_add_client_connected" />
