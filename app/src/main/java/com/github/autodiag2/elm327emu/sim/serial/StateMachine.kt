@@ -1339,14 +1339,9 @@ class StateMachine(
         }
     }
 
-    private fun failBlock(path: Path) {
-        setBlockState(
-            path.block,
-            BlockController.State.FAILED
-        )
-
-        val hasGateAfter = controller.links
-            .filter { it.from == path.block.id }
+    private fun hasGateAfter(block: BlockController): Boolean =
+        controller.links
+            .filter { it.from == block.id }
             .mapNotNull { link ->
                 controller.blocks.find {
                     it.id == link.to && it !is ShadowBlockController
@@ -1354,7 +1349,13 @@ class StateMachine(
             }
             .any { isGate(it) }
 
-        if (hasGateAfter) {
+    private fun failBlock(path: Path) {
+        setBlockState(
+            path.block,
+            BlockController.State.FAILED
+        )
+
+        if (hasGateAfter(path.block)) {
             advance(path)
             logDebug("ADVANCE to gate after failed block ${path.block.id} path=${path.id}")
         } else {
@@ -2010,6 +2011,8 @@ class StateMachine(
                 .toList()
 
         for (path in waitingPaths) {
+            if (!running) break
+            if (path !in paths || path.state != State.WAIT) continue
             val expectedText = try {
                 expressionEngine.interpolate((path.block as ReceiveBlockController).text)
             } catch (e: Exception) {
@@ -2035,17 +2038,29 @@ class StateMachine(
 
                 advance(path)
             } else {
-                val isRoot = !hasIncomingLink(path.block)
-
-                if (isRoot) {
-                    setBlockState(
-                        path.block,
-                        BlockController.State.IN_PROGRESS
-                    )
-
-                    logDebug("EXEC RECV ${path.block.type}(${path.block.id}) path=${path.id} keeping WAIT_RECV")
+                val receive = path.block as ReceiveBlockController
+                if (receive.restartOnUnmatch) {
+                    if (restartReceivePath(path)) {
+                        if (hasGateAfter(path.block)) {
+                            failBlock(path)
+                        } else {
+                            path.state = State.FINISHED
+                            setBlockState(path.block, BlockController.State.IN_PROGRESS)
+                        }
+                    }
                 } else {
-                    failBlock(path)
+                    val isRoot = !hasIncomingLink(path.block)
+
+                    if (isRoot) {
+                        setBlockState(
+                            path.block,
+                            BlockController.State.IN_PROGRESS
+                        )
+
+                        logDebug("EXEC RECV ${path.block.type}(${path.block.id}) path=${path.id} keeping WAIT_RECV")
+                    } else {
+                        failBlock(path)
+                    }
                 }
             }
         }
@@ -2089,14 +2104,19 @@ class StateMachine(
             return
         }
 
-        appendLog(
-            getString(
-                R.string.log_sim_custom_serial_script_timeout,
-                path.block.type,
-                path.block.id
-            ),
-            LogLevel.ERROR
-        )
+        val receive = path.block as? ReceiveBlockController
+        val restartReceive = receive?.restartOnUnmatch == true
+
+        if (!restartReceive) {
+            appendLog(
+                getString(
+                    R.string.log_sim_custom_serial_script_timeout,
+                    path.block.type,
+                    path.block.id
+                ),
+                LogLevel.ERROR
+            )
+        }
 
         logDebug(
             "${path.block.type} TIMEOUT " +
@@ -2105,7 +2125,16 @@ class StateMachine(
                 "timeout=${(path.block as? TimedBlockController)?.timeoutMs ?: 0}ms"
         )
 
-        failBlock(path)
+        if (restartReceive && restartReceivePath(path)) {
+            if (hasGateAfter(path.block)) {
+                failBlock(path)
+            } else {
+                path.state = State.FINISHED
+                setBlockState(path.block, BlockController.State.IN_PROGRESS)
+            }
+        } else if (running) {
+            failBlock(path)
+        }
 
         paths.removeAll {
             it.state == State.FINISHED
@@ -2121,6 +2150,34 @@ class StateMachine(
             inputJob?.cancel()
             inputJob = null
         }
+    }
+
+    private fun restartReceivePath(path: Path): Boolean {
+        val receive = path.block as? ReceiveBlockController ?: return false
+        val observedExecutions = recordBlockExecution(receive)
+        if (observedExecutions != null) {
+            failExecutionRate(receive, observedExecutions)
+            return false
+        }
+
+        val wakeTime = if (hasIncomingLink(receive) && receive.timeoutMs > 0) {
+            System.currentTimeMillis() + receive.timeoutMs
+        } else {
+            Long.MAX_VALUE
+        }
+
+        paths.add(
+            Path(
+                id = nextPathId++,
+                origin = path.origin,
+                block = receive,
+                state = State.WAIT,
+                wakeTime = wakeTime,
+                outputHandler = path.outputHandler
+            )
+        )
+        logDebug("RESTART RECV ${receive.id} after unmatch/timeout")
+        return true
     }
 
     private fun advance(
