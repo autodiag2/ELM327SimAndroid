@@ -14,6 +14,14 @@ internal object VehicleCommandQueryParser {
             .replace(Regex("[\\s,;:_-]"), "")
             .uppercase()
 
+        if (
+            request.length >= 3 &&
+            request.length % 2 != 0 &&
+            request.last() in '0'..'9'
+        ) {
+            request = request.dropLast(1)
+        }
+
         if (request.length < 2 || request.any { it !in "0123456789ABCDEF" }) {
             return emptyList()
         }
@@ -25,16 +33,7 @@ internal object VehicleCommandQueryParser {
             else -> return listOf(request)
         }
 
-        var parameters = request.substring(2)
-        if (
-            parameters.isNotEmpty() &&
-            parameters.length % parameterWidth != 0 &&
-            parameters.last() in '0'..'9' &&
-            (parameters.length - 1) % parameterWidth == 0
-        ) {
-            parameters = parameters.dropLast(1)
-        }
-
+        val parameters = request.substring(2)
         if (parameters.isEmpty() || parameters.length % parameterWidth != 0) {
             return listOf(request)
         }
