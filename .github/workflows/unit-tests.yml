@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - feature/script-config-variable-expressions
   workflow_dispatch:
     inputs:
       full:
