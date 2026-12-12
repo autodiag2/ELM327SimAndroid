@@ -804,6 +804,10 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_recv
                         )
+                    BlockController.Type.RECV_VEHICLE_COMMANDS ->
+                        getString(
+                            R.string.sim_custom_serial_script_block_name_receive_vehicle_commands
+                        )
 
                     BlockController.Type.SEND ->
                         getString(
@@ -1202,6 +1206,10 @@ class CustomController(
         addBlock(
             BlockController.Type.RECV
         )
+    }
+
+    public fun onAddReceiveVehicleCommands() {
+        addBlock(BlockController.Type.RECV_VEHICLE_COMMANDS)
     }
 
     public fun onAddSend() {
