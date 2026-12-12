@@ -292,8 +292,13 @@ class CustomController(
                     ?: SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
             }
             if (issue != null) {
-                multiplexer.linkValidationError = issue.localizedMessage(service)
-                multiplexer.linkValidationErrorFromAttempt = true
+                multiplexer.linkValidationError = null
+                multiplexer.linkValidationErrorFromAttempt = false
+                AlertDialog.Builder(view!!.context)
+                    .setTitle(R.string.sim_custom_serial_script_signal_multiplexer_incompatible_title)
+                    .setMessage(issue.localizedMessage(service))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
                 view?.refresh()
                 return
             }

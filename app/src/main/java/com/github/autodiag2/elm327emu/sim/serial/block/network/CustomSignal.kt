@@ -28,10 +28,8 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalBitOrder
 import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
 import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.evaluateSignalValueExpression
-import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
-import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -118,7 +116,6 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             orientation = LinearLayout.VERTICAL
             setPadding(18)
         }
-        val blockNameInput = addNameConfigurationEditor(layout)
         val fields = linkedMapOf<String, EditText>()
         val errors = linkedMapOf<String, TextView>()
 
@@ -510,7 +507,6 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (!refreshPreview()) return@setOnClickListener
                 val config = activeConfig ?: return@setOnClickListener
-                saveNameConfiguration(blockNameInput)
                 val timeoutExpression = fields.getValue("timeout").text.toString()
                 if (!setConfigurationExpression("timeoutMs", timeoutExpression, ConfigurationExpressionType.INTEGER, timeoutMs)) {
                     timeoutMs = timeoutExpression.toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS

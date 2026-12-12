@@ -1460,8 +1460,12 @@ class CustomView(
                 MotionEvent.ACTION_CANCEL -> {
                     val block = signalSliderBlock
                     if (event.actionMasked == MotionEvent.ACTION_UP) {
-                        val point = screenToWorld(event.x, event.y)
-                        block?.setSignalValueFromWorldX(point.first)
+                        if (block?.hasBinarySignalSlider() == true && !movedDuringGesture) {
+                            block.toggleBinarySignalValue()
+                        } else {
+                            val point = screenToWorld(event.x, event.y)
+                            block?.setSignalValueFromWorldX(point.first)
+                        }
                         block?.model?.onDataChanged()
                     }
                     signalSliderBlock = null
@@ -1535,7 +1539,9 @@ class CustomView(
                     }?.view
 
                 if (signalSliderBlock != null) {
-                    signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    if (signalSliderBlock?.hasBinarySignalSlider() != true) {
+                        signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    }
                     draggingBlock = null
                     invalidate()
                     return true

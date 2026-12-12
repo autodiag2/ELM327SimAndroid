@@ -2,6 +2,7 @@ package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.serial.CustomView.Coordinates
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
 
 import android.content.Context
 import android.graphics.Canvas
@@ -154,7 +155,7 @@ open class BlockView(
 
         val titleWidth =
             getTextWidth(
-                model!!.name
+                getDisplayTitle()
             )
 
         val titleHeight =
@@ -279,6 +280,24 @@ open class BlockView(
         return model!!.contentBlock()
     }
 
+    private fun getDisplayTitle(): String {
+        val block = model ?: return ""
+        val ecu = block as? EcuContainerBlockController ?: return block.name
+        val responseAddressExpression = ecu.configurationExpressions["responseAddress"]?.expression
+            ?.takeIf { it.isNotBlank() }
+        val responseAddress = responseAddressExpression ?: ecu.responseAddress.uppercase()
+        return responseAddress.trim().takeIf { it.isNotEmpty() }
+            ?.let { block.name + " - " + it } ?: block.name
+    }
+
+    private fun isBinarySignalSlider(content: BlockController): Boolean {
+        if (content !is CustomSignalBlockController && content !is SignalSendBlockController) return false
+        val minimum = content.getSignalMin() ?: return false
+        val maximum = content.getSignalMax() ?: return false
+        val step = content.getSignalStep() ?: return false
+        return minimum == 0.0 && maximum == 1.0 && step >= maximum - minimum
+    }
+
     private fun getSummary(maxLines: Int = summaryMaxLines): List<String> {
         val content = contentModel()
         val summary = when (content) {
@@ -297,16 +316,22 @@ open class BlockView(
                 if (signal == null) {
                     content.signalPath
                 } else {
-                    val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
-                    val value = content.signalValue.let {
-                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                    if (isBinarySignalSlider(content)) {
+                        content.getSignalDisplayName(context)
+                    } else {
+                        val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
+                        val value = content.signalValue.let {
+                            if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                        }
+                        content.getSignalDisplayName(context) + "\n" + value + unit
                     }
-                    content.getSignalDisplayName(context) + "\n" + value + unit
                 }
             }
             is CustomSignalBlockController -> {
                 val config = content.customSignal
                 if (config == null) {
+                    ""
+                } else if (isBinarySignalSlider(content)) {
                     ""
                 } else {
                     val value = content.signalValue.let {
@@ -342,7 +367,7 @@ open class BlockView(
             else -> ""
         }
 
-        return summary
+        return if (summary.isBlank()) emptyList() else summary
             .split(Regex("\\\\\\r\\\\\\n|\\\\\\r|\\\\\\n|\\r\\n|\\r|\\n"))
             .take(maxLines.coerceAtLeast(0))
     }
@@ -630,7 +655,7 @@ open class BlockView(
                 (fontMetrics.ascent + fontMetrics.descent) / 2f
 
             canvas.drawText(
-                model!!.name,
+                getDisplayTitle(),
                 textX,
                 textY,
                 textPaint
@@ -1036,18 +1061,58 @@ open class BlockView(
         return RectF(left, centerY - halfHeight, right, centerY + halfHeight)
     }
 
+    private fun getBinarySwitchBounds(nodeWorldPos: Coordinates = getWorldCoords()): RectF {
+        val bounds = getSignalSliderBounds(nodeWorldPos)
+        val switchWidth = minOf(96f, bounds.width() * 0.42f)
+        val switchHeight = 48f
+        return RectF(
+            bounds.centerX() - switchWidth / 2f,
+            bounds.centerY() - switchHeight / 2f,
+            bounds.centerX() + switchWidth / 2f,
+            bounds.centerY() + switchHeight / 2f
+        )
+    }
+
+    fun hasBinarySignalSlider(): Boolean =
+        model?.contentBlock()?.let(::isBinarySignalSlider) == true
+
     fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
-        if (model?.contentBlock()?.hasSignalSlider() != true) return false
-        return getSignalSliderBounds().contains(worldX, worldY)
+        val content = model?.contentBlock() ?: return false
+        if (!content.hasSignalSlider()) return false
+        val bounds = if (isBinarySignalSlider(content)) {
+            getBinarySwitchBounds()
+        } else {
+            getSignalSliderBounds()
+        }
+        return bounds.contains(worldX, worldY)
+    }
+
+    fun toggleBinarySignalValue() {
+        val content = model?.contentBlock() ?: return
+        if (!isBinarySignalSlider(content)) return
+        val current = (content as? SignalSliderController)?.signalValue ?: 0.0
+        content.updateSignalValue(if (current >= 0.5) 0.0 else 1.0)
+        if (content is VariableControllerBlockController) {
+            parentView.model?.updateVariableControllerValue(content)
+        }
+        parentView.refresh()
     }
 
     fun setSignalValueFromWorldX(worldX: Float) {
         val content = model?.contentBlock() ?: return
         val minValue = content.getSignalMin() ?: return
         val maxValue = content.getSignalMax() ?: return
-        val bounds = getSignalSliderBounds()
+        val bounds = if (isBinarySignalSlider(content)) {
+            getBinarySwitchBounds()
+        } else {
+            getSignalSliderBounds()
+        }
         val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
-        content.updateSignalValue(minValue + (maxValue - minValue) * fraction)
+        if (isBinarySignalSlider(content)) {
+            content.updateSignalValue(if (fraction >= 0.5f) 1.0 else 0.0)
+        } else {
+            content.updateSignalValue(minValue + (maxValue - minValue) * fraction)
+        }
         if (content is VariableControllerBlockController) {
             parentView.model?.updateVariableControllerValue(content)
         }
@@ -1069,6 +1134,22 @@ open class BlockView(
         val thumbX = bounds.left + bounds.width() * fraction
         val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
+
+        if (isBinarySignalSlider(content)) {
+            val track = getBinarySwitchBounds(nodeWorldPos)
+            paint.style = Paint.Style.FILL
+            paint.color = if (signalValue >= 0.5) accentColor else secondaryColor
+            canvas.drawRoundRect(track, track.height() / 2f, track.height() / 2f, paint)
+            paint.color = 0xffffffff.toInt()
+            val thumbRadius = track.height() * 0.38f
+            val thumbCenterX = if (signalValue >= 0.5) {
+                track.right - track.height() / 2f
+            } else {
+                track.left + track.height() / 2f
+            }
+            canvas.drawCircle(thumbCenterX, centerY, thumbRadius, paint)
+            return
+        }
 
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 10f * SIGNAL_SLIDER_SCALE

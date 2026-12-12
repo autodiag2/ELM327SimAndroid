@@ -110,9 +110,29 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
                 R.id.sim_customserial_edit_recv_pattern
             )
 
-        initial_text.setText(
-            text
-        )
+        initial_text.setText(text)
+        fun updatePatternHint() {
+            initial_text.hint = view!!.context.getString(
+                if (mode.selectedItemPosition == 1) {
+                    R.string.sim_custom_serial_script_receive_regex_hint
+                } else {
+                    R.string.sim_custom_serial_script_receive_exact_hint
+                }
+            )
+        }
+        mode.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?,
+                selectedView: android.view.View?,
+                position: Int,
+                id: Long
+            ) {
+                updatePatternHint()
+            }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        updatePatternHint()
 
         val ignore_case =
             layout.findViewById<CheckBox>(

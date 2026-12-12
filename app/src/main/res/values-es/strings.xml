@@ -533,4 +533,7 @@
     <string name="sim_custom_serial_script_signal_bit_order">Numeración de bits</string>
     <string name="sim_custom_serial_script_signal_bit_order_msb0">MSB 0</string>
     <string name="sim_custom_serial_script_signal_bit_order_lsb0">LSB 0</string>
+    <string name="sim_custom_serial_script_receive_regex_hint">010C.*</string>
+    <string name="sim_custom_serial_script_receive_exact_hint">010C\\r</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_incompatible_title">Señales incompatibles</string>
     </resources>
