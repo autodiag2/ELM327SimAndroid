@@ -549,4 +549,16 @@
     <string name="sim_custom_serial_script_execution_rate_error_title">Skriptausführung gestoppt: Ausführungsrate überschritten</string>
     <string name="sim_custom_serial_script_execution_rate_error_message">Block %1$s (#%2$d) hat das Limit von %3$d Ausführungen pro Sekunde überschritten (%4$d erkannt).</string>
     <string name="sim_custom_serial_script_execution_rate_error_details">Die Ausführung wurde gestoppt, um eine übermäßige Schleife zu verhindern.\nBlock: %1$s\nTyp: %2$s\nID: %3$d\nAusführungen in der letzten Sekunde: %4$d\nLimit: %5$d</string>
+    <string name="settings_section_about">Info</string>
+    <string name="settings_about_version">App-Version</string>
+    <string name="settings_about_build_type">Build-Typ</string>
+    <string name="settings_about_git_branch">Git-Branch</string>
+    <string name="settings_about_git_commit">Git-Commit</string>
+    <string name="settings_about_git_status">Arbeitsverzeichnis</string>
+    <string name="settings_about_build_date">Build-Datum</string>
+    <string name="settings_about_build_type_debug">Debug</string>
+    <string name="settings_about_build_type_release">Release</string>
+    <string name="settings_about_git_status_clean">Sauber</string>
+    <string name="settings_about_git_status_dirty">Geändert</string>
+    <string name="settings_about_not_available">Nicht verfügbar</string>
 </resources>
