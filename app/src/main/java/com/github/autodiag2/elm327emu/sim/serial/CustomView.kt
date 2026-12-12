@@ -1138,7 +1138,7 @@ class CustomView(
         var closestDistance = Float.MAX_VALUE
 
         for (block in model!!.blocks) {
-            if (isBlockHidden(block) || block is StartBlockController || block is ShadowBlockController) continue
+            if (isBlockHidden(block) || block is ShadowBlockController) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
@@ -1420,10 +1420,7 @@ class CustomView(
 
                     linkingFrom = null
                     hoveredDestination = null
-                    if (source != null &&
-                        target != null &&
-                        source.model!!.id != target.model!!.id
-                    ) {
+                    if (source != null && target != null) {
                         model?.onLinkToBlock(
                             source,
                             target
@@ -1719,6 +1716,14 @@ class CustomView(
         if (block == null) {
             resetView()
             return
+        }
+
+        var parent = block.parent
+        while (parent != null) {
+            if (parent is ContainerBlockController && parent.view?.isFolded == true) {
+                parent.view?.toggleFold()
+            }
+            parent = parent.parent
         }
 
         pendingFocusBlock = block

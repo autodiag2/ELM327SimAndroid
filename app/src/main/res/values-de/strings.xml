@@ -546,4 +546,7 @@
     <string name="sim_custom_serial_script_add_vehicle_command">Fahrzeugbefehl</string>
     <string name="sim_custom_serial_script_block_name_vehicle_command">Fahrzeugbefehl</string>
     <string name="sim_custom_serial_script_vehicle_command_payload">Fahrzeugbefehl (Hex)</string>
+    <string name="sim_custom_serial_script_execution_rate_error_title">Skriptausführung gestoppt: Ausführungsrate überschritten</string>
+    <string name="sim_custom_serial_script_execution_rate_error_message">Block %1$s (#%2$d) hat das Limit von %3$d Ausführungen pro Sekunde überschritten (%4$d erkannt).</string>
+    <string name="sim_custom_serial_script_execution_rate_error_details">Die Ausführung wurde gestoppt, um eine übermäßige Schleife zu verhindern.\nBlock: %1$s\nTyp: %2$s\nID: %3$d\nAusführungen in der letzten Sekunde: %4$d\nLimit: %5$d</string>
 </resources>

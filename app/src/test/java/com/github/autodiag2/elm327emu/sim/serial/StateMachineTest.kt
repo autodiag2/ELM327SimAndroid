@@ -137,6 +137,62 @@ class StateMachineTest {
     }
 
     @Test
+    fun embeddedStartRunsOnlyWhenItsContainerIsReached() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 101)
+        val delayBlock = DelayBlockController(timeoutMs = 180, id = 102)
+        val container = ContainerBlockController(children = mutableListOf(104, 105), id = 103)
+        val embeddedStart = StartBlockController(parent = container, id = 104)
+        val send = sendBlock(id = 105, parent = container, text = "EMBEDDED")
+
+        host.blocks.addAll(listOf(root, delayBlock, container, embeddedStart, send))
+        host.links.addAll(
+            listOf(
+                LinkController(root.id, delayBlock.id),
+                LinkController(delayBlock.id, container.id),
+                LinkController(embeddedStart.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { delayBlock.state == BlockController.State.IN_PROGRESS }
+        assertEquals(BlockController.State.IDLE, embeddedStart.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        assertEquals("EMBEDDED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, embeddedStart.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+        assertEquals(0, host.noExecutionEntryErrors)
+    }
+
+    @Test
+    fun selfLoopingBlockStopsAtItsPerSecondExecutionLimit() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 201)
+        val loop = LogBlockController(name = "Loop", text = "loop", id = 202)
+        host.blocks.addAll(listOf(start, loop))
+        host.links.addAll(listOf(LinkController(start.id, loop.id), LinkController(loop.id, loop.id)))
+
+        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 4)
+        stateMachine.start()
+
+        awaitCondition { host.statuses.any { it.level == LogLevel.ERROR } }
+
+        assertFalse(stateMachine.isRunning())
+        assertEquals(BlockController.State.FAILED, loop.state)
+        assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
+        val status = host.statuses.last()
+        assertEquals(LogLevel.ERROR, status.level)
+        assertTrue(status.message.contains("Loop"))
+        assertTrue(status.details.orEmpty().contains("202"))
+        assertTrue(status.details.orEmpty().contains("4"))
+    }
+
+    @Test
     fun shadowBlocksAreNotExecutionRoots() {
         host = TestHost()
         val entry = LogBlockController(id = 1)
@@ -428,6 +484,8 @@ class StateMachineTest {
         override val links = mutableListOf<LinkController>()
 
         val logs = mutableListOf<String>()
+        data class Status(val title: String, val message: String, val details: String?, val level: LogLevel)
+        val statuses = java.util.concurrent.CopyOnWriteArrayList<Status>()
         var noExecutionEntryErrors = 0
         var currentEol = "\r\n"
 
@@ -436,7 +494,7 @@ class StateMachineTest {
         override fun getString(
             resId: Int,
             vararg formatArgs: Any?
-        ): String = resId.toString()
+        ): String = if (formatArgs.isEmpty()) resId.toString() else "$resId ${formatArgs.joinToString()}"
 
         override fun appendLog(
             text: String,
@@ -449,6 +507,15 @@ class StateMachineTest {
             text: String,
             level: LogLevel
         ) {
+        }
+
+        override fun onExecutionStatus(
+            title: String,
+            message: String,
+            details: String?,
+            level: LogLevel
+        ) {
+            statuses.add(Status(title, message, details, level))
         }
 
         override fun resetBlockStates() {

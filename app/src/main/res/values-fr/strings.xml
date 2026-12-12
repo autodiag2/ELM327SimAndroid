@@ -567,4 +567,7 @@
     <string name="sim_custom_serial_script_add_vehicle_command">Commande véhicule</string>
     <string name="sim_custom_serial_script_block_name_vehicle_command">Commande véhicule</string>
     <string name="sim_custom_serial_script_vehicle_command_payload">Commande véhicule (hex)</string>
+    <string name="sim_custom_serial_script_execution_rate_error_title">Exécution du script arrêtée : limite de fréquence dépassée</string>
+    <string name="sim_custom_serial_script_execution_rate_error_message">Le bloc %1$s (#%2$d) a dépassé la limite de %3$d exécutions par seconde (%4$d détectées).</string>
+    <string name="sim_custom_serial_script_execution_rate_error_details">L’exécution a été arrêtée pour éviter une boucle excessive.\nBloc : %1$s\nType : %2$s\nID : %3$d\nExécutions pendant la dernière seconde : %4$d\nLimite : %5$d</string>
 </resources>

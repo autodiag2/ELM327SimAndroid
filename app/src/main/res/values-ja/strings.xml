@@ -546,4 +546,7 @@
     <string name="sim_custom_serial_script_add_vehicle_command">車両コマンド</string>
     <string name="sim_custom_serial_script_block_name_vehicle_command">車両コマンド</string>
     <string name="sim_custom_serial_script_vehicle_command_payload">車両コマンド（16進数）</string>
+    <string name="sim_custom_serial_script_execution_rate_error_title">スクリプトの実行を停止しました：実行頻度の上限を超過</string>
+    <string name="sim_custom_serial_script_execution_rate_error_message">ブロック %1$s (#%2$d) の実行回数が1秒あたりの上限 %3$d 回を超えました（%4$d 回）。</string>
+    <string name="sim_custom_serial_script_execution_rate_error_details">過剰なループを防ぐため、実行を停止しました。\nブロック：%1$s\n種類：%2$s\nID：%3$d\n直近1秒間の実行回数：%4$d\n上限：%5$d</string>
 </resources>

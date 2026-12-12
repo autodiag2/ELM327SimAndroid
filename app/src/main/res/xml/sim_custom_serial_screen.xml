@@ -194,4 +194,26 @@
         </LinearLayout>
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/custom_serial_script_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="8dp"
+        android:elevation="8dp"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        android:singleLine="true"
+        android:textSize="14sp"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true" />
+
 </FrameLayout>

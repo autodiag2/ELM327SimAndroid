@@ -546,4 +546,7 @@
     <string name="sim_custom_serial_script_add_vehicle_command">车辆命令</string>
     <string name="sim_custom_serial_script_block_name_vehicle_command">车辆命令</string>
     <string name="sim_custom_serial_script_vehicle_command_payload">车辆命令（十六进制）</string>
+    <string name="sim_custom_serial_script_execution_rate_error_title">脚本执行已停止：执行频率超过限制</string>
+    <string name="sim_custom_serial_script_execution_rate_error_message">区块 %1$s (#%2$d) 超过每秒 %3$d 次的执行上限（检测到 %4$d 次）。</string>
+    <string name="sim_custom_serial_script_execution_rate_error_details">为防止过度循环，已停止执行。\n区块：%1$s\n类型：%2$s\nID：%3$d\n最近一秒的执行次数：%4$d\n上限：%5$d</string>
 </resources>

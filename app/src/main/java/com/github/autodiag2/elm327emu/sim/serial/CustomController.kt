@@ -80,6 +80,7 @@ class CustomController(
 
     val logReplay = LogReplayController(emuProvider = stateMachine, service = service, scope = scope)
     val logPanel = LogPanel(this)
+    private var scriptStatusWidget: ScriptStatusWidget? = null
     private var managedEmu: EmuInterface? = null
 
     private val replayToolbar = ReplayToolbar(service = service, this, scope)
@@ -112,6 +113,7 @@ class CustomController(
             }
             replayToolbar.setupReplayToolbar()
             logPanel.setup()
+            scriptStatusWidget = ScriptStatusWidget(view.parentView).apply { setup() }
             view.parentView.findViewById<ImageButton>(R.id.custom_serial_script_toggle)
                 .setOnClickListener { toggleStart() }
             view.parentView.setScriptRunState(isRunning())
@@ -120,6 +122,7 @@ class CustomController(
 
     fun detachView() {
         this.view = null
+        scriptStatusWidget = null
     }
 
     fun isRunning(): Boolean {
@@ -163,7 +166,7 @@ class CustomController(
     private fun validateSignalMultiplexers() {
         for (multiplexer in blocks.filterIsInstance<SignalMultiplexerBlockController>()) {
             val sources = links
-                .filter { it.to == multiplexer.id }
+                .filter { it.to == multiplexer.id && it.from != multiplexer.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } }
             val issue = if (sources.isEmpty()) {
                 null
@@ -218,6 +221,13 @@ class CustomController(
         }
     }
 
+    override fun onExecutionFailure(block: BlockController) {
+        Handler(Looper.getMainLooper()).post {
+            view?.focusBlock(block)
+            view?.refresh()
+        }
+    }
+
     override fun resetBlockStates() {
         for(block in blocks) {
             block.resetState()
@@ -252,7 +262,6 @@ class CustomController(
         to: BlockView
     ) {
         if (from.model is ShadowBlockController ||
-            to.model is StartBlockController ||
             to.model is ShadowBlockController
         ) return
         val existingLink = links.find {
@@ -263,9 +272,11 @@ class CustomController(
             onDataChanged()
             return
         }
-        if (to.model is SignalMultiplexerBlockController) {
+        if (to.model is SignalMultiplexerBlockController &&
+            from.model!!.id != to.model!!.id
+        ) {
             val sourceBlocks = links
-                .filter { it.to == to.model!!.id }
+                .filter { it.to == to.model!!.id && it.from != to.model!!.id }
                 .mapNotNull { link -> blocks.find { it.id == link.from } } + from.model!!
             val multiplexer = to.model as SignalMultiplexerBlockController
             val issue = try {
@@ -365,6 +376,7 @@ class CustomController(
     // ------------ StateMachine ------------
 
     private fun start() {
+        scriptStatusWidget?.clear()
         scope.launch {
             val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
             if (managedEmu == null) {
@@ -1091,10 +1103,17 @@ class CustomController(
     }
 
     override fun onExecutionLog(text: String, level: LogLevel) {
-        logPanel.appendLog(
-            text,
-            level
-        )
+        logPanel.appendLog(text, level)
+    }
+
+    override fun onExecutionStatus(
+        title: String,
+        message: String,
+        details: String?,
+        level: LogLevel
+    ) {
+        logPanel.appendLog(message, level)
+        scriptStatusWidget?.show(title, message, details, level)
     }
 
     public fun onAddStart() {

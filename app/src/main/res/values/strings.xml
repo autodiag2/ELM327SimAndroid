@@ -658,4 +658,7 @@
     <string name="sim_custom_serial_script_add_vehicle_command">Vehicle command</string>
     <string name="sim_custom_serial_script_block_name_vehicle_command">Vehicle command</string>
     <string name="sim_custom_serial_script_vehicle_command_payload">Custom Signal (hex)</string>
+    <string name="sim_custom_serial_script_execution_rate_error_title">Script stopped: execution rate exceeded</string>
+    <string name="sim_custom_serial_script_execution_rate_error_message">Block %1$s (#%2$d) exceeded the limit of %3$d executions per second (%4$d detected).</string>
+    <string name="sim_custom_serial_script_execution_rate_error_details">Execution was stopped to prevent an excessive loop.\nBlock: %1$s\nType: %2$s\nID: %3$d\nExecutions in the last second: %4$d\nLimit: %5$d</string>
 </resources>

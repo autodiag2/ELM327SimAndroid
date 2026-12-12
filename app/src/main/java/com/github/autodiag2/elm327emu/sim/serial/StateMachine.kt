@@ -18,10 +18,13 @@ import com.github.autodiag2.elm327emu.libautodiag
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val MAX_BLOCK_EXECUTIONS_PER_SECOND = 50
+
 class StateMachine(
     private val controller: Host,
     private val listener: Listener? = null,
-    LOG_TAG: String = "sim.serial.StateMachine"
+    LOG_TAG: String = "sim.serial.StateMachine",
+    private val maxBlockExecutionsPerSecond: Int = MAX_BLOCK_EXECUTIONS_PER_SECOND
 ) : EmuInterface(LOG_TAG = LOG_TAG), EmuInterface.Provider {
 
     interface Host {
@@ -32,6 +35,9 @@ class StateMachine(
         fun getEol(): String
         fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG)
         fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO)
+        fun onExecutionStatus(title: String, message: String, details: String?, level: LogLevel) {
+            onExecutionLog(message, level)
+        }
         fun resetBlockStates()
         fun showNoExecutionEntryError()
     }
@@ -71,6 +77,7 @@ class StateMachine(
             state: BlockController.State
         )
         fun onRunStateChanged(newState: Boolean)
+        fun onExecutionFailure(block: BlockController) {}
     }
 
     private val scope =
@@ -86,6 +93,7 @@ class StateMachine(
         mutableListOf<Path>()
 
     private val startedRootIds = mutableSetOf<Int>()
+    private val blockExecutionTimes = mutableMapOf<Int, ArrayDeque<Long>>()
 
     private val variables = mutableMapOf<String, Any?>()
     private val expressionEngine = SerialExpressionEngine(variables, controller::getEol)
@@ -191,6 +199,7 @@ class StateMachine(
     }
 
     init {
+        require(maxBlockExecutionsPerSecond > 0)
         stateJob =
             scope.launch {
                 stateLoop()
@@ -647,10 +656,9 @@ class StateMachine(
         text: String,
         level: LogLevel = LogLevel.DEBUG
     ) {
-        controller.appendLog(
-            text,
-            level
-        )
+        controller.appendLog(text, level)
+        val title = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: text
+        controller.onExecutionStatus(title, text, null, level)
     }
 
     fun start() {
@@ -863,6 +871,7 @@ class StateMachine(
 
         paths.clear()
         startedRootIds.clear()
+        blockExecutionTimes.clear()
         refreshReceiveMatchers()
         nextPathId = 1
 
@@ -1082,6 +1091,7 @@ class StateMachine(
             System.currentTimeMillis()
 
         for (path in paths.toList()) {
+            if (!running) break
             val block = path.block
             val isTimeout =
                 ((block as? TimedBlockController)?.timeoutMs ?: 0) > 0
@@ -1166,7 +1176,7 @@ class StateMachine(
 
     private fun gateInputs(gate: BlockController): List<BlockController> {
         return controller.links
-            .filter { it.to == gate.id }
+            .filter { it.to == gate.id && it.from != gate.id }
             .mapNotNull { link ->
                 controller.blocks.find {
                     it.id == link.from && it !is ShadowBlockController
@@ -1354,7 +1364,51 @@ class StateMachine(
     }
 
     fun appendLogToPanel(text: String, level: LogLevel) {
-        controller.onExecutionLog(text, level)
+        val title = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: text
+        controller.onExecutionStatus(title, text, null, level)
+    }
+
+    private fun recordBlockExecution(block: BlockController): Int? {
+        val now = System.nanoTime() / 1_000_000L
+        val history = blockExecutionTimes.getOrPut(block.id) { ArrayDeque() }
+        while (history.isNotEmpty() && now - history.first() >= 1_000L) {
+            history.removeFirst()
+        }
+        val observed = history.size + 1
+        if (history.size >= maxBlockExecutionsPerSecond) return observed
+        history.addLast(now)
+        return null
+    }
+
+    private fun failExecutionRate(block: BlockController, observed: Int) {
+        val name = block.name.ifBlank { block.type.name }
+        val title = getString(R.string.sim_custom_serial_script_execution_rate_error_title)
+        val message = getString(
+            R.string.sim_custom_serial_script_execution_rate_error_message,
+            name,
+            block.id,
+            maxBlockExecutionsPerSecond,
+            observed
+        )
+        val details = getString(
+            R.string.sim_custom_serial_script_execution_rate_error_details,
+            name,
+            block.type.name,
+            block.id,
+            observed,
+            maxBlockExecutionsPerSecond
+        )
+        block.state = BlockController.State.FAILED
+        listener?.onBlockStateChanged(block, BlockController.State.FAILED)
+        controller.appendLog(message, LogLevel.ERROR)
+        controller.onExecutionStatus(title, message, details, LogLevel.ERROR)
+        listener?.onExecutionFailure(block)
+        running = false
+        inputJob?.cancel()
+        inputJob = null
+        paths.clear()
+        refreshReceiveMatchers()
+        logDebug("Execution rate exceeded for block ${block.id}: $observed/$maxBlockExecutionsPerSecond per second")
     }
 
     private fun storeJsonVariables(prefix: String, value: JSONObject) {
@@ -1610,6 +1664,12 @@ class StateMachine(
             block.type
 
         logDebug("EXEC $blockType($blockId) path=${path.id}")
+
+        val observedExecutions = recordBlockExecution(block)
+        if (observedExecutions != null) {
+            failExecutionRate(block, observedExecutions)
+            return
+        }
 
         block.applyConfigurationExpressions(expressionEngine)
 

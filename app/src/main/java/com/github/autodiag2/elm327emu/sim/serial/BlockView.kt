@@ -538,17 +538,17 @@ open class BlockView(
 
         paint.style = Paint.Style.STROKE
 
-        paint.strokeWidth =
-            if (selected) {
-                blockBorderWidthSelected
-            } else {
-                blockBorderWidth
-            }
-
-        paint.color = if (selected) {
-            accentColor
+        val executionFailed = contentModel().state == BlockController.State.FAILED
+        paint.strokeWidth = if (selected || executionFailed) {
+            blockBorderWidthSelected
         } else {
-            textColor
+            blockBorderWidth
+        }
+
+        paint.color = when {
+            executionFailed -> getExecutionColor(contentModel()) ?: textColor
+            selected -> accentColor
+            else -> textColor
         }
 
         canvas.drawRoundRect(
@@ -1016,19 +1016,17 @@ open class BlockView(
         val nodeWorldPos = getWorldCoords()
         val centerX = nodeWorldPos.x + width / 2f
 
-        if (model !is StartBlockController) {
-            portPaint.color = if (portIsDestination() || selected) {
-                colorAccent
-            } else {
-                0xff555555.toInt()
-            }
-            canvas.drawCircle(
-                centerX,
-                nodeWorldPos.y,
-                portRadius,
-                portPaint
-            )
+        portPaint.color = if (portIsDestination() || selected) {
+            colorAccent
+        } else {
+            0xff555555.toInt()
         }
+        canvas.drawCircle(
+            centerX,
+            nodeWorldPos.y,
+            portRadius,
+            portPaint
+        )
 
         portPaint.color = if (portIsSource() || selected) {
             colorAccent

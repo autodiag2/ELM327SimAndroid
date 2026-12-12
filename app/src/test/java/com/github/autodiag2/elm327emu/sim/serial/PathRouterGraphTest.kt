@@ -168,9 +168,7 @@ class PathRouterGraphTest {
             step = 0.5,
             byteOffset = 3,
             bitOffset = 2,
-            bitLength = 6,
-            factor = 0.5,
-            offset = 0.0
+            bitLength = 6
         )
         val block = VehicleCommandBlockController(
             name = "Custom OBD",
