@@ -579,7 +579,7 @@
     <string name="settings_about_build_date">Date de compilation</string>
     <string name="settings_about_build_type_debug">Débogage</string>
     <string name="settings_about_build_type_release">Release</string>
-    <string name="settings_about_git_status_clean">Propre</string>
-    <string name="settings_about_git_status_dirty">Modifié</string>
+    <string name="settings_about_git_status_clean">Aucun changement</string>
+    <string name="settings_about_git_status_dirty">Modifications non validées</string>
     <string name="settings_about_not_available">Indisponible</string>
 </resources>
