@@ -192,6 +192,9 @@
                             android:id="@+id/sim_custom_serial_script_add_recv"
                             android:title="@string/sim_custom_serial_script_add_recv" />
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_recv_vehicle_commands"
+                            android:title="@string/sim_custom_serial_script_add_recv_vehicle_commands" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_client_connected"
                             android:title="@string/sim_custom_serial_script_add_client_connected" />
                         <item
