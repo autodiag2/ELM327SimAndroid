@@ -289,8 +289,8 @@ class StateMachineTest {
             id = 864,
             timeoutMs = 2000,
             commands = mutableListOf(
-                ReceiveVehicleCommandTrigger("010C", first.id),
-                ReceiveVehicleCommandTrigger("010D", second.id)
+                ReceiveVehicleCommandTrigger("010C", second.id),
+                ReceiveVehicleCommandTrigger("010D", first.id)
             )
         )
         host.blocks.addAll(listOf(start, receive, first, second))
@@ -307,11 +307,11 @@ class StateMachineTest {
         awaitReceive("010D\r")
         sendCommand("010D\r")
 
-        assertEquals("SECOND", receiveReply())
+        assertEquals("FIRST", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
 
-        assertEquals(BlockController.State.IDLE, first.state)
-        assertEquals(BlockController.State.SUCCESS, second.state)
+        assertEquals(BlockController.State.SUCCESS, first.state)
+        assertEquals(BlockController.State.IDLE, second.state)
         assertEquals(BlockController.State.SUCCESS, receive.state)
     }
 
