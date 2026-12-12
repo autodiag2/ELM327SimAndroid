@@ -29,6 +29,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.log.LogLevel_DEFAULT
 import com.github.autodiag2.elm327emu.log.LogRepository
 import com.github.autodiag2.elm327emu.MainActivity
+import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.libautodiag
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -163,6 +164,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setupTpms()
         setupWifi()
         setupBtClassic()
+        setupAbout()
     }
 
     private fun showPairedBluetoothDevices() {
@@ -461,6 +463,36 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 R.string.settings_bt_classic_unknown
             )
         }
+    }
+
+    private fun setupAbout() {
+        val unavailable = getString(R.string.settings_about_not_available)
+
+        findPreference<Preference>("settings_about_version")?.summary =
+            BuildConfig.VERSION_NAME.ifBlank { unavailable }
+
+        findPreference<Preference>("settings_about_build_type")?.summary =
+            when (BuildConfig.BUILD_TYPE) {
+                "debug" -> getString(R.string.settings_about_build_type_debug)
+                "release" -> getString(R.string.settings_about_build_type_release)
+                else -> unavailable
+            }
+
+        findPreference<Preference>("settings_about_git_branch")?.summary =
+            BuildConfig.GIT_BRANCH.takeIf { it.isNotBlank() && it != "unknown" } ?: unavailable
+
+        findPreference<Preference>("settings_about_git_commit")?.summary =
+            BuildConfig.GIT_COMMIT.takeIf { it.isNotBlank() && it != "unknown" } ?: unavailable
+
+        findPreference<Preference>("settings_about_git_status")?.summary =
+            when (BuildConfig.GIT_STATUS) {
+                "clean" -> getString(R.string.settings_about_git_status_clean)
+                "dirty" -> getString(R.string.settings_about_git_status_dirty)
+                else -> unavailable
+            }
+
+        findPreference<Preference>("settings_about_build_date")?.summary =
+            BuildConfig.BUILD_DATE.ifBlank { unavailable }
     }
 
     private fun setupLog() {
