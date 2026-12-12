@@ -137,6 +137,13 @@
     <string name="sim_custom_serial_script_add_block">Añadir bloque</string>
     <string name="sim_custom_serial_script_add_delay">Retardo</string>
     <string name="sim_custom_serial_script_add_recv">Recibir</string>
+    <string name="sim_custom_serial_script_block_name_receive_vehicle_commands">Recibir comandos del vehículo</string>
+    <string name="sim_custom_serial_script_add_recv_vehicle_commands">Comandos del vehículo</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Comandos del vehículo</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">Comando HexASCII o expresión regular, p. ej., 010C</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Seleccionar enlace de salida</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_add">Añadir comando</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Eliminar</string>
     <string name="sim_custom_serial_script_add_send">Enviar</string>
     <string name="sim_custom_serial_script_add_variable_write">Escribir variable</string>
     <string name="sim_custom_serial_script_add_start">Inicio</string>
