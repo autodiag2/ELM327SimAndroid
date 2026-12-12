@@ -177,8 +177,8 @@
                             android:id="@+id/sim_custom_serial_script_add_send"
                             android:title="@string/sim_custom_serial_script_add_send" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_send_obd"
-                            android:title="@string/sim_custom_serial_script_add_send_obd" />
+                            android:id="@+id/sim_custom_serial_script_add_vehicle_command"
+                            android:title="@string/sim_custom_serial_script_add_vehicle_command" />
                         <item
                             android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
                             android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />

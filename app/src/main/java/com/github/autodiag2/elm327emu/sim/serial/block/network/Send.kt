@@ -6,7 +6,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
-import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
+import com.github.autodiag2.elm327emu.sim.serial.validateHexPayload
 
 import android.content.Context
 import android.text.Editable
@@ -84,19 +84,19 @@ internal fun editSendBlock(block: BlockController) {
             visibility = android.view.View.GONE
         }
 
-        if (this is ObdResponseBlockController) {
-            initial_text_label.setText(R.string.sim_customserial_edit_send_hex_text_label)
+        if (this is VehicleCommandBlockController) {
+            initial_text_label.setText(R.string.sim_custom_serial_script_vehicle_command_payload)
             layout.addView(hexValidationError, layout.indexOfChild(initial_text) + 1)
 
             fun updateHexValidation() {
-                val error = validateObdHexAscii(initial_text.text.toString(), allowExpressions = true)
+                val error = validateHexPayload(initial_text.text.toString(), allowExpressions = true)
                 hexValidationError.text = when (error) {
                     HexAsciiValidationError.EMPTY ->
-                        view!!.context.getString(R.string.sim_customserial_edit_send_hex_empty)
+                        view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_empty)
                     HexAsciiValidationError.INVALID_CHARACTERS ->
-                        view!!.context.getString(R.string.sim_customserial_edit_send_hex_invalid_characters)
+                        view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_invalid_characters)
                     HexAsciiValidationError.ODD_LENGTH ->
-                        view!!.context.getString(R.string.sim_customserial_edit_send_hex_odd_length)
+                        view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_odd_length)
                     null -> ""
                 }
                 hexValidationError.visibility =
@@ -133,13 +133,13 @@ internal fun editSendBlock(block: BlockController) {
         }
         (layout as LinearLayout).addView(escapesExpressionLabel)
         layout.addView(escapesExpression)
-        val isObdResponse = this is ObdResponseBlockController
-        if (isObdResponse) {
+        val isVehicleCommand = this is VehicleCommandBlockController
+        if (isVehicleCommand) {
             escapes.visibility = android.view.View.GONE
             escapesExpressionLabel.visibility = android.view.View.GONE
             escapesExpression.visibility = android.view.View.GONE
         }
-        if (isObdResponse) {
+        if (isVehicleCommand) {
             layout.addAdvancedModeToggle(timeoutLabel, timeout)
         } else {
             layout.addAdvancedModeToggle(timeoutLabel, timeout, escapesExpressionLabel, escapesExpression)
@@ -148,7 +148,7 @@ internal fun editSendBlock(block: BlockController) {
         val dialog = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
                 when (this) {
-                    is ObdResponseBlockController -> R.string.sim_custom_serial_script_block_name_send_obd
+                    is VehicleCommandBlockController -> R.string.sim_custom_serial_script_block_name_vehicle_command
                     else -> R.string.sim_custom_serial_script_send
                 }
             )
@@ -159,15 +159,15 @@ internal fun editSendBlock(block: BlockController) {
 
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (this is ObdResponseBlockController && validateObdHexAscii(initial_text.text.toString(), allowExpressions = true) != null) {
-                    val error = validateObdHexAscii(initial_text.text.toString(), allowExpressions = true)
+                if (this is VehicleCommandBlockController && validateHexPayload(initial_text.text.toString(), allowExpressions = true) != null) {
+                    val error = validateHexPayload(initial_text.text.toString(), allowExpressions = true)
                     hexValidationError.text = when (error) {
                         HexAsciiValidationError.EMPTY ->
-                            view!!.context.getString(R.string.sim_customserial_edit_send_hex_empty)
+                            view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_empty)
                         HexAsciiValidationError.INVALID_CHARACTERS ->
-                            view!!.context.getString(R.string.sim_customserial_edit_send_hex_invalid_characters)
+                            view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_invalid_characters)
                         HexAsciiValidationError.ODD_LENGTH ->
-                            view!!.context.getString(R.string.sim_customserial_edit_send_hex_odd_length)
+                            view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_odd_length)
                         null -> ""
                     }
                     hexValidationError.visibility = android.view.View.VISIBLE

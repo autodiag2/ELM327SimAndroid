@@ -19,7 +19,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBl
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SendBlockBehavior
-import com.github.autodiag2.elm327emu.sim.serial.block.network.ObdResponseBlockBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.network.VehicleCommandBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.network.CustomSignalBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalMultiplexerBlockBehavior
@@ -43,7 +43,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockBehavior
         BlockController.Type.RECV -> ReceiveBlockBehavior
         BlockController.Type.SEND -> SendBlockBehavior
-        BlockController.Type.SEND_OBD -> ObdResponseBlockBehavior
+        BlockController.Type.VEHICLE_COMMAND -> VehicleCommandBlockBehavior
         BlockController.Type.SEND_SIGNAL -> SignalSendBlockBehavior
         BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockBehavior
         BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockBehavior
@@ -69,7 +69,7 @@ internal object BlockControllerFactory {
         is SendBlockController -> SendBlockBehavior
         is CustomSignalBlockController -> CustomSignalBlockBehavior
         is SignalSendBlockController -> SignalSendBlockBehavior
-        is ObdResponseBlockController -> ObdResponseBlockBehavior
+        is VehicleCommandBlockController -> VehicleCommandBlockBehavior
         is SignalMultiplexerBlockController -> SignalMultiplexerBlockBehavior
         is VariableControllerBlockController -> VariableControllerBlockBehavior
         is VariableWriteBlockController -> VariableWriteBlockBehavior
@@ -93,7 +93,7 @@ internal object BlockControllerFactory {
             "delay" -> BlockController.Type.DELAY
             "recv" -> BlockController.Type.RECV
             "send" -> BlockController.Type.SEND
-            "send_obd" -> BlockController.Type.SEND_OBD
+            "vehicle_command", "send_obd" -> BlockController.Type.VEHICLE_COMMAND
             "send_signal" -> BlockController.Type.SEND_SIGNAL
             "custom_signal", "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
             "signal_multiplexer" -> BlockController.Type.SIGNAL_MULTIPLEXER
@@ -134,7 +134,7 @@ internal object BlockControllerFactory {
                 BlockController.Type.CLIENT_DISCONNECTED -> R.string.sim_custom_serial_script_block_name_client_disconnected
                 BlockController.Type.RECV -> R.string.sim_custom_serial_script_block_name_recv
                 BlockController.Type.SEND -> R.string.sim_custom_serial_script_block_name_send
-                BlockController.Type.SEND_OBD -> R.string.sim_custom_serial_script_block_name_send_obd
+                BlockController.Type.VEHICLE_COMMAND -> R.string.sim_custom_serial_script_block_name_vehicle_command
                 BlockController.Type.SEND_SIGNAL -> R.string.sim_custom_serial_script_block_name_send_signal
                 BlockController.Type.CUSTOM_SIGNAL -> R.string.sim_custom_serial_script_block_name_custom_signal
                 BlockController.Type.SIGNAL_MULTIPLEXER -> R.string.sim_custom_serial_script_block_name_signal_multiplexer
@@ -183,7 +183,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockController(name = name.ifBlank { "Client disconnected" })
         BlockController.Type.RECV -> ReceiveBlockController(name = name.ifBlank { "Recv" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND -> SendBlockController(name = name.ifBlank { "Send" }, interpretEscapes = interpretEscapes)
-        BlockController.Type.SEND_OBD -> ObdResponseBlockController(name = name.ifBlank { "Send OBD" }, interpretEscapes = interpretEscapes)
+        BlockController.Type.VEHICLE_COMMAND -> VehicleCommandBlockController(name = name.ifBlank { "Vehicle command" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND_SIGNAL -> SignalSendBlockController(name = name.ifBlank { "Send signal" })
         BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockController(name = name.ifBlank { "Custom Signal" })
         BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockController(name = name.ifBlank { "Signal multiplexer" })

@@ -749,8 +749,8 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddSend()
                 true
             }
-            R.id.sim_custom_serial_script_add_send_obd -> {
-                service!!.sim.customSerialScreen.onAddSendObd()
+            R.id.sim_custom_serial_script_add_vehicle_command -> {
+                service!!.sim.customSerialScreen.onAddVehicleCommand()
                 true
             }
             R.id.sim_custom_serial_script_add_custom_signal -> {

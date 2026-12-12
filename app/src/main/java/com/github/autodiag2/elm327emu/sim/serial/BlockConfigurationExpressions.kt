@@ -15,7 +15,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockCont
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.ObdResponseBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.VehicleCommandBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 enum class ConfigurationExpressionType {
     STRING,
@@ -212,7 +212,7 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
     val previousInputMinimum = (this as? VariableControllerBlockController)?.inputMinimum
     val previousInputMaximum = (this as? VariableControllerBlockController)?.inputMaximum
     val previousInputValue = (this as? VariableControllerBlockController)?.inputValue
-    val previousCustomSignal = (this as? ObdResponseBlockController)?.customSignal
+    val previousCustomSignal = (this as? VehicleCommandBlockController)?.customSignal
     var evaluatedSignalValue: Double? = null
     var evaluatedInputValue: Double? = null
 
@@ -229,28 +229,28 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             "input.value" -> evaluatedInputValue = value as Double
             "signal.min" -> when (this) {
                 is SignalSendBlockController -> signalMinOverride = value as Double
-                is ObdResponseBlockController -> customSignal = customSignal?.copy(min = value as Double)
+                is VehicleCommandBlockController -> customSignal = customSignal?.copy(min = value as Double)
             }
             "signal.max" -> when (this) {
                 is SignalSendBlockController -> signalMaxOverride = value as Double
-                is ObdResponseBlockController -> customSignal = customSignal?.copy(max = value as Double)
+                is VehicleCommandBlockController -> customSignal = customSignal?.copy(max = value as Double)
             }
-            "signal.step" -> (this as? ObdResponseBlockController)?.let {
+            "signal.step" -> (this as? VehicleCommandBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(step = value as Double)
             }
-            "signal.byteOffset" -> (this as? ObdResponseBlockController)?.let {
+            "signal.byteOffset" -> (this as? VehicleCommandBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(byteOffset = value as Int)
             }
-            "signal.bitOffset" -> (this as? ObdResponseBlockController)?.let {
+            "signal.bitOffset" -> (this as? VehicleCommandBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(bitOffset = value as Int)
             }
-            "signal.bitLength" -> (this as? ObdResponseBlockController)?.let {
+            "signal.bitLength" -> (this as? VehicleCommandBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(bitLength = value as Int)
             }
-            "signal.name" -> (this as? ObdResponseBlockController)?.let {
+            "signal.name" -> (this as? VehicleCommandBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(name = value as String)
             }
-            "signal.unit" -> (this as? ObdResponseBlockController)?.let {
+            "signal.unit" -> (this as? VehicleCommandBlockController)?.let {
                 it.customSignal = it.customSignal?.copy(unit = value as String)
             }
             "signal.path" -> (this as? SignalSendBlockController)?.signalPath = value as String
@@ -279,7 +279,7 @@ internal fun BlockController.applyConfigurationExpressions(engine: SerialExpress
             signalMaxOverride = previousSignalMax
         }
         updateSignalValue(evaluatedSignalValue ?: signalValue)
-    } else if (this is ObdResponseBlockController) {
+    } else if (this is VehicleCommandBlockController) {
         customSignal?.let { current ->
             val previous = previousCustomSignal ?: return@let
             var valid = current

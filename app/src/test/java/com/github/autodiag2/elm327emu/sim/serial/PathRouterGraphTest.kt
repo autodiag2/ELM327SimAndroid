@@ -172,7 +172,7 @@ class PathRouterGraphTest {
             factor = 0.5,
             offset = 0.0
         )
-        val block = ObdResponseBlockController(
+        val block = VehicleCommandBlockController(
             name = "Custom OBD",
             text = "41 0C 00 00",
             customSignal = config,
@@ -181,11 +181,11 @@ class PathRouterGraphTest {
         )
 
         val restored = BlockController.fromJson(block.toJson(), 10, null)
-        assertTrue(restored is ObdResponseBlockController)
-        val restoredObd = restored as ObdResponseBlockController
+        assertTrue(restored is VehicleCommandBlockController)
+        val restoredVehicleCommand = restored as VehicleCommandBlockController
 
-        assertEquals(config, restoredObd.customSignal)
-        assertEquals(42.5, restoredObd.signalValue, 0.0)
+        assertEquals(config, restoredVehicleCommand.customSignal)
+        assertEquals(42.5, restoredVehicleCommand.signalValue, 0.0)
     }
 
     @Test

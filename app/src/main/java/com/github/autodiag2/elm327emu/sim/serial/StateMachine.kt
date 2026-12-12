@@ -1482,8 +1482,8 @@ class StateMachine(
         return state.optInt("defaultProtocol", 6).takeIf { it > 0 } ?: 6
     }
 
-    private fun executeSendObd(
-        block: ObdResponsePayload,
+    private fun executeVehicleCommand(
+        block: VehicleCommandPayload,
         onOutput: ((ByteArray) -> Unit)?,
         signalSources: List<BlockController> = emptyList(),
         sourceBlock: BlockController? = null
@@ -1527,7 +1527,7 @@ class StateMachine(
         val priority = can.optInt("priority29Bits", 0x18) and 0xFF
 
         val canProtocol = can11Bits || can29Bits
-        val frameData = ObdResponseFramer.split(payload, canProtocol)
+        val frameData = VehicleCommandFramer.split(payload, canProtocol)
 
         val configuredResponseAddress = sourceBlock?.let(::findEcuContainer)?.responseAddress.orEmpty()
         val configuredResponseAddressKind = EcuAddressParser.parseResponseAddressKind(configuredResponseAddress)
@@ -1564,7 +1564,7 @@ class StateMachine(
         frameData.forEachIndexed { index, originalFrame ->
             var frame = originalFrame
             if (canProtocol && !headers && autoFormat) {
-                frame = ObdResponseFramer.removeProtocolControlInformation(frame)
+                frame = VehicleCommandFramer.removeProtocolControlInformation(frame)
             }
             if (!canProtocol && headers) {
                 val dataWithChecksum = headerBytes + frame
@@ -1594,7 +1594,7 @@ class StateMachine(
         } else {
             recvQueue.put(output.copyOf())
         }
-        logDebug("EXEC SEND OBD bytes=" + output.toDebugString())
+        logDebug("EXEC VEHICLE COMMAND bytes=" + output.toDebugString())
     }
 
     private suspend fun execute(
@@ -1730,7 +1730,7 @@ class StateMachine(
                     advance(path)
                 }
 
-                is ObdResponseBlockController -> {
+                is VehicleCommandBlockController -> {
                     val isSignalSource = block is SignalSendBlockController ||
                         block is CustomSignalBlockController || block.customSignal != null
                     val isConsumedByMultiplexer = isSignalSource && controller.links.any { link ->
@@ -1739,7 +1739,7 @@ class StateMachine(
                         }
                     }
                     if (!isConsumedByMultiplexer) {
-                        executeSendObd(block, path.outputHandler, sourceBlock = block)
+                        executeVehicleCommand(block, path.outputHandler, sourceBlock = block)
                     }
 
                     setBlockState(
@@ -1754,7 +1754,7 @@ class StateMachine(
                     when (evaluateGate(block)) {
                         BlockController.State.SUCCESS -> {
                             val sources = gateInputs(block)
-                            executeSendObd(block, path.outputHandler, sources, sourceBlock = block)
+                            executeVehicleCommand(block, path.outputHandler, sources, sourceBlock = block)
                             setBlockState(block, BlockController.State.SUCCESS)
                             advance(path)
                         }

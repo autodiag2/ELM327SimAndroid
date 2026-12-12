@@ -2,12 +2,12 @@ package com.github.autodiag2.elm327emu.sim.serial.block.network
 
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.ObdResponsePayload
+import com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandPayload
 
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
-import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
+import com.github.autodiag2.elm327emu.sim.serial.validateHexPayload
 
 import android.content.Context
 import android.text.Editable
@@ -30,7 +30,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SignalMultiplexerBlockController(name: String = "Signal multiplexer", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id), ObdResponsePayload {
+    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id), VehicleCommandPayload {
     var linkValidationError: String? = null
     var linkValidationErrorFromAttempt: Boolean = false
     override fun buildResponsePayload(

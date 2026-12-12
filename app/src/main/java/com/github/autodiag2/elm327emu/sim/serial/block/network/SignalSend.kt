@@ -37,7 +37,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalMergeException
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SignalSendBlockController(name: String = "Send signal", view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalPath: String = "", signalValue: Double = 0.0, signalMinOverride: Double? = null, signalMaxOverride: Double? = null) :
-    ObdResponseBlockController(name = name, signalValue = signalValue, view = view, parent = parent, id = id) {
+    VehicleCommandBlockController(name = name, signalValue = signalValue, view = view, parent = parent, id = id) {
     var signalPath: String = signalPath
     var signalMinOverride: Double? = signalMinOverride
     var signalMaxOverride: Double? = signalMaxOverride

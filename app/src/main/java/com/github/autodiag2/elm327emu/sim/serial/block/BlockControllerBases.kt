@@ -45,10 +45,11 @@ interface SignalSliderController {
     fun updateSignalValue(value: Double)
 }
 
-interface ObdResponsePayload {
+interface VehicleCommandPayload {
     fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController> = emptyList(),
         valueExpressionEvaluator: SignalValueExpressionEvaluator? = null
     ): ByteArray
 }
+

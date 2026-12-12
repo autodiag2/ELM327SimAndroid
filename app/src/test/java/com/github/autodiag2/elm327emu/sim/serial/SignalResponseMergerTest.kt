@@ -74,7 +74,7 @@ class SignalResponseMergerTest {
     }
 
     @Test
-    fun rejectsDifferentObdPids() {
+    fun rejectsDifferentObdPidsWhenTheirPidBytesAreNotTargeted() {
         val sources = listOf(
             SignalMergeSource("rpm", byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0x41, 0x0C, 0x00), byteArrayOf(0, 0, 0xFF.toByte())),
             SignalMergeSource("speed", byteArrayOf(0x41, 0x0D, 0x00), byteArrayOf(0x41, 0x0D, 0x00), byteArrayOf(0, 0, 0xFF.toByte()))
@@ -83,26 +83,26 @@ class SignalResponseMergerTest {
         val error = SignalResponseMerger.incompatibility(sources)
 
         assertNotNull(error)
-        assertEquals(R.string.sim_custom_serial_script_signal_merge_obd_command_mismatch, error!!.messageResId)
-        assertEquals(listOf("41 0C", "41 0D"), error.formatArgs)
+        assertEquals(R.string.sim_custom_serial_script_signal_merge_baseline_mismatch, error!!.messageResId)
+        assertEquals(listOf(1), error.formatArgs)
     }
 
     @Test
-    fun rejectsSignalsThatOverlapObdServiceOrPidBytes() {
+    fun allowsSignalsToTargetObdServiceAndPidBytes() {
         val sources = listOf(
             SignalMergeSource(
                 "custom",
-                byteArrayOf(0x41, 0x0C, 0x01),
+                byteArrayOf(0x42, 0x0D, 0x01),
                 byteArrayOf(0x41, 0x0C, 0x00),
-                byteArrayOf(0x01, 0x00, 0x00)
+                byteArrayOf(0x03, 0xFF.toByte(), 0x00)
             )
         )
 
-        val error = SignalResponseMerger.incompatibility(sources)
-
-        assertNotNull(error)
-        assertEquals(R.string.sim_custom_serial_script_signal_merge_obd_header_bits, error!!.messageResId)
-        assertEquals(listOf("custom"), error.formatArgs)
+        assertNull(SignalResponseMerger.incompatibility(sources))
+        assertArrayEquals(
+            byteArrayOf(0x42, 0x0D, 0x00),
+            SignalResponseMerger.merge(sources)
+        )
     }
 
     @Test

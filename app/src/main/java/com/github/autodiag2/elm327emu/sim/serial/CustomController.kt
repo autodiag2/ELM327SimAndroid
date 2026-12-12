@@ -172,7 +172,7 @@ class CustomController(
                     val unsupported = sources.firstOrNull {
                         it !is CustomSignalBlockController &&
                             it !is SignalSendBlockController &&
-                            !(it is ObdResponseBlockController && it.customSignal != null)
+                            !(it is VehicleCommandBlockController && it.customSignal != null)
                     }
                     if (unsupported != null) {
                         SignalMergeIssue(
@@ -272,7 +272,7 @@ class CustomController(
                 val unsupported = sourceBlocks.firstOrNull {
                     it !is CustomSignalBlockController &&
                         it !is SignalSendBlockController &&
-                        !(it is ObdResponseBlockController && it.customSignal != null)
+                        !(it is VehicleCommandBlockController && it.customSignal != null)
                 }
                 if (unsupported != null) {
                     SignalMergeIssue(
@@ -795,9 +795,9 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_send
                         )
 
-                    BlockController.Type.SEND_OBD ->
+                    BlockController.Type.VEHICLE_COMMAND ->
                         getString(
-                            R.string.sim_custom_serial_script_block_name_send_obd
+                            R.string.sim_custom_serial_script_block_name_vehicle_command
                         )
 
                     BlockController.Type.SEND_SIGNAL ->
@@ -860,7 +860,7 @@ class CustomController(
         val block = BlockController.create(
             type = type,
             name = blockName,
-            interpretEscapes = type != BlockController.Type.SEND_OBD
+            interpretEscapes = type != BlockController.Type.VEHICLE_COMMAND
         )
 
         val view = this.view
@@ -1185,9 +1185,9 @@ class CustomController(
         )
     }
 
-    public fun onAddSendObd() {
+    public fun onAddVehicleCommand() {
         addBlock(
-            BlockController.Type.SEND_OBD
+            BlockController.Type.VEHICLE_COMMAND
         )
     }
 
