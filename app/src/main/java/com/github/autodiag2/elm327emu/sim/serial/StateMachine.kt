@@ -2054,7 +2054,7 @@ class StateMachine(
         val receive = path.block as? ReceiveVehicleCommandsBlockController ?: return
         val targetIds = matched.mapNotNull { (_, trigger) ->
             trigger.targetId
-        }.distinct()
+        }
 
         if (receive.commands.size <= 1) {
             val selectedTarget = matched.firstOrNull()?.second?.targetId
