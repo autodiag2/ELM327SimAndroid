@@ -1275,7 +1275,7 @@ class CustomView(
 
     private fun getDraggedBlocks(block: BlockView): List<BlockView> {
         val controller = model ?: return listOf(block)
-        if (!controller.isBlockSelected(block)) return listOf(block)
+        if (!controller.isBlockSelected(block.model)) return listOf(block)
 
         val selected = controller.selectedBlocks.mapNotNull { id ->
             controller.blocks.find { it.id == id }?.view
@@ -1621,7 +1621,7 @@ class CustomView(
 
 
                     if (block != null) {
-                        if (model?.isBlockSelected(block) == true) {
+                        if (model?.isBlockSelected(block.model) == true) {
                             draggingBlocks = getDraggedBlocks(block)
                         }
                         updateAutoScrollPointer(event.x, event.y)
