@@ -261,25 +261,27 @@ class CustomController(
         from: BlockView,
         to: BlockView
     ) {
-        if (from.model is ShadowBlockController ||
-            to.model is ShadowBlockController ||
-            (to.model is StartBlockController && to.model.parent == null)
+        val to_model = to.model ?: return
+        val from_model = from.model ?: return
+        if (from_model is ShadowBlockController ||
+            to_model is ShadowBlockController ||
+            (to_model is StartBlockController && to_model.parent == null)
         ) return
         val existingLink = links.find {
-            it.from == from.model!!.id &&
-                it.to == to.model!!.id
+            it.from == from_model.id &&
+                it.to == to_model.id
         }
         if (existingLink != null) {
             onDataChanged()
             return
         }
-        if (to.model is SignalMultiplexerBlockController &&
-            from.model!!.id != to.model!!.id
+        if (to_model is SignalMultiplexerBlockController &&
+            from_model.id != to_model.id
         ) {
             val sourceBlocks = links
-                .filter { it.to == to.model!!.id && it.from != to.model!!.id }
-                .mapNotNull { link -> blocks.find { it.id == link.from } } + from.model!!
-            val multiplexer = to.model as SignalMultiplexerBlockController
+                .filter { it.to == to_model.id && it.from != to_model.id }
+                .mapNotNull { link -> blocks.find { it.id == link.from } } + from_model
+            val multiplexer = to_model as SignalMultiplexerBlockController
             val issue = try {
                 val unsupported = sourceBlocks.firstOrNull {
                     it !is CustomSignalBlockController &&
@@ -319,8 +321,8 @@ class CustomController(
         }
         val linkModel =
             LinkController(
-                from.model!!.id,
-                to.model!!.id
+                from_model.id,
+                to_model.id
             )
 
         val view = this.view
@@ -332,7 +334,7 @@ class CustomController(
     
             linkModel.attachView(linkView)
         }
-        (from.model as? PathRouterBlockController)?.disabledPathTargets?.remove(to.model!!.id)
+        (from_model as? PathRouterBlockController)?.disabledPathTargets?.remove(to_model.id)
         links.add(linkModel)
 
         onDataChanged()

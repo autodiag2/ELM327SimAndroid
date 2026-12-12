@@ -1008,6 +1008,7 @@ open class BlockView(
     private fun drawPorts(
         canvas: Canvas
     ) {
+        val model = this.model ?: return
         if (model is ShadowBlockController) return
         val selected = isSelected()
         val colorAccent = getThemeColor(
