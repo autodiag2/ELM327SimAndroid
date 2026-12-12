@@ -1587,7 +1587,14 @@ class CustomView(
                 )
 
                 draggingBlock = block
-                draggingBlocks = block?.let { listOf(it) } ?: emptyList()
+                draggingBlocks = block?.let {
+                    if (model?.isBlockSelected(it) == true) {
+                        getDraggedBlocks(it)
+                    } else {
+                        model?.clearSelection()
+                        listOf(it)
+                    }
+                } ?: emptyList()
 
                 return true
             }
