@@ -305,6 +305,7 @@ typealias SignalSliderController = com.github.autodiag2.elm327emu.sim.serial.blo
 typealias VehicleCommandPayload = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandPayload
 typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.StartBlockController
 typealias PathRouterBlockController = com.github.autodiag2.elm327emu.sim.serial.block.PathRouterBlockController
+typealias JoinBlockController = com.github.autodiag2.elm327emu.sim.serial.block.JoinBlockController
 typealias ShadowBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
 typealias DelayBlockController = com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
 typealias LogBlockController = com.github.autodiag2.elm327emu.sim.serial.block.LogBlockController

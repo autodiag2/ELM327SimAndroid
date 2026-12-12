@@ -5,7 +5,6 @@ import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.CustomController.*
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
 import kotlinx.coroutines.*

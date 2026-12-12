@@ -1,7 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.log.LogLevel
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
