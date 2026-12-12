@@ -2013,16 +2013,21 @@ class StateMachine(
         if (requests.isEmpty()) return emptyList()
 
         val candidates = requests.flatMap { request ->
-            val spaced = VehicleCommandQueryParser.format(request, true)
+            val formatted = VehicleCommandQueryParser.format(request, spaces)
+            val alternate = VehicleCommandQueryParser.format(request, !spaces)
             listOf(
                 request,
-                spaced,
+                formatted,
+                alternate,
                 request + lineEnding,
-                spaced + lineEnding,
+                formatted + lineEnding,
+                alternate + lineEnding,
                 request + "\r",
                 request + "\r\n",
-                spaced + "\r",
-                spaced + "\r\n"
+                formatted + "\r",
+                formatted + "\r\n",
+                alternate + "\r",
+                alternate + "\r\n"
             )
         }.distinct()
 
