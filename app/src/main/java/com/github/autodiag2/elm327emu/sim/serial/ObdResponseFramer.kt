@@ -1,8 +1,8 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
-internal object ObdResponseFramer {
+internal object VehicleCommandFramer {
     fun split(payload: ByteArray, canProtocol: Boolean): List<ByteArray> {
-        require(payload.isNotEmpty()) { "OBD data cannot be empty" }
+        require(payload.isNotEmpty()) { "Vehicle command data cannot be empty" }
 
         if (!canProtocol) {
             val messages = mutableListOf<ByteArray>()
@@ -68,4 +68,12 @@ internal object ObdResponseFramer {
             else -> frame
         }
     }
+}
+
+internal object ObdResponseFramer {
+    fun split(payload: ByteArray, canProtocol: Boolean): List<ByteArray> =
+        VehicleCommandFramer.split(payload, canProtocol)
+
+    fun removeProtocolControlInformation(frame: ByteArray): ByteArray =
+        VehicleCommandFramer.removeProtocolControlInformation(frame)
 }

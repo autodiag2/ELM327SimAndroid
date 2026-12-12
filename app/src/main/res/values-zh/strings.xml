@@ -536,4 +536,11 @@
     <string name="sim_custom_serial_script_receive_regex_hint">010C.*</string>
     <string name="sim_custom_serial_script_receive_exact_hint">010C\\r</string>
     <string name="sim_custom_serial_script_signal_multiplexer_incompatible_title">信号不兼容</string>
-    </resources>
+        <string name="sim_custom_serial_script_add_custom_signal">车辆命令</string>
+    <string name="sim_custom_serial_script_block_name_custom_signal">车辆命令</string>
+    <string name="sim_custom_serial_script_signal_example_response">车辆命令示例</string>
+    <string name="sim_custom_serial_script_signal_obd_header_warning">此示例看起来像 OBD 响应。修改服务或 PID 字节可能会使其无效。</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_empty">车辆命令不能为空。</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_invalid_characters">车辆命令必须包含十六进制字节。</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_odd_length">车辆命令必须包含偶数个十六进制数字。</string>
+</resources>

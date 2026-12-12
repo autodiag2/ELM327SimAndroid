@@ -536,4 +536,11 @@
     <string name="sim_custom_serial_script_receive_regex_hint">010C.*</string>
     <string name="sim_custom_serial_script_receive_exact_hint">010C\\r</string>
     <string name="sim_custom_serial_script_signal_multiplexer_incompatible_title">Inkompatible Signale</string>
-    </resources>
+        <string name="sim_custom_serial_script_add_custom_signal">Fahrzeugbefehl</string>
+    <string name="sim_custom_serial_script_block_name_custom_signal">Fahrzeugbefehl</string>
+    <string name="sim_custom_serial_script_signal_example_response">Beispiel für einen Fahrzeugbefehl</string>
+    <string name="sim_custom_serial_script_signal_obd_header_warning">Dieses Beispiel sieht wie eine OBD-Antwort aus. Änderungen an Service- oder PID-Bytes können sie ungültig machen.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_empty">Der Fahrzeugbefehl darf nicht leer sein.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_invalid_characters">Der Fahrzeugbefehl muss hexadezimale Bytes enthalten.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_odd_length">Der Fahrzeugbefehl muss eine gerade Anzahl hexadezimaler Ziffern enthalten.</string>
+</resources>

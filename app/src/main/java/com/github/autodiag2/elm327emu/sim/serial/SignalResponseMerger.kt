@@ -44,6 +44,9 @@ internal fun evaluateSignalValueExpression(
             .evaluateDoubleWithInput(expression, input)
 }
 
+internal fun isObdServiceResponse(payload: ByteArray): Boolean =
+    payload.size >= 2 && (payload[0].toInt() and 0xFF) in 0x41..0x4A
+
 data class CustomSignalConfig(
     val name: String = "Signal",
     val unit: String = "",
@@ -55,7 +58,7 @@ data class CustomSignalConfig(
     val bitLength: Int = 8,
     val byteOrder: SignalByteOrder = SignalByteOrder.BIG_ENDIAN,
     val bitOrder: SignalBitOrder = SignalBitOrder.MSB0,
-    val messageType: String = "OBD"
+    val messageType: String = "VEHICLE_COMMAND"
 ) {
     private fun bitPosition(index: Int): Pair<Int, Int> {
         val absoluteBit = bitOffset + index
@@ -163,7 +166,7 @@ object SignalResponseMerger {
             return SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_no_linked_signals)
         }
         val first = sources.first()
-        if (first.messageType !in setOf("OBD", "CAN")) {
+        if (first.messageType !in setOf("OBD", "CAN", "VEHICLE_COMMAND")) {
             return SignalMergeIssue(
                 R.string.sim_custom_serial_script_signal_merge_unsupported_type,
                 listOf(first.messageType)
@@ -319,7 +322,13 @@ fun BlockController.toSignalMergeSource(
             val response = config.apply(baseline, signalValue) { input ->
                 evaluateSignalValueExpression(expression, input, valueExpressionEvaluator)
             }
-            SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
+            SignalMergeSource(
+                config.name,
+                response,
+                baseline,
+                config.mask(baseline.size),
+                if (isObdServiceResponse(baseline)) "OBD" else "VEHICLE_COMMAND"
+            )
         }
         is ObdResponseBlockController -> {
             val config = customSignal

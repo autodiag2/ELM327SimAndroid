@@ -5,7 +5,6 @@ import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
-import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
 
 import android.content.Context
 import android.text.Editable
@@ -13,6 +12,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.widget.*
 import androidx.core.view.setPadding
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.R
@@ -33,13 +33,14 @@ import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReferen
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.isObdServiceResponse
 import com.github.autodiag2.elm327emu.sim.serial.SignalMergeIssue
 import com.github.autodiag2.elm327emu.sim.serial.SignalMergeException
 import com.github.autodiag2.elm327emu.sim.serial.localizedSignalMergeMessage
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class CustomSignalBlockController(
-    name: String = "Custom Signal",
+    name: String = "Vehicle command",
     text: String = "410000",
     timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     view: BlockView? = null,
@@ -48,7 +49,7 @@ class CustomSignalBlockController(
     signalValue: Double = 0.0,
     customSignal: CustomSignalConfig = CustomSignalConfig(),
     var signalValueExpression: String = "\$input"
-) : ObdResponseBlockController(
+) : VehicleCommandBlockController(
     timeoutMs = timeoutMs,
     name = name,
     text = text,
@@ -67,14 +68,14 @@ class CustomSignalBlockController(
             SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_configure_before_sending)
         )
         updateSignalValue(signalValue)
-        return config.apply(buildBaseResponsePayload(interpolate), signalValue) { input ->
+        return config.apply(buildBaseVehicleCommandPayload(interpolate), signalValue) { input ->
             evaluateSignalValueExpression(signalValueExpression, input, valueExpressionEvaluator)
         }
     }
 }
 
 internal object CustomSignalBlockBehavior : BlockControllerBehavior {
-    override val typeName = "custom_signal"
+    override val typeName = "vehicle_command"
     override fun toJsonContent(block: BlockController): JSONObject {
         val custom = block as CustomSignalBlockController
         val config = requireNotNull(custom.customSignal)
@@ -82,12 +83,12 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         value.put("name", custom.name); value.put("text", custom.text); value.put("timeoutMs", custom.timeoutMs)
         value.put("signalValue", custom.signalValue)
         value.put("signalValueExpression", custom.signalValueExpression)
-        value.put("customSignal", customSignalConfigToJson(config, true))
+        value.put("customSignal", customSignalConfigToJson(config.copy(messageType = "VEHICLE_COMMAND")))
         return value
     }
     override fun fromJson(content: JSONObject, id: Int): BlockController {
         val configJson = content.optJSONObject("customSignal")
-        val config = configJson?.let { customSignalConfigFromJson(it, true) } ?: CustomSignalConfig()
+        val config = configJson?.let { customSignalConfigFromJson(it).copy(messageType = "VEHICLE_COMMAND") } ?: CustomSignalConfig()
         val legacyFactor = configJson?.optDouble("factor", 1.0) ?: 1.0
         val legacyOffset = configJson?.optDouble("offset", 0.0) ?: 0.0
         val legacyExpression = if (legacyFactor.isFinite() && legacyFactor != 0.0 &&
@@ -98,7 +99,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             "\$input"
         }
         return CustomSignalBlockController(
-            name = content.optString("name", "Custom Signal"),
+            name = content.optString("name", "Vehicle command"),
             text = content.optString("text", "410000"),
             timeoutMs = content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
             id = id,
@@ -188,6 +189,13 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         addFieldRow(
             Triple("bitLength", context.getString(R.string.sim_custom_serial_script_signal_bit_length), configurationInput("signal.bitLength", current.bitLength))
         )
+        val headerWarning = TextView(context).apply {
+            setTextColor(ContextCompat.getColor(context, R.color.sol_yellow))
+            textSize = 12f
+            visibility = android.view.View.GONE
+        }
+        layout.addView(headerWarning)
+
 
         var selectedValue = previousConfig?.let { signalValue } ?: current.min
         val signalValueInput = EditText(context).apply {
@@ -308,7 +316,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 bitLength = bitLength,
                 byteOrder = byteOrderValues[byteOrderSpinner.selectedItemPosition],
                 bitOrder = bitOrderValues[bitOrderSpinner.selectedItemPosition],
-                messageType = "OBD"
+                messageType = "VEHICLE_COMMAND"
             )
             if (min > max) validation["max"] = context.getString(R.string.sim_custom_serial_script_signal_maximum_below_minimum)
             if (step <= 0.0) validation["step"] = context.getString(R.string.sim_custom_serial_script_signal_step_invalid)
@@ -340,12 +348,18 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             val (config, validation) = parsedConfig()
             val base = parseExample()
             if (base == null) validation["example"] = context.getString(R.string.sim_custom_serial_script_signal_example_invalid)
+            headerWarning.text = ""
+            headerWarning.visibility = android.view.View.GONE
+            if (config != null && base != null && isObdServiceResponse(base)) {
+                val mask = runCatching { config.mask(base.size) }.getOrNull()
+                if (mask?.take(2)?.any { it.toInt() != 0 } == true) {
+                    headerWarning.setText(R.string.sim_custom_serial_script_signal_obd_header_warning)
+                    headerWarning.visibility = android.view.View.VISIBLE
+                }
+            }
             if (config != null && validation.isEmpty() && base != null) {
                 try {
                     config.mask(base.size)
-                    if (config.mask(base.size).take(2).any { it.toInt() != 0 }) {
-                        validation["byteOffset"] = context.getString(R.string.sim_custom_serial_script_signal_obd_header_invalid)
-                    }
                 } catch (error: Exception) {
                     val issue = (error as? SignalMergeException)?.issue
                     val message = error.localizedSignalMergeMessage(context)
@@ -537,7 +551,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     signalValue = signalValueInputText.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(config.min, config.max) ?: selectedValue
                 }
                 text = fields.getValue("example").text.toString()
-                customSignal = config.copy(messageType = "OBD")
+                customSignal = config.copy(messageType = "VEHICLE_COMMAND")
                 updateSignalValue(selectedValue)
                 onDataChanged()
                 dialog.dismiss()

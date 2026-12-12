@@ -187,7 +187,7 @@
     <string name="sim_custom_serial_script_signal_name">Signal name</string>
     <string name="sim_custom_serial_script_signal_unit">Unit</string>
     <string name="sim_custom_serial_script_signal_timeout">Timeout (ms)</string>
-    <string name="sim_custom_serial_script_signal_example_response">Example response</string>
+    <string name="sim_custom_serial_script_signal_example_response">Example vehicle command</string>
     <string name="sim_custom_serial_script_signal_preview">Preview</string>
     <string name="sim_custom_serial_script_signal_minimum">Minimum</string>
     <string name="sim_custom_serial_script_signal_maximum">Maximum</string>
@@ -527,8 +527,8 @@
     <string name="sim_custom_serial_script_category_other">Other</string>
     <string name="sim_custom_serial_script_add_send_obd">Send OBD</string>
     <string name="sim_custom_serial_script_add_send_signal">Send signal</string>
-    <string name="sim_custom_serial_script_add_custom_signal">Custom Signal</string>
-    <string name="sim_custom_serial_script_block_name_custom_signal">Custom Signal</string>
+    <string name="sim_custom_serial_script_add_custom_signal">Vehicle command</string>
+    <string name="sim_custom_serial_script_block_name_custom_signal">Vehicle command</string>
     <string name="sim_custom_serial_script_block_name_send_obd">Send OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Send signal</string>
     <string name="sim_custom_serial_script_add_signal_multiplexer">Signal multiplexer</string>
@@ -653,4 +653,8 @@
     <string name="sim_custom_serial_script_receive_regex_hint">010C.*</string>
     <string name="sim_custom_serial_script_receive_exact_hint">010C\\r</string>
     <string name="sim_custom_serial_script_signal_multiplexer_incompatible_title">Incompatible signals</string>
-    </resources>
+        <string name="sim_custom_serial_script_signal_obd_header_warning">This example looks like an OBD response. Changing its service or PID bytes may make it invalid.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_empty">Vehicle command cannot be empty.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_invalid_characters">Vehicle command must contain hexadecimal bytes.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_odd_length">Vehicle command must contain an even number of hexadecimal digits.</string>
+</resources>

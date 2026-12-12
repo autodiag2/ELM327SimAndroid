@@ -474,8 +474,8 @@
     <string name="sim_custom_serial_script_category_network">Réseau</string>
     <string name="sim_custom_serial_script_category_other">Autres</string>
     <string name="sim_custom_serial_script_add_send_obd">Envoi OBD</string>
-    <string name="sim_custom_serial_script_add_custom_signal">Signal personnalisé</string>
-    <string name="sim_custom_serial_script_block_name_custom_signal">Signal personnalisé</string>
+    <string name="sim_custom_serial_script_add_custom_signal">Commande véhicule</string>
+    <string name="sim_custom_serial_script_block_name_custom_signal">Commande véhicule</string>
     <string name="sim_custom_serial_script_add_send_signal">Signal</string>
     <string name="sim_custom_serial_script_block_name_send_obd">Envoi OBD</string>
     <string name="sim_custom_serial_script_block_name_send_signal">Signal</string>
@@ -561,4 +561,9 @@
     <string name="sim_custom_serial_script_receive_regex_hint">010C.*</string>
     <string name="sim_custom_serial_script_receive_exact_hint">010C\\r</string>
     <string name="sim_custom_serial_script_signal_multiplexer_incompatible_title">Signaux incompatibles</string>
-    </resources>
+        <string name="sim_custom_serial_script_signal_example_response">Exemple de commande véhicule</string>
+    <string name="sim_custom_serial_script_signal_obd_header_warning">Cet exemple ressemble à une réponse OBD. Modifier les octets du service ou du PID peut la rendre invalide.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_empty">La commande véhicule ne peut pas être vide.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_invalid_characters">La commande véhicule doit contenir des octets hexadécimaux.</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_odd_length">La commande véhicule doit contenir un nombre pair de chiffres hexadécimaux.</string>
+</resources>

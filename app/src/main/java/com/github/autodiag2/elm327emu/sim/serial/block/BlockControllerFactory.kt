@@ -69,7 +69,7 @@ internal object BlockControllerFactory {
         is SendBlockController -> SendBlockBehavior
         is CustomSignalBlockController -> CustomSignalBlockBehavior
         is SignalSendBlockController -> SignalSendBlockBehavior
-        is ObdResponseBlockController -> ObdResponseBlockBehavior
+        is VehicleCommandBlockController -> ObdResponseBlockBehavior
         is SignalMultiplexerBlockController -> SignalMultiplexerBlockBehavior
         is VariableControllerBlockController -> VariableControllerBlockBehavior
         is VariableWriteBlockController -> VariableWriteBlockBehavior
@@ -95,7 +95,7 @@ internal object BlockControllerFactory {
             "send" -> BlockController.Type.SEND
             "send_obd" -> BlockController.Type.SEND_OBD
             "send_signal" -> BlockController.Type.SEND_SIGNAL
-            "custom_signal", "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
+            "vehicle_command", "custom_signal", "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
             "signal_multiplexer" -> BlockController.Type.SIGNAL_MULTIPLEXER
             "ecu" -> BlockController.Type.ECU
             "container" -> BlockController.Type.CONTAINER
@@ -185,7 +185,7 @@ internal object BlockControllerFactory {
         BlockController.Type.SEND -> SendBlockController(name = name.ifBlank { "Send" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND_OBD -> ObdResponseBlockController(name = name.ifBlank { "Send OBD" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND_SIGNAL -> SignalSendBlockController(name = name.ifBlank { "Send signal" })
-        BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockController(name = name.ifBlank { "Custom Signal" })
+        BlockController.Type.CUSTOM_SIGNAL -> CustomSignalBlockController(name = name.ifBlank { "Vehicle command" })
         BlockController.Type.SIGNAL_MULTIPLEXER -> SignalMultiplexerBlockController(name = name.ifBlank { "Signal multiplexer" })
         BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockController(name = name.ifBlank { "Write variable" })
         BlockController.Type.VARIABLE_CONTROLLER -> VariableControllerBlockController(name = name.ifBlank { "Variable controller" })

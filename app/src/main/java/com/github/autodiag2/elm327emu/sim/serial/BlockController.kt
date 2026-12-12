@@ -15,7 +15,7 @@ internal enum class HexAsciiValidationError {
     ODD_LENGTH
 }
 
-internal fun validateObdHexAscii(
+internal fun validateHexPayload(
     value: String,
     allowExpressions: Boolean = false
 ): HexAsciiValidationError? {
@@ -49,6 +49,11 @@ internal fun validateObdHexAscii(
         else -> null
     }
 }
+
+internal fun validateObdHexAscii(
+    value: String,
+    allowExpressions: Boolean = false
+): HexAsciiValidationError? = validateHexPayload(value, allowExpressions)
 
 abstract class BlockController(
     var name: String = "",
@@ -98,7 +103,7 @@ abstract class BlockController(
             is SignalMultiplexerBlockController -> Type.SIGNAL_MULTIPLEXER
             is CustomSignalBlockController -> Type.CUSTOM_SIGNAL
             is SignalSendBlockController -> Type.SEND_SIGNAL
-            is ObdResponseBlockController -> Type.SEND_OBD
+            is VehicleCommandBlockController -> Type.SEND_OBD
             is ReceiveBlockController -> Type.RECV
             is SendBlockController -> Type.SEND
             is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
@@ -293,6 +298,7 @@ typealias TimedBlockController = com.github.autodiag2.elm327emu.sim.serial.block
 typealias TextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TextBlockController
 typealias TimedTextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
 typealias SignalSliderController = com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
+typealias VehicleCommandPayload = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandPayload
 typealias ObdResponsePayload = com.github.autodiag2.elm327emu.sim.serial.block.ObdResponsePayload
 typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.StartBlockController
 typealias PathRouterBlockController = com.github.autodiag2.elm327emu.sim.serial.block.PathRouterBlockController
@@ -312,6 +318,7 @@ typealias AndBlockController = com.github.autodiag2.elm327emu.sim.serial.block.A
 typealias OrBlockController = com.github.autodiag2.elm327emu.sim.serial.block.OrBlockController
 typealias XorBlockController = com.github.autodiag2.elm327emu.sim.serial.block.XorBlockController
 typealias NotBlockController = com.github.autodiag2.elm327emu.sim.serial.block.NotBlockController
+typealias VehicleCommandBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandBlockController
 typealias ObdResponseBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ObdResponseBlockController
 typealias SignalSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SignalSendBlockController
 typealias CustomSignalBlockController = com.github.autodiag2.elm327emu.sim.serial.block.CustomSignalBlockController

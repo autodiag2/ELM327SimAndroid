@@ -2,6 +2,7 @@ package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.R
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +52,28 @@ class CustomSignalBlockControllerTest {
     }
 
     @Test
+    fun allowsVehicleCommandSignalToTargetFirstByte() {
+        val block = CustomSignalBlockController(
+            text = "A055",
+            signalValue = 165.0,
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 255.0,
+                byteOffset = 0,
+                bitOffset = 0,
+                bitLength = 8
+            )
+        )
+        assertArrayEquals(byteArrayOf(0xA5.toByte(), 0x55), block.buildResponsePayload({ it }))
+    }
+
+    @Test
+    fun recognizesObdServiceAndPidHeaderForUiWarning() {
+        assertTrue(isObdServiceResponse(byteArrayOf(0x41, 0x0C, 0x00)))
+        assertFalse(isObdServiceResponse(byteArrayOf(0xA0.toByte(), 0x55)))
+    }
+
+    @Test
     fun customSignalConfigurationRoundTrips() {
         val block = CustomSignalBlockController(
             name = "Engine speed",
@@ -71,14 +94,14 @@ class CustomSignalBlockControllerTest {
         )
 
         val json = block.toJson()
-        assertEquals("custom_signal", json.getString("type"))
+        assertEquals("vehicle_command", json.getString("type"))
         val restored = BlockController.fromJson(json, block.id, null)
         assertTrue(restored is CustomSignalBlockController)
         val restoredSignal = restored as CustomSignalBlockController
 
         assertEquals("410C0000", restoredSignal.text)
         assertEquals(1200.0, restoredSignal.signalValue, 0.0)
-        assertEquals("OBD", restoredSignal.customSignal!!.messageType)
+        assertEquals("VEHICLE_COMMAND", restoredSignal.customSignal!!.messageType)
         assertEquals("RPM", restoredSignal.customSignal!!.name)
         assertEquals("\$input / 2", restoredSignal.signalValueExpression)
     }

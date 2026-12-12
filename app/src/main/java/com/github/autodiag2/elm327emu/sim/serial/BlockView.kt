@@ -12,6 +12,9 @@ import android.graphics.RectF
 import android.text.InputType
 import android.text.TextPaint
 import android.text.TextUtils
+import android.text.Layout
+import android.text.StaticLayout
+import android.os.Build
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
@@ -56,6 +59,8 @@ open class BlockView(
         private val executionIndicatorFlashPeriod = 500L
         private val executionIndicatorFlashOnTime = 250L
         private val summaryMaxLines = 10
+        private val blockTextMaxLines = 10
+        private val maxBlockWidth = 420f
         private val foldIndicatorSize = 10f
         private const val PATH_ROUTER_BUTTON_SCALE = 1.5f
         private const val PATH_ROUTER_BUTTON_GAP = 18f
@@ -135,121 +140,38 @@ open class BlockView(
 
     public fun updateContainerBounds() {
         val children = containerResolveChilds()
-
-        /*
-         * Update nested containers first.
-         */
         for (childBlock in children) {
-            if (
-                childBlock is ContainerBlockController
-            ) {
-                childBlock.view!!.updateContainerBounds()
-            }
+            if (childBlock is ContainerBlockController) childBlock.view!!.updateContainerBounds()
         }
 
-        /*
-         * ------------------------------------------------------------
-         * Minimum size required by the container title.
-         * ------------------------------------------------------------
-         */
+        val title = getDisplayTitle()
+        val titleWidth = getTextWidth(title)
+        val titleRequiredWidth = minOf(maxBlockWidth, titleWidth + blockStandardContentPadding * 2f + 48f)
+        val titleTextWidth = titleRequiredWidth - blockStandardContentPadding * 2f - 48f
+        val titleLayout = createWrappedTextLayout(title, TextPaint(textPaint), titleTextWidth)
+        val titleHeight = titleLayout?.height?.toFloat()
+            ?: (textPaint.fontMetrics.bottom - textPaint.fontMetrics.top)
+        val titleRequiredHeight = titleHeight + blockStandardContentPadding * 2f
+        val titleAreaHeight = max(containerTitleHeight, titleHeight + blockStandardContentPadding)
 
-        val titleWidth =
-            getTextWidth(
-                getDisplayTitle()
-            )
-
-        val titleHeight =
-            textPaint.fontMetrics.bottom -
-            textPaint.fontMetrics.top
-
-        val titleRequiredWidth =
-            titleWidth +
-            blockStandardContentPadding * 2f
-
-        val titleRequiredHeight =
-            titleHeight +
-            blockStandardContentPadding * 2f
-
-        /*
-         * A folded container only needs enough room for its title
-         * and fold indicator. Its children retain their positions.
-         */
         if (isFolded) {
-            width = max(
-                260f,
-                titleRequiredWidth + 48f
-            )
-
-            height = max(
-                140f,
-                titleRequiredHeight + containerTitleHeight
-            )
-
+            width = max(260f, titleRequiredWidth)
+            height = max(140f, titleRequiredHeight + containerTitleHeight)
             return
         }
 
-        /*
-         * ------------------------------------------------------------
-         * Size required by children.
-         * ------------------------------------------------------------
-         */
-
         var childrenRequiredWidth = 0f
         var childrenRequiredHeight = 0f
-
         for (childBlock in children) {
             val child = childBlock.view!!
-
-            childrenRequiredWidth =
-                max(
-                    childrenRequiredWidth,
-                    child.x + child.width
-                )
-
-            childrenRequiredHeight =
-                max(
-                    childrenRequiredHeight,
-                    child.y + child.height
-                )
+            childrenRequiredWidth = max(childrenRequiredWidth, child.x + child.width)
+            childrenRequiredHeight = max(childrenRequiredHeight, child.y + child.height)
         }
 
-        /*
-         * Children are positioned in the container's local
-         * coordinate system. Keep the existing container padding
-         * around them and reserve the title area.
-         */
-        val childrenWidth =
-            childrenRequiredWidth +
-            blockStandardContentPadding
-
-        val childrenHeight =
-            childrenRequiredHeight +
-            blockStandardContentPadding +
-            containerTitleHeight
-
-        /*
-         * ------------------------------------------------------------
-         * Final container size.
-         * ------------------------------------------------------------
-         */
-
-        width =
-            max(
-                260f,
-                max(
-                    titleRequiredWidth,
-                    childrenWidth
-                )
-            )
-
-        height =
-            max(
-                140f,
-                max(
-                    titleRequiredHeight + containerTitleHeight,
-                    childrenHeight
-                )
-            )
+        val childrenWidth = childrenRequiredWidth + blockStandardContentPadding
+        val childrenHeight = childrenRequiredHeight + blockStandardContentPadding + titleAreaHeight
+        width = max(260f, max(titleRequiredWidth, childrenWidth))
+        height = max(140f, max(titleRequiredHeight + containerTitleHeight, childrenHeight))
     }
 
     private fun getWorldCoordsRecurse(blockView: BlockView): Coordinates {
@@ -268,6 +190,60 @@ open class BlockView(
     ): Float {
         return textPaint.measureText(text)
     }
+
+    private fun createWrappedTextLayout(
+        text: String,
+        paint: TextPaint,
+        maxWidth: Float,
+        maxLines: Int = blockTextMaxLines
+    ): StaticLayout? {
+        if (text.isBlank()) return null
+        val width = maxWidth.toInt().coerceAtLeast(1)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setLineSpacing(4f, 1f)
+                .setIncludePad(false)
+                .setMaxLines(maxLines)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .build()
+        }
+
+        val layout = StaticLayout(
+            text,
+            paint,
+            width,
+            Layout.Alignment.ALIGN_CENTER,
+            1f,
+            4f,
+            false
+        )
+        if (maxLines <= 0 || layout.lineCount <= maxLines) return layout
+        val lastLineStart = layout.getLineStart(maxLines - 1)
+        val lastLineEnd = layout.getLineEnd(maxLines - 1)
+        var lastLine = text.substring(lastLineStart, lastLineEnd).trimEnd()
+        val ellipsis = "…"
+        while (lastLine.isNotEmpty() && paint.measureText(lastLine + ellipsis) > width) {
+            lastLine = lastLine.dropLast(1)
+        }
+        val truncated = text.substring(0, lastLineStart) + lastLine + ellipsis
+        return StaticLayout(
+            truncated,
+            paint,
+            width,
+            Layout.Alignment.ALIGN_CENTER,
+            1f,
+            4f,
+            false
+        )
+    }
+
+    private fun getBlockTitle(content: BlockController = contentModel()): String =
+        if (content is CustomSignalBlockController) {
+            content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
+        } else {
+            content.name
+        }
 
     /**
      * Get absolute position from the node contained relative ones
@@ -340,7 +316,7 @@ open class BlockView(
                     value + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
             }
-            is ObdResponseBlockController -> {
+            is VehicleCommandBlockController -> {
                 val config = content.customSignal
                 if (config == null) {
                     content.text
@@ -375,89 +351,43 @@ open class BlockView(
     private fun updateBlockContentSize() {
         val block = model!!
         val content = contentModel()
-        if (block is ContainerBlockController) {
-            return
-        }
+        if (block is ContainerBlockController) return
 
         if (content is PathRouterBlockController) {
             val buttonWidths = getPathRouterButtonWidths()
             val buttonTotalWidth = buttonWidths.sum() +
                 (buttonWidths.size - 1).coerceAtLeast(0) * PATH_ROUTER_BUTTON_GAP
-            width = max(
-                260f,
-                max(
-                    getTextWidth(content.name) + blockStandardContentPadding * 2f,
-                    buttonTotalWidth + blockStandardContentPadding * 2f
-                )
-            )
+            val titleWidth = getTextWidth(content.name) + blockStandardContentPadding * 2f
+            width = max(260f, minOf(maxBlockWidth, max(titleWidth, buttonTotalWidth + blockStandardContentPadding * 2f)))
+            val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
             val buttonHeight = getPathRouterButtonHeight()
-            height = max(
-                164f,
-                48f + PATH_ROUTER_TITLE_BUTTON_GAP + buttonHeight + 24f
-            )
+            height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP + buttonHeight + 48f)
             return
         }
 
-        val title = if (content is CustomSignalBlockController) {
-            content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
-        } else {
-            content.name
-        }
-        val summary = getSummary()
-
+        val title = getBlockTitle(content)
+        val summary = getSummary().joinToString("\n")
         val titlePaint = TextPaint(textPaint)
         val summaryPaint = TextPaint(textPaint)
-
-        val titleBounds = android.graphics.Rect()
-        titlePaint.getTextBounds(
-            title,
-            0,
-            title.length,
-            titleBounds
+        val naturalTextWidth = max(
+            titlePaint.measureText(title),
+            summary.split("\n").maxOfOrNull { summaryPaint.measureText(it) } ?: 0f
+        )
+        width = max(
+            if (content.hasSignalSlider()) 300f else 260f,
+            minOf(maxBlockWidth, naturalTextWidth + blockStandardContentPadding * 2f)
         )
 
-        val summaryBounds = summary.map { line ->
-            android.graphics.Rect().also { bounds ->
-                summaryPaint.getTextBounds(
-                    line,
-                    0,
-                    line.length,
-                    bounds
-                )
-            }
-        }
-
-        val lineSpacing = 4f
-
-        val requiredWidth =
-            max(
-                titleBounds.width(),
-                summaryBounds.maxOfOrNull { it.width() } ?: 0
-            ) +
-            blockStandardContentPadding * 2f
-
-        val signalSliderHeight =
-            if (content.hasSignalSlider()) 64f * SIGNAL_SLIDER_SCALE else 0f
-
-        val requiredHeight =
-            titleBounds.height() +
-            lineSpacing +
-            summaryBounds.sumOf { it.height() }.toFloat() +
-            lineSpacing * (summary.size - 1).coerceAtLeast(0) +
+        val contentWidth = width - blockStandardContentPadding * 2f
+        val titleLayout = createWrappedTextLayout(title, titlePaint, contentWidth)
+        val summaryLayout = createWrappedTextLayout(summary, summaryPaint, contentWidth)
+        val signalSliderHeight = if (content.hasSignalSlider()) 64f * SIGNAL_SLIDER_SCALE else 0f
+        val requiredHeight = (titleLayout?.height ?: 0) +
+            (summaryLayout?.height ?: 0) +
+            (if (summaryLayout == null) 0 else 4) +
             blockStandardContentPadding * 2f +
             signalSliderHeight
-
-        width =
-            max(
-                if (content.hasSignalSlider()) 300f else 260f,
-                requiredWidth
-            )
-
-        height =
-            max(
-                if (content.hasSignalSlider()) 180f + 32f else 100f,
-                requiredHeight
-            )
+        height = max(if (content.hasSignalSlider()) 180f + 32f else 100f, requiredHeight.toFloat())
     }
 
     public fun isSelected(): Boolean {
@@ -642,24 +572,17 @@ open class BlockView(
             /*
              * Containers have their title near the top.
              */
-            val fontMetrics =
-                textPaint.fontMetrics
-
-            val textX =
-                nodeWorldPos.x +
-                blockStandardContentPadding
-
-            val textY =
-                nodeWorldPos.y +
-                blockStandardContentPadding -
-                (fontMetrics.ascent + fontMetrics.descent) / 2f
-
-            canvas.drawText(
+            val titleLayout = createWrappedTextLayout(
                 getDisplayTitle(),
-                textX,
-                textY,
-                textPaint
+                TextPaint(textPaint).apply { color = textColor },
+                width - blockStandardContentPadding * 2f - 48f
             )
+            if (titleLayout != null) {
+                canvas.save()
+                canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + blockStandardContentPadding / 2f)
+                titleLayout.draw(canvas)
+                canvas.restore()
+            }
 
             /*
              * Draw the fold indicator at the top-right.
@@ -746,96 +669,25 @@ open class BlockView(
                         )
                 }
 
-            val titleText =
-                TextUtils.ellipsize(
-                    title,
-                    titlePaint,
-                    contentWidth,
-                    TextUtils.TruncateAt.END
-                ).toString()
+            val titleLayout = createWrappedTextLayout(title, titlePaint, contentWidth)
+            val summaryText = summaryLines.joinToString("\n")
+            val summaryLayout = createWrappedTextLayout(summaryText, summaryPaint, contentWidth)
+            val totalHeight = (titleLayout?.height ?: 0) +
+                (if (summaryLayout == null) 0 else 4 + summaryLayout.height)
+            var currentTop = contentTop + max(0f, (contentHeight - totalHeight) / 2f)
 
-            val titleBounds =
-                android.graphics.Rect()
-
-            titlePaint.getTextBounds(
-                titleText,
-                0,
-                titleText.length,
-                titleBounds
-            )
-
-            val summaryItems = summaryLines.map { line ->
-                val text =
-                    TextUtils.ellipsize(
-                        line,
-                        summaryPaint,
-                        contentWidth,
-                        TextUtils.TruncateAt.END
-                    ).toString()
-
-                val bounds =
-                    android.graphics.Rect()
-
-                summaryPaint.getTextBounds(
-                    text,
-                    0,
-                    text.length,
-                    bounds
-                )
-
-                Triple(
-                    text,
-                    bounds,
-                    summaryPaint.measureText(text)
-                )
+            if (titleLayout != null) {
+                canvas.save()
+                canvas.translate(contentLeft, currentTop)
+                titleLayout.draw(canvas)
+                canvas.restore()
+                currentTop += titleLayout.height + 4f
             }
-
-            val lineSpacing = 4f
-
-            val summaryHeight =
-                summaryItems.sumOf {
-                    it.second.height()
-                }.toFloat() +
-                lineSpacing * (summaryItems.size - 1).coerceAtLeast(0)
-
-            val totalHeight =
-                titleBounds.height() +
-                lineSpacing +
-                summaryHeight
-
-            var currentTop =
-                contentTop +
-                max(
-                    0f,
-                    (contentHeight - totalHeight) / 2f
-                )
-
-            val titleBaseline =
-                currentTop - titleBounds.top
-
-            canvas.drawText(
-                titleText,
-                (contentLeft + contentRight - titlePaint.measureText(titleText)) / 2f,
-                titleBaseline,
-                titlePaint
-            )
-
-            currentTop +=
-                titleBounds.height() + lineSpacing
-
-            for ((text, bounds, textWidth) in summaryItems) {
-                val baseline =
-                    currentTop - bounds.top
-
-                canvas.drawText(
-                    text,
-                    (contentLeft + contentRight - textWidth) / 2f,
-                    baseline,
-                    summaryPaint
-                )
-
-                currentTop +=
-                    bounds.height() + lineSpacing
+            if (summaryLayout != null) {
+                canvas.save()
+                canvas.translate(contentLeft, currentTop)
+                summaryLayout.draw(canvas)
+                canvas.restore()
             }
 
                 if (content.hasSignalSlider()) {
@@ -1003,21 +855,13 @@ open class BlockView(
             color = textColor
             textSize = getTextSize()
         }
-        val title = TextUtils.ellipsize(
-            router.name,
-            routerTextPaint,
-            width - blockStandardContentPadding * 2f,
-            TextUtils.TruncateAt.END
-        ).toString()
-        val titleY = nodeWorldPos.y + 48f - (
-            routerTextPaint.fontMetrics.ascent + routerTextPaint.fontMetrics.descent
-        ) / 2f
-        canvas.drawText(
-            title,
-            nodeWorldPos.x + (width - routerTextPaint.measureText(title)) / 2f,
-            titleY,
-            routerTextPaint
-        )
+        val titleLayout = createWrappedTextLayout(router.name, routerTextPaint, width - blockStandardContentPadding * 2f)
+        if (titleLayout != null) {
+            canvas.save()
+            canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
+            titleLayout.draw(canvas)
+            canvas.restore()
+        }
 
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
         val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
@@ -1075,6 +919,9 @@ open class BlockView(
 
     fun hasBinarySignalSlider(): Boolean =
         model?.contentBlock()?.let(::isBinarySignalSlider) == true
+
+    fun containsInteractiveWidget(worldX: Float, worldY: Float): Boolean =
+        containsSignalSlider(worldX, worldY) || findPathRouterButtonIndex(worldX, worldY) != null
 
     fun containsSignalSlider(worldX: Float, worldY: Float): Boolean {
         val content = model?.contentBlock() ?: return false

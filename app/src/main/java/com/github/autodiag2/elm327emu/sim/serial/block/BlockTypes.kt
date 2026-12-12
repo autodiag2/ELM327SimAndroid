@@ -16,6 +16,7 @@ typealias ClientConnectedBlockController = com.github.autodiag2.elm327emu.sim.se
 typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockController
 typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockController
 typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.SendBlockController
+typealias VehicleCommandBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.VehicleCommandBlockController
 typealias ObdResponseBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ObdResponseBlockController
 typealias CustomSignalBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.CustomSignalBlockController
 typealias SignalSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController

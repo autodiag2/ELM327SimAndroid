@@ -536,4 +536,11 @@
     <string name="sim_custom_serial_script_receive_regex_hint">010C.*</string>
     <string name="sim_custom_serial_script_receive_exact_hint">010C\\r</string>
     <string name="sim_custom_serial_script_signal_multiplexer_incompatible_title">互換性のない信号</string>
-    </resources>
+        <string name="sim_custom_serial_script_add_custom_signal">車両コマンド</string>
+    <string name="sim_custom_serial_script_block_name_custom_signal">車両コマンド</string>
+    <string name="sim_custom_serial_script_signal_example_response">車両コマンドの例</string>
+    <string name="sim_custom_serial_script_signal_obd_header_warning">この例は OBD 応答のようです。サービスまたは PID のバイトを変更すると無効になる場合があります。</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_empty">車両コマンドを空にすることはできません。</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_invalid_characters">車両コマンドには 16 進数のバイトを指定してください。</string>
+    <string name="sim_custom_serial_script_vehicle_command_payload_odd_length">車両コマンドの 16 進数の桁数は偶数にしてください。</string>
+</resources>

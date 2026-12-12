@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.widget.FrameLayout
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.ViewConfiguration
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -78,7 +79,7 @@ class CustomView(
 
     // --------- Customization settings ---------
     private var scale = 1f
-    private val portHitRadius = 100f
+    private val portHitRadius = 48f
     public val blockStandardContentPadding: Float = 40f
     private val autoPlacementMargin: Float = 80f
     private val linkSelectionSensitivity = 60f
@@ -108,6 +109,13 @@ class CustomView(
     private var autoScrollLastFrameTime = 0L
     private var autoScrollRunning = false
     private var signalSliderBlock: BlockView? = null
+    private var signalSliderDownX = 0f
+    private var signalSliderDownY = 0f
+    private var signalSliderMoved = false
+    private var pendingLinkFrom: BlockView? = null
+    private var pendingLinkDownX = 0f
+    private var pendingLinkDownY = 0f
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private var pathRouterButtonBlock: BlockView? = null
     private var pathRouterButtonIndex = -1
     private var pathRouterState = PathRouterGraph.State(emptySet(), emptySet())
@@ -148,6 +156,7 @@ class CustomView(
                 ): Boolean {
                     if (movedDuringGesture ||
                         linkingFrom != null ||
+                        pendingLinkFrom != null ||
                         signalSliderBlock != null
                     ) {
                         return true
@@ -192,30 +201,19 @@ class CustomView(
                 override fun onLongPress(
                     event: MotionEvent
                 ) {
-                    if (signalSliderBlock != null) return
+                    if (signalSliderBlock != null || pendingLinkFrom != null) return
 
-                    val source = findSourcePort(
-                        event.x,
-                        event.y
-                    )
+                    val point = screenToWorld(event.x, event.y)
+                    if (model?.blocks.orEmpty().asReversed().any { block ->
+                            !isBlockHidden(block) && block.view?.containsInteractiveWidget(point.first, point.second) == true
+                        }
+                    ) return
 
+                    val source = findSourcePort(event.x, event.y)
                     if (source != null) {
-                        linkingFrom = source
-                        draggingBlock = null
-                        draggingBlocks = emptyList()
-                        updateAutoScrollPointer(event.x, event.y)
-                        model?.onUnselectAll()
-
-                        val point =
-                            screenToWorld(
-                                event.x,
-                                event.y
-                            )
-
-                        linkX = point.first
-                        linkY = point.second
-
-                        invalidate()
+                        pendingLinkFrom = source
+                        pendingLinkDownX = event.x
+                        pendingLinkDownY = event.y
                         return
                     }
 
@@ -1384,6 +1382,8 @@ class CustomView(
                 draggingBlock = null
                 draggingBlocks = emptyList()
                 signalSliderBlock = null
+                signalSliderMoved = false
+                pendingLinkFrom = null
                 pathRouterButtonBlock = null
                 pathRouterButtonIndex = -1
                 movedDuringGesture = true
@@ -1438,6 +1438,7 @@ class CustomView(
                 MotionEvent.ACTION_CANCEL -> {
                     stopAutoScroll()
                     linkingFrom = null
+                    pendingLinkFrom = null
                     hoveredDestination = null
                     invalidate()
                     return true
@@ -1450,9 +1451,16 @@ class CustomView(
         if (signalSliderBlock != null) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE -> {
-                    val point = screenToWorld(event.x, event.y)
-                    signalSliderBlock?.setSignalValueFromWorldX(point.first)
-                    movedDuringGesture = true
+                    if (abs(event.x - signalSliderDownX) > touchSlop ||
+                        abs(event.y - signalSliderDownY) > touchSlop
+                    ) {
+                        signalSliderMoved = true
+                        movedDuringGesture = true
+                    }
+                    if (signalSliderMoved) {
+                        val point = screenToWorld(event.x, event.y)
+                        signalSliderBlock?.setSignalValueFromWorldX(point.first)
+                    }
                     invalidate()
                     return true
                 }
@@ -1460,7 +1468,7 @@ class CustomView(
                 MotionEvent.ACTION_CANCEL -> {
                     val block = signalSliderBlock
                     if (event.actionMasked == MotionEvent.ACTION_UP) {
-                        if (block?.hasBinarySignalSlider() == true && !movedDuringGesture) {
+                        if (block?.hasBinarySignalSlider() == true && !signalSliderMoved) {
                             block.toggleBinarySignalValue()
                         } else {
                             val point = screenToWorld(event.x, event.y)
@@ -1469,6 +1477,7 @@ class CustomView(
                         block?.model?.onDataChanged()
                     }
                     signalSliderBlock = null
+                    signalSliderMoved = false
                     invalidate()
                     return true
                 }
@@ -1504,12 +1513,8 @@ class CustomView(
             val button = model?.blocks
                 ?.asReversed()
                 ?.firstNotNullOfOrNull { block ->
-                    if (isBlockHidden(block)) {
-                        null
-                    } else {
-                        block.view?.findPathRouterButtonIndex(point.first, point.second)
-                            ?.let { index -> Pair(block.view!!, index) }
-                    }
+                    if (isBlockHidden(block)) null else block.view?.findPathRouterButtonIndex(point.first, point.second)
+                        ?.let { index -> Pair(block.view!!, index) }
                 }
             if (button != null) {
                 pathRouterButtonBlock = button.first
@@ -1518,9 +1523,46 @@ class CustomView(
                 movedDuringGesture = true
                 return true
             }
+
+            val widgetBlock = model?.blocks?.asReversed()?.firstOrNull { block ->
+                !isBlockHidden(block) && block.view?.containsSignalSlider(point.first, point.second) == true
+            }?.view
+            if (widgetBlock != null) {
+                signalSliderBlock = widgetBlock
+                signalSliderDownX = event.x
+                signalSliderDownY = event.y
+                signalSliderMoved = false
+                movedDuringGesture = false
+                if (!widgetBlock.hasBinarySignalSlider()) widgetBlock.setSignalValueFromWorldX(point.first)
+                draggingBlock = null
+                draggingBlocks = emptyList()
+                invalidate()
+                return true
+            }
         }
 
         gestureDetector.onTouchEvent(event)
+        if (pendingLinkFrom != null) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    val deltaX = event.x - pendingLinkDownX
+                    val deltaY = event.y - pendingLinkDownY
+                    if (sqrt(deltaX * deltaX + deltaY * deltaY) > touchSlop) {
+                        linkingFrom = pendingLinkFrom
+                        pendingLinkFrom = null
+                        draggingBlock = null
+                        draggingBlocks = emptyList()
+                        updateAutoScrollPointer(event.x, event.y)
+                        model?.onUnselectAll()
+                        updateLinkPointer(event.x, event.y)
+                        invalidate()
+                        return true
+                    }
+                }
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> pendingLinkFrom = null
+            }
+        }
         if (linkingFrom != null) return true
 
         when (event.actionMasked) {
@@ -1529,23 +1571,6 @@ class CustomView(
                 lastX = event.x
                 lastY = event.y
                 movedDuringGesture = false
-
-                val point = screenToWorld(event.x, event.y)
-                signalSliderBlock = model?.blocks
-                    ?.asReversed()
-                    ?.firstOrNull {
-                        !isBlockHidden(it) &&
-                            it.view?.containsSignalSlider(point.first, point.second) == true
-                    }?.view
-
-                if (signalSliderBlock != null) {
-                    if (signalSliderBlock?.hasBinarySignalSlider() != true) {
-                        signalSliderBlock?.setSignalValueFromWorldX(point.first)
-                    }
-                    draggingBlock = null
-                    invalidate()
-                    return true
-                }
 
                 val block =
                     findBlock(
