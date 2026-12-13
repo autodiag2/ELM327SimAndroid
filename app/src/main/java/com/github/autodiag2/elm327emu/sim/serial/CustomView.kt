@@ -785,7 +785,7 @@ class CustomView(
 
         canvas.clipRect(viewportRect)
 
-        updateAllContainerBounds()
+        updateAllLayoutBounds()
         pathRouterState = calculatePathRouterGraphState()
 
         drawLinks(canvas)
@@ -813,6 +813,16 @@ class CustomView(
                 block.view!!.updateContainerBounds()
             }
         }
+    }
+
+    private fun updateAllLayoutBounds() {
+        val blocks = model?.blocks.orEmpty()
+        blocks.forEach { block ->
+            if (block !is ContainerBlockController) {
+                block.view?.updateBlockContentSize()
+            }
+        }
+        updateAllContainerBounds()
     }
 
     private fun drawBlocks(

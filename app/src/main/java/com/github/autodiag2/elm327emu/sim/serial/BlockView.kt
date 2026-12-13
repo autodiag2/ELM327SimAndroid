@@ -356,7 +356,7 @@ open class BlockView(
             .split(Regex("\\\\\\r\\\\\\n|\\\\\\r|\\\\\\n|\\r\\n|\\r|\\n"))
     }
 
-    private fun updateBlockContentSize() {
+    internal fun updateBlockContentSize() {
         updateTextPaint()
         val block = model!!
         val content = contentModel()
