@@ -2002,6 +2002,25 @@ class StateMachine(
         }
     }
 
+internal fun extractCanIsoTpSingleFramePayload(
+    frameText: String,
+    extendedAddressing: Boolean = false
+): String? {
+    val normalized = frameText.filterNot(Char::isWhitespace)
+    if (normalized.isEmpty() || normalized.length % 2 != 0 || normalized.any { it.digitToIntOrNull(16) == null }) {
+        return null
+    }
+    val frame = normalized.chunked(2).map { it.toInt(16) }
+    val pciIndex = if (extendedAddressing) 1 else 0
+    if (frame.size <= pciIndex) return null
+    val pci = frame[pciIndex]
+    if ((pci and 0xF0) != 0) return null
+    val payloadLength = pci and 0x0F
+    if (payloadLength == 0 || frame.size < pciIndex + 1 + payloadLength) return null
+    return frame.subList(pciIndex + 1, pciIndex + 1 + payloadLength)
+        .joinToString("") { "%02X".format(it) }
+}
+
     private fun matchVehicleCommandTriggers(
         block: ReceiveVehicleCommandsBlockController,
         bytes: ByteArray
@@ -2014,7 +2033,25 @@ class StateMachine(
         }
         val spaces = elm.optBoolean("spaces", variables["spaces"] as? Boolean ?: true)
         val lineEnding = expressionEngine.getEol()
-        val query = bytes.toString(Charsets.ISO_8859_1)
+        val rawInput = bytes.toString(Charsets.ISO_8859_1).trim()
+        val protocol = currentDiagnosticProtocol()
+        val canProtocol = protocol in 6..12
+        val can = elm.optJSONObject("can") ?: JSONObject()
+        val autoFormat = can.optBoolean("autoFormat", true)
+        val query = if (canProtocol && !autoFormat) {
+            var frameText = rawInput
+            if (elm.optBoolean("headers", false)) {
+                val tokens = frameText.split(Regex("\\s+")).filter { it.isNotBlank() }.toMutableList()
+                val headerLength = if (protocol == 7 || protocol == 9 || protocol == 10) 8 else 3
+                if (tokens.size > 1 && tokens.first().length == headerLength && tokens.first().all { it.digitToIntOrNull(16) != null }) {
+                    tokens.removeAt(0)
+                    frameText = tokens.joinToString("")
+                }
+            }
+            extractCanIsoTpSingleFramePayload(frameText, can.optBoolean("extendedAddressing", false)) ?: return emptyList()
+        } else {
+            rawInput
+        }
         val requests = VehicleCommandQueryParser.parse(query, lineEnding)
         if (requests.isEmpty()) return emptyList()
 
@@ -2038,6 +2075,7 @@ class StateMachine(
         }.distinct()
 
         return block.commands.mapIndexedNotNull { index, trigger ->
+            if (!trigger.enabled) return@mapIndexedNotNull null
             val expected = expressionEngine.interpolate(trigger.command)
             if (candidates.any { candidate ->
                     block.recvMatches(
@@ -2060,15 +2098,10 @@ class StateMachine(
         val receive = path.block as? ReceiveVehicleCommandsBlockController ?: return
         val targetIds = matched.mapNotNull { (_, trigger) ->
             trigger.targetId
-        }
+        }.distinct()
 
         if (receive.commands.size <= 1) {
-            val selectedTarget = matched.firstOrNull()?.second?.targetId
-            if (selectedTarget == null) {
-                advance(path)
-            } else {
-                advance(path, selectedTargetIds = setOf(selectedTarget))
-            }
+            advance(path)
             return
         }
 
