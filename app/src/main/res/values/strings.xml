@@ -237,6 +237,7 @@
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">Receive vehicle commands</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Vehicle commands</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">HexASCII command or regular expression, e.g. 010C</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_button_label_hint">Button name (defaults to vehicle command)</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Select output link</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">Add command</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Remove</string>
