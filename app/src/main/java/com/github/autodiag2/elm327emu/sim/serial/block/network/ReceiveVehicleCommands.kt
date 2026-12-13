@@ -160,6 +160,14 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
         val routeLabels = routeTargets.map { "#${it.id} · ${it.name.ifBlank { it.type.name }}" }
             .ifEmpty { listOf(context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_unassigned)) }
 
+        fun updateCommandRowsVisibility() {
+            val multiple = rows.size > 1
+            rows.forEach { commandRow ->
+                commandRow.route.visibility = if (multiple) android.view.View.VISIBLE else android.view.View.GONE
+                commandRow.remove.visibility = if (multiple) android.view.View.VISIBLE else android.view.View.GONE
+            }
+        }
+
         fun addCommandRow(trigger: ReceiveVehicleCommandTrigger?) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -225,14 +233,6 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
             rowsContainer.addView(row)
             rows.add(CommandRow(row, commandInput, routeSpinner, remove))
             updateCommandRowsVisibility()
-        }
-
-        fun updateCommandRowsVisibility() {
-            val multiple = rows.size > 1
-            rows.forEach { commandRow ->
-                commandRow.route.visibility = if (multiple) android.view.View.VISIBLE else android.view.View.GONE
-                commandRow.remove.visibility = if (multiple) android.view.View.VISIBLE else android.view.View.GONE
-            }
         }
 
         receive.commands.ifEmpty { mutableListOf(ReceiveVehicleCommandTrigger("010C")) }.forEach(::addCommandRow)
