@@ -6,6 +6,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.ExpressionVariableD
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.RandomVariableDrive
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableCurvePoint
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.filterCurvePointsToRange
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 import org.junit.Assert.assertEquals
@@ -32,6 +33,48 @@ class VariableControllerTest {
         assertEquals(0.0, drive.evaluate(-10.0, engine()) as Double, 0.000001)
         assertEquals(60.0, drive.evaluate(75.0, engine()) as Double, 0.000001)
         assertEquals(100.0, drive.evaluate(120.0, engine()) as Double, 0.000001)
+    }
+
+    @Test
+    fun curveEvaluatesArithmeticOutputBoundExpressions() {
+        val engine = engine()
+        engine.setVariable("low", 10.0)
+        engine.setVariable("span", 40.0)
+        val drive = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(0.0, 0.0),
+                VariableCurvePoint(100.0, 1.0)
+            ),
+            minimumExpression = "\$low + 5",
+            maximumExpression = "\$low + \$span * 2 + 5"
+        )
+
+        assertEquals(15.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(55.0, drive.evaluate(50.0, engine) as Double, 0.000001)
+        assertEquals(95.0, drive.evaluate(100.0, engine) as Double, 0.000001)
+    }
+
+    @Test
+    fun curvePointsOutsideControllerInputRangeAreRemovedWithoutMovingRemainingPoints() {
+        val points = listOf(
+            VariableCurvePoint(-10.0, 0.0),
+            VariableCurvePoint(20.0, 0.2),
+            VariableCurvePoint(60.0, 0.6),
+            VariableCurvePoint(120.0, 1.0)
+        )
+
+        assertEquals(
+            listOf(
+                VariableCurvePoint(20.0, 0.2),
+                VariableCurvePoint(60.0, 0.6)
+            ),
+            filterCurvePointsToRange(points, 0.0, 100.0)
+        )
+        assertEquals(
+            listOf(VariableCurvePoint(60.0, 0.6)),
+            filterCurvePointsToRange(points, 30.0, 80.0)
+        )
     }
 
     @Test

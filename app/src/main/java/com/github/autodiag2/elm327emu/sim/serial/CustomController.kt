@@ -448,6 +448,12 @@ class CustomController(
         stateMachine.updateVariableController(block)
     }
 
+    fun evaluateNumericExpression(expression: String): Double? =
+        stateMachine.evaluateNumericExpression(expression)
+
+    fun evaluateDisplayExpression(expression: String): String =
+        stateMachine.evaluateDisplayExpression(expression)
+
     fun onShowVariables() {
         val activity = view?.context as? MainActivity ?: return
         val variables = stateMachine.getVariablesSnapshot()

@@ -611,5 +611,9 @@
     <string name="sim_custom_serial_script_variable_controller_axis_unit_named">Unité de %1$s</string>
     <string name="sim_custom_serial_script_variable_controller_axis_minimum_named">Minimum de %1$s</string>
     <string name="sim_custom_serial_script_variable_controller_axis_maximum_named">Maximum de %1$s</string>
+    <string name="sim_custom_serial_script_variable_controller_range_expression_hint">Nombre ou expression, ex. $limite * 2</string>
+    <string name="sim_custom_serial_script_variable_controller_axis_unit_expression_hint">Texte ou expression, ex. km/h ou $unite</string>
+    <string name="sim_custom_serial_script_variable_controller_add_point_hint">X doit être dans la plage d’entrée du contrôleur ; Y doit être compris entre 0 et 1.</string>
+    <string name="sim_custom_serial_script_variable_controller_point_outside_input_range">X doit être compris entre %1$s et %2$s.</string>
     <string name="sim_custom_serial_script_variable_controller_remove">Supprimer la variable</string>
 </resources>

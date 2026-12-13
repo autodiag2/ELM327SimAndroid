@@ -2434,6 +2434,25 @@ class StateMachine(
         }
     }
 
+    fun evaluateNumericExpression(expression: String): Double? {
+        val value = runCatching { expressionEngine.evaluate(expression) }.getOrNull()
+        return when (value) {
+            is Number -> value.toDouble().takeIf { it.isFinite() }
+            is String -> value.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+            else -> null
+        }
+    }
+
+    fun evaluateDisplayExpression(expression: String): String {
+        if (expression.isBlank()) return ""
+        val evaluated = runCatching {
+            expressionEngine.toText(expressionEngine.evaluate(expression))
+        }.getOrNull()
+        return evaluated ?: runCatching {
+            expressionEngine.interpolate(expression)
+        }.getOrDefault(expression)
+    }
+
     fun evaluateSignalValueExpression(expression: String, input: Double): Double =
         expressionEngine.evaluateDoubleWithInput(expression, input)
 
