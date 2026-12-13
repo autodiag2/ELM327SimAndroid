@@ -56,6 +56,35 @@ class VariableControllerTest {
     }
 
     @Test
+    fun controllerPrunesCurvePointsOutsideItsInputRangeWhenEvaluatingDrives() {
+        val curve = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(-10.0, 0.0),
+                VariableCurvePoint(20.0, 0.2),
+                VariableCurvePoint(60.0, 0.6),
+                VariableCurvePoint(120.0, 1.0)
+            )
+        )
+        val controller = VariableControllerBlockController(
+            inputValue = 50.0,
+            inputMinimum = 10.0,
+            inputMaximum = 80.0,
+            drives = mutableListOf(curve)
+        )
+
+        controller.evaluateDrives(engine(), advanceDiscreteDrives = false)
+
+        assertEquals(
+            listOf(
+                VariableCurvePoint(20.0, 0.2),
+                VariableCurvePoint(60.0, 0.6)
+            ),
+            curve.points
+        )
+    }
+
+    @Test
     fun curvePointsOutsideControllerInputRangeAreRemovedWithoutMovingRemainingPoints() {
         val points = listOf(
             VariableCurvePoint(-10.0, 0.0),

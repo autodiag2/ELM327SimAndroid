@@ -388,6 +388,11 @@ class VariableControllerBlockController(
     ) {
         engine.setVariable("input", inputValue)
         drives.forEach { drive ->
+            if (drive is CurveVariableDrive) {
+                val lowerBound = minOf(inputMinimum, inputMaximum)
+                val upperBound = maxOf(inputMinimum, inputMaximum)
+                drive.points.retainAll { it.x >= lowerBound && it.x <= upperBound }
+            }
             val isDiscrete = drive is RandomVariableDrive || drive is CyclicVariableDrive
             if ((!isDiscrete || advanceDiscreteDrives) &&
                 !SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
