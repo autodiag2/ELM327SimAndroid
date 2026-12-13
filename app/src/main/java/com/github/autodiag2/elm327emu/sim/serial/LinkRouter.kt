@@ -55,7 +55,9 @@ object LinkRouter {
 
     private class RouteContext(
         nodes: List<Node>,
-        ignoredIds: Set<Int>
+        ignoredIds: Set<Int>,
+        extraPortXs: List<Float> = emptyList(),
+        extraPortYs: List<Float> = emptyList()
     ) {
         private val nodesById = nodes.associateBy { it.id }
         private val xs: FloatArray
@@ -81,10 +83,10 @@ object LinkRouter {
                         it.y + it.height + CLEARANCE
                     )
                 }
-            val portXs = nodes.map { it.x + it.width / 2f }
+            val portXs = nodes.map { it.x + it.width / 2f } + extraPortXs
             val portYs = nodes.flatMap {
                 listOf(it.y - PORT_STUB, it.y + it.height + PORT_STUB)
-            }
+            } + extraPortYs
             val obstacleLeft = obstacles.minOfOrNull { it.left } ?: (portXs.minOrNull() ?: 0f)
             val obstacleRight = obstacles.maxOfOrNull { it.right } ?: (portXs.maxOrNull() ?: 0f)
             val obstacleTop = obstacles.minOfOrNull { it.top } ?: (portYs.minOrNull() ?: 0f)
@@ -217,8 +219,6 @@ object LinkRouter {
         }
 
         private fun findRoute(start: Point, end: Point): List<Point> {
-            val source = nodesById[edge.from] ?: return emptyList()
-            val target = nodesById[edge.to] ?: return emptyList()
             val startStub = Point(start.x, start.y + PORT_STUB)
             val endStub = Point(end.x, end.y - PORT_STUB)
             val startX = xs.binarySearch(startStub.x)
@@ -354,7 +354,12 @@ object LinkRouter {
         end: Point,
         nodes: List<Node>,
         ignoredIds: Set<Int> = emptySet()
-    ): List<Point> = RouteContext(nodes, ignoredIds).route(start, end)
+    ): List<Point> = RouteContext(
+        nodes,
+        ignoredIds,
+        extraPortXs = listOf(start.x, end.x),
+        extraPortYs = listOf(start.y + PORT_STUB, end.y - PORT_STUB)
+    ).route(start, end)
 
     fun ancestorContainerIds(node: Node, nodes: List<Node>): Set<Int> =
         ancestorContainerIds(node, nodes.associateBy { it.id })
