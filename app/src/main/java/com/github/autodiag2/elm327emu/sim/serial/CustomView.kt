@@ -1047,7 +1047,7 @@ class CustomView(
         }
     }
 
-    private fun getLinkRoutes(): Map<Pair<Int, Int>, List<LinkRouter.Point>> {
+    private fun getLinkRoutes(): Map<Pair<Int, Int>, CachedLinkRoute> {
         if (linkRoutesDirty && !linkRoutesCalculating) {
             val nodes = getLinkRouterNodes()
             val visibleIds = nodes.map { it.id }.toSet()
