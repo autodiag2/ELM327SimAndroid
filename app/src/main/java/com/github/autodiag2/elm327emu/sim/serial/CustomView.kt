@@ -1661,6 +1661,9 @@ class CustomView(
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 stopAutoScroll()
+                if (draggingBlock != null && movedDuringGesture) {
+                    model?.onDataChanged()
+                }
                 draggingBlock = null
                 draggingBlocks = emptyList()
 
