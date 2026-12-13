@@ -874,8 +874,8 @@ open class BlockView(
         val labels = receiveVehicleCommandButtonLabels(receive)
         if (labels.size <= 1) return null
         val nodeWorldPos = getWorldCoords()
-        val titleLayout = createWrappedTextLayout(receive.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
-        val top = nodeWorldPos.y + 24f + (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
+        val top = nodeWorldPos.y + 24f +
+            (cachedTitleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
         return getButtonGridButtonBounds(index, labels, top)
     }
 
@@ -883,9 +883,8 @@ open class BlockView(
         if (model?.contentBlock() !is PathRouterBlockController) return null
         val labels = getPathRouterButtonLabels()
         val nodeWorldPos = getWorldCoords()
-        val title = contentModel().name
-        val titleLayout = createWrappedTextLayout(title, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
-        val top = nodeWorldPos.y + 24f + (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
+        val top = nodeWorldPos.y + 24f +
+            (cachedTitleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
         return getButtonGridButtonBounds(index, labels, top)
     }
 
@@ -1059,7 +1058,7 @@ open class BlockView(
         if (content is VariableControllerBlockController) {
             parentView.model?.updateVariableControllerValue(content)
         }
-        parentView.refresh()
+        parentView.refreshBlockLayout(this)
     }
 
     fun setSignalValueFromWorldX(worldX: Float) {
@@ -1080,7 +1079,7 @@ open class BlockView(
         if (content is VariableControllerBlockController) {
             parentView.model?.updateVariableControllerValue(content)
         }
-        parentView.refresh()
+        parentView.refreshBlockLayout(this)
     }
 
     private fun drawSignalSlider(canvas: Canvas, nodeWorldPos: Coordinates) {
@@ -1188,8 +1187,7 @@ open class BlockView(
         }
 
         isFolded = !isFolded
-        updateContainerBounds()
-        parentView.refresh()
+        parentView.refreshLayoutBounds()
     }
 
     fun containsFoldToggle(x: Float, y: Float): Boolean {
