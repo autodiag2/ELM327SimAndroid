@@ -556,7 +556,6 @@ class CustomView(
     private fun invalidateLinkRoutes() {
         linkRouteVersion++
         linkRoutesDirty = true
-        cachedLinkRoutes = emptyMap()
     }
 
     public fun refreshLayoutBounds() {
