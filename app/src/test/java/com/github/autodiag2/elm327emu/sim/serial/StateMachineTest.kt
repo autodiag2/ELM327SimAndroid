@@ -189,12 +189,17 @@ class StateMachineTest {
     @Test
     fun scriptStartNotifiesHostToClearItsExecutionLog() = runBlocking {
         host = TestHost()
-        host.blocks.add(StartBlockController(id = 199))
+        val start = StartBlockController(id = 199)
+        host.blocks.add(start)
 
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        awaitCondition { !stateMachine.isRunning() }
+        awaitCondition {
+            host.executionStarts == 1 &&
+                start.state == BlockController.State.SUCCESS &&
+                !stateMachine.isRunning()
+        }
 
         assertEquals(1, host.executionStarts)
     }
