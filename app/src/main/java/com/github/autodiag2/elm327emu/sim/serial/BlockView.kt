@@ -78,6 +78,7 @@ open class BlockView(
     private var cachedTitleLayout: StaticLayout? = null
     private var cachedSummaryLayout: StaticLayout? = null
     private var cachedContainerTitleLayout: StaticLayout? = null
+    private val foldIndicatorPath = Path()
 
     init {
         updateTextPaint()
@@ -634,7 +635,8 @@ open class BlockView(
             val centerX = nodeWorldPos.x + width - 28f
             val centerY = nodeWorldPos.y + blockStandardContentPadding
 
-            val path = Path()
+            val path = foldIndicatorPath
+            path.rewind()
 
             if (isFolded) {
                 path.moveTo(centerX - size * 0.7f, centerY - size)
