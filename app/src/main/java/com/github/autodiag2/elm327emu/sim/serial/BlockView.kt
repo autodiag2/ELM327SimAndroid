@@ -45,7 +45,6 @@ open class BlockView(
 ) : ElementView<BlockController>(model = model, context = context) {
 
     companion object {
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val containerTitleHeight = 40f
         private val blockStandardContentPadding: Float = 40f
@@ -72,8 +71,17 @@ open class BlockView(
         }
     }
 
+    private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+
     init {
-        textPaint.textSize = getTextSize()
+        updateTextPaint()
+    }
+
+    private fun updateTextPaint() {
+        val textSize = getTextSize()
+        if (textPaint.textSize != textSize) {
+            textPaint.textSize = textSize
+        }
     }
 
     private fun getExecutionColor(
@@ -138,6 +146,7 @@ open class BlockView(
     // ----- End Temp region -----
 
     public fun updateContainerBounds() {
+        updateTextPaint()
         val children = containerResolveChilds()
         for (childBlock in children) {
             if (childBlock is ContainerBlockController) childBlock.view!!.updateContainerBounds()
@@ -348,6 +357,7 @@ open class BlockView(
     }
 
     private fun updateBlockContentSize() {
+        updateTextPaint()
         val block = model!!
         val content = contentModel()
         if (block is ContainerBlockController) return
