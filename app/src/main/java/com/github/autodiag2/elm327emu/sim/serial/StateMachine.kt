@@ -2046,6 +2046,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 if (tokens.size > 1 && tokens.first().length == headerLength && tokens.first().all { it.digitToIntOrNull(16) != null }) {
                     tokens.removeAt(0)
                     frameText = tokens.joinToString("")
+                } else if (tokens.size == 1 && frameText.length > headerLength && frameText.take(headerLength).all { it.digitToIntOrNull(16) != null }) {
+                    frameText = frameText.drop(headerLength)
                 }
             }
             extractCanIsoTpSingleFramePayload(frameText, can.optBoolean("extendedAddressing", false)) ?: return emptyList()
