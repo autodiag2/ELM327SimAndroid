@@ -1,7 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
-import java.util.PriorityQueue
 import kotlin.math.abs
+
 object LinkRouter {
     data class Point(val x: Float, val y: Float)
 
@@ -39,11 +39,115 @@ object LinkRouter {
         val bottomIndex: Int
     )
 
-    private data class QueueEntry(
-        val state: Int,
-        val cost: Double,
-        val estimate: Double
-    )
+    private class RouteQueue(initialCapacity: Int) {
+        private var states = IntArray(initialCapacity.coerceAtLeast(16))
+        private var costs = DoubleArray(initialCapacity.coerceAtLeast(16))
+        private var estimates = DoubleArray(initialCapacity.coerceAtLeast(16))
+        private var size = 0
+
+        var state: Int = -1
+            private set
+        var cost: Double = Double.POSITIVE_INFINITY
+            private set
+
+        fun clear() {
+            size = 0
+        }
+
+        fun add(state: Int, cost: Double, estimate: Double) {
+            if (size == states.size) {
+                val newSize = states.size * 2
+                states = states.copyOf(newSize)
+                costs = costs.copyOf(newSize)
+                estimates = estimates.copyOf(newSize)
+            }
+
+            var index = size++
+            while (index > 0) {
+                val parent = (index - 1) / 2
+                if (!comesBefore(
+                        estimate,
+                        cost,
+                        state,
+                        estimates[parent],
+                        costs[parent],
+                        states[parent]
+                    )
+                ) {
+                    break
+                }
+                states[index] = states[parent]
+                costs[index] = costs[parent]
+                estimates[index] = estimates[parent]
+                index = parent
+            }
+            states[index] = state
+            costs[index] = cost
+            estimates[index] = estimate
+        }
+
+        fun poll(): Boolean {
+            if (size == 0) return false
+
+            state = states[0]
+            cost = costs[0]
+            val lastIndex = --size
+            if (lastIndex == 0) return true
+
+            val lastState = states[lastIndex]
+            val lastCost = costs[lastIndex]
+            val lastEstimate = estimates[lastIndex]
+            var index = 0
+            while (true) {
+                val left = index * 2 + 1
+                if (left >= size) break
+                val right = left + 1
+                val child = if (
+                    right < size && comesBefore(
+                        estimates[right],
+                        costs[right],
+                        states[right],
+                        estimates[left],
+                        costs[left],
+                        states[left]
+                    )
+                ) right else left
+                if (!comesBefore(
+                        estimates[child],
+                        costs[child],
+                        states[child],
+                        lastEstimate,
+                        lastCost,
+                        lastState
+                    )
+                ) {
+                    break
+                }
+                states[index] = states[child]
+                costs[index] = costs[child]
+                estimates[index] = estimates[child]
+                index = child
+            }
+            states[index] = lastState
+            costs[index] = lastCost
+            estimates[index] = lastEstimate
+            return true
+        }
+
+        private fun comesBefore(
+            firstEstimate: Double,
+            firstCost: Double,
+            firstState: Int,
+            secondEstimate: Double,
+            secondCost: Double,
+            secondState: Int
+        ): Boolean =
+            firstEstimate < secondEstimate ||
+                (firstEstimate == secondEstimate && (
+                    firstCost < secondCost ||
+                        (firstCost == secondCost && firstState < secondState)
+                    ))
+    }
 
     private const val CLEARANCE = 18f
     private const val PORT_STUB = 18f
@@ -70,7 +174,7 @@ object LinkRouter {
         private val below: IntArray
         private val distances: DoubleArray
         private val previous: IntArray
-        private val queue: PriorityQueue<QueueEntry>
+        private val queue: RouteQueue
 
         init {
             val obstacles = nodes
@@ -119,11 +223,7 @@ object LinkRouter {
             pointBlocked = BooleanArray(pointCount)
             distances = DoubleArray(pointCount * 3)
             previous = IntArray(pointCount * 3)
-            queue = PriorityQueue(
-                compareBy<QueueEntry> { it.estimate }
-                    .thenBy { it.cost }
-                    .thenBy { it.state }
-            )
+            queue = RouteQueue(128)
             horizontalBlocked = BooleanArray(rows * (columns - 1).coerceAtLeast(0))
             verticalBlocked = BooleanArray((rows - 1).coerceAtLeast(0) * columns)
 
@@ -279,29 +379,28 @@ object LinkRouter {
                     distances[nextState] = nextCost
                     previous[nextState] = currentState
                     queue.add(
-                        QueueEntry(
-                            nextState,
-                            nextCost,
-                            nextCost + heuristic(neighborIndex)
-                        )
+                        nextState,
+                        nextCost,
+                        nextCost + heuristic(neighborIndex)
                     )
                 }
             }
 
-            queue.add(QueueEntry(initialState, 0.0, heuristic(startIndex)))
+            queue.add(initialState, 0.0, heuristic(startIndex))
             var bestState = -1
-            while (queue.isNotEmpty()) {
-                val current = queue.poll()
-                if (current.cost != distances[current.state]) continue
-                val currentPoint = current.state / 3
+            while (queue.poll()) {
+                val currentState = queue.state
+                val currentCost = queue.cost
+                if (currentCost != distances[currentState]) continue
+                val currentPoint = currentState / 3
                 if (currentPoint == endIndex) {
-                    bestState = current.state
+                    bestState = currentState
                     break
                 }
-                visitNeighbor(current.state, current.cost, left[currentPoint], 1)
-                visitNeighbor(current.state, current.cost, right[currentPoint], 1)
-                visitNeighbor(current.state, current.cost, above[currentPoint], 2)
-                visitNeighbor(current.state, current.cost, below[currentPoint], 2)
+                visitNeighbor(currentState, currentCost, left[currentPoint], 1)
+                visitNeighbor(currentState, currentCost, right[currentPoint], 1)
+                visitNeighbor(currentState, currentCost, above[currentPoint], 2)
+                visitNeighbor(currentState, currentCost, below[currentPoint], 2)
             }
 
             if (bestState < 0) return emptyList()
