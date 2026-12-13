@@ -928,7 +928,7 @@ open class BlockView(
             color = textColor
             textSize = getTextSize()
         }
-        val titleLayout = createWrappedTextLayout(receive.name, commandTextPaint, width - blockStandardContentPadding * 2f)
+        val titleLayout = cachedTitleLayout
         if (titleLayout != null) {
             canvas.save()
             canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
@@ -976,7 +976,7 @@ open class BlockView(
             color = textColor
             textSize = getTextSize()
         }
-        val titleLayout = createWrappedTextLayout(router.name, routerTextPaint, width - blockStandardContentPadding * 2f)
+        val titleLayout = cachedTitleLayout
         if (titleLayout != null) {
             canvas.save()
             canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
