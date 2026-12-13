@@ -800,15 +800,19 @@ class CustomView(
         return LinkView(model = model, context = context, parentView = this)
     }
 
+    private fun rebuildBlockIndex() {
+        blocksById.clear()
+        model?.blocks?.forEach { block ->
+            blocksById[block.id] = block
+        }
+    }
+
     override fun onDraw(
         canvas: Canvas
     ) {
         super.onDraw(canvas)
-        val currentModel = model ?: return
-        blocksById.clear()
-        for (block in currentModel.blocks) {
-            blocksById[block.id] = block
-        }
+        if (model == null) return
+        rebuildBlockIndex()
 
         viewportRect.set(
             -offsetX / scale,
@@ -1828,7 +1832,11 @@ class CustomView(
         if (width <= 0 || height <= 0) return
 
         val blockView = block.view ?: return
-        updateAllLayoutBounds()
+        if (layoutDirty) {
+            updateAllLayoutBounds()
+            layoutDirty = false
+            linkRoutesDirty = true
+        }
 
         val position = blockView.getWorldCoords()
         scale = 1f
