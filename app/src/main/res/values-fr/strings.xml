@@ -597,9 +597,19 @@
     <string name="sim_custom_serial_script_variable_controller_reverse_cycle">Inverser le cycle</string>
     <string name="sim_custom_serial_script_variable_controller_x_axis_unit">Unité de l’axe X</string>
     <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Unité de l’axe Y</string>
-    <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
-    <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_label">Entrée du contrôleur</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_label">Variable cible</string>
     <string name="sim_custom_serial_script_display">Affichage</string>
     <string name="sim_custom_serial_script_align_horizontally">Aligner horizontalement</string>
     <string name="sim_custom_serial_script_align_vertically">Aligner verticalement</string>
+    <string name="sim_custom_serial_script_variable_controller_input_axis_label">Entrée du contrôleur</string>
+    <string name="sim_custom_serial_script_variable_controller_target_axis_label">Variable cible</string>
+    <string name="sim_custom_serial_script_variable_controller_curve_points_named">Points de courbe (%1$s : %2$s, facteur de sortie 0–1, séparés par des virgules)</string>
+    <string name="sim_custom_serial_script_variable_controller_add_point_entry_named">Ajouter un point (%1$s : %2$s, facteur 0–1)</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_point_named">Saisissez un point au format %1$s : %2$s.</string>
+    <string name="sim_custom_serial_script_variable_controller_invalid_output_factor">Les facteurs de sortie doivent être compris entre 0 et 1.</string>
+    <string name="sim_custom_serial_script_variable_controller_axis_unit_named">Unité de %1$s</string>
+    <string name="sim_custom_serial_script_variable_controller_axis_minimum_named">Minimum de %1$s</string>
+    <string name="sim_custom_serial_script_variable_controller_axis_maximum_named">Maximum de %1$s</string>
+    <string name="sim_custom_serial_script_variable_controller_remove">Supprimer la variable</string>
 </resources>

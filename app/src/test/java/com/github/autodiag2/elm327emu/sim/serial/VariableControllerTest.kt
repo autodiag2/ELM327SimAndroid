@@ -17,15 +17,16 @@ class VariableControllerTest {
     private fun engine() = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
 
     @Test
-    fun curveInterpolatesBetweenPointsAndClampsAtEnds() {
+    fun curveInterpolatesNormalizedPointsAndClampsAtConfiguredOutputRange() {
         val drive = CurveVariableDrive(
             "speed",
             mutableListOf(
                 VariableCurvePoint(0.0, 0.0),
-                VariableCurvePoint(50.0, 20.0),
-                VariableCurvePoint(100.0, 100.0)
+                VariableCurvePoint(50.0, 0.2),
+                VariableCurvePoint(100.0, 1.0)
             ),
-            relativeY = false
+            minimum = 0.0,
+            maximum = 100.0
         )
 
         assertEquals(0.0, drive.evaluate(-10.0, engine()) as Double, 0.000001)
@@ -34,7 +35,7 @@ class VariableControllerTest {
     }
 
     @Test
-    fun relativeCurveMapsNormalizedYIntoConfiguredRange() {
+    fun curveMapsNormalizedYIntoConfiguredOutputRange() {
         val drive = CurveVariableDrive(
             "speed",
             mutableListOf(
@@ -49,7 +50,7 @@ class VariableControllerTest {
     }
 
     @Test
-    fun relativeCurveEvaluatesDynamicYBounds() {
+    fun curveEvaluatesDynamicOutputBounds() {
         val engine = engine()
         engine.setVariable("low", 20.0)
         engine.setVariable("high", 60.0)
@@ -128,6 +129,30 @@ class VariableControllerTest {
         controller.advancedModeEnabled = false
 
         assertEquals(false, controller.inputAdvancedMode)
+    }
+
+    @Test
+    fun legacyAbsoluteCurvePointsMigrateToNormalizedOutputRange() {
+        val legacy = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(0.0, 10.0),
+                VariableCurvePoint(100.0, 110.0)
+            )
+        ).toJson().apply {
+            put("relativeY", false)
+            remove("normalizedOutput")
+        }
+
+        val restored = VariableDrive.fromJson(legacy) as CurveVariableDrive
+
+        assertEquals(10.0, restored.minimum, 0.000001)
+        assertEquals(110.0, restored.maximum, 0.000001)
+        assertEquals(0.0, restored.points.first().y, 0.000001)
+        assertEquals(1.0, restored.points.last().y, 0.000001)
+        assertEquals(60.0, restored.evaluate(50.0, engine()) as Double, 0.000001)
+        assertEquals(true, restored.toJson().optBoolean("normalizedOutput"))
+        assertEquals(false, restored.toJson().has("relativeY"))
     }
 
     @Test
