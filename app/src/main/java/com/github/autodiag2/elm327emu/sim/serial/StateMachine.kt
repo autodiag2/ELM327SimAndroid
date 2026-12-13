@@ -2008,6 +2008,12 @@ class StateMachine(
         }
     }
 
+internal fun isCanProtocolForVehicleCommandMatching(
+    protocol: Int,
+    isCan11Bits: Boolean,
+    isCan29Bits: Boolean
+): Boolean = isCan11Bits || isCan29Bits || protocol in 6..12
+
 internal fun extractCanIsoTpSingleFramePayload(
     frameText: String,
     extendedAddressing: Boolean = false,
@@ -2077,7 +2083,11 @@ internal fun extractCanIsoTpSingleFramePayload(
             "isCan29Bits",
             protocol == 7 || protocol == 9 || protocol == 10
         )
-        val canProtocol = isCan11Bits || isCan29Bits || protocol in 6..12
+        val canProtocol = isCanProtocolForVehicleCommandMatching(
+            protocol,
+            isCan11Bits,
+            isCan29Bits
+        )
         val can = elm.optJSONObject("can") ?: JSONObject()
         val autoFormat = can.optBoolean("autoFormat", true)
         logDebug(
