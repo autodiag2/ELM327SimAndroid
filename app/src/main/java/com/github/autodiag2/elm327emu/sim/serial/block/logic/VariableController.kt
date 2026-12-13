@@ -6,23 +6,23 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.MotionEvent
 import android.view.View
+import android.util.TypedValue
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
@@ -47,6 +47,70 @@ import kotlin.math.roundToInt
 enum class VariableDriveType { CURVE, RANDOM, CYCLE, EXPRESSION }
 
 data class VariableCurvePoint(val x: Double, val y: Double)
+
+data class VariableDrivePreview(
+    val value: String? = null,
+    val unit: String? = null,
+    val example: String? = null
+)
+
+internal fun evaluateVariableDrivePreviews(
+    drives: List<VariableDrive>,
+    input: Double,
+    initialVariables: Map<String, Any?>,
+    eolProvider: () -> String
+): Map<String, VariableDrivePreview> {
+    val engine = SerialExpressionEngine(initialVariables.toMutableMap(), eolProvider)
+    engine.setVariable("input", input)
+    val previews = linkedMapOf<String, VariableDrivePreview>()
+
+    for (drive in drives) {
+        val result = runCatching {
+            drive.copyDrive().evaluate(input, engine)
+        }
+        val value = result.getOrNull()
+        if (result.isSuccess &&
+            !SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
+        ) {
+            engine.setVariable(drive.targetVariable, value)
+        }
+        val unit = (drive as? CurveVariableDrive)?.yUnit?.let {
+            evaluatePreviewDisplayExpression(it, engine)
+        }
+        previews[drive.targetVariable] = if (result.isSuccess) {
+            VariableDrivePreview(
+                value = engine.toText(value),
+                unit = unit
+            )
+        } else {
+            VariableDrivePreview(
+                unit = unit,
+                example = when (drive) {
+                    is CurveVariableDrive -> "${drive.minimum}–${drive.maximum}"
+                    is RandomVariableDrive -> "${drive.minimum}–${drive.maximum}"
+                    is CyclicVariableDrive -> drive.legacyValues?.firstOrNull()
+                        ?: "${drive.minimum}–${drive.maximum}"
+                    is ExpressionVariableDrive -> drive.expression
+                }
+            )
+        }
+    }
+
+    return previews
+}
+
+private fun evaluatePreviewDisplayExpression(
+    expression: String,
+    engine: SerialExpressionEngine
+): String? {
+    if (expression.isBlank()) return null
+    val evaluated = runCatching {
+        engine.toText(engine.evaluate(expression))
+    }.getOrNull()
+    return (evaluated ?: runCatching {
+        engine.interpolate(expression)
+    }.getOrDefault(expression)).takeIf { it.isNotBlank() }
+}
 
 sealed class VariableDrive(open var targetVariable: String) {
     abstract val type: VariableDriveType
@@ -507,26 +571,49 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
 
         inputSlider.progress = progressForValue(sliderValue)
         updateSliderValueLabel()
-        inputSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                sliderValue = valueForProgress(progress)
-                updateSliderValueLabel()
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
 
         layout.addAdvancedModeToggle(
             controller,
             listOf(minimumLabel, minimumInput, maximumLabel, maximumInput, valueLabel, valueInput),
             listOf(inputSliderValue, inputSlider)
         )
-        val cards = GridLayout(context).apply {
-            columnCount = 2
-            useDefaultMargins = true
+        val cards = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
         }
         layout.addView(cards)
+        val previewTextViews = mutableListOf<Pair<String, TextView>>()
+
+        fun updateCardPreviews() {
+            val previews = controller.view?.parentView?.model
+                ?.previewVariableDrives(sliderValue, working)
+                .orEmpty()
+            previewTextViews.forEach { (target, textView) ->
+                val preview = previews[target]
+                textView.text = if (preview?.value != null) {
+                    listOfNotNull(
+                        preview.value,
+                        preview.unit?.takeIf { it.isNotBlank() }
+                    ).joinToString(" ")
+                } else {
+                    context.getString(
+                        R.string.sim_custom_serial_script_variable_controller_preview_example,
+                        preview?.example ?: "—"
+                    ) + preview?.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                }
+            }
+        }
+
+        inputSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                sliderValue = valueForProgress(progress)
+                updateSliderValueLabel()
+                updateCardPreviews()
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
         val addButton = Button(context).apply {
             setText(R.string.sim_custom_serial_script_variable_controller_add_drive)
         }
@@ -1147,38 +1234,64 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
 
         refreshCards = {
             cards.removeAllViews()
+            previewTextViews.clear()
             working.forEachIndexed { index, drive ->
-                val card = LinearLayout(context).apply {
+                val row = android.view.LayoutInflater.from(context)
+                    .inflate(R.layout.sim_item, cards, false)
+                val card = row.findViewById<CardView>(R.id.ecu_row_cardview)
+                val content = card.getChildAt(0) as LinearLayout
+                val title = row.findViewById<TextView>(R.id.ecu_title)
+                val preview = row.findViewById<TextView>(R.id.ecu_open)
+                val titleColumn = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(18)
-                    background = GradientDrawable().apply {
-                        setColor(ContextCompat.getColor(context, android.R.color.background_light))
-                        setStroke(1, ContextCompat.getColor(context, android.R.color.darker_gray))
-                        cornerRadius = 12f
-                    }
-                    addView(TextView(context).apply {
-                        text = drive.targetVariable.ifBlank {
-                            context.getString(R.string.sim_custom_serial_script_variable_controller_unnamed_target)
-                        }
-                        textSize = 16f
-                    })
-                    addView(TextView(context).apply {
-                        setText(when (drive.type) {
-                            VariableDriveType.CURVE -> R.string.sim_custom_serial_script_variable_controller_curve
-                            VariableDriveType.RANDOM -> R.string.sim_custom_serial_script_variable_controller_random
-                            VariableDriveType.CYCLE -> R.string.sim_custom_serial_script_variable_controller_cycle
-                            VariableDriveType.EXPRESSION -> R.string.sim_custom_serial_script_variable_controller_expression
-                        })
-                    })
-                    setOnClickListener { openDriveEditor(index) }
                 }
-                cards.addView(card, GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = GridLayout.LayoutParams.WRAP_CONTENT
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    setMargins(4, 4, 4, 4)
+                content.removeView(title)
+                titleColumn.addView(title, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+                titleColumn.addView(TextView(context).apply {
+                    setText(when (drive.type) {
+                        VariableDriveType.CURVE -> R.string.sim_custom_serial_script_variable_controller_curve
+                        VariableDriveType.RANDOM -> R.string.sim_custom_serial_script_variable_controller_random
+                        VariableDriveType.CYCLE -> R.string.sim_custom_serial_script_variable_controller_cycle
+                        VariableDriveType.EXPRESSION -> R.string.sim_custom_serial_script_variable_controller_expression
+                    })
+                    textSize = 12f
+                    val value = TypedValue()
+                    context.theme.resolveAttribute(android.R.attr.textColorSecondary, value, true)
+                    setTextColor(value.data)
                 })
+                content.addView(
+                    titleColumn,
+                    0,
+                    LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1f
+                    )
+                )
+                title.text = drive.targetVariable.ifBlank {
+                    context.getString(R.string.sim_custom_serial_script_variable_controller_unnamed_target)
+                }
+                preview.apply {
+                    text = ""
+                    gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+                    maxWidth = (120 * context.resources.displayMetrics.density).toInt()
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(
+                        (8 * context.resources.displayMetrics.density).toInt(),
+                        0,
+                        0,
+                        0
+                    )
+                }
+                card.setOnClickListener { openDriveEditor(index) }
+                cards.addView(row)
+                previewTextViews.add(drive.targetVariable to preview)
             }
+            updateCardPreviews()
         }
         refreshCards()
         addButton.setOnClickListener { openDriveEditor(null) }

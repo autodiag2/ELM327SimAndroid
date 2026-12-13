@@ -6,6 +6,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.ExpressionVariableD
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.RandomVariableDrive
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableCurvePoint
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.evaluateVariableDrivePreviews
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.filterCurvePointsToRange
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
@@ -82,6 +83,66 @@ class VariableControllerTest {
             ),
             curve.points
         )
+    }
+
+    @Test
+    fun driverPreviewTracksSliderInputAndDisplaysCurveUnit() {
+        val drive = CurveVariableDrive(
+            "speed",
+            mutableListOf(
+                VariableCurvePoint(0.0, 0.0),
+                VariableCurvePoint(100.0, 1.0)
+            ),
+            minimum = 0.0,
+            maximum = 200.0,
+            yUnit = "km/h"
+        )
+
+        val preview = evaluateVariableDrivePreviews(
+            drives = listOf(drive),
+            input = 25.0,
+            initialVariables = emptyMap(),
+            eolProvider = { "\r\n" }
+        ).getValue("speed")
+
+        assertEquals("50", preview.value)
+        assertEquals("km/h", preview.unit)
+    }
+
+    @Test
+    fun driverPreviewEvaluatesEarlierDrivesWithoutChangingTheirState() {
+        val cycle = CyclicVariableDrive(
+            targetVariable = "gear",
+            minimum = 0.0,
+            maximum = 3.0,
+            gearCount = 4,
+            index = 1,
+            reverse = false
+        )
+        val expression = ExpressionVariableDrive("twice", "\$input * 2")
+        val curve = CurveVariableDrive(
+            targetVariable = "speed",
+            points = mutableListOf(
+                VariableCurvePoint(0.0, 0.0),
+                VariableCurvePoint(100.0, 1.0)
+            ),
+            minimumExpression = "\$twice",
+            maximumExpression = "\$twice + 100",
+            yUnit = "km/h"
+        )
+
+        val previews = evaluateVariableDrivePreviews(
+            drives = listOf(cycle, expression, curve),
+            input = 25.0,
+            initialVariables = emptyMap(),
+            eolProvider = { "\r\n" }
+        )
+
+        assertEquals("1", previews.getValue("gear").value)
+        assertEquals("50", previews.getValue("twice").value)
+        assertEquals("75", previews.getValue("speed").value)
+        assertEquals(1, cycle.index)
+        assertEquals("km/h", previews.getValue("speed").unit)
     }
 
     @Test

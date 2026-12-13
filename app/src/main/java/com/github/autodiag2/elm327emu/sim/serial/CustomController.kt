@@ -27,6 +27,8 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.log.LogEntry
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -447,6 +449,11 @@ class CustomController(
     fun updateVariableControllerValue(block: VariableControllerBlockController) {
         stateMachine.updateVariableController(block)
     }
+
+    fun previewVariableDrives(
+        inputValue: Double,
+        drives: List<VariableDrive>
+    ) = stateMachine.previewVariableDrives(inputValue, drives)
 
     fun evaluateNumericExpression(expression: String): Double? =
         stateMachine.evaluateNumericExpression(expression)

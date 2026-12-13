@@ -577,6 +577,7 @@
     <string name="sim_custom_serial_script_variable_controller_random_seed">Random seed</string>
     <string name="sim_custom_serial_script_variable_controller_cycle_values">Cycle values (comma-separated expressions)</string>
     <string name="sim_custom_serial_script_variable_controller_drive_title">Variable drive</string>
+    <string name="sim_custom_serial_script_variable_controller_preview_example">Example: %1$s</string>
     <string name="sim_custom_serial_script_variable_controller_remove">Remove variable</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_target">Enter a valid non-reserved variable name.</string>
     <string name="sim_custom_serial_script_variable_controller_duplicate_target">Each drive must use a different target variable.</string>

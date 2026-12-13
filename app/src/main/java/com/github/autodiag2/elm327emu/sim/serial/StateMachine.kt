@@ -5,6 +5,9 @@ import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.CustomController.*
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrivePreview
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.evaluateVariableDrivePreviews
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
 import kotlinx.coroutines.*
@@ -2433,6 +2436,17 @@ class StateMachine(
             variables.toSortedMap()
         }
     }
+
+    fun previewVariableDrives(
+        inputValue: Double,
+        drives: List<VariableDrive>
+    ): Map<String, VariableDrivePreview> =
+        evaluateVariableDrivePreviews(
+            drives,
+            inputValue,
+            getVariablesSnapshot(),
+            controller::getEol
+        )
 
     fun evaluateNumericExpression(expression: String): Double? {
         val value = runCatching { expressionEngine.evaluate(expression) }.getOrNull()
