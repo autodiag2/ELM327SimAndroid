@@ -76,7 +76,8 @@ sealed class VariableDrive(open var targetVariable: String) {
                         json.optString("minimumExpression").takeIf { it.isNotBlank() },
                         json.optString("maximumExpression").takeIf { it.isNotBlank() },
                         json.optString("xUnit"),
-                        json.optString("yUnit")
+                        json.optString("yUnit"),
+                        json.optBoolean("advancedMode", false)
                     )
                 }
                 VariableDriveType.RANDOM -> RandomVariableDrive(
@@ -121,7 +122,8 @@ class CurveVariableDrive(
     var minimumExpression: String? = null,
     var maximumExpression: String? = null,
     var xUnit: String = "",
-    var yUnit: String = ""
+    var yUnit: String = "",
+    var advancedMode: Boolean = false
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.CURVE
 
@@ -161,7 +163,8 @@ class CurveVariableDrive(
         minimumExpression,
         maximumExpression,
         xUnit,
-        yUnit
+        yUnit,
+        advancedMode
     )
 
     override fun toJson() = JSONObject().apply {
@@ -177,6 +180,7 @@ class CurveVariableDrive(
         put("maximumExpression", maximumExpression.orEmpty())
         put("xUnit", xUnit)
         put("yUnit", yUnit)
+        put("advancedMode", advancedMode)
     }
 }
 
@@ -523,7 +527,12 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             }
             detail.addView(advancedMode)
 
-            fun field(label: Int, value: String, multiline: Boolean = false): Pair<TextView, EditText> {
+            fun field(
+                label: Int,
+                value: String,
+                multiline: Boolean = false,
+                parent: LinearLayout = detail
+            ): Pair<TextView, EditText> {
                 val caption = TextView(context).apply { setText(label) }
                 val input = EditText(context).apply {
                     setText(value)
@@ -535,8 +544,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                         setSingleLine(true)
                     }
                 }
-                detail.addView(caption)
-                detail.addView(input)
+                parent.addView(caption)
+                parent.addView(input)
                 return caption to input
             }
 
@@ -563,10 +572,33 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             val curveText = curveDrive?.points?.joinToString(", ") {
                 it.x.toString() + ":" + it.y.toString()
             } ?: "0:0, 100:1"
+            val defaultControllerNames = setOf(
+                context.getString(R.string.sim_custom_serial_script_block_name_variable_controller),
+                "Variable controller"
+            )
+
+            fun controllerInputAxisName(): String =
+                controller.name.trim().takeIf {
+                    it.isNotBlank() && it !in defaultControllerNames
+                } ?: context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_input_axis_label
+                )
+
+            fun targetVariableAxisName(): String =
+                target.text.toString().trim().ifBlank {
+                    context.getString(
+                        R.string.sim_custom_serial_script_variable_controller_target_axis_label
+                    )
+                }
+
+            val curveAdvancedFields = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+            }
             val (curveLabel, curveInput) = field(
                 R.string.sim_custom_serial_script_variable_controller_curve_points,
                 curveText,
-                true
+                true,
+                curveAdvancedFields
             )
             val relativeY = CheckBox(context).apply {
                 setText(R.string.sim_custom_serial_script_variable_controller_relative_y)
@@ -599,12 +631,13 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             )
             val (pointEntryLabel, pointEntry) = field(
                 R.string.sim_custom_serial_script_variable_controller_add_point_entry,
-                ""
+                "",
+                parent = curveAdvancedFields
             )
             val addPointButton = Button(context).apply {
                 setText(R.string.sim_custom_serial_script_variable_controller_add_point)
             }
-            detail.addView(addPointButton)
+            curveAdvancedFields.addView(addPointButton)
             fun refreshCurveGraph() {
                 val yMinimum = curveMinimum.text.toString().trim().toDoubleOrNull()
                     ?: curveDrive?.minimum
@@ -620,7 +653,9 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     controller.inputMinimum,
                     controller.inputMaximum,
                     yMinimum,
-                    yMaximum
+                    yMaximum,
+                    controllerInputAxisName(),
+                    targetVariableAxisName()
                 )
             }
 
@@ -671,7 +706,11 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 val x = pair.getOrNull(0)?.trim()?.toDoubleOrNull()
                 val y = pair.getOrNull(1)?.trim()?.toDoubleOrNull()
                 if (pair.size != 2 || x == null || y == null || !x.isFinite() || !y.isFinite()) {
-                    pointEntry.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_point)
+                    pointEntry.error = context.getString(
+                        R.string.sim_custom_serial_script_variable_controller_invalid_point_named,
+                        controllerInputAxisName(),
+                        targetVariableAxisName()
+                    )
                     return@setOnClickListener
                 }
                 val points = parsePoints(curveInput.text.toString()).toMutableList()
@@ -719,8 +758,54 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 (current as? ExpressionVariableDrive)?.expression ?: "\$input",
                 true
             )
+            detail.addView(curveAdvancedFields)
+
+            fun refreshCurveLabels() {
+                val inputName = controllerInputAxisName()
+                val outputName = targetVariableAxisName()
+                curveLabel.text = context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_curve_points_named,
+                    inputName,
+                    outputName
+                )
+                pointEntryLabel.text = context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_add_point_entry_named,
+                    inputName,
+                    outputName
+                )
+                xUnitLabel.text = context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_axis_unit_named,
+                    inputName
+                )
+                yUnitLabel.text = context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_axis_unit_named,
+                    outputName
+                )
+                curveMinimumLabel.text = context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_axis_minimum_named,
+                    outputName
+                )
+                curveMaximumLabel.text = context.getString(
+                    R.string.sim_custom_serial_script_variable_controller_axis_maximum_named,
+                    outputName
+                )
+                cycleMinimumLabel.text = curveMinimumLabel.text
+                cycleMaximumLabel.text = curveMaximumLabel.text
+            }
+
+            target.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                    refreshCurveLabels()
+                    refreshCurveGraph()
+                }
+                override fun afterTextChanged(value: Editable?) {}
+            })
+            refreshCurveLabels()
+            refreshCurveGraph()
 
             advancedMode.isChecked = when (current) {
+                is CurveVariableDrive -> current.advancedMode
                 is RandomVariableDrive -> current.seed != 0L
                 is CyclicVariableDrive -> !current.reverse
                 else -> false
@@ -732,13 +817,14 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 val cycleVisibility = if (type == 2) View.VISIBLE else View.GONE
                 val expressionVisibility = if (type == 3) View.VISIBLE else View.GONE
                 val advancedVisibility = if (advancedMode.isChecked) View.VISIBLE else View.GONE
-                advancedMode.visibility = if (randomVisibility == View.VISIBLE || cycleVisibility == View.VISIBLE) {
-                    View.VISIBLE
-                } else {
-                    View.GONE
-                }
-                curveLabel.visibility = curveVisibility
-                curveInput.visibility = curveVisibility
+                advancedMode.visibility = if (
+                    curveVisibility == View.VISIBLE ||
+                    randomVisibility == View.VISIBLE ||
+                    cycleVisibility == View.VISIBLE
+                ) View.VISIBLE else View.GONE
+                curveAdvancedFields.visibility = if (
+                    curveVisibility == View.VISIBLE && advancedMode.isChecked
+                ) View.VISIBLE else View.GONE
                 xUnitLabel.visibility = curveVisibility
                 xUnit.visibility = curveVisibility
                 yUnitLabel.visibility = curveVisibility
@@ -750,9 +836,6 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 curveMaximumLabel.visibility = yRangeVisibility
                 curveMaximum.visibility = yRangeVisibility
                 curveGraph.visibility = curveVisibility
-                pointEntryLabel.visibility = curveVisibility
-                pointEntry.visibility = curveVisibility
-                addPointButton.visibility = curveVisibility
                 randomMinLabel.visibility = randomVisibility
                 randomMin.visibility = randomVisibility
                 randomMaxLabel.visibility = randomVisibility
@@ -850,7 +933,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                                 minimumExpression = minimum.second,
                                 maximumExpression = maximum.second,
                                 xUnit = xUnit.text.toString().trim(),
-                                yUnit = yUnit.text.toString().trim()
+                                yUnit = yUnit.text.toString().trim(),
+                                advancedMode = advancedMode.isChecked
                             )
                         }
                         1 -> {
@@ -1023,6 +1107,8 @@ private class VariableCurveGraphView(context: Context) : View(context) {
     private var relativeY = true
     private var xUnit = ""
     private var yUnit = ""
+    private var xAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_input_axis_label)
+    private var yAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_target_axis_label)
     private var xMinimum = 0.0
     private var xMaximum = 100.0
     private var yMinimum = 0.0
@@ -1050,7 +1136,9 @@ private class VariableCurveGraphView(context: Context) : View(context) {
         xMinimum: Double = this.xMinimum,
         xMaximum: Double = this.xMaximum,
         yMinimum: Double = this.yMinimum,
-        yMaximum: Double = this.yMaximum
+        yMaximum: Double = this.yMaximum,
+        xAxisLabel: String = this.xAxisLabel,
+        yAxisLabel: String = this.yAxisLabel
     ) {
         this.points = points.sortedBy { it.x }
         this.relativeY = relativeY
@@ -1060,6 +1148,8 @@ private class VariableCurveGraphView(context: Context) : View(context) {
         this.xMaximum = xMaximum
         this.yMinimum = yMinimum
         this.yMaximum = yMaximum
+        this.xAxisLabel = xAxisLabel
+        this.yAxisLabel = yAxisLabel
         selectedPointIndex = selectedPointIndex.coerceIn(-1, this.points.lastIndex)
         invalidate()
     }
@@ -1162,19 +1252,19 @@ private class VariableCurveGraphView(context: Context) : View(context) {
             )
         }
 
-        val xAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_x_axis_label) +
+        val xLabel = xAxisLabel +
             xUnit.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
-        val yAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_y_axis_label) +
+        val yLabel = yAxisLabel +
             yUnit.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
         canvas.drawText(
-            yAxisLabel,
+            yLabel,
             bounds.left,
             14f * resources.displayMetrics.density,
             axisPaint
         )
         canvas.drawText(
-            xAxisLabel,
-            bounds.right - axisPaint.measureText(xAxisLabel),
+            xLabel,
+            bounds.right - axisPaint.measureText(xLabel),
             height - 4f * resources.displayMetrics.density,
             axisPaint
         )

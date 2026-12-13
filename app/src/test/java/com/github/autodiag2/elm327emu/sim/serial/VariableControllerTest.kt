@@ -131,6 +131,19 @@ class VariableControllerTest {
     }
 
     @Test
+    fun curveAdvancedModeSurvivesCopyAndJsonRoundTrip() {
+        val drive = CurveVariableDrive("speed", advancedMode = true)
+        val copy = drive.copyDrive() as CurveVariableDrive
+        val restored = VariableDrive.fromJson(drive.toJson()) as CurveVariableDrive
+        val legacy = drive.toJson().apply { remove("advancedMode") }
+        val restoredLegacy = VariableDrive.fromJson(legacy) as CurveVariableDrive
+
+        assertEquals(true, copy.advancedMode)
+        assertEquals(true, restored.advancedMode)
+        assertEquals(false, restoredLegacy.advancedMode)
+    }
+
+    @Test
     fun curveAxisUnitsSurviveCopyAndJsonRoundTrip() {
         val drive = CurveVariableDrive(
             "speed",
