@@ -1112,11 +1112,11 @@ private class VariableCurveGraphView(context: Context) : View(context) {
             (range.second - range.first)
 
     private fun mapTouchToPoint(x: Float, y: Float, bounds: PlotBounds): VariableCurvePoint {
-        val x = canvasToX(x, gestureXMinimum to gestureXMaximum, bounds)
+        val mappedX = canvasToX(x, gestureXMinimum to gestureXMaximum, bounds)
             .coerceIn(gestureXMinimum, gestureXMaximum)
-        val y = canvasToY(y, gestureYMinimum to gestureYMaximum, bounds)
+        val mappedY = canvasToY(y, gestureYMinimum to gestureYMaximum, bounds)
             .coerceIn(gestureYMinimum, gestureYMaximum)
-        return VariableCurvePoint(x, y)
+        return VariableCurvePoint(mappedX, mappedY)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -1125,17 +1125,17 @@ private class VariableCurveGraphView(context: Context) : View(context) {
         if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return
         canvas.drawColor(Color.WHITE)
 
-        val xRange = if (gestureActive) gestureXMinimum to gestureXMaximum else xRange()
-        val yRange = if (gestureActive) gestureYMinimum to gestureYMaximum else yRange()
+        val xScale = if (gestureActive) gestureXMinimum to gestureXMaximum else xRange()
+        val yScale = if (gestureActive) gestureYMinimum to gestureYMaximum else yRange()
         val tickCount = 4
         for (index in 0..tickCount) {
             val fraction = index.toDouble() / tickCount
             val y = bounds.top + (bounds.bottom - bounds.top) * fraction.toFloat()
-            val xValue = xRange.first + (xRange.second - xRange.first) * fraction
+            val xValue = xScale.first + (xScale.second - xScale.first) * fraction
             val yValue = if (relativeY) {
                 yMinimum + (yMaximum - yMinimum) * (1.0 - fraction)
             } else {
-                yRange.second - (yRange.second - yRange.first) * fraction
+                yScale.second - (yScale.second - yScale.first) * fraction
             }
             canvas.drawLine(bounds.left, y, bounds.right, y, gridPaint)
             canvas.drawText(
@@ -1175,16 +1175,16 @@ private class VariableCurveGraphView(context: Context) : View(context) {
         if (points.isEmpty()) return
         val path = Path()
         points.forEachIndexed { index, point ->
-            val x = xToCanvas(point.x, xRange, bounds)
+            val x = xToCanvas(point.x, xScale, bounds)
             val normalizedY = if (relativeY) point.y.coerceIn(0.0, 1.0) else point.y
-            val y = yToCanvas(normalizedY, yRange, bounds)
+            val y = yToCanvas(normalizedY, yScale, bounds)
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         canvas.drawPath(path, curvePaint)
         points.forEach { point ->
-            val x = xToCanvas(point.x, xRange, bounds)
+            val x = xToCanvas(point.x, xScale, bounds)
             val normalizedY = if (relativeY) point.y.coerceIn(0.0, 1.0) else point.y
-            val y = yToCanvas(normalizedY, yRange, bounds)
+            val y = yToCanvas(normalizedY, yScale, bounds)
             canvas.drawCircle(x, y, 5f * resources.displayMetrics.density, pointPaint)
         }
     }
@@ -1200,22 +1200,22 @@ private class VariableCurveGraphView(context: Context) : View(context) {
                     return false
                 }
                 parent?.requestDisallowInterceptTouchEvent(true)
-                val xRange = xRange()
-                val yRange = yRange()
-                gestureXMinimum = xRange.first
-                gestureXMaximum = xRange.second
-                gestureYMinimum = yRange.first
-                gestureYMaximum = yRange.second
+                val xScale = xRange()
+                val yScale = yRange()
+                gestureXMinimum = xScale.first
+                gestureXMaximum = xScale.second
+                gestureYMinimum = yScale.first
+                gestureYMaximum = yScale.second
                 gestureActive = true
                 val density = resources.displayMetrics.density
                 val hitRadius = 20f * density
                 var closestIndex = -1
                 var closestDistance = Float.MAX_VALUE
                 points.forEachIndexed { index, point ->
-                    val pointX = xToCanvas(point.x, xRange, bounds)
+                    val pointX = xToCanvas(point.x, xScale, bounds)
                     val pointY = yToCanvas(
                         if (relativeY) point.y.coerceIn(0.0, 1.0) else point.y,
-                        yRange,
+                        yScale,
                         bounds
                     )
                     val dx = event.x - pointX
