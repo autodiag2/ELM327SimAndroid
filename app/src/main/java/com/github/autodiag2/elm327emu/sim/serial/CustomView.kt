@@ -582,6 +582,17 @@ class CustomView(
     internal fun blockById(id: Int): BlockController? =
         blocksById[id] ?: model?.blocks?.firstOrNull { it.id == id }
 
+    internal fun intersectsViewport(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float
+    ): Boolean =
+        left < viewportRect.right &&
+            right > viewportRect.left &&
+            top < viewportRect.bottom &&
+            bottom > viewportRect.top
+
     public fun addBlock(
         model: BlockController
     ): BlockView {
