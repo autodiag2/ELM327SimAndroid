@@ -72,6 +72,12 @@ open class BlockView(
     }
 
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val titleTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val summaryTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val containerTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private var cachedTitleLayout: StaticLayout? = null
+    private var cachedSummaryLayout: StaticLayout? = null
+    private var cachedContainerTitleLayout: StaticLayout? = null
 
     init {
         updateTextPaint()
@@ -129,11 +135,8 @@ open class BlockView(
         }
     }
 
-    private fun containerResolveChild(childId: Int): BlockController? {
-        return parentView.model!!.blocks.find {
-            it.id == childId
-        }
-    }
+    private fun containerResolveChild(childId: Int): BlockController? =
+        parentView.blockById(childId)
 
     private fun portIsDestination(): Boolean {
         return parentView.hoveredDestination?.model?.id == model!!.id
@@ -156,8 +159,14 @@ open class BlockView(
         val titleWidth = getTextWidth(title)
         val titleRequiredWidth = minOf(maxBlockWidth, titleWidth + blockStandardContentPadding * 2f + 48f)
         val titleTextWidth = titleRequiredWidth - blockStandardContentPadding * 2f - 48f
-        val titleLayout = createWrappedTextLayout(title, TextPaint(textPaint), titleTextWidth)
-        val titleHeight = titleLayout?.height?.toFloat()
+        containerTitlePaint.set(textPaint)
+        containerTitlePaint.color = getThemeColor(android.R.attr.textColor)
+        cachedContainerTitleLayout = createWrappedTextLayout(
+            title,
+            containerTitlePaint,
+            titleTextWidth
+        )
+        val titleHeight = cachedContainerTitleLayout?.height?.toFloat()
             ?: (textPaint.fontMetrics.bottom - textPaint.fontMetrics.top)
         val titleRequiredHeight = titleHeight + blockStandardContentPadding * 2f
         val titleAreaHeight = max(containerTitleHeight, titleHeight + blockStandardContentPadding)
@@ -363,28 +372,48 @@ open class BlockView(
         if (block is ContainerBlockController) return
 
         val receiveVehicleCommands = content as? ReceiveVehicleCommandsBlockController
+        titleTextPaint.set(textPaint)
+        titleTextPaint.color = getThemeColor(android.R.attr.textColor)
+        summaryTextPaint.set(textPaint)
+        summaryTextPaint.color = getThemeColor(android.R.attr.textColorSecondary)
+
         if (content is PathRouterBlockController) {
             val labels = getPathRouterButtonLabels()
             width = getButtonGridWidth(labels, content.name)
-            val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
-            height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels))
+            cachedTitleLayout = createWrappedTextLayout(
+                content.name,
+                titleTextPaint,
+                width - blockStandardContentPadding * 2f
+            )
+            cachedSummaryLayout = null
+            height = max(
+                164f,
+                (cachedTitleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels)
+            )
             return
         }
         if (receiveVehicleCommands != null && receiveVehicleCommands.commands.size > 1) {
             val labels = receiveVehicleCommandButtonLabels(receiveVehicleCommands)
             width = getButtonGridWidth(labels, content.name)
-            val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
-            height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels))
+            cachedTitleLayout = createWrappedTextLayout(
+                content.name,
+                titleTextPaint,
+                width - blockStandardContentPadding * 2f
+            )
+            cachedSummaryLayout = null
+            height = max(
+                164f,
+                (cachedTitleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels)
+            )
             return
         }
 
         val title = getBlockTitle(content)
-        val summary = getSummary().joinToString("\n")
-        val titlePaint = TextPaint(textPaint)
-        val summaryPaint = TextPaint(textPaint)
+        val summaryLines = getSummary()
+        val summary = summaryLines.joinToString("\n")
         val naturalTextWidth = max(
-            titlePaint.measureText(title),
-            summary.split("\n").maxOfOrNull { summaryPaint.measureText(it) } ?: 0f
+            titleTextPaint.measureText(title),
+            summaryLines.maxOfOrNull { summaryTextPaint.measureText(it) } ?: 0f
         )
         width = max(
             if (content.hasSignalSlider()) 300f else 260f,
@@ -392,12 +421,12 @@ open class BlockView(
         )
 
         val contentWidth = width - blockStandardContentPadding * 2f
-        val titleLayout = createWrappedTextLayout(title, titlePaint, contentWidth)
-        val summaryLayout = createWrappedTextLayout(summary, summaryPaint, contentWidth)
+        cachedTitleLayout = createWrappedTextLayout(title, titleTextPaint, contentWidth)
+        cachedSummaryLayout = createWrappedTextLayout(summary, summaryTextPaint, contentWidth)
         val signalSliderHeight = if (content.hasSignalSlider()) 64f * SIGNAL_SLIDER_SCALE else 0f
-        val requiredHeight = (titleLayout?.height ?: 0) +
-            (summaryLayout?.height ?: 0) +
-            (if (summaryLayout == null) 0 else 4) +
+        val requiredHeight = (cachedTitleLayout?.height ?: 0) +
+            (cachedSummaryLayout?.height ?: 0) +
+            (if (cachedSummaryLayout == null) 0 else 4) +
             blockStandardContentPadding * 2f +
             signalSliderHeight
         height = max(if (content.hasSignalSlider()) 180f + 32f else 100f, requiredHeight.toFloat())
@@ -477,7 +506,6 @@ open class BlockView(
             return
         }
 
-        updateBlockContentSize()
         val nodeWorldPos = getWorldCoords()
 
         rect.set(
@@ -485,10 +513,6 @@ open class BlockView(
             nodeWorldPos.y,
             nodeWorldPos.x + width,
             nodeWorldPos.y + height
-        )
-
-        logDebug(
-            "DRAW BLOCK ${model!!.id} at ${rect}"
         )
 
         val selected = isSelected()
@@ -585,11 +609,7 @@ open class BlockView(
             /*
              * Containers have their title near the top.
              */
-            val titleLayout = createWrappedTextLayout(
-                getDisplayTitle(),
-                TextPaint(textPaint).apply { color = textColor },
-                width - blockStandardContentPadding * 2f - 48f
-            )
+            val titleLayout = cachedContainerTitleLayout
             if (titleLayout != null) {
                 canvas.save()
                 canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + blockStandardContentPadding / 2f)
@@ -638,13 +658,7 @@ open class BlockView(
                 } else {
                     content.name
                 }
-                val summaryLines = getSummary()
-
-            logDebug(
-                "Block ${model!!.id} summary lines: ${summaryLines}"
-            )
-
-            val contentLeft =
+                val contentLeft =
                 nodeWorldPos.x + blockStandardContentPadding
 
             val contentRight =
@@ -673,22 +687,8 @@ open class BlockView(
                     contentBottom - contentTop
                 )
 
-            val titlePaint =
-                TextPaint(textPaint).apply {
-                    color = textColor
-                }
-
-            val summaryPaint =
-                TextPaint(textPaint).apply {
-                    color =
-                        getThemeColor(
-                            android.R.attr.textColorSecondary
-                        )
-                }
-
-            val titleLayout = createWrappedTextLayout(title, titlePaint, contentWidth)
-            val summaryText = summaryLines.joinToString("\n")
-            val summaryLayout = createWrappedTextLayout(summaryText, summaryPaint, contentWidth)
+            val titleLayout = cachedTitleLayout
+            val summaryLayout = cachedSummaryLayout
             val totalHeight = (titleLayout?.height ?: 0) +
                 (if (summaryLayout == null) 0 else 4 + summaryLayout.height)
             var currentTop = contentTop + max(0f, (contentHeight - totalHeight) / 2f)
@@ -757,7 +757,7 @@ open class BlockView(
         return controller.links
             .filter { it.from == router.id }
             .mapNotNull { link ->
-                val target = controller.blocks.find { it.id == link.to } ?: return@mapNotNull null
+                val target = controller.blockById(link.to) ?: return@mapNotNull null
                 val targetView = target.view ?: return@mapNotNull null
                 val position = targetView.getWorldCoords()
                 Triple(
