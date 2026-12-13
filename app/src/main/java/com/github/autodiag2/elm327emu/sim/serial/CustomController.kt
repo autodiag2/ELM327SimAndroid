@@ -610,9 +610,6 @@ class CustomController(
             blockView.y = position.y - (parentPosition?.y ?: 0f)
         }
 
-        blocks.filterIsInstance<ContainerBlockController>().forEach {
-            it.view?.updateContainerBounds()
-        }
         onDataChanged()
     }
 
@@ -2060,7 +2057,6 @@ class CustomController(
 
         debugBlockTree()
 
-        view?.refreshLayoutBounds()
         onDataChanged()
         view?.focusBlock(
             blocks.firstOrNull { it is StartBlockController }
