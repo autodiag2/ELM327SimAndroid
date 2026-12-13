@@ -509,11 +509,16 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
         }
         val nameInput = controller.addNameConfigurationEditor(layout)
 
-        fun addField(label: Int, value: String): Pair<TextView, EditText> {
+        fun addField(
+            label: Int,
+            value: String,
+            hint: String? = null
+        ): Pair<TextView, EditText> {
             val caption = TextView(context).apply { setText(label) }
             val input = EditText(context).apply {
                 setSingleLine(true)
                 setText(value)
+                this.hint = hint
             }
             layout.addView(caption)
             layout.addView(input)
@@ -522,15 +527,18 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
 
         val (minimumLabel, minimumInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_minimum,
-            controller.configurationInput("input.min", controller.inputMinimum)
+            controller.configurationInput("input.min", controller.inputMinimum),
+            context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
         )
         val (maximumLabel, maximumInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_maximum,
-            controller.configurationInput("input.max", controller.inputMaximum)
+            controller.configurationInput("input.max", controller.inputMaximum),
+            context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
         )
         val (valueLabel, valueInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_value,
-            controller.configurationInput("input.value", controller.inputValue)
+            controller.configurationInput("input.value", controller.inputValue),
+            context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
         )
         controller.advancedModeEnabled = controller.advancedModeEnabled ||
             listOf("input.min", "input.max", "input.value").any {
@@ -640,6 +648,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             val target = EditText(context).apply {
                 setSingleLine(true)
                 setText(current.targetVariable)
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_target_hint)
             }
             detail.addView(target)
             detail.addView(TextView(context).apply {
@@ -754,7 +763,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 R.string.sim_custom_serial_script_variable_controller_curve_points,
                 curveText,
                 true,
-                curveAdvancedFields
+                curveAdvancedFields,
+                context.getString(R.string.sim_custom_serial_script_variable_controller_curve_points_hint)
             )
             val (xUnitLabel, xUnit) = field(
                 R.string.sim_custom_serial_script_variable_controller_x_axis_unit,
@@ -949,29 +959,35 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             val random = current as? RandomVariableDrive
             val (randomMinLabel, randomMin) = field(
                 R.string.sim_custom_serial_script_variable_controller_random_minimum,
-                random?.minimum?.toString() ?: "0"
+                random?.minimum?.toString() ?: "0",
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_random_minimum_hint)
             )
             val (randomMaxLabel, randomMax) = field(
                 R.string.sim_custom_serial_script_variable_controller_random_maximum,
-                random?.maximum?.toString() ?: "100"
+                random?.maximum?.toString() ?: "100",
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_random_maximum_hint)
             )
             val (seedLabel, seed) = field(
                 R.string.sim_custom_serial_script_variable_controller_random_seed,
-                random?.seed?.toString() ?: "0"
+                random?.seed?.toString() ?: "0",
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_random_seed_hint)
             )
 
             val cycle = current as? CyclicVariableDrive
             val (cycleMinimumLabel, cycleMinimum) = field(
                 R.string.sim_custom_serial_script_variable_controller_y_minimum,
-                cycle?.minimumExpression ?: cycle?.minimum?.toString() ?: "0"
+                cycle?.minimumExpression ?: cycle?.minimum?.toString() ?: "0",
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
             )
             val (cycleMaximumLabel, cycleMaximum) = field(
                 R.string.sim_custom_serial_script_variable_controller_y_maximum,
-                cycle?.maximumExpression ?: cycle?.maximum?.toString() ?: "100"
+                cycle?.maximumExpression ?: cycle?.maximum?.toString() ?: "100",
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
             )
             val (cycleGearsLabel, cycleGears) = field(
                 R.string.sim_custom_serial_script_variable_controller_cycle_gears,
-                (cycle?.legacyValues?.size ?: cycle?.gearCount ?: 4).toString()
+                (cycle?.legacyValues?.size ?: cycle?.gearCount ?: 4).toString(),
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_cycle_gears_hint)
             )
             val reverseCycle = CheckBox(context).apply {
                 setText(R.string.sim_custom_serial_script_variable_controller_reverse_cycle)
@@ -981,7 +997,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             val (expressionLabel, expression) = field(
                 R.string.sim_custom_serial_script_variable_controller_expression,
                 (current as? ExpressionVariableDrive)?.expression ?: "\$input",
-                true
+                true,
+                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_expression_hint)
             )
             detail.addView(curveAdvancedFields)
 
