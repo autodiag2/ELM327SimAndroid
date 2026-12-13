@@ -1317,6 +1317,17 @@ class CustomController(
         addBlock(BlockController.Type.JOIN)
     }
 
+    fun toggleReceiveVehicleCommand(
+        receive: ReceiveVehicleCommandsBlockController,
+        commandIndex: Int
+    ) {
+        if (feedbackIfRunning()) return
+        if (blocks.none { it === receive } || commandIndex !in receive.commands.indices) return
+        val trigger = receive.commands[commandIndex]
+        receive.commands[commandIndex] = trigger.copy(enabled = !trigger.enabled)
+        onDataChanged()
+    }
+
     fun togglePathRouterPath(
         router: BlockController,
         targetId: Int
