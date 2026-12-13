@@ -120,6 +120,71 @@ class PathRouterGraphTest {
     }
 
     @Test
+    fun disabledReceiveVehicleCommandDimsOnlyItsUnreachableBranch() {
+        val nodes = listOf(
+            PathRouterGraph.Node(1, null, isStart = true),
+            PathRouterGraph.Node(2, null),
+            PathRouterGraph.Node(3, null),
+            PathRouterGraph.Node(4, null)
+        )
+        val edges = listOf(
+            PathRouterGraph.Edge(1, 2),
+            PathRouterGraph.Edge(2, 3, disabled = true),
+            PathRouterGraph.Edge(3, 4)
+        )
+
+        val state = PathRouterGraph.evaluate(nodes, edges)
+
+        assertEquals(setOf(3, 4), state.inactiveBlocks)
+        assertTrue(state.isLinkInactive(2, 3))
+        assertTrue(state.isLinkInactive(3, 4))
+    }
+
+    @Test
+    fun anotherIncomingPathKeepsReceiveCommandTargetActive() {
+        val nodes = listOf(
+            PathRouterGraph.Node(1, null, isStart = true),
+            PathRouterGraph.Node(2, null),
+            PathRouterGraph.Node(3, null),
+            PathRouterGraph.Node(4, null),
+            PathRouterGraph.Node(5, null)
+        )
+        val edges = listOf(
+            PathRouterGraph.Edge(1, 2),
+            PathRouterGraph.Edge(2, 4, disabled = true),
+            PathRouterGraph.Edge(1, 3),
+            PathRouterGraph.Edge(3, 4),
+            PathRouterGraph.Edge(4, 5)
+        )
+
+        val state = PathRouterGraph.evaluate(nodes, edges)
+
+        assertTrue(state.inactiveBlocks.isEmpty())
+        assertTrue(state.isLinkInactive(2, 4))
+        assertFalse(state.isBlockInactive(4))
+        assertFalse(state.isBlockInactive(5))
+    }
+
+    @Test
+    fun receiveVehicleCommandButtonLabelsSurviveJsonRoundTrip() {
+        val block = ReceiveVehicleCommandsBlockController(
+            commands = mutableListOf(
+                ReceiveVehicleCommandTrigger("010C", 12, true, "Engine RPM"),
+                ReceiveVehicleCommandTrigger("010D", 13, false, "Vehicle speed")
+            ),
+            id = 10
+        )
+
+        val restored = BlockController.fromJson(block.toJson(), 10, null)
+
+        assertTrue(restored is ReceiveVehicleCommandsBlockController)
+        val commands = (restored as ReceiveVehicleCommandsBlockController).commands
+        assertEquals("Engine RPM", commands[0].buttonLabel)
+        assertEquals("Vehicle speed", commands[1].buttonLabel)
+        assertFalse(commands[1].enabled)
+    }
+
+    @Test
     fun shadowBlocksDoNotCreateExecutionRootsOrPaths() {
         val nodes = listOf(
             PathRouterGraph.Node(1, null, isStart = true),
