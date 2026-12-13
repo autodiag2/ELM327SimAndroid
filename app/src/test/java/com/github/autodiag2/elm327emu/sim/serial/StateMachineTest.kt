@@ -316,6 +316,45 @@ class StateMachineTest {
     }
 
     @Test
+    fun receiveVehicleCommandsSingleCommandContinuesToEveryLinkedPath() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 851)
+        val first = sendBlock(id = 852, text = "FIRST")
+        val second = sendBlock(id = 853, text = "SECOND")
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 854,
+            timeoutMs = 2000,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", first.id))
+        )
+        host.blocks.addAll(listOf(start, receive, first, second))
+        host.links.addAll(listOf(
+            LinkController(start.id, receive.id),
+            LinkController(receive.id, first.id),
+            LinkController(receive.id, second.id)
+        ))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitReceive("010C\\r")
+        sendCommand("010C\\r")
+
+        val replies = setOf(receiveReply(), receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(setOf("FIRST", "SECOND"), replies)
+        assertEquals(BlockController.State.SUCCESS, first.state)
+        assertEquals(BlockController.State.SUCCESS, second.state)
+    }
+
+    @Test
+    fun canIsoTpSingleFrameParserExtractsPayloadAndHonorsExtendedAddressing() {
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("02010C0000000000"))
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("F102010C00000000", true))
+        assertEquals(null, extractCanIsoTpSingleFramePayload("1008010C00000000"))
+        assertEquals(null, extractCanIsoTpSingleFramePayload("02010"))
+    }
+
+    @Test
     fun optimizedVehicleRequestTriggersAllMatchingCommandPaths() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 871)
