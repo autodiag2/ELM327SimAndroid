@@ -21,7 +21,7 @@ import com.github.autodiag2.elm327emu.libautodiag
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val MAX_BLOCK_EXECUTIONS_PER_SECOND = 50
+internal const val MAX_BLOCK_EXECUTIONS_PER_SECOND = 500
 
 class StateMachine(
     private val controller: Host,
