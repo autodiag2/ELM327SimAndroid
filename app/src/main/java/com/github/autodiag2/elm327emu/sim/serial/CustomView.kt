@@ -548,9 +548,17 @@ class CustomView(
         postInvalidate()
     }
 
-    private fun markLayoutDirty() {
-        layoutDirty = true
+    internal fun refreshBlockLayout(block: BlockView) {
+        block.updateBlockContentSize()
+        var parent = block.model?.parent
+        var rootContainer: ContainerBlockController? = null
+        while (parent != null) {
+            if (parent is ContainerBlockController) rootContainer = parent
+            parent = parent.parent
+        }
+        rootContainer?.view?.updateContainerBounds()
         linkRoutesDirty = true
+        invalidate()
     }
 
     internal fun blockById(id: Int): BlockController? = blocksById[id]
@@ -1320,7 +1328,7 @@ class CustomView(
             block.y += worldDy
         }
         blocks.forEach(::updateContainerMembership)
-        markLayoutDirty()
+        linkRoutesDirty = true
 
         invalidate()
     }
