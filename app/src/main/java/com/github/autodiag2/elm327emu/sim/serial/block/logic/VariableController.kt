@@ -615,10 +615,27 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     .sortedBy { it.x }
             }
 
+            fun hasOnlyCompletePoints(value: String): Boolean =
+                value.split(',', ';', '\n').all { item ->
+                    val trimmed = item.trim()
+                    if (trimmed.isEmpty()) {
+                        true
+                    } else {
+                        val pair = trimmed.split(':', limit = 2)
+                        if (pair.size != 2) {
+                            false
+                        } else {
+                            val x = pair[0].trim().toDoubleOrNull()
+                            val y = pair[1].trim().toDoubleOrNull()
+                            x != null && y != null && x.isFinite() && y.isFinite()
+                        }
+                    }
+                }
+
             val curveDrive = current as? CurveVariableDrive
             val curveText = curveDrive?.points?.joinToString(", ") {
                 it.x.toString() + ":" + it.y.toString()
-            } ?: "0:0, 100:1"
+            } ?: "${controller.inputMinimum}:0, ${controller.inputMaximum}:1"
             val defaultControllerNames = setOf(
                 context.getString(R.string.sim_custom_serial_script_block_name_variable_controller),
                 "Variable controller"
@@ -728,9 +745,12 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
 
             fun refreshCurveGraph() {
                 val (xMinimum, xMaximum) = currentControllerInputRange()
-                val parsedPoints = parsePoints(curveInput.text.toString())
+                val rawPoints = curveInput.text.toString()
+                val parsedPoints = parsePoints(rawPoints)
                 val validPoints = filterCurvePointsToRange(parsedPoints, xMinimum, xMaximum)
-                setCurveInputPoints(validPoints)
+                if (hasOnlyCompletePoints(rawPoints) && validPoints.size != parsedPoints.size) {
+                    setCurveInputPoints(validPoints)
+                }
                 val yMinimum = curveMinimum.text.toString().trim().let { raw ->
                     raw.toDoubleOrNull()?.takeIf { it.isFinite() }
                         ?: evaluateNumericExpression(raw)
@@ -1021,7 +1041,17 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     }
                     val drive = when (spinner.selectedItemPosition) {
                         0 -> {
-                            val points = parsePoints(curveInput.text.toString())
+                            val rawPoints = curveInput.text.toString()
+                            if (!hasOnlyCompletePoints(rawPoints)) {
+                                curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_curve)
+                                return@setOnClickListener
+                            }
+                            val (xMinimum, xMaximum) = currentControllerInputRange()
+                            val points = filterCurvePointsToRange(
+                                parsePoints(rawPoints),
+                                xMinimum,
+                                xMaximum
+                            )
                             if (points.size < 2 || points.zipWithNext().any { it.first.x == it.second.x }) {
                                 curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_curve)
                                 return@setOnClickListener
