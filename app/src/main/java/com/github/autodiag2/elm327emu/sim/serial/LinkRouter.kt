@@ -2,9 +2,6 @@ package com.github.autodiag2.elm327emu.sim.serial
 
 import java.util.PriorityQueue
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-
 object LinkRouter {
     data class Point(val x: Float, val y: Float)
 
@@ -71,6 +68,9 @@ object LinkRouter {
         private val right: IntArray
         private val above: IntArray
         private val below: IntArray
+        private val distances: DoubleArray
+        private val previous: IntArray
+        private val queue: PriorityQueue<QueueEntry>
 
         init {
             val obstacles = nodes
@@ -117,6 +117,13 @@ object LinkRouter {
             }
             val pointCount = columns * rows
             pointBlocked = BooleanArray(pointCount)
+            distances = DoubleArray(pointCount * 3)
+            previous = IntArray(pointCount * 3)
+            queue = PriorityQueue(
+                compareBy<QueueEntry> { it.estimate }
+                    .thenBy { it.cost }
+                    .thenBy { it.state }
+            )
             horizontalBlocked = BooleanArray(rows * (columns - 1).coerceAtLeast(0))
             verticalBlocked = BooleanArray((rows - 1).coerceAtLeast(0) * columns)
 
@@ -231,14 +238,9 @@ object LinkRouter {
             val endIndex = endY * columns + endX
             if (pointBlocked[startIndex] || pointBlocked[endIndex]) return emptyList()
 
-            val stateCount = columns * rows * 3
-            val distances = DoubleArray(stateCount) { Double.POSITIVE_INFINITY }
-            val previous = IntArray(stateCount) { -1 }
-            val queue = PriorityQueue(
-                compareBy<QueueEntry> { it.estimate }
-                    .thenBy { it.cost }
-                    .thenBy { it.state }
-            )
+            distances.fill(Double.POSITIVE_INFINITY)
+            previous.fill(-1)
+            queue.clear()
             val initialState = startIndex * 3
             distances[initialState] = 0.0
 
