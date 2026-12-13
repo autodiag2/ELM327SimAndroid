@@ -579,7 +579,8 @@ class CustomView(
         invalidate()
     }
 
-    internal fun blockById(id: Int): BlockController? = blocksById[id]
+    internal fun blockById(id: Int): BlockController? =
+        blocksById[id] ?: model?.blocks?.firstOrNull { it.id == id }
 
     public fun addBlock(
         model: BlockController
