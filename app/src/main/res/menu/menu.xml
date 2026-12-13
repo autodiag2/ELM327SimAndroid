@@ -290,6 +290,24 @@
             android:title="@string/sim_custom_serial_script_export_share" />
     </group>
 
+    <group android:id="@+id/action_menu_group_sim_custom_serial_script_multiple_blocks_selected">
+        <item
+            android:id="@+id/sim_custom_serial_script_display_menu"
+            android:title="@string/sim_custom_serial_script_display">
+            <menu>
+                <item
+                    android:id="@+id/sim_action_menu_back_display"
+                    android:title="@string/sim_custom_serial_script_menu_back" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_align_horizontally"
+                    android:title="@string/sim_custom_serial_script_align_horizontally" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_align_vertically"
+                    android:title="@string/sim_custom_serial_script_align_vertically" />
+            </menu>
+        </item>
+    </group>
+
     <group android:id="@+id/action_menu_group_sim_custom_serial_script_any_element_selected">
         <item
             android:id="@+id/sim_custom_serial_script_del"

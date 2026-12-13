@@ -483,6 +483,84 @@ class CustomController(
             .show()
     }
 
+    private fun selectedBlocksForAlignment(): List<BlockController> {
+        val selected = selectedBlocks.mapNotNull { id ->
+            blocks.find { it.id == id }
+        }.filter { block ->
+            block.view != null && !hasFoldedAncestor(block)
+        }
+        val selectedIds = selected.map { it.id }.toSet()
+
+        return selected.filter { block ->
+            var ancestor = block.parent
+            var hasSelectedAncestor = false
+            while (ancestor != null) {
+                if (ancestor.id in selectedIds) {
+                    hasSelectedAncestor = true
+                    break
+                }
+                ancestor = ancestor.parent
+            }
+            !hasSelectedAncestor
+        }
+    }
+
+    private fun hasFoldedAncestor(block: BlockController): Boolean {
+        var ancestor = block.parent
+        while (ancestor != null) {
+            if (ancestor.view?.isFolded == true) return true
+            ancestor = ancestor.parent
+        }
+        return false
+    }
+
+    fun canAlignSelectedBlocks(): Boolean = selectedBlocksForAlignment().size >= 2
+
+    fun alignSelectedBlocksHorizontally() {
+        alignSelectedBlocks(horizontal = true)
+    }
+
+    fun alignSelectedBlocksVertically() {
+        alignSelectedBlocks(horizontal = false)
+    }
+
+    private fun alignSelectedBlocks(horizontal: Boolean) {
+        if (feedbackIfRunning()) return
+        val selected = selectedBlocksForAlignment()
+        if (selected.size < 2) return
+
+        val items = selected.map { block ->
+            val blockView = block.view!!
+            val position = blockView.getWorldCoords()
+            BlockAlignmentItem(
+                block.id,
+                position.x,
+                position.y,
+                blockView.width,
+                blockView.height
+            )
+        }
+        val alignedPositions = if (horizontal) {
+            BlockAlignment.horizontally(items)
+        } else {
+            BlockAlignment.vertically(items)
+        }
+        val positionsById = alignedPositions.associateBy { it.id }
+
+        for (block in selected) {
+            val blockView = block.view ?: continue
+            val position = positionsById[block.id] ?: continue
+            val parentPosition = block.parent?.view?.getWorldCoords()
+            blockView.x = position.x - (parentPosition?.x ?: 0f)
+            blockView.y = position.y - (parentPosition?.y ?: 0f)
+        }
+
+        blocks.filterIsInstance<ContainerBlockController>().forEach {
+            it.view?.updateContainerBounds()
+        }
+        onDataChanged()
+    }
+
     fun isBlockSelected(
         block: Any?
     ): Boolean {

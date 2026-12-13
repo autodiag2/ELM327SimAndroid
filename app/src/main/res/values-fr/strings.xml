@@ -599,4 +599,7 @@
     <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Unité de l’axe Y</string>
     <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
     <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
+    <string name="sim_custom_serial_script_display">Affichage</string>
+    <string name="sim_custom_serial_script_align_horizontally">Aligner horizontalement</string>
+    <string name="sim_custom_serial_script_align_vertically">Aligner verticalement</string>
 </resources>

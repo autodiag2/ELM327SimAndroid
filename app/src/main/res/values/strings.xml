@@ -690,4 +690,7 @@
     <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Y axis unit</string>
     <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
     <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
+    <string name="sim_custom_serial_script_display">Display</string>
+    <string name="sim_custom_serial_script_align_horizontally">Align horizontally</string>
+    <string name="sim_custom_serial_script_align_vertically">Align vertically</string>
 </resources>

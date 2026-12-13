@@ -578,4 +578,7 @@
     <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Y 轴单位</string>
     <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
     <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
+    <string name="sim_custom_serial_script_display">显示</string>
+    <string name="sim_custom_serial_script_align_horizontally">水平对齐</string>
+    <string name="sim_custom_serial_script_align_vertically">垂直对齐</string>
 </resources>

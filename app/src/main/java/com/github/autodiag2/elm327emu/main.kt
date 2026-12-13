@@ -329,6 +329,7 @@ class MainActivity : AppCompatActivity() {
         )
         var simCustomSerialScreenIsSomeSelection = false
         var simCustomSerialScreenCanShadowCopy = false
+        var simCustomSerialScreenCanAlignBlocks = false
         if ( activeScreen is CustomViewContainer ) {
             val simCustomSerialScreenContainer = activeScreen as CustomViewContainer
             val simCustomSerialScreen = simCustomSerialScreenContainer.customView
@@ -341,12 +342,16 @@ class MainActivity : AppCompatActivity() {
                 selectedBlock != null &&
                     selectedBlock !is com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController &&
                     customController.selectedLinks.isEmpty()
+            simCustomSerialScreenCanAlignBlocks = customController.canAlignSelectedBlocks()
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenIsSomeSelection
         )
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_block_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenCanShadowCopy
+        )
+        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_multiple_blocks_selected,
+            activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
         )
 
         return super.onPrepareOptionsMenu(menu)
@@ -547,6 +552,7 @@ class MainActivity : AppCompatActivity() {
                     R.id.sim_action_menu_back_send,
                     R.id.sim_action_menu_back_receive,
                     R.id.sim_action_menu_back_execution,
+                    R.id.sim_action_menu_back_display,
                     R.id.sim_action_menu_back_import,
                     R.id.sim_action_menu_back_export
                 )
@@ -622,6 +628,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.sim_action_menu_back_execution,
+            R.id.sim_action_menu_back_display,
             R.id.sim_action_menu_back_import,
             R.id.sim_action_menu_back_export -> {
                 navigateActionMenuTo()
@@ -853,6 +860,14 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_show_variables -> {
                 service!!.sim.customSerialScreen.onShowVariables()
+                true
+            }
+            R.id.sim_custom_serial_script_align_horizontally -> {
+                service!!.sim.customSerialScreen.alignSelectedBlocksHorizontally()
+                true
+            }
+            R.id.sim_custom_serial_script_align_vertically -> {
+                service!!.sim.customSerialScreen.alignSelectedBlocksVertically()
                 true
             }
             R.id.logview_search -> {
