@@ -6,17 +6,19 @@ import org.junit.Test
 
 class BlockControllerTest {
     @Test
-    fun startBlockDoesNotOpenConfigurationWhenAdded() {
+    fun blocksDoNotOpenConfigurationWhenAddedByDefault() {
         assertFalse(StartBlockController().shouldOpenConfigurationOnAdd)
-    }
-
-    @Test
-    fun gateBlocksDoNotOpenConfigurationWhenAdded() {
         assertFalse(JoinBlockController().shouldOpenConfigurationOnAdd)
+        assertFalse(DelayBlockController().shouldOpenConfigurationOnAdd)
+        assertFalse(LogBlockController().shouldOpenConfigurationOnAdd)
     }
 
     @Test
-    fun configurableBlocksOpenConfigurationWhenAdded() {
-        assertTrue(DelayBlockController().shouldOpenConfigurationOnAdd)
+    fun blockCanOptInToOpeningConfigurationWhenAdded() {
+        val block = object : BlockController() {
+            override val shouldOpenConfigurationOnAdd = true
+        }
+
+        assertTrue(block.shouldOpenConfigurationOnAdd)
     }
 }

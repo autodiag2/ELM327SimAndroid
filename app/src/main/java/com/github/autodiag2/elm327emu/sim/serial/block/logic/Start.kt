@@ -27,9 +27,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class StartBlockController(name: String = "Start", view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    BlockController(name = name, view = view, parent = parent, id = id) {
-    override val shouldOpenConfigurationOnAdd = false
-}
+    BlockController(name = name, view = view, parent = parent, id = id)
 
 internal object StartBlockBehavior : BlockControllerBehavior {
     override val typeName = "start"
