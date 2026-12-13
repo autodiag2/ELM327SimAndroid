@@ -382,6 +382,14 @@ class StateMachineTest {
     }
 
     @Test
+    fun canProtocolFlagsTakePrecedenceOverScriptManagedProtocolVariable() {
+        assertTrue(isCanProtocolForVehicleCommandMatching(5, true, false))
+        assertTrue(isCanProtocolForVehicleCommandMatching(5, false, true))
+        assertTrue(isCanProtocolForVehicleCommandMatching(6, false, false))
+        assertFalse(isCanProtocolForVehicleCommandMatching(5, false, false))
+    }
+
+    @Test
     fun canIsoTpSingleFrameParserExtractsVehiclePayloadAndIgnoresCanSpecificBytes() {
         assertEquals("010C", extractCanIsoTpSingleFramePayload("02010C0000000000"))
         assertEquals("010C", extractCanIsoTpSingleFramePayload("F102010C00000000", true))

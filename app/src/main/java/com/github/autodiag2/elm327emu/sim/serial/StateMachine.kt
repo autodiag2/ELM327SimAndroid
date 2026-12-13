@@ -2068,12 +2068,24 @@ internal fun extractCanIsoTpSingleFramePayload(
         val spaces = elm.optBoolean("spaces", variables["spaces"] as? Boolean ?: true)
         val lineEnding = expressionEngine.getEol()
         val rawInput = bytes.toString(Charsets.ISO_8859_1).trim()
-        val protocol = currentDiagnosticProtocol()
-        val canProtocol = protocol in 6..12
+        val protocol = elm.optInt("protocol", -1).takeIf { it >= 0 } ?: currentDiagnosticProtocol()
+        val isCan11Bits = elm.optBoolean(
+            "isCan11Bits",
+            protocol == 6 || protocol == 8 || protocol == 11 || protocol == 12
+        )
+        val isCan29Bits = elm.optBoolean(
+            "isCan29Bits",
+            protocol == 7 || protocol == 9 || protocol == 10
+        )
+        val canProtocol = isCan11Bits || isCan29Bits || protocol in 6..12
         val can = elm.optJSONObject("can") ?: JSONObject()
         val autoFormat = can.optBoolean("autoFormat", true)
+        logDebug(
+            "protocol=$protocol isCan11Bits=$isCan11Bits isCan29Bits=$isCan29Bits " +
+                "canProtocol=$canProtocol autoFormat=$autoFormat rawInput=$rawInput"
+        )
         val query = if (canProtocol && !autoFormat) {
-            val headerLength = if (elm.optBoolean("isCan29Bits", protocol == 7 || protocol == 9 || protocol == 10)) 8 else 3
+            val headerLength = if (isCan29Bits) 8 else 3
             extractCanIsoTpSingleFramePayload(
                 rawInput,
                 can.optBoolean("extendedAddressing", false),
@@ -2082,6 +2094,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         } else {
             rawInput
         }
+        logDebug("query=$query")
         val requests = VehicleCommandQueryParser.parse(query, lineEnding)
         if (requests.isEmpty()) return emptyList()
 
