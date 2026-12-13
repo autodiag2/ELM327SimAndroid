@@ -26,6 +26,16 @@ import android.view.LayoutInflater
 import com.github.autodiag2.elm327emu.MainActivity
 import android.util.Log
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.Executors
+
+private object CustomLinkRouteExecutor {
+    val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "CustomSerialLinkRouter").apply { isDaemon = true }
+    }
+    val mainHandler = Handler(Looper.getMainLooper())
+}
 
 class CustomViewContainer(context: Context) : FrameLayout(context) {
     var customView: CustomView
@@ -98,6 +108,8 @@ class CustomView(
     private var layoutDirty = true
     private var linkRoutesDirty = true
     private var pathRouterStateDirty = true
+    private var linkRoutesCalculating = false
+    private var linkRouteVersion = 0
     private var cachedLinkRoutes: Map<Pair<Int, Int>, List<LinkRouter.Point>> = emptyMap()
 
     private val gestureDetector: GestureDetector
@@ -541,9 +553,15 @@ class CustomView(
         }
     }
 
+    private fun invalidateLinkRoutes() {
+        linkRouteVersion++
+        linkRoutesDirty = true
+        cachedLinkRoutes = emptyMap()
+    }
+
     public fun refreshLayoutBounds() {
         layoutDirty = true
-        linkRoutesDirty = true
+        invalidateLinkRoutes()
         pathRouterStateDirty = true
         postInvalidate()
     }
@@ -557,7 +575,7 @@ class CustomView(
             parent = parent.parent
         }
         rootContainer?.view?.updateContainerBounds()
-        linkRoutesDirty = true
+        invalidateLinkRoutes()
         invalidate()
     }
 
@@ -998,25 +1016,32 @@ class CustomView(
     }
 
     private fun getLinkRoutes(): Map<Pair<Int, Int>, List<LinkRouter.Point>> {
-        if (linkRoutesDirty) {
-            cachedLinkRoutes = calculateLinkRoutes()
-            linkRoutesDirty = false
+        if (linkRoutesDirty && !linkRoutesCalculating) {
+            val nodes = getLinkRouterNodes()
+            val visibleIds = nodes.map { it.id }.toSet()
+            val edges = model?.links.orEmpty()
+                .filter { it.from in visibleIds && it.to in visibleIds }
+                .map { LinkRouter.Edge(it.from, it.to) }
+            val requestVersion = linkRouteVersion
+            linkRoutesCalculating = true
+            CustomLinkRouteExecutor.executor.execute {
+                val routes = try {
+                    LinkRouter.route(nodes, edges)
+                } catch (error: Exception) {
+                    Log.e("sim.serial.CustomView", "Failed to route custom serial links", error)
+                    emptyMap()
+                }
+                CustomLinkRouteExecutor.mainHandler.post {
+                    if (requestVersion == linkRouteVersion) {
+                        cachedLinkRoutes = routes
+                        linkRoutesDirty = false
+                    }
+                    linkRoutesCalculating = false
+                    postInvalidate()
+                }
+            }
         }
         return cachedLinkRoutes
-    }
-
-    private fun calculateLinkRoutes(): Map<Pair<Int, Int>, List<LinkRouter.Point>> {
-        val nodes = getLinkRouterNodes()
-        val visibleIds = nodes.map { it.id }.toSet()
-        val edges = model?.links.orEmpty()
-            .filter { it.from in visibleIds && it.to in visibleIds }
-            .map {
-                LinkRouter.Edge(
-                    it.from,
-                    it.to
-                )
-            }
-        return LinkRouter.route(nodes, edges)
     }
 
     private fun drawLinkPreview(
@@ -1327,7 +1352,7 @@ class CustomView(
             block.y += worldDy
         }
         blocks.forEach(::updateContainerMembership)
-        linkRoutesDirty = true
+        invalidateLinkRoutes()
 
         invalidate()
     }
