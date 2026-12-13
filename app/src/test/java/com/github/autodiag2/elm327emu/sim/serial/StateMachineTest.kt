@@ -383,17 +383,19 @@ class StateMachineTest {
 
     @Test
     fun canProtocolFlagsTakePrecedenceOverScriptManagedProtocolVariable() {
-        assertTrue(isCanProtocolForVehicleCommandMatching(5, true, false))
-        assertTrue(isCanProtocolForVehicleCommandMatching(5, false, true))
-        assertTrue(isCanProtocolForVehicleCommandMatching(6, false, false))
-        assertFalse(isCanProtocolForVehicleCommandMatching(5, false, false))
+        stateMachine = StateMachine(TestHost())
+        assertTrue(stateMachine.isCanProtocolForVehicleCommandMatching(5, true, false))
+        assertTrue(stateMachine.isCanProtocolForVehicleCommandMatching(5, false, true))
+        assertTrue(stateMachine.isCanProtocolForVehicleCommandMatching(6, false, false))
+        assertFalse(stateMachine.isCanProtocolForVehicleCommandMatching(5, false, false))
     }
 
     @Test
     fun canAutoFormatOffMatchesPciAndObdDataWithoutRequiringCanIdWhenHeadersAreEnabled() {
+        stateMachine = StateMachine(TestHost())
         val rawRequest = "02010C"
 
-        val normalized = normalizeVehicleCommandInputForMatching(
+        val normalized = stateMachine.normalizeVehicleCommandInputForMatching(
             rawRequest,
             canProtocol = true,
             autoFormat = false,
@@ -403,15 +405,16 @@ class StateMachineTest {
         assertEquals("010C", normalized)
         assertEquals(
             listOf("010C"),
-            VehicleCommandQueryParser.parse(normalized!!, "\\r")
+            VehicleCommandQueryParser.parse(normalized!!, "\r")
         )
     }
 
     @Test
     fun canAutoFormatOnMatchesUnframedObdCommand() {
+        stateMachine = StateMachine(TestHost())
         assertEquals(
             "010C",
-            normalizeVehicleCommandInputForMatching(
+            stateMachine.normalizeVehicleCommandInputForMatching(
                 "010C",
                 canProtocol = true,
                 autoFormat = true,
@@ -422,25 +425,26 @@ class StateMachineTest {
 
     @Test
     fun canIsoTpSingleFrameParserExtractsVehiclePayloadAndIgnoresCanSpecificBytes() {
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("02010C0000000000"))
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("F102010C00000000", true))
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("7E8 02 01 0C 00 00 00 00", canHeaderLength = 3))
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("7E802010C00000000", canHeaderLength = 3))
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("18DAF110 02 01 0C 00 00 00 00", canHeaderLength = 8))
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("18 DA F1 10 02 01 0C 00 00 00 00", canHeaderLength = 8))
-        assertEquals("010C", extractCanIsoTpSingleFramePayload("F1 02 01 0C 00 00 00 00", extendedAddressing = true))
-        assertEquals(null, extractCanIsoTpSingleFramePayload("1008010C00000000"))
-        assertEquals(null, extractCanIsoTpSingleFramePayload("02010"))
+        stateMachine = StateMachine(TestHost())
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("02010C0000000000"))
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("F102010C00000000", true))
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("7E8 02 01 0C 00 00 00 00", canHeaderLength = 3))
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("7E802010C00000000", canHeaderLength = 3))
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("18DAF110 02 01 0C 00 00 00 00", canHeaderLength = 8))
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("18 DA F1 10 02 01 0C 00 00 00 00", canHeaderLength = 8))
+        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("F1 02 01 0C 00 00 00 00", extendedAddressing = true))
+        assertEquals(null, stateMachine.extractCanIsoTpSingleFramePayload("1008010C00000000"))
+        assertEquals(null, stateMachine.extractCanIsoTpSingleFramePayload("02010"))
         assertEquals(
             listOf("010C"),
             VehicleCommandQueryParser.parse(
-                extractCanIsoTpSingleFramePayload("02010C0000000000")!!,
+                stateMachine.extractCanIsoTpSingleFramePayload("02010C0000000000")!!,
                 "\r"
             )
         )
         assertEquals(
             "010C",
-            extractCanIsoTpSingleFramePayload(
+            stateMachine.extractCanIsoTpSingleFramePayload(
                 "7E8 F1 02 01 0C 00 00 00 00",
                 extendedAddressing = true,
                 canHeaderLength = 3
