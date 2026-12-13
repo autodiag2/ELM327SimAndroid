@@ -934,11 +934,17 @@ class CustomView(
         }
         val edges = currentModel.links.map { link ->
             val from = blocksById[link.from]
+            val disabled = when (from) {
+                is PathRouterBlockController ->
+                    link.to in from.disabledPathTargets
+                is ReceiveVehicleCommandsBlockController ->
+                    from.commands.size > 1 && from.commands.none { it.targetId == link.to && it.enabled }
+                else -> false
+            }
             PathRouterGraph.Edge(
                 from = link.from,
                 to = link.to,
-                disabled = (from as? PathRouterBlockController)
-                    ?.disabledPathTargets?.contains(link.to) == true
+                disabled = disabled
             )
         }
         return PathRouterGraph.evaluate(nodes, edges)
