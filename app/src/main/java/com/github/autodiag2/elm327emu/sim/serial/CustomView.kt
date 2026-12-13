@@ -104,13 +104,20 @@ class CustomView(
     private val blocksById = mutableMapOf<Int, BlockController>()
     private val viewportRect = RectF()
     private val blockBoundsRect = RectF()
-    private val linkBoundsRect = RectF()
+    private var blockIndexDirty = true
     private var layoutDirty = true
     private var linkRoutesDirty = true
     private var pathRouterStateDirty = true
     private var linkRoutesCalculating = false
     private var linkRouteVersion = 0
-    private var cachedLinkRoutes: Map<Pair<Int, Int>, List<LinkRouter.Point>> = emptyMap()
+    private data class CachedLinkRoute(
+        val points: List<LinkRouter.Point>,
+        val left: Float,
+        val top: Float,
+        val right: Float,
+        val bottom: Float
+    )
+    private var cachedLinkRoutes: Map<Pair<Int, Int>, CachedLinkRoute> = emptyMap()
     private var linkPreviewFromId: Int? = null
     private var linkPreviewToId: Int? = null
     private var linkPreviewGeometryVersion = -1
@@ -566,6 +573,7 @@ class CustomView(
     }
 
     public fun refreshLayoutBounds() {
+        blockIndexDirty = true
         layoutDirty = true
         invalidateLinkRoutes()
         pathRouterStateDirty = true
@@ -822,6 +830,7 @@ class CustomView(
         model?.blocks?.forEach { block ->
             blocksById[block.id] = block
         }
+        blockIndexDirty = false
     }
 
     override fun onDraw(
@@ -829,7 +838,7 @@ class CustomView(
     ) {
         super.onDraw(canvas)
         if (model == null) return
-        rebuildBlockIndex()
+        if (blockIndexDirty) rebuildBlockIndex()
 
         viewportRect.set(
             -offsetX / scale,
@@ -960,22 +969,19 @@ class CustomView(
         val routes = getLinkRoutes()
         for (link in model!!.links) {
             val route = routes[Pair(link.from, link.to)] ?: continue
-            if (route.size < 2) continue
-
-            linkBoundsRect.set(
-                route.minOf { it.x },
-                route.minOf { it.y },
-                route.maxOf { it.x },
-                route.maxOf { it.y }
-            )
-            linkBoundsRect.inset(-40f, -40f)
-
-            if (!RectF.intersects(viewportRect, linkBoundsRect)) {
+            if (route.points.size < 2) continue
+            if (!intersectsViewport(
+                    route.left - 40f,
+                    route.top - 40f,
+                    route.right + 40f,
+                    route.bottom + 40f
+                )
+            ) {
                 continue
             }
 
             val alpha = if (pathRouterState.isLinkInactive(link.from, link.to)) 76 else 255
-            link.view?.draw(canvas, route, alpha)
+            link.view?.draw(canvas, route.points, alpha)
         }
     }
 
@@ -1048,7 +1054,19 @@ class CustomView(
             linkRoutesCalculating = true
             CustomLinkRouteExecutor.executor.execute {
                 val routes = try {
-                    LinkRouter.route(nodes, edges)
+                    LinkRouter.route(nodes, edges).mapValues { (_, points) ->
+                        var left = Float.POSITIVE_INFINITY
+                        var top = Float.POSITIVE_INFINITY
+                        var right = Float.NEGATIVE_INFINITY
+                        var bottom = Float.NEGATIVE_INFINITY
+                        for (point in points) {
+                            left = min(left, point.x)
+                            top = min(top, point.y)
+                            right = max(right, point.x)
+                            bottom = max(bottom, point.y)
+                        }
+                        CachedLinkRoute(points, left, top, right, bottom)
+                    }
                 } catch (error: Exception) {
                     Log.e("sim.serial.CustomView", "Failed to route custom serial links", error)
                     emptyMap()
@@ -1358,7 +1376,7 @@ class CustomView(
 
         for (link in model!!.links) {
             val route = routes[Pair(link.from, link.to)] ?: continue
-            val distance = link.view?.distanceToRoute(x, y, route) ?: continue
+            val distance = link.view?.distanceToRoute(x, y, route.points) ?: continue
             if (distance <= sensitivity && distance < closestDistance) {
                 closest = link.view
                 closestDistance = distance
@@ -1921,8 +1939,8 @@ class CustomView(
         if (width <= 0 || height <= 0) return
 
         val blockView = block.view ?: return
+        if (blockIndexDirty) rebuildBlockIndex()
         if (layoutDirty) {
-            rebuildBlockIndex()
             updateAllLayoutBounds()
             layoutDirty = false
             linkRoutesDirty = true
