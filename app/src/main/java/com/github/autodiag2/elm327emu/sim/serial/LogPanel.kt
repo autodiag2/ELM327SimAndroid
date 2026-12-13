@@ -50,6 +50,19 @@ class LogPanel(val custom: CustomController) {
         }
     }
 
+    fun clear() {
+        if (!::container.isInitialized || !::panel.isInitialized) return
+        container.post {
+            val logText = panel.findViewById<TextView>(R.id.custom_serial_log_text)
+            val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
+            logText.text = ""
+            scroll.scrollTo(0, 0)
+            panel.requestLayout()
+            container.requestLayout()
+            container.invalidate()
+        }
+    }
+
     fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG) {
         container.post {
             val logText = panel.findViewById<TextView>(R.id.custom_serial_log_text)

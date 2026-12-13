@@ -36,6 +36,7 @@ class StateMachine(
 
         fun getString(resId: Int, vararg formatArgs: Any?): String
         fun getEol(): String
+        fun onExecutionStarted() {}
         fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG)
         fun appendLogUnfiltered(text: String, level: LogLevel = LogLevel.DEBUG) {
             appendLog(text, level)
@@ -840,6 +841,7 @@ class StateMachine(
 
     private suspend fun handleStart() {
         handleStop(listenerEvent = false)
+        controller.onExecutionStarted()
 
         controller.resetBlockStates()
 
@@ -2008,9 +2010,37 @@ class StateMachine(
 
 internal fun extractCanIsoTpSingleFramePayload(
     frameText: String,
-    extendedAddressing: Boolean = false
+    extendedAddressing: Boolean = false,
+    canHeaderLength: Int = 0
 ): String? {
-    val normalized = frameText.filterNot(Char::isWhitespace)
+    val tokens = frameText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (tokens.isEmpty()) return null
+    var normalized = tokens.joinToString("")
+    if (canHeaderLength > 0) {
+        val headerByteCount = canHeaderLength / 2
+        val headerTokenCount = when {
+            tokens.first().length == canHeaderLength &&
+                tokens.first().all { it.digitToIntOrNull(16) != null } &&
+                tokens.size > 1 -> 1
+            canHeaderLength % 2 == 0 &&
+                tokens.size > headerByteCount &&
+                tokens.take(headerByteCount).all {
+                    it.length == 2 && it.all { character -> character.digitToIntOrNull(16) != null }
+                } -> headerByteCount
+            else -> 0
+        }
+        normalized = if (headerTokenCount > 0) {
+            tokens.drop(headerTokenCount).joinToString("")
+        } else if (
+            tokens.size == 1 &&
+            normalized.length > canHeaderLength &&
+            normalized.take(canHeaderLength).all { it.digitToIntOrNull(16) != null }
+        ) {
+            normalized.drop(canHeaderLength)
+        } else {
+            normalized
+        }
+    }
     if (normalized.isEmpty() || normalized.length % 2 != 0 || normalized.any { it.digitToIntOrNull(16) == null }) {
         return null
     }
@@ -2043,18 +2073,12 @@ internal fun extractCanIsoTpSingleFramePayload(
         val can = elm.optJSONObject("can") ?: JSONObject()
         val autoFormat = can.optBoolean("autoFormat", true)
         val query = if (canProtocol && !autoFormat) {
-            var frameText = rawInput
-            if (elm.optBoolean("headers", false)) {
-                val tokens = frameText.split(Regex("\\s+")).filter { it.isNotBlank() }.toMutableList()
-                val headerLength = if (protocol == 7 || protocol == 9 || protocol == 10) 8 else 3
-                if (tokens.size > 1 && tokens.first().length == headerLength && tokens.first().all { it.digitToIntOrNull(16) != null }) {
-                    tokens.removeAt(0)
-                    frameText = tokens.joinToString("")
-                } else if (tokens.size == 1 && frameText.length > headerLength && frameText.take(headerLength).all { it.digitToIntOrNull(16) != null }) {
-                    frameText = frameText.drop(headerLength)
-                }
-            }
-            extractCanIsoTpSingleFramePayload(frameText, can.optBoolean("extendedAddressing", false)) ?: return emptyList()
+            val headerLength = if (elm.optBoolean("isCan29Bits", protocol == 7 || protocol == 9 || protocol == 10)) 8 else 3
+            extractCanIsoTpSingleFramePayload(
+                rawInput,
+                can.optBoolean("extendedAddressing", false),
+                if (elm.optBoolean("headers", false)) headerLength else 0
+            ) ?: return emptyList()
         } else {
             rawInput
         }

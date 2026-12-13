@@ -424,7 +424,6 @@ class CustomController(
     // ------------ StateMachine ------------
 
     private fun start() {
-        scriptStatusWidget?.clear()
         scope.launch {
             val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
             if (managedEmu == null) {
@@ -1246,6 +1245,11 @@ class CustomController(
                 )
             )
         )
+    }
+
+    override fun onExecutionStarted() {
+        logPanel.clear()
+        scriptStatusWidget?.clear()
     }
 
     override fun onExecutionLog(text: String, level: LogLevel) {

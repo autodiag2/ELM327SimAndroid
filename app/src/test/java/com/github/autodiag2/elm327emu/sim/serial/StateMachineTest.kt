@@ -187,6 +187,19 @@ class StateMachineTest {
     }
 
     @Test
+    fun scriptStartNotifiesHostToClearItsExecutionLog() = runBlocking {
+        host = TestHost()
+        host.blocks.add(StartBlockController(id = 199))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(1, host.executionStarts)
+    }
+
+    @Test
     fun selfLoopingBlockStopsAtItsPerSecondExecutionLimit() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 201)
@@ -364,11 +377,23 @@ class StateMachineTest {
     }
 
     @Test
-    fun canIsoTpSingleFrameParserExtractsPayloadAndHonorsExtendedAddressing() {
+    fun canIsoTpSingleFrameParserExtractsVehiclePayloadAndIgnoresCanSpecificBytes() {
         assertEquals("010C", extractCanIsoTpSingleFramePayload("02010C0000000000"))
         assertEquals("010C", extractCanIsoTpSingleFramePayload("F102010C00000000", true))
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("7E8 02 01 0C 00 00 00 00", canHeaderLength = 3))
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("7E802010C00000000", canHeaderLength = 3))
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("18DAF110 02 01 0C 00 00 00 00", canHeaderLength = 8))
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("18 DA F1 10 02 01 0C 00 00 00 00", canHeaderLength = 8))
+        assertEquals("010C", extractCanIsoTpSingleFramePayload("F1 02 01 0C 00 00 00 00", extendedAddressing = true))
         assertEquals(null, extractCanIsoTpSingleFramePayload("1008010C00000000"))
         assertEquals(null, extractCanIsoTpSingleFramePayload("02010"))
+        assertEquals(
+            listOf("010C"),
+            VehicleCommandQueryParser.parse(
+                extractCanIsoTpSingleFramePayload("02010C0000000000")!!,
+                "\\r"
+            )
+        )
     }
 
     @Test
@@ -823,9 +848,14 @@ class StateMachineTest {
         data class Status(val title: String, val message: String, val details: String?, val level: LogLevel)
         val statuses = java.util.concurrent.CopyOnWriteArrayList<Status>()
         var noExecutionEntryErrors = 0
+        var executionStarts = 0
         var currentEol = "\r\n"
 
         override fun getEol(): String = currentEol
+
+        override fun onExecutionStarted() {
+            executionStarts++
+        }
 
         override fun getString(
             resId: Int,
