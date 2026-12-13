@@ -28,7 +28,8 @@ import org.json.JSONObject
 data class ReceiveVehicleCommandTrigger(
     val command: String,
     val targetId: Int? = null,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val buttonLabel: String = ""
 )
 
 class ReceiveVehicleCommandsBlockController(
@@ -73,6 +74,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                         put("command", trigger.command)
                         trigger.targetId?.let { put("targetId", it) }
                         put("enabled", trigger.enabled)
+                        put("buttonLabel", trigger.buttonLabel)
                     })
                 }
             })
@@ -90,7 +92,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                         ReceiveVehicleCommandTrigger(
                             command = command,
                             targetId = if (item.has("targetId")) item.optInt("targetId") else null,
-                            enabled = item.optBoolean("enabled", true)
+                            enabled = item.optBoolean("enabled", true),
+                            buttonLabel = item.optString("buttonLabel", "")
                         )
                     )
                 }
@@ -153,10 +156,12 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
         data class CommandRow(
             val view: LinearLayout,
             val command: EditText,
+            val buttonLabel: EditText,
             val route: Spinner,
             val remove: Button
         )
         val rows = mutableListOf<CommandRow>()
+        val advancedCommandViews = mutableListOf<android.view.View>()
         val routeLabels = routeTargets.map { "#${it.id} · ${it.name.ifBlank { it.type.name }}" }
             .ifEmpty { listOf(context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_unassigned)) }
 
@@ -210,6 +215,14 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
 
+            val buttonLabelInput = EditText(context).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                setSingleLine(true)
+                hint = context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_button_label_hint)
+                setText(trigger?.buttonLabel.orEmpty())
+                visibility = if (receive.advancedModeEnabled) android.view.View.VISIBLE else android.view.View.GONE
+            }
+
             val remove = Button(context).apply {
                 setText(R.string.sim_custom_serial_script_receive_vehicle_commands_remove)
                 setOnClickListener {
@@ -223,6 +236,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 }
             }
             row.addView(fields)
+            row.addView(buttonLabelInput)
+            advancedCommandViews.add(buttonLabelInput)
             row.addView(
                 remove,
                 LinearLayout.LayoutParams(
@@ -231,7 +246,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 )
             )
             rowsContainer.addView(row)
-            rows.add(CommandRow(row, commandInput, routeSpinner, remove))
+            rows.add(CommandRow(row, commandInput, buttonLabelInput, routeSpinner, remove))
             updateCommandRowsVisibility()
         }
 
@@ -337,7 +352,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 interpretEscapesExpressionLabel,
                 interpretEscapesExpression,
                 addCommand
-            )
+            ) + advancedCommandViews
         )
 
         val scroll = ScrollView(context).apply {
@@ -379,7 +394,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                         val targetIndex = row.route.selectedItemPosition
                         ReceiveVehicleCommandTrigger(
                             command = command,
-                            targetId = if (rows.size > 1) routeTargets.getOrNull(targetIndex)?.id else null
+                            targetId = if (rows.size > 1) routeTargets.getOrNull(targetIndex)?.id else null,
+                            buttonLabel = row.buttonLabel.text.toString().trim()
                         )
                     }
                 }.toMutableList().ifEmpty { mutableListOf(ReceiveVehicleCommandTrigger("010C")) }
