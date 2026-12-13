@@ -141,6 +141,7 @@
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">Fahrzeugbefehle empfangen</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Fahrzeugbefehle</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">HexASCII-Befehl oder regulärer Ausdruck, z. B. 010C</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_button_label_hint">Schaltflächenname (standardmäßig Fahrzeugbefehl)</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Ausgangsverbindung wählen</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">Befehl hinzufügen</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Entfernen</string>
