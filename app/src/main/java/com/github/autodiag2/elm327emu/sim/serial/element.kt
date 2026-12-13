@@ -45,20 +45,26 @@ open class ElementView<M>(
     public var context: Context,
     var model: M? = null
 ) {
+    private val themeColors = android.util.SparseIntArray()
+    private val themeColorValue = TypedValue()
+
     fun modelLink(model_arg: M) {
         model = model_arg
     }
+
     protected fun getThemeColor(
         attr: Int
     ): Int {
-        val typedValue = TypedValue()
+        val cachedIndex = themeColors.indexOfKey(attr)
+        if (cachedIndex >= 0) return themeColors.valueAt(cachedIndex)
 
         context.theme.resolveAttribute(
             attr,
-            typedValue,
+            themeColorValue,
             true
         )
-
-        return typedValue.data
+        val color = themeColorValue.data
+        themeColors.put(attr, color)
+        return color
     }
 }
