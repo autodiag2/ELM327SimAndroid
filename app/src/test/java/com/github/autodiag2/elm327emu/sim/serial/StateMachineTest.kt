@@ -170,6 +170,23 @@ class StateMachineTest {
     }
 
     @Test
+    fun logBlockWritesMessagesRegardlessOfApplicationLogLevel() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 200)
+        val log = LogBlockController(text = "debug message", logLevel = LogLevel.DEBUG, id = 201)
+        host.blocks.addAll(listOf(start, log))
+        host.links.add(LinkController(start.id, log.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(listOf("debug message" to LogLevel.DEBUG), host.unfilteredLogs)
+        assertTrue(host.statuses.any { it.message == "debug message" && it.level == LogLevel.DEBUG })
+    }
+
+    @Test
     fun selfLoopingBlockStopsAtItsPerSecondExecutionLimit() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 201)
@@ -802,6 +819,7 @@ class StateMachineTest {
         override val links = mutableListOf<LinkController>()
 
         val logs = mutableListOf<String>()
+        val unfilteredLogs = java.util.concurrent.CopyOnWriteArrayList<Pair<String, LogLevel>>()
         data class Status(val title: String, val message: String, val details: String?, val level: LogLevel)
         val statuses = java.util.concurrent.CopyOnWriteArrayList<Status>()
         var noExecutionEntryErrors = 0
@@ -819,6 +837,10 @@ class StateMachineTest {
             level: LogLevel
         ) {
             logs.add(text)
+        }
+
+        override fun appendLogUnfiltered(text: String, level: LogLevel) {
+            unfilteredLogs.add(text to level)
         }
 
         override fun onExecutionLog(

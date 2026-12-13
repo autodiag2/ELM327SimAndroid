@@ -32,7 +32,8 @@ class LogController(private val context: Context) {
             val level: LogLevel,
             val data: ByteArray?,
             val serial: ByteArray?,
-            val type: LogEntryType
+            val type: LogEntryType,
+            val ignoreCurrentLogLevel: Boolean
         ) : LogOperation()
 
         data class Data(
@@ -83,7 +84,8 @@ class LogController(private val context: Context) {
         size_used: Int = data?.size ?: 0,
         serial: ByteArray? = null,
         serial_size: Int = serial?.size ?: 0,
-        type: LogEntryType = LogEntryType.NONE
+        type: LogEntryType = LogEntryType.NONE,
+        ignoreCurrentLogLevel: Boolean = false
     ) {
         operations.trySend(
             LogOperation.Append(
@@ -91,7 +93,8 @@ class LogController(private val context: Context) {
                 level,
                 data?.copyOf(size_used),
                 serial?.copyOf(serial_size),
-                type
+                type,
+                ignoreCurrentLogLevel
             )
         )
     }
@@ -132,7 +135,8 @@ class LogController(private val context: Context) {
             operation.serial,
             operation.serial?.size ?: 0,
             operation.type,
-            signal
+            signal,
+            ignoreCurrentLogLevel = operation.ignoreCurrentLogLevel
         )
         if (result != null) {
             refreshView(result)

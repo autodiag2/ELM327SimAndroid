@@ -1275,6 +1275,10 @@ class CustomController(
     override fun appendLog(text: String, level: LogLevel) {
         service.log.append(text, level)
     }
+
+    override fun appendLogUnfiltered(text: String, level: LogLevel) {
+        service.log.append(text, level, ignoreCurrentLogLevel = true)
+    }
     public fun onAddClientConnected() {
         addBlock(
             BlockController.Type.CLIENT_CONNECTED

@@ -131,10 +131,11 @@ class LogRepository(private val context: Context) {
         serial: ByteArray? = null,
         serial_size: Int = serial?.size ?: 0,
         type: LogEntryType = LogEntryType.NONE,
-        pendingSignal: Pair<SimSignal, Double>? = null
+        pendingSignal: Pair<SimSignal, Double>? = null,
+        ignoreCurrentLogLevel: Boolean = false
     ): AppendResult? {
         val currentLevel = prefs.getInt("log_level", LogLevel_DEFAULT.ordinal)
-        if (currentLevel < level.ordinal) return null
+        if (!ignoreCurrentLogLevel && currentLevel < level.ordinal) return null
         return mutex.withLock {
             var entry: LogEntry? = null
             var deleted: LogEntry? = null

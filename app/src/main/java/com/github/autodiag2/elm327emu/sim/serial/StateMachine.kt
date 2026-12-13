@@ -37,6 +37,9 @@ class StateMachine(
         fun getString(resId: Int, vararg formatArgs: Any?): String
         fun getEol(): String
         fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG)
+        fun appendLogUnfiltered(text: String, level: LogLevel = LogLevel.DEBUG) {
+            appendLog(text, level)
+        }
         fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO)
         fun onExecutionStatus(title: String, message: String, details: String?, level: LogLevel) {
             onExecutionLog(message, level)
@@ -1375,6 +1378,7 @@ class StateMachine(
     }
 
     fun appendLogToPanel(text: String, level: LogLevel) {
+        controller.appendLogUnfiltered(text, level)
         val title = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: text
         controller.onExecutionStatus(title, text, null, level)
     }
