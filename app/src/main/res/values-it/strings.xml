@@ -141,6 +141,7 @@
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">Comandi del veicolo</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Comandi del veicolo</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">Comando HexASCII o espressione regolare, ad es. 010C</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_button_label_hint">Nome pulsante (predefinito: comando del veicolo)</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Seleziona collegamento in uscita</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">Aggiungi comando</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Rimuovi</string>
