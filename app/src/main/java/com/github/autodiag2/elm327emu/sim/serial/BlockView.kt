@@ -502,11 +502,21 @@ open class BlockView(
         canvas: Canvas,
         drawn: MutableSet<Int>
     ) {
-        if (!drawn.add(model!!.id)) {
-            return
-        }
+        val blockModel = model ?: return
+        if (blockModel.id in drawn) return
 
         val nodeWorldPos = getWorldCoords()
+        if (!parentView.intersectsViewport(
+                nodeWorldPos.x,
+                nodeWorldPos.y,
+                nodeWorldPos.x + width,
+                nodeWorldPos.y + height
+            )
+        ) {
+            parentView.markDescendantsDrawn(blockModel, drawn)
+            return
+        }
+        if (!drawn.add(blockModel.id)) return
 
         rect.set(
             nodeWorldPos.x,
