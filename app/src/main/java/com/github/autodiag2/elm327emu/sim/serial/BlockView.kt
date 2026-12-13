@@ -823,14 +823,8 @@ open class BlockView(
     }
 
     private fun receiveVehicleCommandButtonLabels(receive: ReceiveVehicleCommandsBlockController): List<String> {
-        val controller = parentView.model
         return receive.commands.map { trigger ->
-            val target = trigger.targetId?.let { id -> controller?.blocks?.find { it.id == id } }
-            if (receive.commands.size > 1 && target != null) {
-                trigger.command + " → " + target.name.ifBlank { target.type.name }
-            } else {
-                trigger.command
-            }
+            trigger.buttonLabel.ifBlank { trigger.command }
         }
     }
 
