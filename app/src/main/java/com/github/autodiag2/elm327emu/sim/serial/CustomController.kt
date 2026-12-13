@@ -211,7 +211,7 @@ class CustomController(
     public fun onDataChanged() {
         validateSignalMultiplexers()
         stateMachine.customModelChanged()
-        view?.refresh()
+        view?.refreshLayoutBounds()
         persistDraft()
     }
 
