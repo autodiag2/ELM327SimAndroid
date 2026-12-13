@@ -613,8 +613,16 @@
     <string name="sim_custom_serial_script_variable_controller_axis_maximum_named">Maximum de %1$s</string>
     <string name="sim_custom_serial_script_variable_controller_range_expression_hint">Nombre ou expression, ex. $limite * 2</string>
     <string name="sim_custom_serial_script_variable_controller_axis_unit_expression_hint">Texte ou expression, ex. km/h ou $unite</string>
-    <string name="sim_custom_serial_script_variable_controller_add_point_hint">X doit être dans la plage d’entrée du contrôleur ; Y doit être compris entre 0 et 1.</string>
+    <string name="sim_custom_serial_script_variable_controller_add_point_hint">ex. 50:0.5. X doit être dans la plage d’entrée du contrôleur ; Y doit être compris entre 0 et 1.</string>
     <string name="sim_custom_serial_script_variable_controller_point_outside_input_range">X doit être compris entre %1$s et %2$s.</string>
     <string name="sim_custom_serial_script_variable_controller_preview_example">Exemple : %1$s</string>
     <string name="sim_custom_serial_script_variable_controller_remove">Supprimer la variable</string>
+    <string name="sim_custom_serial_script_variable_controller_input_hint">Nombre ou expression, ex. 0 ou $limite</string>
+    <string name="sim_custom_serial_script_variable_controller_target_hint">ex. vitesse_vehicule</string>
+    <string name="sim_custom_serial_script_variable_controller_curve_points_hint">ex. 0:0, 50:0.5, 100:1</string>
+    <string name="sim_custom_serial_script_variable_controller_random_minimum_hint">ex. 0</string>
+    <string name="sim_custom_serial_script_variable_controller_random_maximum_hint">ex. 100</string>
+    <string name="sim_custom_serial_script_variable_controller_random_seed_hint">ex. 42 (séquence reproductible)</string>
+    <string name="sim_custom_serial_script_variable_controller_cycle_gears_hint">ex. 4</string>
+    <string name="sim_custom_serial_script_variable_controller_expression_hint">ex. $input * 2</string>
 </resources>
