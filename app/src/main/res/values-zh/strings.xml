@@ -141,6 +141,7 @@
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">车辆命令</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">车辆命令</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">HexASCII 命令或正则表达式，例如 010C</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_button_label_hint">按钮名称（默认为车辆命令）</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">选择输出连接</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">添加命令</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">删除</string>
