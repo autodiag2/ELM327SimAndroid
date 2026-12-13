@@ -1193,7 +1193,7 @@ class CustomView(
         CustomLinkRouteExecutor.executor.execute {
             val points = try {
                 val edge = LinkRouter.Edge(fromId, toId)
-                val route = LinkRouter.route(nodes, listOf(edge))[fromId toId]
+                val route = LinkRouter.route(nodes, listOf(edge))[Pair(fromId, toId)]
                 if (route != null) {
                     route
                 } else {
