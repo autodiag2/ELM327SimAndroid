@@ -1273,6 +1273,7 @@ class CustomView(
         val x = point.first
         val y = point.second
         val routes = getLinkRoutes()
+        if (linkRoutesDirty || linkRoutesCalculating) return null
         val sensitivity = linkSelectionSensitivity / 2f
         var closest: LinkView? = null
         var closestDistance = Float.MAX_VALUE
