@@ -305,16 +305,19 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
         root.addView(interpretEscapesExpression)
 
         root.addAdvancedModeToggle(
-            timeoutLabel,
-            timeout,
-            matchLabel,
-            matchMode,
-            matchExpressionLabel,
-            matchExpression,
-            ignoreCaseExpressionLabel,
-            ignoreCaseExpression,
-            interpretEscapesExpressionLabel,
-            interpretEscapesExpression
+            receive,
+            listOf(
+                timeoutLabel,
+                timeout,
+                matchLabel,
+                matchMode,
+                matchExpressionLabel,
+                matchExpression,
+                ignoreCaseExpressionLabel,
+                ignoreCaseExpression,
+                interpretEscapesExpressionLabel,
+                interpretEscapesExpression
+            )
         )
 
         val scroll = ScrollView(context).apply {

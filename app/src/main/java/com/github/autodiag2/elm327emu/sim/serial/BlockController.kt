@@ -66,6 +66,8 @@ abstract class BlockController(
     id = id
 ) {
     open val shouldOpenConfigurationOnAdd: Boolean = false
+    open val hasAdvancedSettings: Boolean = false
+    open var advancedModeEnabled: Boolean = false
     internal val configurationExpressions = mutableMapOf<String, BlockConfigurationExpression>()
 
     enum class State {
@@ -195,12 +197,18 @@ abstract class BlockController(
             id: Int,
             parseErrorHandler: ((String) -> Unit)?,
             stringResolver: ((Int, Array<out Any?>) -> String)? = null
-        ): BlockController? = BlockControllerFactory.fromJson(
-            jsonBlock,
-            id,
-            parseErrorHandler,
-            stringResolver
-        )
+        ): BlockController? {
+            val block = BlockControllerFactory.fromJson(
+                jsonBlock,
+                id,
+                parseErrorHandler,
+                stringResolver
+            )
+            if (block != null && jsonBlock.has("advancedMode")) {
+                block.advancedModeEnabled = jsonBlock.optBoolean("advancedMode", false)
+            }
+            return block
+        }
 
         fun create(
             type: Type,
@@ -249,6 +257,7 @@ abstract class BlockController(
         val behavior = BlockControllerFactory.behaviorFor(this)
         jsonBlock.put("type", behavior.typeName)
         jsonBlock.put("content", behavior.toJsonContent(this))
+        if (advancedModeEnabled) jsonBlock.put("advancedMode", true)
         if (configurationExpressions.isNotEmpty()) {
             jsonBlock.put("expressions", JSONObject().apply {
                 configurationExpressions.forEach { (key, expression) ->
@@ -297,6 +306,13 @@ abstract class BlockController(
     }
 
     fun dp(amount: Int): Int = view!!.parentView.model!!.dp(amount)
+}
+
+internal fun BlockController.isRootStartBlock(blocks: Iterable<BlockController>): Boolean {
+    if (this !is StartBlockController || parent != null) return false
+    return blocks.none { block ->
+        (block as? ContainerBlockController)?.children?.contains(id) == true
+    }
 }
 
 typealias TimedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController

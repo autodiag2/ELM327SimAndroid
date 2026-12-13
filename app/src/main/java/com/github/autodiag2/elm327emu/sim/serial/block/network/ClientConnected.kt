@@ -34,7 +34,9 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class ClientConnectedBlockController(name: String = "Client connected", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)
+    TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id) {
+    override val hasAdvancedSettings = true
+}
 
 internal object ClientConnectedBlockBehavior : BlockControllerBehavior {
     override val typeName = "client_connected"
@@ -63,7 +65,7 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
         val nameInput = addNameConfigurationEditor(layout as LinearLayout)
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         input.setText(configurationInput("timeoutMs", timeoutMs))
-        (layout as LinearLayout).addAdvancedModeToggle(timeoutLabel, input)
+        (layout as LinearLayout).addAdvancedModeToggle(block, listOf(timeoutLabel, input))
 
         android.app.AlertDialog.Builder(
             view!!.context

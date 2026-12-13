@@ -500,15 +500,18 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         })
         refreshPreview()
         layout.addAdvancedModeToggle(
-            timeoutRow,
-            minMaxRow,
-            stepRow,
-            signalValueLabel,
-            signalValueInput,
-            signalValueError,
-            valueExpressionLabel,
-            valueExpressionInput,
-            conventionRow
+            block,
+            listOf(
+                timeoutRow,
+                minMaxRow,
+                stepRow,
+                signalValueLabel,
+                signalValueInput,
+                signalValueError,
+                valueExpressionLabel,
+                valueExpressionInput,
+                conventionRow
+            )
         )
 
         val dialog = android.app.AlertDialog.Builder(context)

@@ -330,12 +330,15 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         }
         configureSignal(selectedSignal)
         layout.addAdvancedModeToggle(
-            signalPathLabel,
-            signalPathInput,
-            rangeRow,
-            rangeError,
-            signalValueLabel,
-            signalValueInput
+            block,
+            listOf(
+                signalPathLabel,
+                signalPathInput,
+                rangeRow,
+                rangeError,
+                signalValueLabel,
+                signalValueInput
+            )
         )
 
         val dialog = android.app.AlertDialog.Builder(context)

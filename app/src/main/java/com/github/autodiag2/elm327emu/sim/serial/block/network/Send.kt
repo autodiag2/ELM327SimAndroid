@@ -34,7 +34,9 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SendBlockController(name: String = "Send", timeoutMs: Int = DEFAULT_TIMEOUT_MS, text: String = "", interpretEscapes: Boolean = true, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
-    TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id)
+    TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id) {
+    override val hasAdvancedSettings = true
+}
 
 internal object SendBlockBehavior : BlockControllerBehavior {
     override val typeName = "send"
@@ -140,9 +142,9 @@ internal fun editSendBlock(block: BlockController) {
             escapesExpression.visibility = android.view.View.GONE
         }
         if (isVehicleCommand) {
-            layout.addAdvancedModeToggle(timeoutLabel, timeout)
+            layout.addAdvancedModeToggle(block, listOf(timeoutLabel, timeout))
         } else {
-            layout.addAdvancedModeToggle(timeoutLabel, timeout, escapesExpressionLabel, escapesExpression)
+            layout.addAdvancedModeToggle(block, listOf(timeoutLabel, timeout, escapesExpressionLabel, escapesExpression))
         }
 
         val dialog = android.app.AlertDialog.Builder(view!!.context)

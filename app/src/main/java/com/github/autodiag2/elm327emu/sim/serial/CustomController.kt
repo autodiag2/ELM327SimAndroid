@@ -56,10 +56,6 @@ class CustomController(
     StateMachine.Listener,
     StateMachine.Host {
 
-    init {
-        AdvancedModeState.reset()
-    }
-
     interface Listener {
         abstract fun customSerialOnRunStateChange(newState: Boolean)
     }
@@ -265,7 +261,7 @@ class CustomController(
         val from_model = from.model ?: return
         if (from_model is ShadowBlockController ||
             to_model is ShadowBlockController ||
-            (to_model is StartBlockController && to_model.parent == null)
+            to_model.isRootStartBlock(blocks)
         ) return
         val existingLink = links.find {
             it.from == from_model.id &&
@@ -728,7 +724,6 @@ class CustomController(
     }
     public fun clear() {
         if ( ! feedbackIfRunning() ) {
-            AdvancedModeState.reset()
             blocks.clear()
             links.clear()
             onUnselectAll()

@@ -35,6 +35,7 @@ import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class LogBlockController(name: String = "Log", text: String = "", logLevel: LogLevel = LogLevel.DEBUG, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     TextBlockController(name = name, text = text, view = view, parent = parent, id = id) {
+    override val hasAdvancedSettings = true
     var logLevel: LogLevel = logLevel
 }
 
@@ -73,7 +74,7 @@ internal object LogBlockBehavior : BlockControllerBehavior {
         }
         (layout as LinearLayout).addView(levelExpressionLabel)
         layout.addView(levelExpression)
-        layout.addAdvancedModeToggle(levelExpressionLabel, levelExpression)
+        layout.addAdvancedModeToggle(block, listOf(levelExpressionLabel, levelExpression))
 
         level.setSelection(
             levels.indexOf(logLevel).coerceAtLeast(0)

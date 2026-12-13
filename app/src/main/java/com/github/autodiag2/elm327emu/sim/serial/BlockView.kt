@@ -1130,7 +1130,7 @@ open class BlockView(
         val nodeWorldPos = getWorldCoords()
         val centerX = nodeWorldPos.x + width / 2f
 
-        if (model !is StartBlockController || model.parent != null) {
+        if (!model.isRootStartBlock(parentView.model?.blocks.orEmpty())) {
             portPaint.color = if (portIsDestination() || selected) {
                 colorAccent
             } else {

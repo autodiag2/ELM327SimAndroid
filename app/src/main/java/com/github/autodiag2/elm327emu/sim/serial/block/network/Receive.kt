@@ -39,6 +39,7 @@ abstract class ReceiveBlockBaseController(
     view: BlockView? = null, parent: BlockController? = null, id: Int? = null,
     var restartOnUnmatch: Boolean = true
 ) : TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id) {
+    override val hasAdvancedSettings = true
     var match: String = match
     var ignoreCase: Boolean = ignoreCase
 }
@@ -203,16 +204,19 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
         layout.addView(interpretEscapesExpressionLabel)
         layout.addView(interpretEscapesExpression)
         layout.addAdvancedModeToggle(
-            timeoutLabel,
-            timeout,
-            modeLabel,
-            mode,
-            matchExpressionLabel,
-            matchExpression,
-            ignoreCaseExpressionLabel,
-            ignoreCaseExpression,
-            interpretEscapesExpressionLabel,
-            interpretEscapesExpression
+            block,
+            listOf(
+                timeoutLabel,
+                timeout,
+                modeLabel,
+                mode,
+                matchExpressionLabel,
+                matchExpression,
+                ignoreCaseExpressionLabel,
+                ignoreCaseExpression,
+                interpretEscapesExpressionLabel,
+                interpretEscapesExpression
+            )
         )
 
         android.app.AlertDialog.Builder(

@@ -27,6 +27,7 @@ import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
@@ -319,6 +320,11 @@ class VariableControllerBlockController(
     parent: BlockController? = null,
     id: Int? = null
 ) : BlockController(name, view, parent, id), SignalSliderController {
+    override val hasAdvancedSettings = true
+    override var advancedModeEnabled: Boolean
+        get() = inputAdvancedMode
+        set(value) { inputAdvancedMode = value }
+
     override val signalValue: Double get() = inputValue
     override fun hasSignalSlider() = drives.any { it is CurveVariableDrive || it is ExpressionVariableDrive }
     override fun getSignal(): com.github.autodiag2.elm327emu.SimSignal? = null
@@ -413,14 +419,10 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             R.string.sim_custom_serial_script_variable_controller_input_value,
             controller.configurationInput("input.value", controller.inputValue)
         )
-        val advancedMode = CheckBox(context).apply {
-            setText(R.string.sim_custom_serial_script_variable_controller_advanced_mode)
-            isChecked = controller.inputAdvancedMode ||
-                listOf("input.min", "input.max", "input.value").any {
-                    controller.configurationExpressions.containsKey(it)
-                }
-        }
-        layout.addView(advancedMode)
+        controller.advancedModeEnabled = controller.advancedModeEnabled ||
+            listOf("input.min", "input.max", "input.value").any {
+                controller.configurationExpressions.containsKey(it)
+            }
 
         val inputSliderValue = TextView(context)
         val inputSlider = SeekBar(context).apply {
@@ -466,20 +468,11 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        fun updateInputMode() {
-            val advancedVisibility = if (advancedMode.isChecked) View.VISIBLE else View.GONE
-            minimumLabel.visibility = advancedVisibility
-            minimumInput.visibility = advancedVisibility
-            maximumLabel.visibility = advancedVisibility
-            maximumInput.visibility = advancedVisibility
-            valueLabel.visibility = advancedVisibility
-            valueInput.visibility = advancedVisibility
-            inputSliderValue.visibility = if (advancedMode.isChecked) View.GONE else View.VISIBLE
-            inputSlider.visibility = if (advancedMode.isChecked) View.GONE else View.VISIBLE
-        }
-
-        advancedMode.setOnCheckedChangeListener { _, _ -> updateInputMode() }
-        updateInputMode()
+        layout.addAdvancedModeToggle(
+            controller,
+            listOf(minimumLabel, minimumInput, maximumLabel, maximumInput, valueLabel, valueInput),
+            listOf(inputSliderValue, inputSlider)
+        )
         val cards = GridLayout(context).apply {
             columnCount = 2
             useDefaultMargins = true
@@ -524,8 +517,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 setSelection(current.type.ordinal)
             }
             detail.addView(spinner)
-            val advancedMode = CheckBox(context).apply {
-                setText(R.string.sim_custom_serial_script_variable_controller_advanced_mode)
+            val advancedMode = Switch(context).apply {
+                setText(R.string.sim_custom_serial_script_advanced)
             }
             detail.addView(advancedMode)
 
@@ -961,7 +954,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (advancedMode.isChecked) {
+                if (controller.advancedModeEnabled) {
                     val minValue = minimumInput.text.toString().trim().toDoubleOrNull()
                     val maxValue = maximumInput.text.toString().trim().toDoubleOrNull()
                     val minExpression = minimumInput.text.toString()
@@ -992,7 +985,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     controller.configurationExpressions.remove("input.value")
                     controller.updateSignalValue(sliderValue)
                 }
-                controller.inputAdvancedMode = advancedMode.isChecked
+                controller.inputAdvancedMode = controller.advancedModeEnabled
                 controller.saveNameConfiguration(nameInput)
                 controller.drives.clear()
                 controller.drives.addAll(working)

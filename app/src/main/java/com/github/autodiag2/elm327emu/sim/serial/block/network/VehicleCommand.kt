@@ -51,6 +51,7 @@ open class VehicleCommandBlockController(
     parent = parent,
     id = id
 ), SignalSliderController, VehicleCommandPayload {
+    override val hasAdvancedSettings = true
     override var signalValue: Double = signalValue
     var customSignal: CustomSignalConfig? = customSignal
 

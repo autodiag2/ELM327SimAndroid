@@ -119,6 +119,18 @@ class VariableControllerTest {
     }
 
     @Test
+    fun variableControllerUsesInheritedAdvancedModeState() {
+        val controller = VariableControllerBlockController(inputAdvancedMode = true)
+
+        assertTrue(controller.hasAdvancedSettings)
+        assertTrue(controller.advancedModeEnabled)
+
+        controller.advancedModeEnabled = false
+
+        assertEquals(false, controller.inputAdvancedMode)
+    }
+
+    @Test
     fun curveAxisUnitsSurviveCopyAndJsonRoundTrip() {
         val drive = CurveVariableDrive(
             "speed",
