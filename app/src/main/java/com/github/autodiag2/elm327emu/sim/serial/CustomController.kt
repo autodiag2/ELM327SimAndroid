@@ -20,6 +20,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.R
 import android.util.Log
+import android.util.AtomicFile
+import java.io.File
+import java.io.FileOutputStream
 import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.ui.JsonConfigurable
 import com.github.autodiag2.elm327emu.MainActivity
@@ -80,6 +83,9 @@ class CustomController(
     val logPanel = LogPanel(this)
     private var scriptStatusWidget: ScriptStatusWidget? = null
     private var managedEmu: EmuInterface? = null
+    private val scriptDraftFile = File(service.filesDir, "custom_serial_script_autosave.json")
+    private val scriptDraft = AtomicFile(scriptDraftFile)
+    private var autosaveRestored = false
 
     private val replayToolbar = ReplayToolbar(service = service, this, scope)
     override val blocks = mutableListOf<BlockController>()
@@ -115,6 +121,7 @@ class CustomController(
             view.parentView.findViewById<ImageButton>(R.id.custom_serial_script_toggle)
                 .setOnClickListener { toggleStart() }
             view.parentView.setScriptRunState(isRunning())
+            restoreAutosavedScript()
         }
     }
 
@@ -206,6 +213,42 @@ class CustomController(
         validateSignalMultiplexers()
         stateMachine.customModelChanged()
         view?.refresh()
+        persistDraft()
+    }
+
+    fun persistDraft() {
+        synchronized(scriptDraft) {
+            var output: FileOutputStream? = null
+            try {
+                output = scriptDraft.startWrite()
+                output.write(toJson().toString().toByteArray(Charsets.UTF_8))
+                scriptDraft.finishWrite(output)
+            } catch (error: Exception) {
+                output?.let { runCatching { scriptDraft.failWrite(it) } }
+                Log.e("sim.serial.Custom", "Failed to persist custom serial script", error)
+            }
+        }
+    }
+
+    private fun restoreAutosavedScript() {
+        if (autosaveRestored) return
+        autosaveRestored = true
+
+        if (blocks.isNotEmpty() || links.isNotEmpty()) return
+        if (!scriptDraftFile.exists() && !File(scriptDraftFile.path + ".bak").exists()) return
+
+        synchronized(scriptDraft) {
+            try {
+                val json = scriptDraft.openRead().bufferedReader(Charsets.UTF_8).use {
+                    JSONObject(it.readText())
+                }
+                fromJson(json) { error ->
+                    Log.e("sim.serial.Custom", "Failed to restore custom serial script: $error")
+                }
+            } catch (error: Exception) {
+                Log.e("sim.serial.Custom", "Failed to read autosaved custom serial script", error)
+            }
+        }
     }
 
     // ------------ listener state machine ------------
@@ -1869,10 +1912,48 @@ class CustomController(
             }
         }
 
+        val importedLinks = mutableListOf<Pair<Int, Int>>()
+        val importedLinkKeys = mutableSetOf<Pair<Int, Int>>()
+
+        for (i in 0 until jsonFlow.length()) {
+            val jsonLink = jsonFlow.getJSONObject(i)
+            val from = jsonLink.getInt("from")
+            val to = jsonLink.getInt("to")
+            val source = importedBlocks.find { it.id == from }
+            val destination = importedBlocks.find { it.id == to }
+
+            if (source == null) {
+                parseErrorHandler?.invoke(
+                    getString(R.string.sim_custom_serial_script_import_missing_link_source, from)
+                )
+                return
+            }
+
+            if (destination == null) {
+                parseErrorHandler?.invoke(
+                    getString(R.string.sim_custom_serial_script_import_missing_link_destination, to)
+                )
+                return
+            }
+
+            if (source is ShadowBlockController || destination is ShadowBlockController) {
+                parseErrorHandler?.invoke(
+                    getString(R.string.sim_custom_serial_script_import_shadow_link)
+                )
+                continue
+            }
+
+            val key = from to to
+            if (!importedLinkKeys.add(key)) return
+            importedLinks.add(key)
+        }
+
         /*
-         * Replace the current script.
+         * Replace the current script only after all references are valid.
          */
-        clear()
+        blocks.clear()
+        links.clear()
+        onUnselectAll()
 
         /*
          * Add blocks to the view.
@@ -1937,68 +2018,18 @@ class CustomController(
         }
 
         /*
-         * Restore links.
+         * Restore validated links.
          */
-        for (
-            i in 0 until jsonFlow.length()
-        ) {
-            val jsonLink =
-                jsonFlow.getJSONObject(i)
-
-            val from =
-                jsonLink.getInt("from")
-
-            val to =
-                jsonLink.getInt("to")
-
-            if (blocks.none { it.id == from }) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_missing_link_source, from)
-                )
-                return
-            }
-
-            if (blocks.none { it.id == to }) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_missing_link_destination, to)
-                )
-                return
-            }
-
-            val source = blocks.find { it.id == from } ?: continue
-            val destination = blocks.find { it.id == to } ?: continue
-            if (source is ShadowBlockController ||
-                destination is ShadowBlockController
-            ) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_shadow_link)
-                )
-                continue
-            }
-
-            val existingLink = links.find {
-                it.from == from &&
-                it.to == to
-            }
-            if (existingLink != null) {
-                return
-            }
-            val link =
-                LinkController(
-                    from = from,
-                    to = to
-                )
+        for ((from, to) in importedLinks) {
+            val link = LinkController(
+                from = from,
+                to = to
+            )
 
             val view = this.view
-            if ( view != null ) {
-                val linkView =
-                    view.addLink(
-                        model = link
-                    )
-    
-                link.attachView(
-                    linkView
-                )
+            if (view != null) {
+                val linkView = view.addLink(model = link)
+                link.attachView(linkView)
             }
 
             links.add(link)
