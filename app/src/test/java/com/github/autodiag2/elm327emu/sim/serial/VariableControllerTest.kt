@@ -6,6 +6,8 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.ExpressionVariableD
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.RandomVariableDrive
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableCurvePoint
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -103,6 +105,17 @@ class VariableControllerTest {
 
         assertEquals(false, copy.reverse)
         assertEquals(false, restored.reverse)
+    }
+
+    @Test
+    fun variableControllerAdvancedModeSurvivesJsonRoundTrip() {
+        val controller = VariableControllerBlockController(inputAdvancedMode = true)
+        val restored = VariableControllerBlockBehavior.fromJson(
+            VariableControllerBlockBehavior.toJsonContent(controller),
+            1
+        ) as VariableControllerBlockController
+
+        assertEquals(true, restored.inputAdvancedMode)
     }
 
     @Test

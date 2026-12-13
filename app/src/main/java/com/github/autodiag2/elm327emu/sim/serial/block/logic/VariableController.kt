@@ -314,6 +314,7 @@ class VariableControllerBlockController(
     var inputMinimum: Double = 0.0,
     var inputMaximum: Double = 100.0,
     val drives: MutableList<VariableDrive> = mutableListOf(),
+    var inputAdvancedMode: Boolean = false,
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
@@ -356,6 +357,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             put("inputValue", controller.inputValue)
             put("inputMinimum", controller.inputMinimum)
             put("inputMaximum", controller.inputMaximum)
+            put("inputAdvancedMode", controller.inputAdvancedMode)
             put("drives", JSONArray().apply { controller.drives.forEach { put(it.toJson()) } })
         }
     }
@@ -373,6 +375,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             inputMinimum = content.optDouble("inputMinimum", 0.0),
             inputMaximum = content.optDouble("inputMaximum", 100.0),
             drives = drives,
+            inputAdvancedMode = content.optBoolean("inputAdvancedMode", false),
             id = id
         )
     }
@@ -412,9 +415,10 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
         )
         val advancedMode = CheckBox(context).apply {
             setText(R.string.sim_custom_serial_script_variable_controller_advanced_mode)
-            isChecked = listOf("input.min", "input.max", "input.value").any {
-                controller.configurationExpressions.containsKey(it)
-            }
+            isChecked = controller.inputAdvancedMode ||
+                listOf("input.min", "input.max", "input.value").any {
+                    controller.configurationExpressions.containsKey(it)
+                }
         }
         layout.addView(advancedMode)
 
@@ -983,6 +987,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                     controller.configurationExpressions.remove("input.value")
                     controller.updateSignalValue(sliderValue)
                 }
+                controller.inputAdvancedMode = advancedMode.isChecked
                 controller.saveNameConfiguration(nameInput)
                 controller.drives.clear()
                 controller.drives.addAll(working)
