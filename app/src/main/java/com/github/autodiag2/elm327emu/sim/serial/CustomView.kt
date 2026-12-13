@@ -1833,6 +1833,7 @@ class CustomView(
 
         val blockView = block.view ?: return
         if (layoutDirty) {
+            rebuildBlockIndex()
             updateAllLayoutBounds()
             layoutDirty = false
             linkRoutesDirty = true
