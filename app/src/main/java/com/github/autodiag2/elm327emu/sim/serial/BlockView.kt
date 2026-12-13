@@ -557,8 +557,8 @@ open class BlockView(
         }
 
         paint.color = when {
-            executionFailed -> getExecutionColor(contentModel()) ?: textColor
             selected -> accentColor
+            executionFailed -> getExecutionColor(contentModel()) ?: textColor
             else -> textColor
         }
 

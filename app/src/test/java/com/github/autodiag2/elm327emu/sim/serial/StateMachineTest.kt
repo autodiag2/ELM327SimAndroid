@@ -575,7 +575,7 @@ class StateMachineTest {
             id = 11,
             text = "WAIT\\r",
             timeoutMs = 80,
-            restartOnUnmatch = false
+            restartOnUnmatch = true
         )
         val send = sendBlock(
             id = 12,
@@ -586,6 +586,36 @@ class StateMachineTest {
             listOf(
                 LinkController(10, 11),
                 LinkController(11, 12)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, receive.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+        assertEquals(1, host.logs.size)
+    }
+
+    @Test
+    fun receiveVehicleCommandsTimeoutDoesNotRestartWhenRestartOnUnmatchIsEnabled() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 21)
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 22,
+            timeoutMs = 80,
+            restartOnUnmatch = true,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 23))
+        )
+        val send = sendBlock(id = 23, text = "UNREACHED")
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(
+            listOf(
+                LinkController(21, 22),
+                LinkController(22, 23)
             )
         )
 

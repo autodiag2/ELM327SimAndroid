@@ -2208,19 +2208,14 @@ class StateMachine(
             return
         }
 
-        val receive = path.block as? ReceiveBlockBaseController
-        val restartReceive = receive?.restartOnUnmatch == true
-
-        if (!restartReceive) {
-            appendLog(
-                getString(
-                    R.string.log_sim_custom_serial_script_timeout,
-                    path.block.type,
-                    path.block.id
-                ),
-                LogLevel.ERROR
-            )
-        }
+        appendLog(
+            getString(
+                R.string.log_sim_custom_serial_script_timeout,
+                path.block.type,
+                path.block.id
+            ),
+            LogLevel.ERROR
+        )
 
         logDebug(
             "${path.block.type} TIMEOUT " +
@@ -2229,16 +2224,7 @@ class StateMachine(
                 "timeout=${(path.block as? TimedBlockController)?.timeoutMs ?: 0}ms"
         )
 
-        if (restartReceive && restartReceivePath(path)) {
-            if (hasGateAfter(path.block)) {
-                failBlock(path)
-            } else {
-                path.state = State.FINISHED
-                setBlockState(path.block, BlockController.State.IN_PROGRESS)
-            }
-        } else if (running) {
-            failBlock(path)
-        }
+        failBlock(path)
 
         paths.removeAll {
             it.state == State.FINISHED
