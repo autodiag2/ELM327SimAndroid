@@ -757,7 +757,7 @@ open class BlockView(
         return controller.links
             .filter { it.from == router.id }
             .mapNotNull { link ->
-                val target = controller.blockById(link.to) ?: return@mapNotNull null
+                val target = parentView.blockById(link.to) ?: return@mapNotNull null
                 val targetView = target.view ?: return@mapNotNull null
                 val position = targetView.getWorldCoords()
                 Triple(
