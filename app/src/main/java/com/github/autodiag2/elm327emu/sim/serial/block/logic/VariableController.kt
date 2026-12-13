@@ -528,17 +528,17 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
         val (minimumLabel, minimumInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_minimum,
             controller.configurationInput("input.min", controller.inputMinimum),
-            context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+            context.getString(R.string.sim_custom_serial_script_variable_controller_input_hint)
         )
         val (maximumLabel, maximumInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_maximum,
             controller.configurationInput("input.max", controller.inputMaximum),
-            context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+            context.getString(R.string.sim_custom_serial_script_variable_controller_input_hint)
         )
         val (valueLabel, valueInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_value,
             controller.configurationInput("input.value", controller.inputValue),
-            context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+            context.getString(R.string.sim_custom_serial_script_variable_controller_input_hint)
         )
         controller.advancedModeEnabled = controller.advancedModeEnabled ||
             listOf("input.min", "input.max", "input.value").any {
