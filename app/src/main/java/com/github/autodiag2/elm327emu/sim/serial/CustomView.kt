@@ -594,7 +594,11 @@ class CustomView(
     }
 
     internal fun blockById(id: Int): BlockController? =
-        blocksById[id] ?: model?.blocks?.firstOrNull { it.id == id }
+        if (blockIndexDirty) {
+            model?.blocks?.firstOrNull { it.id == id }
+        } else {
+            blocksById[id] ?: model?.blocks?.firstOrNull { it.id == id }
+        }
 
     internal fun intersectsViewport(
         left: Float,
