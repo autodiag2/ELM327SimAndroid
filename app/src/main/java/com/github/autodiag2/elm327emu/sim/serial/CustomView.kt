@@ -1380,6 +1380,11 @@ class CustomView(
 
         for (link in model!!.links) {
             val route = routes[Pair(link.from, link.to)] ?: continue
+            if (x < route.left - sensitivity || x > route.right + sensitivity ||
+                y < route.top - sensitivity || y > route.bottom + sensitivity
+            ) {
+                continue
+            }
             val distance = link.view?.distanceToRoute(x, y, route.points) ?: continue
             if (distance <= sensitivity && distance < closestDistance) {
                 closest = link.view
