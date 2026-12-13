@@ -738,6 +738,11 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 val cycleVisibility = if (type == 2) View.VISIBLE else View.GONE
                 val expressionVisibility = if (type == 3) View.VISIBLE else View.GONE
                 val advancedVisibility = if (advancedMode.isChecked) View.VISIBLE else View.GONE
+                advancedMode.visibility = if (randomVisibility == View.VISIBLE || cycleVisibility == View.VISIBLE) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
                 curveLabel.visibility = curveVisibility
                 curveInput.visibility = curveVisibility
                 xUnitLabel.visibility = curveVisibility
