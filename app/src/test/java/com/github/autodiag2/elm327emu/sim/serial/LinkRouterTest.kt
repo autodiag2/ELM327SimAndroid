@@ -5,6 +5,93 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LinkRouterTest {
+
+    @Test
+    fun leafSizedScriptRoutesAllLinksWithoutNonOrthogonalSegments() {
+        val nodes = mutableListOf<LinkRouter.Node>()
+        val edges = mutableListOf<LinkRouter.Edge>()
+        nodes.add(LinkRouter.Node(1, -420f, 100f, 260f, 100f))
+
+        fun addEcu(
+            containerId: Int,
+            x: Float,
+            y: Float,
+            startId: Int,
+            pairCount: Int
+        ) {
+            val rowCount = (pairCount + 1) / 2
+            val containerHeight = 90f + (rowCount - 1).coerceAtLeast(0) * 190f + 250f
+            nodes.add(
+                LinkRouter.Node(
+                    containerId,
+                    x,
+                    y,
+                    1640f,
+                    containerHeight,
+                    isContainer = true
+                )
+            )
+            nodes.add(
+                LinkRouter.Node(
+                    startId,
+                    x + 30f,
+                    y + 90f,
+                    260f,
+                    100f,
+                    parentId = containerId
+                )
+            )
+            for (index in 0 until pairCount) {
+                val receiveId = startId + 1 + index * 2
+                val sendId = receiveId + 1
+                val receiveX = x + if (index % 2 == 0) 170f else 930f
+                val receiveY = y + 90f + (index / 2) * 190f
+                val sendX = receiveX + 330f
+                nodes.add(
+                    LinkRouter.Node(
+                        receiveId,
+                        receiveX,
+                        receiveY,
+                        300f,
+                        150f,
+                        parentId = containerId
+                    )
+                )
+                nodes.add(
+                    LinkRouter.Node(
+                        sendId,
+                        sendX,
+                        receiveY,
+                        300f,
+                        150f,
+                        parentId = containerId
+                    )
+                )
+                edges.add(LinkRouter.Edge(startId, receiveId))
+                edges.add(LinkRouter.Edge(receiveId, sendId))
+                edges.add(LinkRouter.Edge(sendId, receiveId))
+            }
+            edges.add(LinkRouter.Edge(1, containerId))
+        }
+
+        addEcu(100, 0f, 0f, 1001, 25)
+        addEcu(152, 1800f, 0f, 2001, 4)
+        addEcu(160, 0f, 3000f, 3001, 7)
+        addEcu(176, 1800f, 1800f, 4001, 2)
+
+        assertEquals(85, nodes.size)
+        assertEquals(118, edges.size)
+
+        val routes = LinkRouter.route(nodes, edges)
+
+        assertEquals(edges.size, routes.size)
+        assertTrue(routes.values.all { route ->
+            route.size >= 2 && route.zipWithNext().all { (first, second) ->
+                first.x == second.x || first.y == second.y
+            }
+        })
+    }
+
     @Test
     fun sequentialBlocksUseDirectVerticalRoute() {
         val nodes = listOf(
