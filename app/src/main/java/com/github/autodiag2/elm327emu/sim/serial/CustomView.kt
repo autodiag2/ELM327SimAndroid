@@ -1140,7 +1140,7 @@ class CustomView(
         for (block in model!!.blocks) {
             if (isBlockHidden(block) ||
                 block is ShadowBlockController ||
-                block.isRootStartBlock(model!!.blocks)
+                !block.hasIncomingPort()
             ) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()

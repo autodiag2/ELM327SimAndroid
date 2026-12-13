@@ -23,16 +23,21 @@ class BlockControllerTest {
     }
 
     @Test
-    fun rootStartBlocksAreTheOnlyStartBlocksWithoutIncomingPorts() {
+    fun startBlocksOnlyExposeOutgoingPortsInsideAndOutsideContainers() {
         val root = StartBlockController(id = 1)
-        val containerChild = StartBlockController(id = 2)
-        val container = ContainerBlockController(children = mutableListOf(containerChild.id), id = 3)
-        val ecuChild = StartBlockController(id = 4)
-        val ecu = EcuContainerBlockController(children = mutableListOf(ecuChild.id), id = 5)
+        val container = ContainerBlockController(id = 3)
+        val containerChild = StartBlockController(id = 2, parent = container)
+        container.children.add(containerChild.id)
+        val ecu = EcuContainerBlockController(id = 5)
+        val ecuChild = StartBlockController(id = 4, parent = ecu)
+        ecu.children.add(ecuChild.id)
 
-        assertTrue(root.isRootStartBlock(listOf(root, container, ecu)))
-        assertFalse(containerChild.isRootStartBlock(listOf(root, containerChild, container)))
-        assertFalse(ecuChild.isRootStartBlock(listOf(root, ecuChild, ecu)))
+        assertFalse(root.hasIncomingPort())
+        assertFalse(containerChild.hasIncomingPort())
+        assertFalse(ecuChild.hasIncomingPort())
+        assertTrue(container.hasIncomingPort())
+        assertTrue(ecu.hasIncomingPort())
+        assertTrue(DelayBlockController().hasIncomingPort())
     }
 
     @Test

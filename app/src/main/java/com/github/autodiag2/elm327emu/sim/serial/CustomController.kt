@@ -261,7 +261,7 @@ class CustomController(
         val from_model = from.model ?: return
         if (from_model is ShadowBlockController ||
             to_model is ShadowBlockController ||
-            to_model.isRootStartBlock(blocks)
+            !to_model.hasIncomingPort()
         ) return
         val existingLink = links.find {
             it.from == from_model.id &&

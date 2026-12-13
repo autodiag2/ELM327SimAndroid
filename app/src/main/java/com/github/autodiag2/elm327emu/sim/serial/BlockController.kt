@@ -308,12 +308,8 @@ abstract class BlockController(
     fun dp(amount: Int): Int = view!!.parentView.model!!.dp(amount)
 }
 
-internal fun BlockController.isRootStartBlock(blocks: Iterable<BlockController>): Boolean {
-    if (this !is StartBlockController || parent != null) return false
-    return blocks.none { block ->
-        (block as? ContainerBlockController)?.children?.contains(id) == true
-    }
-}
+internal fun BlockController.hasIncomingPort(): Boolean =
+    this !is StartBlockController
 
 typealias TimedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
 typealias TextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TextBlockController
