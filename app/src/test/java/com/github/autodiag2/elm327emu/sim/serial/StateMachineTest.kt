@@ -391,7 +391,15 @@ class StateMachineTest {
             listOf("010C"),
             VehicleCommandQueryParser.parse(
                 extractCanIsoTpSingleFramePayload("02010C0000000000")!!,
-                "\\r"
+                "\r"
+            )
+        )
+        assertEquals(
+            "010C",
+            extractCanIsoTpSingleFramePayload(
+                "7E8 F1 02 01 0C 00 00 00 00",
+                extendedAddressing = true,
+                canHeaderLength = 3
             )
         )
     }
