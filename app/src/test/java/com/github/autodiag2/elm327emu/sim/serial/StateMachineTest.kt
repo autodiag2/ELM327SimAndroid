@@ -370,8 +370,8 @@ class StateMachineTest {
 
         stateMachine = StateMachine(host)
         stateMachine.start()
-        awaitReceive("010C\\r")
-        sendCommand("010C\\r")
+        awaitReceive("010C\r")
+        sendCommand("010C\r")
 
         val replies = setOf(receiveReply(), receiveReply())
         awaitCondition { !stateMachine.isRunning() }
