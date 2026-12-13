@@ -390,6 +390,37 @@ class StateMachineTest {
     }
 
     @Test
+    fun canAutoFormatOffMatchesPciAndObdDataWithoutRequiringCanIdWhenHeadersAreEnabled() {
+        val rawRequest = "02010C"
+
+        val normalized = normalizeVehicleCommandInputForMatching(
+            rawRequest,
+            canProtocol = true,
+            autoFormat = false,
+            extendedAddressing = false
+        )
+
+        assertEquals("010C", normalized)
+        assertEquals(
+            listOf("010C"),
+            VehicleCommandQueryParser.parse(normalized!!, "\\r")
+        )
+    }
+
+    @Test
+    fun canAutoFormatOnMatchesUnframedObdCommand() {
+        assertEquals(
+            "010C",
+            normalizeVehicleCommandInputForMatching(
+                "010C",
+                canProtocol = true,
+                autoFormat = true,
+                extendedAddressing = false
+            )
+        )
+    }
+
+    @Test
     fun canIsoTpSingleFrameParserExtractsVehiclePayloadAndIgnoresCanSpecificBytes() {
         assertEquals("010C", extractCanIsoTpSingleFramePayload("02010C0000000000"))
         assertEquals("010C", extractCanIsoTpSingleFramePayload("F102010C00000000", true))

@@ -2014,6 +2014,16 @@ internal fun isCanProtocolForVehicleCommandMatching(
     isCan29Bits: Boolean
 ): Boolean = isCan11Bits || isCan29Bits || protocol in 6..12
 
+internal fun normalizeVehicleCommandInputForMatching(
+    rawInput: String,
+    canProtocol: Boolean,
+    autoFormat: Boolean,
+    extendedAddressing: Boolean
+): String? {
+    if (!canProtocol || autoFormat) return rawInput
+    return extractCanIsoTpSingleFramePayload(rawInput, extendedAddressing)
+}
+
 internal fun extractCanIsoTpSingleFramePayload(
     frameText: String,
     extendedAddressing: Boolean = false,
@@ -2094,16 +2104,12 @@ internal fun extractCanIsoTpSingleFramePayload(
             "protocol=$protocol isCan11Bits=$isCan11Bits isCan29Bits=$isCan29Bits " +
                 "canProtocol=$canProtocol autoFormat=$autoFormat rawInput=$rawInput"
         )
-        val query = if (canProtocol && !autoFormat) {
-            val headerLength = if (isCan29Bits) 8 else 3
-            extractCanIsoTpSingleFramePayload(
-                rawInput,
-                can.optBoolean("extendedAddressing", false),
-                if (elm.optBoolean("headers", false)) headerLength else 0
-            ) ?: return emptyList()
-        } else {
-            rawInput
-        }
+        val query = normalizeVehicleCommandInputForMatching(
+            rawInput,
+            canProtocol,
+            autoFormat,
+            can.optBoolean("extendedAddressing", false)
+        ) ?: return emptyList()
         logDebug("query=$query")
         val requests = VehicleCommandQueryParser.parse(query, lineEnding)
         if (requests.isEmpty()) return emptyList()
