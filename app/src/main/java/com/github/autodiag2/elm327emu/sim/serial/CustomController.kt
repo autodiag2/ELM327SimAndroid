@@ -906,7 +906,7 @@ class CustomController(
 
         debugBlockTree()
         onDataChanged()
-        if (view != null) {
+        if (view != null && block.shouldOpenConfigurationOnAdd) {
             block.edit()
         }
         return block

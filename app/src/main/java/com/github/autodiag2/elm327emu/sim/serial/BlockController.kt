@@ -65,6 +65,7 @@ abstract class BlockController(
     view = view,
     id = id
 ) {
+    open val shouldOpenConfigurationOnAdd: Boolean = true
     internal val configurationExpressions = mutableMapOf<String, BlockConfigurationExpression>()
 
     enum class State {

@@ -16,4 +16,6 @@ abstract class GateBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null
-) : BlockController(name = name, view = view, parent = parent, id = id)
+) : BlockController(name = name, view = view, parent = parent, id = id) {
+    override val shouldOpenConfigurationOnAdd = false
+}
