@@ -536,6 +536,11 @@ class CustomView(
         }
     }
 
+    public fun refreshLayoutBounds() {
+        updateAllLayoutBounds()
+        invalidate()
+    }
+
     public fun addBlock(
         model: BlockController
     ): BlockView {
@@ -1750,7 +1755,7 @@ class CustomView(
         if (width <= 0 || height <= 0) return
 
         val blockView = block.view ?: return
-        updateAllContainerBounds()
+        updateAllLayoutBounds()
 
         val position = blockView.getWorldCoords()
         scale = 1f

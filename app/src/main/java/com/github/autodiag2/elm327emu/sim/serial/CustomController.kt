@@ -1993,6 +1993,7 @@ class CustomController(
 
         debugBlockTree()
 
+        view?.refreshLayoutBounds()
         onDataChanged()
         view?.focusBlock(
             blocks.firstOrNull { it is StartBlockController }
