@@ -579,6 +579,14 @@
     <string name="sim_custom_serial_script_variable_controller_drive_title">Variable drive</string>
     <string name="sim_custom_serial_script_variable_controller_preview_example">Example: %1$s</string>
     <string name="sim_custom_serial_script_variable_controller_remove">Remove variable</string>
+    <string name="sim_custom_serial_script_variable_controller_input_hint">Number or expression, e.g. 0 or $limit</string>
+    <string name="sim_custom_serial_script_variable_controller_target_hint">e.g. vehicle_speed</string>
+    <string name="sim_custom_serial_script_variable_controller_curve_points_hint">e.g. 0:0, 50:0.5, 100:1</string>
+    <string name="sim_custom_serial_script_variable_controller_random_minimum_hint">e.g. 0</string>
+    <string name="sim_custom_serial_script_variable_controller_random_maximum_hint">e.g. 100</string>
+    <string name="sim_custom_serial_script_variable_controller_random_seed_hint">e.g. 42 (repeatable sequence)</string>
+    <string name="sim_custom_serial_script_variable_controller_cycle_gears_hint">e.g. 4</string>
+    <string name="sim_custom_serial_script_variable_controller_expression_hint">e.g. $input * 2</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_target">Enter a valid non-reserved variable name.</string>
     <string name="sim_custom_serial_script_variable_controller_duplicate_target">Each drive must use a different target variable.</string>
     <string name="sim_custom_serial_script_variable_controller_invalid_curve">Enter at least two valid input/output points.</string>
@@ -700,7 +708,7 @@
     <string name="sim_custom_serial_script_variable_controller_axis_maximum_named">%1$s maximum</string>
     <string name="sim_custom_serial_script_variable_controller_range_expression_hint">Number or expression, e.g. $limit * 2</string>
     <string name="sim_custom_serial_script_variable_controller_axis_unit_expression_hint">Text or expression, e.g. km/h or $unit</string>
-    <string name="sim_custom_serial_script_variable_controller_add_point_hint">X must be within the controller input range; Y must be 0–1.</string>
+    <string name="sim_custom_serial_script_variable_controller_add_point_hint">e.g. 50:0.5. X must be within the controller input range; Y must be 0–1.</string>
     <string name="sim_custom_serial_script_variable_controller_point_outside_input_range">X must be between %1$s and %2$s.</string>
     <string name="sim_custom_serial_script_display">Display</string>
     <string name="sim_custom_serial_script_align_horizontally">Align horizontally</string>
