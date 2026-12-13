@@ -22,7 +22,6 @@ import com.github.autodiag2.elm327emu.R
 import android.util.Log
 import android.util.AtomicFile
 import java.io.File
-import java.io.FileOutputStream
 import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.ui.JsonConfigurable
 import com.github.autodiag2.elm327emu.MainActivity
@@ -218,13 +217,18 @@ class CustomController(
 
     fun persistDraft() {
         synchronized(scriptDraft) {
-            var output: FileOutputStream? = null
+            val output = try {
+                scriptDraft.startWrite()
+            } catch (error: Exception) {
+                Log.e("sim.serial.Custom", "Failed to start custom serial script autosave", error)
+                return
+            }
+
             try {
-                output = scriptDraft.startWrite()
                 output.write(toJson().toString().toByteArray(Charsets.UTF_8))
                 scriptDraft.finishWrite(output)
             } catch (error: Exception) {
-                output?.let { runCatching { scriptDraft.failWrite(it) } }
+                runCatching { scriptDraft.failWrite(output) }
                 Log.e("sim.serial.Custom", "Failed to persist custom serial script", error)
             }
         }
