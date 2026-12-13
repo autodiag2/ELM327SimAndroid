@@ -732,7 +732,8 @@ open class BlockView(
          */
 
         drawPorts(
-            canvas
+            canvas,
+            nodeWorldPos
         )
 
         if (blockLayer >= 0) {
@@ -1141,7 +1142,8 @@ open class BlockView(
     }
 
     private fun drawPorts(
-        canvas: Canvas
+        canvas: Canvas,
+        nodeWorldPos: Coordinates
     ) {
         val model = this.model ?: return
         if (model is ShadowBlockController) return
@@ -1149,7 +1151,6 @@ open class BlockView(
         val colorAccent = getThemeColor(
             androidx.appcompat.R.attr.colorAccent
         )
-        val nodeWorldPos = getWorldCoords()
         val centerX = nodeWorldPos.x + width / 2f
 
         if (model.hasIncomingPort()) {
