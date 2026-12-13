@@ -364,29 +364,17 @@ open class BlockView(
 
         val receiveVehicleCommands = content as? ReceiveVehicleCommandsBlockController
         if (content is PathRouterBlockController) {
-            val buttonWidths = getPathRouterButtonWidths()
-            val buttonTotalWidth = buttonWidths.sum() +
-                (buttonWidths.size - 1).coerceAtLeast(0) * PATH_ROUTER_BUTTON_GAP
-            val titleWidth = getTextWidth(content.name) + blockStandardContentPadding * 2f
-            width = max(260f, minOf(maxBlockWidth, max(titleWidth, buttonTotalWidth + blockStandardContentPadding * 2f)))
+            val labels = getPathRouterButtonLabels()
+            width = getButtonGridWidth(labels, content.name)
             val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
-            height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP + getPathRouterButtonHeight() + 48f)
+            height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels))
             return
         }
         if (receiveVehicleCommands != null && receiveVehicleCommands.commands.size > 1) {
-            val titleWidth = getTextWidth(content.name) + blockStandardContentPadding * 2f
-            width = max(260f, minOf(maxBlockWidth, max(titleWidth, 260f)))
-            val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
             val labels = receiveVehicleCommandButtonLabels(receiveVehicleCommands)
-            val buttonHeight = getReceiveVehicleCommandButtonHeight(labels)
-            height = max(
-                164f,
-                (titleLayout?.height?.toFloat() ?: 0f) +
-                    PATH_ROUTER_TITLE_BUTTON_GAP +
-                    labels.size * buttonHeight +
-                    (labels.size - 1).coerceAtLeast(0) * PATH_ROUTER_BUTTON_GAP +
-                    48f
-            )
+            width = getButtonGridWidth(labels, content.name)
+            val titleLayout = createWrappedTextLayout(content.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
+            height = max(164f, (titleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels))
             return
         }
 
@@ -813,96 +801,92 @@ open class BlockView(
         return lines.ifEmpty { listOf("") }
     }
 
-    private fun getPathRouterButtonWidths(): List<Float> {
-        val targets = getPathRouterTargets()
-        val paint = pathRouterLabelPaint()
-        return targets.mapIndexed { index, target ->
-            ((paint.measureText(pathRouterButtonLabel(target, index)) + 24f) * PATH_ROUTER_BUTTON_SCALE)
-                .coerceIn(56f * PATH_ROUTER_BUTTON_SCALE, 144f * PATH_ROUTER_BUTTON_SCALE)
-        }
-    }
+    private fun getPathRouterButtonLabels(): List<String> =
+        getPathRouterTargets().mapIndexed { index, target -> pathRouterButtonLabel(target, index) }
 
-    private fun receiveVehicleCommandButtonLabels(receive: ReceiveVehicleCommandsBlockController): List<String> {
-        return receive.commands.map { trigger ->
-            trigger.buttonLabel.ifBlank { trigger.command }
-        }
-    }
+    private fun receiveVehicleCommandButtonLabels(receive: ReceiveVehicleCommandsBlockController): List<String> =
+        receive.commands.map { trigger -> trigger.buttonLabel.ifBlank { trigger.command } }
 
-    private fun getReceiveVehicleCommandButtonWidths(labels: List<String>): List<Float> {
-        val paint = pathRouterLabelPaint()
-        val maximumWidth = (width - blockStandardContentPadding * 2f).coerceAtLeast(56f * PATH_ROUTER_BUTTON_SCALE)
-        return labels.map { label ->
-            ((paint.measureText(label) + 24f) * PATH_ROUTER_BUTTON_SCALE)
-                .coerceIn(56f * PATH_ROUTER_BUTTON_SCALE, minOf(144f * PATH_ROUTER_BUTTON_SCALE, maximumWidth))
-        }
-    }
+    private fun getButtonGridColumnCount(buttonCount: Int): Int =
+        minOf(4, buttonCount).coerceAtLeast(1)
 
-    private fun getReceiveVehicleCommandButtonHeight(labels: List<String>): Float {
-        if (labels.isEmpty()) return 44f
+    private fun getButtonGridWidth(labels: List<String>, title: String): Float {
+        if (labels.isEmpty()) return 260f
         val paint = pathRouterLabelPaint()
-        val widths = getReceiveVehicleCommandButtonWidths(labels)
-        val maxLines = labels.mapIndexed { index, label ->
-            wrapPathRouterLabel(
-                label,
-                paint,
-                widths[index] - 24f * PATH_ROUTER_BUTTON_SCALE
-            ).size
-        }.maxOrNull() ?: 1
-        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
+        val columns = getButtonGridColumnCount(labels.size)
+        val desiredButtonWidth = labels.maxOf { (paint.measureText(it) + 24f) * PATH_ROUTER_BUTTON_SCALE }
+        val buttonsWidth = desiredButtonWidth * columns +
+            PATH_ROUTER_BUTTON_GAP * (columns - 1)
+        val titleWidth = getTextWidth(title) + blockStandardContentPadding * 2f
         return max(
-            44f * PATH_ROUTER_BUTTON_SCALE,
-            maxLines * lineHeight + 16f * PATH_ROUTER_BUTTON_SCALE
+            260f,
+            minOf(maxBlockWidth, max(titleWidth, buttonsWidth + blockStandardContentPadding * 2f))
         )
+    }
+
+    private fun getButtonGridCellWidth(buttonCount: Int): Float {
+        val columns = getButtonGridColumnCount(buttonCount)
+        return (width - blockStandardContentPadding * 2f -
+            PATH_ROUTER_BUTTON_GAP * (columns - 1)) / columns
+    }
+
+    private fun getButtonGridRowHeights(labels: List<String>): List<Float> {
+        if (labels.isEmpty()) return emptyList()
+        val paint = pathRouterLabelPaint()
+        val columns = getButtonGridColumnCount(labels.size)
+        val cellWidth = getButtonGridCellWidth(labels.size)
+        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
+        return labels.chunked(columns).map { rowLabels ->
+            val maxLines = rowLabels.maxOf { label ->
+                wrapPathRouterLabel(
+                    label,
+                    paint,
+                    cellWidth - 24f * PATH_ROUTER_BUTTON_SCALE
+                ).size
+            }
+            max(44f * PATH_ROUTER_BUTTON_SCALE, maxLines * lineHeight + 16f * PATH_ROUTER_BUTTON_SCALE)
+        }
+    }
+
+    private fun getButtonGridContentHeight(labels: List<String>): Float {
+        val rowHeights = getButtonGridRowHeights(labels)
+        return rowHeights.sum() + PATH_ROUTER_BUTTON_GAP * (rowHeights.size - 1).coerceAtLeast(0)
+    }
+
+    private fun getButtonGridButtonBounds(index: Int, labels: List<String>, top: Float): RectF? {
+        if (index !in labels.indices) return null
+        val columns = getButtonGridColumnCount(labels.size)
+        val row = index / columns
+        val column = index % columns
+        val rowCount = minOf(columns, labels.size - row * columns)
+        val cellWidth = getButtonGridCellWidth(labels.size)
+        val rowWidth = rowCount * cellWidth + PATH_ROUTER_BUTTON_GAP * (rowCount - 1)
+        val left = getWorldCoords().x + (width - rowWidth) / 2f +
+            column * (cellWidth + PATH_ROUTER_BUTTON_GAP)
+        val rowHeights = getButtonGridRowHeights(labels)
+        val rowTop = top + rowHeights.take(row).sum() + PATH_ROUTER_BUTTON_GAP * row
+        val rowHeight = rowHeights[row]
+        return RectF(left, rowTop, left + cellWidth, rowTop + rowHeight)
     }
 
     private fun getReceiveVehicleCommandButtonBounds(index: Int): RectF? {
         val receive = contentModel() as? ReceiveVehicleCommandsBlockController ?: return null
         val labels = receiveVehicleCommandButtonLabels(receive)
-        if (labels.size <= 1 || index !in labels.indices) return null
+        if (labels.size <= 1) return null
         val nodeWorldPos = getWorldCoords()
-        val widths = getReceiveVehicleCommandButtonWidths(labels)
-        val buttonHeight = getReceiveVehicleCommandButtonHeight(labels)
         val titleLayout = createWrappedTextLayout(receive.name, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
         val top = nodeWorldPos.y + 24f + (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
-        val centerY = top + index * (buttonHeight + PATH_ROUTER_BUTTON_GAP) + buttonHeight / 2f
-        val left = nodeWorldPos.x + (width - widths[index]) / 2f
-        return RectF(left, centerY - buttonHeight / 2f, left + widths[index], centerY + buttonHeight / 2f)
-    }
-
-    private fun getPathRouterButtonHeight(): Float {
-        val targets = getPathRouterTargets()
-        if (targets.isEmpty()) return 44f
-        val paint = pathRouterLabelPaint()
-        val maxLines = targets.mapIndexed { index, target ->
-            wrapPathRouterLabel(
-                pathRouterButtonLabel(target, index),
-                paint,
-                120f * PATH_ROUTER_BUTTON_SCALE
-            ).size
-        }.maxOrNull() ?: 1
-        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
-        return max(
-            44f * PATH_ROUTER_BUTTON_SCALE,
-            maxLines * lineHeight + 16f * PATH_ROUTER_BUTTON_SCALE
-        )
+        return getButtonGridButtonBounds(index, labels, top)
     }
 
     private fun getPathRouterButtonBounds(index: Int): RectF? {
-        val targets = getPathRouterTargets()
-        if (model?.contentBlock() !is PathRouterBlockController || index !in targets.indices) {
-            return null
-        }
-
+        if (model?.contentBlock() !is PathRouterBlockController) return null
+        val labels = getPathRouterButtonLabels()
         val nodeWorldPos = getWorldCoords()
-        val gap = PATH_ROUTER_BUTTON_GAP
-        val widths = getPathRouterButtonWidths()
-        val totalWidth = widths.sum() + gap * (widths.size - 1).coerceAtLeast(0)
-        val left = nodeWorldPos.x + (width - totalWidth) / 2f +
-            widths.take(index).sum() + gap * index
-        val buttonHeight = getPathRouterButtonHeight()
-        val centerY = nodeWorldPos.y + height - buttonHeight / 2f - 24f
-
-        return RectF(left, centerY - buttonHeight / 2f, left + widths[index], centerY + buttonHeight / 2f)
+        val title = contentModel().name
+        val titleLayout = createWrappedTextLayout(title, TextPaint(textPaint), width - blockStandardContentPadding * 2f)
+        val top = nodeWorldPos.y + 24f + (titleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
+        return getButtonGridButtonBounds(index, labels, top)
     }
 
     fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
