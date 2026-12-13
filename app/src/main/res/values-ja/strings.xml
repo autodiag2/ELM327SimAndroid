@@ -141,6 +141,7 @@
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">車両コマンド</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">車両コマンド</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_command_hint">HexASCII コマンドまたは正規表現（例: 010C）</string>
+    <string name="sim_custom_serial_script_receive_vehicle_commands_button_label_hint">ボタン名（デフォルトは車両コマンド）</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">出力リンクを選択</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">コマンドを追加</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">削除</string>
