@@ -93,7 +93,12 @@ class CustomView(
     private val drawnBlockIds = mutableSetOf<Int>()
     private val blocksById = mutableMapOf<Int, BlockController>()
     private val viewportRect = RectF()
+    private val blockBoundsRect = RectF()
     private val linkBoundsRect = RectF()
+    private var layoutDirty = true
+    private var linkRoutesDirty = true
+    private var pathRouterStateDirty = true
+    private var cachedLinkRoutes: Map<Pair<Int, Int>, List<LinkRouter.Point>> = emptyMap()
 
     private val gestureDetector: GestureDetector
     private val scaleDetector: ScaleGestureDetector
@@ -537,9 +542,18 @@ class CustomView(
     }
 
     public fun refreshLayoutBounds() {
-        updateAllLayoutBounds()
-        invalidate()
+        layoutDirty = true
+        linkRoutesDirty = true
+        pathRouterStateDirty = true
+        postInvalidate()
     }
+
+    private fun markLayoutDirty() {
+        layoutDirty = true
+        linkRoutesDirty = true
+    }
+
+    internal fun blockById(id: Int): BlockController? = blocksById[id]
 
     public fun addBlock(
         model: BlockController
@@ -776,6 +790,16 @@ class CustomView(
             (height - offsetY) / scale
         )
 
+        if (layoutDirty) {
+            updateAllLayoutBounds()
+            layoutDirty = false
+            linkRoutesDirty = true
+        }
+        if (pathRouterStateDirty) {
+            pathRouterState = calculatePathRouterGraphState()
+            pathRouterStateDirty = false
+        }
+
         canvas.save()
 
         canvas.translate(
@@ -789,9 +813,6 @@ class CustomView(
         )
 
         canvas.clipRect(viewportRect)
-
-        updateAllLayoutBounds()
-        pathRouterState = calculatePathRouterGraphState()
 
         drawLinks(canvas)
         drawBlocks(canvas)
@@ -842,13 +863,14 @@ class CustomView(
 
             val blockView = block.view!!
             val pos = blockView.getWorldCoords()
+            blockBoundsRect.set(
+                pos.x,
+                pos.y,
+                pos.x + blockView.width,
+                pos.y + blockView.height
+            )
 
-            if (!RectF(
-                    pos.x,
-                    pos.y,
-                    pos.x + blockView.width,
-                    pos.y + blockView.height
-                ).intersects(
+            if (!blockBoundsRect.intersects(
                     viewportRect.left,
                     viewportRect.top,
                     viewportRect.right,
@@ -888,7 +910,7 @@ class CustomView(
     private fun drawLinks(
         canvas: Canvas
     ) {
-        val routes = calculateLinkRoutes()
+        val routes = getLinkRoutes()
         for (link in model!!.links) {
             val route = routes[Pair(link.from, link.to)] ?: continue
             if (route.size < 2) continue
@@ -966,6 +988,14 @@ class CustomView(
                 block is ContainerBlockController
             )
         }
+    }
+
+    private fun getLinkRoutes(): Map<Pair<Int, Int>, List<LinkRouter.Point>> {
+        if (linkRoutesDirty) {
+            cachedLinkRoutes = calculateLinkRoutes()
+            linkRoutesDirty = false
+        }
+        return cachedLinkRoutes
     }
 
     private fun calculateLinkRoutes(): Map<Pair<Int, Int>, List<LinkRouter.Point>> {
@@ -1195,7 +1225,7 @@ class CustomView(
         val point = screenToWorld(screenX, screenY)
         val x = point.first
         val y = point.second
-        val routes = calculateLinkRoutes()
+        val routes = getLinkRoutes()
         val sensitivity = linkSelectionSensitivity / 2f
         var closest: LinkView? = null
         var closestDistance = Float.MAX_VALUE
@@ -1290,6 +1320,7 @@ class CustomView(
             block.y += worldDy
         }
         blocks.forEach(::updateContainerMembership)
+        markLayoutDirty()
 
         invalidate()
     }
