@@ -44,7 +44,7 @@ class LinkRouterTest {
             for (index in 0 until pairCount) {
                 val receiveId = startId + 1 + index * 2
                 val sendId = receiveId + 1
-                val receiveX = x + if (index % 2 == 0) 170f else 930f
+                val receiveX = x + if (index % 2 == 0) 330f else 970f
                 val receiveY = y + 90f + (index / 2) * 190f
                 val sendX = receiveX + 330f
                 nodes.add(
