@@ -111,6 +111,13 @@ class CustomView(
     private var linkRoutesCalculating = false
     private var linkRouteVersion = 0
     private var cachedLinkRoutes: Map<Pair<Int, Int>, List<LinkRouter.Point>> = emptyMap()
+    private var linkPreviewFromId: Int? = null
+    private var linkPreviewToId: Int? = null
+    private var linkPreviewGeometryVersion = -1
+    private var linkPreviewRequestVersion = 0
+    private var linkPreviewCalculating = false
+    private var cachedLinkPreviewRoute: List<LinkRouter.Point>? = null
+    private val linkPreviewPath = Path()
 
     private val gestureDetector: GestureDetector
     private val scaleDetector: ScaleGestureDetector
@@ -1062,69 +1069,133 @@ class CustomView(
     private fun drawLinkPreview(
         canvas: Canvas
     ) {
-        val from = linkingFrom ?: return
+        val from = linkingFrom
+        if (from == null) {
+            clearLinkPreviewRequest()
+            return
+        }
+        val fromModel = from.model ?: return
         val fromPosition = from.getWorldCoords()
         val start = LinkRouter.Point(
             fromPosition.x + from.width / 2f,
             fromPosition.y + from.height
         )
         val target = hoveredDestination
+        val targetModel = target?.model
         val end = if (target != null) {
             val position = target.getWorldCoords()
             LinkRouter.Point(position.x + target.width / 2f, position.y)
         } else {
             LinkRouter.Point(linkX, linkY)
         }
-        val nodes = getLinkRouterNodes()
-        val targetId = target?.model?.id
-        val points = if (targetId != null) {
-            LinkRouter.route(
-                nodes,
-                listOf(
-                    LinkRouter.Edge(
-                        from.model!!.id,
-                        targetId
-                    )
+
+        val points = if (targetModel != null) {
+            val geometryVersion = linkRouteVersion
+            if (linkPreviewFromId != fromModel.id ||
+                linkPreviewToId != targetModel.id ||
+                linkPreviewGeometryVersion != geometryVersion
+            ) {
+                linkPreviewFromId = fromModel.id
+                linkPreviewToId = targetModel.id
+                linkPreviewGeometryVersion = geometryVersion
+                linkPreviewRequestVersion++
+                cachedLinkPreviewRoute = null
+            }
+            if (cachedLinkPreviewRoute == null && !linkPreviewCalculating) {
+                scheduleLinkPreviewRoute(
+                    fromModel.id,
+                    targetModel.id,
+                    geometryVersion,
+                    start,
+                    end
                 )
-            )[Pair(from.model!!.id, targetId)] ?: LinkRouter.preview(
-                start,
-                end,
-                nodes,
-                LinkRouter.ancestorContainerIds(from.model!!.let { source ->
-                    LinkRouter.Node(
-                        source.id,
-                        fromPosition.x,
-                        fromPosition.y,
-                        from.width,
-                        from.height,
-                        parentId = source.parent?.id
-                    )
-                }, nodes)
-            )
+            }
+            cachedLinkPreviewRoute
         } else {
-            LinkRouter.preview(
-                start,
-                end,
-                nodes,
-                LinkRouter.ancestorContainerIds(from.model!!.let { source ->
-                    LinkRouter.Node(
-                        source.id,
-                        fromPosition.x,
-                        fromPosition.y,
-                        from.width,
-                        from.height,
-                        parentId = source.parent?.id
-                    )
-                }, nodes)
-            )
+            clearLinkPreviewRequest()
+            null
         }
-        if (points.size < 2) return
-        val path = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
+
+        linkPreviewPath.rewind()
+        if (points != null && points.size >= 2) {
+            linkPreviewPath.moveTo(points[0].x, points[0].y)
+            for (index in 1 until points.size) {
+                linkPreviewPath.lineTo(points[index].x, points[index].y)
+            }
+        } else {
+            drawDirectLinkPreview(start, end)
         }
         linkPreviewPaint.color = getThemeColor(androidx.appcompat.R.attr.colorAccent)
-        canvas.drawPath(path, linkPreviewPaint)
+        canvas.drawPath(linkPreviewPath, linkPreviewPaint)
+    }
+
+    private fun clearLinkPreviewRequest() {
+        if (linkPreviewFromId != null || linkPreviewToId != null) {
+            linkPreviewRequestVersion++
+        }
+        linkPreviewFromId = null
+        linkPreviewToId = null
+        linkPreviewGeometryVersion = -1
+        cachedLinkPreviewRoute = null
+    }
+
+    private fun drawDirectLinkPreview(
+        start: LinkRouter.Point,
+        end: LinkRouter.Point
+    ) {
+        val startStubY = start.y + 18f
+        linkPreviewPath.moveTo(start.x, start.y)
+        linkPreviewPath.lineTo(start.x, startStubY)
+        linkPreviewPath.lineTo(start.x, end.y)
+        linkPreviewPath.lineTo(end.x, end.y)
+    }
+
+    private fun scheduleLinkPreviewRoute(
+        fromId: Int,
+        toId: Int,
+        geometryVersion: Int,
+        start: LinkRouter.Point,
+        end: LinkRouter.Point
+    ) {
+        if (linkPreviewCalculating) return
+        val requestVersion = linkPreviewRequestVersion
+        val nodes = getLinkRouterNodes()
+        linkPreviewCalculating = true
+        CustomLinkRouteExecutor.executor.execute {
+            val points = try {
+                val edge = LinkRouter.Edge(fromId, toId)
+                val route = LinkRouter.route(nodes, listOf(edge))[fromId toId]
+                if (route != null) {
+                    route
+                } else {
+                    val source = nodes.firstOrNull { it.id == fromId }
+                    if (source != null) {
+                        LinkRouter.preview(
+                            start,
+                            end,
+                            nodes,
+                            LinkRouter.ancestorContainerIds(source, nodes)
+                        )
+                    } else {
+                        emptyList()
+                    }
+                }
+            } catch (error: Exception) {
+                Log.e("sim.serial.CustomView", "Failed to route custom serial link preview", error)
+                emptyList()
+            }
+            CustomLinkRouteExecutor.mainHandler.post {
+                if (requestVersion == linkPreviewRequestVersion &&
+                    fromId == linkPreviewFromId &&
+                    toId == linkPreviewToId &&
+                    geometryVersion == linkPreviewGeometryVersion
+                ) {
+                    cachedLinkPreviewRoute = points
+                }
+                linkPreviewCalculating = false
+                postInvalidate()
+            }
+        }
     }
 
     private fun findBlock(
