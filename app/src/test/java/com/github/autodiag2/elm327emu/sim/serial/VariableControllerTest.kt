@@ -347,7 +347,7 @@ class VariableControllerTest {
 
     @Test
     fun cyclicDriveRepeatsValues() {
-        val drive = CyclicVariableDrive("gear", mutableListOf("1", "2", "3"), reverse = false)
+        val drive = CyclicVariableDrive("gear", legacyValues = mutableListOf("1", "2", "3"), reverse = false)
         val engine = engine()
 
         assertEquals("1", engine.toText(drive.evaluate(0.0, engine)))
