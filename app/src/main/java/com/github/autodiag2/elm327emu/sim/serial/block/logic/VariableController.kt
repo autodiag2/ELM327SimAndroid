@@ -240,9 +240,12 @@ class CyclicVariableDrive(
     internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
         val oldValues = legacyValues
         if (!oldValues.isNullOrEmpty()) {
-            val result = engine.evaluate(oldValues[index.mod(oldValues.size)])
-            index = (index + 1).mod(oldValues.size)
-            return result
+            val count = oldValues.size
+            val cycleLength = if (reverse && count > 1) (count - 1) * 2 else count
+            val currentIndex = index.mod(cycleLength)
+            index = (index + 1).mod(cycleLength)
+            val valueIndex = if (reverse && currentIndex >= count) cycleLength - currentIndex else currentIndex
+            return engine.evaluate(oldValues[valueIndex])
         }
         val count = gearCount.coerceAtLeast(1)
         val cycleLength = if (reverse && count > 1) (count - 1) * 2 else count
