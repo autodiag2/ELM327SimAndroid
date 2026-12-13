@@ -842,9 +842,8 @@ class CustomView(
 
     private fun updateAllContainerBounds() {
         for (block in model!!.blocks) {
-            if (block is ContainerBlockController
-            ) {
-                block.view!!.updateContainerBounds()
+            if (block is ContainerBlockController && block.parent !is ContainerBlockController) {
+                block.view?.updateContainerBounds()
             }
         }
     }
