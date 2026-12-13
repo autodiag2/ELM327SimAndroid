@@ -683,4 +683,11 @@
     <string name="settings_about_git_status_dirty">Modified</string>
     <string name="settings_about_not_available">Not available</string>
     <string name="sim_customserial_edit_recv_restart_on_unmatch">Restart on unmatch</string>
+    <string name="sim_custom_serial_script_variable_controller_advanced_mode">Advanced mode</string>
+    <string name="sim_custom_serial_script_variable_controller_input_value_slider">Input value: %1$.2f</string>
+    <string name="sim_custom_serial_script_variable_controller_reverse_cycle">Reverse cycle</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_unit">X axis unit</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Y axis unit</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
 </resources>

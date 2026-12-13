@@ -5,6 +5,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.CyclicVariableDrive
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.ExpressionVariableDrive
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.RandomVariableDrive
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableCurvePoint
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,7 +66,7 @@ class VariableControllerTest {
 
     @Test
     fun gearedCycleInterpolatesFromMinimumToMaximum() {
-        val drive = CyclicVariableDrive("gear", 10.0, 40.0, 4)
+        val drive = CyclicVariableDrive("gear", 10.0, 40.0, 4, reverse = false)
         val engine = engine()
 
         assertEquals(10.0, drive.evaluate(0.0, engine) as Double, 0.000001)
@@ -73,6 +74,51 @@ class VariableControllerTest {
         assertEquals(30.0, drive.evaluate(0.0, engine) as Double, 0.000001)
         assertEquals(40.0, drive.evaluate(0.0, engine) as Double, 0.000001)
         assertEquals(10.0, drive.evaluate(0.0, engine) as Double, 0.000001)
+    }
+
+    @Test
+    fun gearedCycleReversesByDefaultAfterReachingMaximum() {
+        val drive = CyclicVariableDrive("gear", 0.0, 100.0, 4)
+        val expected = listOf(
+            0.0,
+            100.0 / 3.0,
+            200.0 / 3.0,
+            100.0,
+            200.0 / 3.0,
+            100.0 / 3.0,
+            0.0,
+            100.0 / 3.0
+        )
+
+        expected.forEach { value ->
+            assertEquals(value, drive.evaluate(0.0, engine()) as Double, 0.000001)
+        }
+    }
+
+    @Test
+    fun cycleReverseSettingSurvivesCopyAndJsonRoundTrip() {
+        val drive = CyclicVariableDrive("gear", 0.0, 100.0, 4, reverse = false)
+        val copy = drive.copyDrive() as CyclicVariableDrive
+        val restored = VariableDrive.fromJson(drive.toJson()) as CyclicVariableDrive
+
+        assertEquals(false, copy.reverse)
+        assertEquals(false, restored.reverse)
+    }
+
+    @Test
+    fun curveAxisUnitsSurviveCopyAndJsonRoundTrip() {
+        val drive = CurveVariableDrive(
+            "speed",
+            xUnit = "rpm",
+            yUnit = "km/h"
+        )
+        val copy = drive.copyDrive() as CurveVariableDrive
+        val restored = VariableDrive.fromJson(drive.toJson()) as CurveVariableDrive
+
+        assertEquals("rpm", copy.xUnit)
+        assertEquals("km/h", copy.yUnit)
+        assertEquals("rpm", restored.xUnit)
+        assertEquals("km/h", restored.yUnit)
     }
 
     @Test

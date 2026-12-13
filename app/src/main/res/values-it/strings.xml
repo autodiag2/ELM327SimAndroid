@@ -571,4 +571,11 @@
     <string name="settings_about_git_status_dirty">Modifiche non registrate</string>
     <string name="settings_about_not_available">Non disponibile</string>
     <string name="sim_customserial_edit_recv_restart_on_unmatch">Riavvia in caso di mancata corrispondenza</string>
+    <string name="sim_custom_serial_script_variable_controller_advanced_mode">Modalità avanzata</string>
+    <string name="sim_custom_serial_script_variable_controller_input_value_slider">Valore di input: %1$.2f</string>
+    <string name="sim_custom_serial_script_variable_controller_reverse_cycle">Inverti ciclo</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_unit">Unità dell’asse X</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Unità dell’asse Y</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
 </resources>

@@ -571,4 +571,11 @@
     <string name="settings_about_git_status_dirty">Cambios sin confirmar</string>
     <string name="settings_about_not_available">No disponible</string>
     <string name="sim_customserial_edit_recv_restart_on_unmatch">Reiniciar si no hay coincidencia</string>
+    <string name="sim_custom_serial_script_variable_controller_advanced_mode">Modo avanzado</string>
+    <string name="sim_custom_serial_script_variable_controller_input_value_slider">Valor de entrada: %1$.2f</string>
+    <string name="sim_custom_serial_script_variable_controller_reverse_cycle">Invertir ciclo</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_unit">Unidad del eje X</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Unidad del eje Y</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
 </resources>

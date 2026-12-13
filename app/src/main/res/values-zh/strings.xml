@@ -571,4 +571,11 @@
     <string name="settings_about_git_status_dirty">有未提交更改</string>
     <string name="settings_about_not_available">不可用</string>
     <string name="sim_customserial_edit_recv_restart_on_unmatch">不匹配时重新开始</string>
+    <string name="sim_custom_serial_script_variable_controller_advanced_mode">高级模式</string>
+    <string name="sim_custom_serial_script_variable_controller_input_value_slider">输入值：%1$.2f</string>
+    <string name="sim_custom_serial_script_variable_controller_reverse_cycle">反向循环</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_unit">X 轴单位</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_unit">Y 轴单位</string>
+    <string name="sim_custom_serial_script_variable_controller_x_axis_label">X</string>
+    <string name="sim_custom_serial_script_variable_controller_y_axis_label">Y</string>
 </resources>

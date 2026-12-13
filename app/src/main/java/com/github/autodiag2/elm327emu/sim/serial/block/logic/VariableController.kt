@@ -517,6 +517,10 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 setSelection(current.type.ordinal)
             }
             detail.addView(spinner)
+            val advancedMode = CheckBox(context).apply {
+                setText(R.string.sim_custom_serial_script_variable_controller_advanced_mode)
+            }
+            detail.addView(advancedMode)
 
             fun field(label: Int, value: String, multiline: Boolean = false): Pair<TextView, EditText> {
                 val caption = TextView(context).apply { setText(label) }
@@ -655,7 +659,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             })
             curveMaximum.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(value: CharSequence?, start: Int, count: Int) {
+                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
                     refreshCurveGraph()
                 }
                 override fun afterTextChanged(value: Editable?) {}
