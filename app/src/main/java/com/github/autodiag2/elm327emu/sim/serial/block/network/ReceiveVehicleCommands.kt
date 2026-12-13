@@ -27,7 +27,8 @@ import org.json.JSONObject
 
 data class ReceiveVehicleCommandTrigger(
     val command: String,
-    val targetId: Int? = null
+    val targetId: Int? = null,
+    val enabled: Boolean = true
 )
 
 class ReceiveVehicleCommandsBlockController(
@@ -40,7 +41,7 @@ class ReceiveVehicleCommandsBlockController(
     parent: BlockController? = null,
     id: Int? = null,
     restartOnUnmatch: Boolean = true,
-    var commands: MutableList<ReceiveVehicleCommandTrigger> = mutableListOf()
+    var commands: MutableList<ReceiveVehicleCommandTrigger> = mutableListOf(ReceiveVehicleCommandTrigger("010C"))
 ) : ReceiveBlockBaseController(
     name = name,
     timeoutMs = timeoutMs,
@@ -71,6 +72,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                     put(JSONObject().apply {
                         put("command", trigger.command)
                         trigger.targetId?.let { put("targetId", it) }
+                        put("enabled", trigger.enabled)
                     })
                 }
             })
@@ -87,12 +89,14 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                     commands.add(
                         ReceiveVehicleCommandTrigger(
                             command = command,
-                            targetId = if (item.has("targetId")) item.optInt("targetId") else null
+                            targetId = if (item.has("targetId")) item.optInt("targetId") else null,
+                            enabled = item.optBoolean("enabled", true)
                         )
                     )
                 }
             }
         }
+        if (commands.isEmpty()) commands.add(ReceiveVehicleCommandTrigger("010C"))
         return ReceiveVehicleCommandsBlockController(
             name = content.optString("name", "Receive vehicle commands"),
             timeoutMs = content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
@@ -149,7 +153,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
         data class CommandRow(
             val view: LinearLayout,
             val command: EditText,
-            val route: Spinner
+            val route: Spinner,
+            val remove: Button
         )
         val rows = mutableListOf<CommandRow>()
         val routeLabels = routeTargets.map { "#${it.id} · ${it.name.ifBlank { it.type.name }}" }
@@ -200,9 +205,12 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
             val remove = Button(context).apply {
                 setText(R.string.sim_custom_serial_script_receive_vehicle_commands_remove)
                 setOnClickListener {
-                    rows.find { it.view === row }?.let {
-                        rows.remove(it)
-                        rowsContainer.removeView(row)
+                    if (rows.size > 1) {
+                        rows.find { it.view === row }?.let {
+                            rows.remove(it)
+                            rowsContainer.removeView(row)
+                            updateCommandRowsVisibility()
+                        }
                     }
                 }
             }
@@ -215,15 +223,26 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 )
             )
             rowsContainer.addView(row)
-            rows.add(CommandRow(row, commandInput, routeSpinner))
+            rows.add(CommandRow(row, commandInput, routeSpinner, remove))
+            updateCommandRowsVisibility()
         }
 
-        receive.commands.forEach(::addCommandRow)
-        if (receive.commands.isEmpty()) addCommandRow(null)
+        fun updateCommandRowsVisibility() {
+            val multiple = rows.size > 1
+            rows.forEach { commandRow ->
+                commandRow.route.visibility = if (multiple) android.view.View.VISIBLE else android.view.View.GONE
+                commandRow.remove.visibility = if (multiple) android.view.View.VISIBLE else android.view.View.GONE
+            }
+        }
+
+        receive.commands.ifEmpty { mutableListOf(ReceiveVehicleCommandTrigger("010C")) }.forEach(::addCommandRow)
 
         val addCommand = Button(context).apply {
             setText(R.string.sim_custom_serial_script_receive_vehicle_commands_add)
-            setOnClickListener { addCommandRow(null) }
+            setOnClickListener {
+                addCommandRow(null)
+                updateCommandRowsVisibility()
+            }
         }
         root.addView(addCommand)
 
@@ -316,7 +335,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 ignoreCaseExpressionLabel,
                 ignoreCaseExpression,
                 interpretEscapesExpressionLabel,
-                interpretEscapesExpression
+                interpretEscapesExpression,
+                addCommand
             )
         )
 
@@ -359,10 +379,10 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                         val targetIndex = row.route.selectedItemPosition
                         ReceiveVehicleCommandTrigger(
                             command = command,
-                            targetId = routeTargets.getOrNull(targetIndex)?.id
+                            targetId = if (rows.size > 1) routeTargets.getOrNull(targetIndex)?.id else null
                         )
                     }
-                }.toMutableList()
+                }.toMutableList().ifEmpty { mutableListOf(ReceiveVehicleCommandTrigger("010C")) }
 
                 receive.onDataChanged()
             }
