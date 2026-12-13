@@ -1144,9 +1144,16 @@ class CustomView(
         end: LinkRouter.Point
     ) {
         val startStubY = start.y + 18f
+        val endStubY = end.y - 18f
         linkPreviewPath.moveTo(start.x, start.y)
         linkPreviewPath.lineTo(start.x, startStubY)
-        linkPreviewPath.lineTo(start.x, end.y)
+        if (startStubY <= endStubY) {
+            linkPreviewPath.lineTo(start.x, endStubY)
+            linkPreviewPath.lineTo(end.x, endStubY)
+        } else {
+            linkPreviewPath.lineTo(end.x, startStubY)
+            linkPreviewPath.lineTo(end.x, endStubY)
+        }
         linkPreviewPath.lineTo(end.x, end.y)
     }
 
