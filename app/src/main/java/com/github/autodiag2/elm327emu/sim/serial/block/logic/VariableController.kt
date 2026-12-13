@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -18,6 +19,7 @@ import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -36,7 +38,9 @@ import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.DecimalFormat
 import java.util.Random
+import kotlin.math.roundToInt
 
 enum class VariableDriveType { CURVE, RANDOM, CYCLE, EXPRESSION }
 
@@ -68,7 +72,9 @@ sealed class VariableDrive(open var targetVariable: String) {
                         json.optDouble("maximum", 100.0),
                         json.optBoolean("relativeY", false),
                         json.optString("minimumExpression").takeIf { it.isNotBlank() },
-                        json.optString("maximumExpression").takeIf { it.isNotBlank() }
+                        json.optString("maximumExpression").takeIf { it.isNotBlank() },
+                        json.optString("xUnit"),
+                        json.optString("yUnit")
                     )
                 }
                 VariableDriveType.RANDOM -> RandomVariableDrive(
@@ -90,7 +96,8 @@ sealed class VariableDrive(open var targetVariable: String) {
                         index = json.optInt("index", 0),
                         minimumExpression = json.optString("minimumExpression").takeIf { it.isNotBlank() },
                         maximumExpression = json.optString("maximumExpression").takeIf { it.isNotBlank() },
-                        legacyValues = values.takeIf { json.has("values") }
+                        legacyValues = values.takeIf { json.has("values") },
+                        reverse = json.optBoolean("reverse", true)
                     )
                 }
                 VariableDriveType.EXPRESSION -> ExpressionVariableDrive(target, json.optString("expression", "\$input"))
@@ -110,7 +117,9 @@ class CurveVariableDrive(
     var maximum: Double = 100.0,
     var relativeY: Boolean = true,
     var minimumExpression: String? = null,
-    var maximumExpression: String? = null
+    var maximumExpression: String? = null,
+    var xUnit: String = "",
+    var yUnit: String = ""
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.CURVE
 
@@ -148,7 +157,9 @@ class CurveVariableDrive(
         maximum,
         relativeY,
         minimumExpression,
-        maximumExpression
+        maximumExpression,
+        xUnit,
+        yUnit
     )
 
     override fun toJson() = JSONObject().apply {
@@ -162,6 +173,8 @@ class CurveVariableDrive(
         put("relativeY", relativeY)
         put("minimumExpression", minimumExpression.orEmpty())
         put("maximumExpression", maximumExpression.orEmpty())
+        put("xUnit", xUnit)
+        put("yUnit", yUnit)
     }
 }
 
@@ -216,7 +229,8 @@ class CyclicVariableDrive(
     var index: Int = 0,
     var minimumExpression: String? = null,
     var maximumExpression: String? = null,
-    var legacyValues: MutableList<String>? = null
+    var legacyValues: MutableList<String>? = null,
+    var reverse: Boolean = true
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.CYCLE
 
@@ -231,8 +245,10 @@ class CyclicVariableDrive(
             return result
         }
         val count = gearCount.coerceAtLeast(1)
-        val currentIndex = index.mod(count)
-        index = (index + 1).mod(count)
+        val cycleLength = if (reverse && count > 1) (count - 1) * 2 else count
+        val currentIndex = index.mod(cycleLength)
+        index = (index + 1).mod(cycleLength)
+        val valueIndex = if (reverse && currentIndex >= count) cycleLength - currentIndex else currentIndex
         val minValue = evaluateDriveRangeValue(minimumExpression, minimum, engine)
         val maxValue = evaluateDriveRangeValue(maximumExpression, maximum, engine)
         val validRange = minValue.isFinite() && maxValue.isFinite() && minValue <= maxValue
@@ -240,7 +256,7 @@ class CyclicVariableDrive(
         val resolvedMaximum = if (validRange) maxValue else maximum
         if (count == 1) return resolvedMinimum
         return resolvedMinimum +
-            (resolvedMaximum - resolvedMinimum) * currentIndex.toDouble() / (count - 1).toDouble()
+            (resolvedMaximum - resolvedMinimum) * valueIndex.toDouble() / (count - 1).toDouble()
     }
 
     override fun copyDrive() = CyclicVariableDrive(
@@ -251,7 +267,8 @@ class CyclicVariableDrive(
         index,
         minimumExpression,
         maximumExpression,
-        legacyValues?.toMutableList()
+        legacyValues?.toMutableList(),
+        reverse
     )
 
     override fun toJson() = JSONObject().apply {
@@ -263,6 +280,7 @@ class CyclicVariableDrive(
         put("index", index)
         put("minimumExpression", minimumExpression.orEmpty())
         put("maximumExpression", maximumExpression.orEmpty())
+        put("reverse", reverse)
         legacyValues?.let { put("values", JSONArray(it)) }
     }
 }
@@ -366,27 +384,95 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
         }
         val nameInput = controller.addNameConfigurationEditor(layout)
 
-        fun addField(label: Int, value: String): EditText {
-            layout.addView(TextView(context).apply { setText(label) })
-            return EditText(context).apply {
+        fun addField(label: Int, value: String): Pair<TextView, EditText> {
+            val caption = TextView(context).apply { setText(label) }
+            val input = EditText(context).apply {
                 setSingleLine(true)
                 setText(value)
-                layout.addView(this)
             }
+            layout.addView(caption)
+            layout.addView(input)
+            return caption to input
         }
 
-        val minimumInput = addField(
+        val (minimumLabel, minimumInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_minimum,
             controller.configurationInput("input.min", controller.inputMinimum)
         )
-        val maximumInput = addField(
+        val (maximumLabel, maximumInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_maximum,
             controller.configurationInput("input.max", controller.inputMaximum)
         )
-        val valueInput = addField(
+        val (valueLabel, valueInput) = addField(
             R.string.sim_custom_serial_script_variable_controller_input_value,
             controller.configurationInput("input.value", controller.inputValue)
         )
+        val advancedMode = CheckBox(context).apply {
+            setText(R.string.sim_custom_serial_script_variable_controller_advanced_mode)
+            isChecked = listOf("input.min", "input.max", "input.value").any {
+                controller.configurationExpressions.containsKey(it)
+            }
+        }
+        layout.addView(advancedMode)
+
+        val inputSliderValue = TextView(context)
+        val inputSlider = SeekBar(context).apply {
+            max = 1000
+        }
+        layout.addView(inputSliderValue)
+        layout.addView(inputSlider)
+
+        val sliderMinimum = controller.inputMinimum
+        val sliderMaximum = controller.inputMaximum
+        val sliderRange = sliderMaximum - sliderMinimum
+        var sliderValue = controller.inputValue.coerceIn(
+            minOf(sliderMinimum, sliderMaximum),
+            maxOf(sliderMinimum, sliderMaximum)
+        )
+
+        fun valueForProgress(progress: Int): Double =
+            if (sliderRange == 0.0) sliderMinimum
+            else sliderMinimum + sliderRange * progress.toDouble() / inputSlider.max
+
+        fun progressForValue(value: Double): Int =
+            if (sliderRange == 0.0) 0
+            else (((value - sliderMinimum) / sliderRange) * inputSlider.max)
+                .roundToInt()
+                .coerceIn(0, inputSlider.max)
+
+        fun updateSliderValueLabel() {
+            inputSliderValue.text = context.getString(
+                R.string.sim_custom_serial_script_variable_controller_input_value_slider,
+                sliderValue
+            )
+        }
+
+        inputSlider.progress = progressForValue(sliderValue)
+        updateSliderValueLabel()
+        inputSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                sliderValue = valueForProgress(progress)
+                updateSliderValueLabel()
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        fun updateInputMode() {
+            val advancedVisibility = if (advancedMode.isChecked) View.VISIBLE else View.GONE
+            minimumLabel.visibility = advancedVisibility
+            minimumInput.visibility = advancedVisibility
+            maximumLabel.visibility = advancedVisibility
+            maximumInput.visibility = advancedVisibility
+            valueLabel.visibility = advancedVisibility
+            valueInput.visibility = advancedVisibility
+            inputSliderValue.visibility = if (advancedMode.isChecked) View.GONE else View.VISIBLE
+            inputSlider.visibility = if (advancedMode.isChecked) View.GONE else View.VISIBLE
+        }
+
+        advancedMode.setOnCheckedChangeListener { _, _ -> updateInputMode() }
+        updateInputMode()
         val cards = GridLayout(context).apply {
             columnCount = 2
             useDefaultMargins = true
@@ -482,6 +568,14 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 isChecked = curveDrive?.relativeY ?: true
             }
             detail.addView(relativeY)
+            val (xUnitLabel, xUnit) = field(
+                R.string.sim_custom_serial_script_variable_controller_x_axis_unit,
+                curveDrive?.xUnit.orEmpty()
+            )
+            val (yUnitLabel, yUnit) = field(
+                R.string.sim_custom_serial_script_variable_controller_y_axis_unit,
+                curveDrive?.yUnit.orEmpty()
+            )
             val (curveMinimumLabel, curveMinimum) = field(
                 R.string.sim_custom_serial_script_variable_controller_y_minimum,
                 curveDrive?.minimumExpression ?: curveDrive?.minimum?.toString() ?: "0"
@@ -490,9 +584,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 R.string.sim_custom_serial_script_variable_controller_y_maximum,
                 curveDrive?.maximumExpression ?: curveDrive?.maximum?.toString() ?: "100"
             )
-            val curveGraph = VariableCurveGraphView(context).apply {
-                updateCurve(parsePoints(curveInput.text.toString()), relativeY.isChecked)
-            }
+            val curveGraph = VariableCurveGraphView(context)
             detail.addView(
                 curveGraph,
                 LinearLayout.LayoutParams(
@@ -508,13 +600,67 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 setText(R.string.sim_custom_serial_script_variable_controller_add_point)
             }
             detail.addView(addPointButton)
+            fun refreshCurveGraph() {
+                val yMinimum = curveMinimum.text.toString().trim().toDoubleOrNull()
+                    ?: curveDrive?.minimum
+                    ?: 0.0
+                val yMaximum = curveMaximum.text.toString().trim().toDoubleOrNull()
+                    ?: curveDrive?.maximum
+                    ?: 100.0
+                curveGraph.updateCurve(
+                    parsePoints(curveInput.text.toString()),
+                    relativeY.isChecked,
+                    xUnit.text.toString(),
+                    yUnit.text.toString(),
+                    controller.inputMinimum,
+                    controller.inputMaximum,
+                    yMinimum,
+                    yMaximum
+                )
+            }
+
+            curveGraph.onPointsChanged = { points ->
+                val value = points.joinToString(", ") { "${it.x}:${it.y}" }
+                if (curveInput.text.toString() != value) {
+                    curveInput.setText(value)
+                }
+            }
             curveInput.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
-                    curveGraph.updateCurve(parsePoints(value?.toString().orEmpty()), relativeY.isChecked)
+                    refreshCurveGraph()
                 }
                 override fun afterTextChanged(value: Editable?) {}
             })
+            xUnit.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                    refreshCurveGraph()
+                }
+                override fun afterTextChanged(value: Editable?) {}
+            })
+            yUnit.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                    refreshCurveGraph()
+                }
+                override fun afterTextChanged(value: Editable?) {}
+            })
+            curveMinimum.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                    refreshCurveGraph()
+                }
+                override fun afterTextChanged(value: Editable?) {}
+            })
+            curveMaximum.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(value: CharSequence?, start: Int, count: Int) {
+                    refreshCurveGraph()
+                }
+                override fun afterTextChanged(value: Editable?) {}
+            })
+            refreshCurveGraph()
             addPointButton.setOnClickListener {
                 val pair = pointEntry.text.toString().trim().split(':', limit = 2)
                 val x = pair.getOrNull(0)?.trim()?.toDoubleOrNull()
@@ -558,19 +704,35 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 R.string.sim_custom_serial_script_variable_controller_cycle_gears,
                 (cycle?.legacyValues?.size ?: cycle?.gearCount ?: 4).toString()
             )
+            val reverseCycle = CheckBox(context).apply {
+                setText(R.string.sim_custom_serial_script_variable_controller_reverse_cycle)
+                isChecked = cycle?.reverse ?: true
+            }
+            detail.addView(reverseCycle)
             val (expressionLabel, expression) = field(
                 R.string.sim_custom_serial_script_variable_controller_expression,
                 (current as? ExpressionVariableDrive)?.expression ?: "\$input",
                 true
             )
 
+            advancedMode.isChecked = when (current) {
+                is RandomVariableDrive -> current.seed != 0L
+                is CyclicVariableDrive -> !current.reverse
+                else -> false
+            }
+
             fun updateFields(type: Int) {
                 val curveVisibility = if (type == 0) View.VISIBLE else View.GONE
                 val randomVisibility = if (type == 1) View.VISIBLE else View.GONE
                 val cycleVisibility = if (type == 2) View.VISIBLE else View.GONE
                 val expressionVisibility = if (type == 3) View.VISIBLE else View.GONE
+                val advancedVisibility = if (advancedMode.isChecked) View.VISIBLE else View.GONE
                 curveLabel.visibility = curveVisibility
                 curveInput.visibility = curveVisibility
+                xUnitLabel.visibility = curveVisibility
+                xUnit.visibility = curveVisibility
+                yUnitLabel.visibility = curveVisibility
+                yUnit.visibility = curveVisibility
                 relativeY.visibility = curveVisibility
                 val yRangeVisibility = if (curveVisibility == View.VISIBLE && relativeY.isChecked) View.VISIBLE else View.GONE
                 curveMinimumLabel.visibility = yRangeVisibility
@@ -585,8 +747,9 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 randomMin.visibility = randomVisibility
                 randomMaxLabel.visibility = randomVisibility
                 randomMax.visibility = randomVisibility
-                seedLabel.visibility = randomVisibility
-                seed.visibility = randomVisibility
+                seedLabel.visibility = if (randomVisibility == View.VISIBLE) advancedVisibility else View.GONE
+                seed.visibility = if (randomVisibility == View.VISIBLE) advancedVisibility else View.GONE
+                reverseCycle.visibility = if (cycleVisibility == View.VISIBLE) advancedVisibility else View.GONE
                 cycleMinimumLabel.visibility = cycleVisibility
                 cycleMinimum.visibility = cycleVisibility
                 cycleMaximumLabel.visibility = cycleVisibility
@@ -603,7 +766,10 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                 curveMinimum.visibility = visibility
                 curveMaximumLabel.visibility = visibility
                 curveMaximum.visibility = visibility
-                curveGraph.updateCurve(parsePoints(curveInput.text.toString()), checked)
+                refreshCurveGraph()
+            }
+            advancedMode.setOnCheckedChangeListener { _, _ ->
+                updateFields(spinner.selectedItemPosition)
             }
             spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
@@ -666,13 +832,15 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                                 return@setOnClickListener
                             }
                             CurveVariableDrive(
-                                variable,
-                                points.toMutableList(),
-                                minimum.first,
-                                maximum.first,
-                                relativeY.isChecked,
-                                minimum.second,
-                                maximum.second
+                                targetVariable = variable,
+                                points = points.toMutableList(),
+                                minimum = minimum.first,
+                                maximum = maximum.first,
+                                relativeY = relativeY.isChecked,
+                                minimumExpression = minimum.second,
+                                maximumExpression = maximum.second,
+                                xUnit = xUnit.text.toString().trim(),
+                                yUnit = yUnit.text.toString().trim()
                             )
                         }
                         1 -> {
@@ -703,7 +871,8 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
                                 maximum = maximum.first,
                                 gearCount = gears,
                                 minimumExpression = minimum.second,
-                                maximumExpression = maximum.second
+                                maximumExpression = maximum.second,
+                                reverse = reverseCycle.isChecked
                             )
                         }
                         else -> {
@@ -776,31 +945,38 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val minValue = minimumInput.text.toString().trim().toDoubleOrNull()
-                val maxValue = maximumInput.text.toString().trim().toDoubleOrNull()
-                val minExpression = minimumInput.text.toString()
-                val maxExpression = maximumInput.text.toString()
-                if ((minValue == null && !hasConfigurationVariableReference(minExpression)) ||
-                    (maxValue == null && !hasConfigurationVariableReference(maxExpression))
-                ) {
-                    minimumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
-                    return@setOnClickListener
-                }
-                val resolvedMin = minValue ?: controller.inputMinimum
-                val resolvedMax = maxValue ?: controller.inputMaximum
-                if (!resolvedMin.isFinite() || !resolvedMax.isFinite() || resolvedMin > resolvedMax) {
-                    maximumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
-                    return@setOnClickListener
+                if (advancedMode.isChecked) {
+                    val minValue = minimumInput.text.toString().trim().toDoubleOrNull()
+                    val maxValue = maximumInput.text.toString().trim().toDoubleOrNull()
+                    val minExpression = minimumInput.text.toString()
+                    val maxExpression = maximumInput.text.toString()
+                    if ((minValue == null && !hasConfigurationVariableReference(minExpression)) ||
+                        (maxValue == null && !hasConfigurationVariableReference(maxExpression))
+                    ) {
+                        minimumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
+                        return@setOnClickListener
+                    }
+                    val resolvedMin = minValue ?: controller.inputMinimum
+                    val resolvedMax = maxValue ?: controller.inputMaximum
+                    if (!resolvedMin.isFinite() || !resolvedMax.isFinite() || resolvedMin > resolvedMax) {
+                        maximumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
+                        return@setOnClickListener
+                    }
+                    controller.setConfigurationExpression("input.min", minExpression, ConfigurationExpressionType.DOUBLE, controller.inputMinimum)
+                    controller.setConfigurationExpression("input.max", maxExpression, ConfigurationExpressionType.DOUBLE, controller.inputMaximum)
+                    controller.setConfigurationExpression("input.value", valueInput.text.toString(), ConfigurationExpressionType.DOUBLE, controller.inputValue)
+                    if (minValue != null) controller.inputMinimum = minValue
+                    if (maxValue != null) controller.inputMaximum = maxValue
+                    if (!hasConfigurationVariableReference(valueInput.text.toString())) {
+                        valueInput.text.toString().trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let(controller::updateSignalValue)
+                    }
+                } else {
+                    controller.configurationExpressions.remove("input.min")
+                    controller.configurationExpressions.remove("input.max")
+                    controller.configurationExpressions.remove("input.value")
+                    controller.updateSignalValue(sliderValue)
                 }
                 controller.saveNameConfiguration(nameInput)
-                controller.setConfigurationExpression("input.min", minExpression, ConfigurationExpressionType.DOUBLE, controller.inputMinimum)
-                controller.setConfigurationExpression("input.max", maxExpression, ConfigurationExpressionType.DOUBLE, controller.inputMaximum)
-                controller.setConfigurationExpression("input.value", valueInput.text.toString(), ConfigurationExpressionType.DOUBLE, controller.inputValue)
-                if (minValue != null) controller.inputMinimum = minValue
-                if (maxValue != null) controller.inputMaximum = maxValue
-                if (!hasConfigurationVariableReference(valueInput.text.toString())) {
-                    valueInput.text.toString().trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let(controller::updateSignalValue)
-                }
                 controller.drives.clear()
                 controller.drives.addAll(working)
                 controller.onDataChanged()
@@ -817,57 +993,302 @@ private class VariableCurveGraphView(context: Context) : View(context) {
         strokeWidth = 1f
         style = Paint.Style.STROKE
     }
+    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.DKGRAY
+        textSize = 11f * resources.displayMetrics.scaledDensity
+    }
     private val curvePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLUE
+        color = ContextCompat.getColor(context, R.color.sol_blue)
         strokeWidth = 3f
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val pointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLUE
+        color = ContextCompat.getColor(context, R.color.sol_blue)
         style = Paint.Style.FILL
     }
     private var points = emptyList<VariableCurvePoint>()
     private var relativeY = true
+    private var xUnit = ""
+    private var yUnit = ""
+    private var xMinimum = 0.0
+    private var xMaximum = 100.0
+    private var yMinimum = 0.0
+    private var yMaximum = 100.0
+    private var selectedPointIndex = -1
+    private var gestureActive = false
+    private var gestureXMinimum = 0.0
+    private var gestureXMaximum = 100.0
+    private var gestureYMinimum = 0.0
+    private var gestureYMaximum = 1.0
+    var onPointsChanged: ((List<VariableCurvePoint>) -> Unit)? = null
 
-    fun updateCurve(points: List<VariableCurvePoint>, relativeY: Boolean) {
+    private data class PlotBounds(
+        val left: Float,
+        val right: Float,
+        val top: Float,
+        val bottom: Float
+    )
+
+    fun updateCurve(
+        points: List<VariableCurvePoint>,
+        relativeY: Boolean,
+        xUnit: String = this.xUnit,
+        yUnit: String = this.yUnit,
+        xMinimum: Double = this.xMinimum,
+        xMaximum: Double = this.xMaximum,
+        yMinimum: Double = this.yMinimum,
+        yMaximum: Double = this.yMaximum
+    ) {
         this.points = points.sortedBy { it.x }
         this.relativeY = relativeY
+        this.xUnit = xUnit.trim()
+        this.yUnit = yUnit.trim()
+        this.xMinimum = xMinimum
+        this.xMaximum = xMaximum
+        this.yMinimum = yMinimum
+        this.yMaximum = yMaximum
+        selectedPointIndex = selectedPointIndex.coerceIn(-1, this.points.lastIndex)
         invalidate()
+    }
+
+    private fun plotBounds(): PlotBounds {
+        val density = resources.displayMetrics.density
+        return PlotBounds(
+            left = 54f * density,
+            right = width - 16f * density,
+            top = 24f * density,
+            bottom = height - 46f * density
+        )
+    }
+
+    private fun xRange(): Pair<Double, Double> {
+        val dataMinimum = points.minOfOrNull { it.x } ?: xMinimum
+        val dataMaximum = points.maxOfOrNull { it.x } ?: xMaximum
+        var minimum = minOf(xMinimum, xMaximum, dataMinimum)
+        var maximum = maxOf(xMinimum, xMaximum, dataMaximum)
+        if (maximum <= minimum) {
+            minimum -= 0.5
+            maximum += 0.5
+        }
+        val margin = (maximum - minimum) * 0.05
+        return (minimum - margin) to (maximum + margin)
+    }
+
+    private fun yRange(): Pair<Double, Double> {
+        if (relativeY) return 0.0 to 1.0
+        var minimum = points.minOfOrNull { it.y } ?: yMinimum
+        var maximum = points.maxOfOrNull { it.y } ?: yMaximum
+        if (maximum <= minimum) {
+            minimum -= 0.5
+            maximum += 0.5
+        }
+        val margin = (maximum - minimum) * 0.05
+        return (minimum - margin) to (maximum + margin)
+    }
+
+    private fun formatAxisValue(value: Double): String =
+        DecimalFormat("0.##").format(value)
+
+    private fun xToCanvas(value: Double, range: Pair<Double, Double>, bounds: PlotBounds): Float =
+        bounds.left + ((value - range.first) / (range.second - range.first)).toFloat() *
+            (bounds.right - bounds.left)
+
+    private fun yToCanvas(value: Double, range: Pair<Double, Double>, bounds: PlotBounds): Float =
+        bounds.bottom - ((value - range.first) / (range.second - range.first)).toFloat() *
+            (bounds.bottom - bounds.top)
+
+    private fun canvasToX(value: Float, range: Pair<Double, Double>, bounds: PlotBounds): Double =
+        range.first + (value - bounds.left) / (bounds.right - bounds.left) *
+            (range.second - range.first)
+
+    private fun canvasToY(value: Float, range: Pair<Double, Double>, bounds: PlotBounds): Double =
+        range.first + (bounds.bottom - value) / (bounds.bottom - bounds.top) *
+            (range.second - range.first)
+
+    private fun mapTouchToPoint(x: Float, y: Float, bounds: PlotBounds): VariableCurvePoint {
+        val x = canvasToX(x, gestureXMinimum to gestureXMaximum, bounds)
+            .coerceIn(gestureXMinimum, gestureXMaximum)
+        val y = canvasToY(y, gestureYMinimum to gestureYMaximum, bounds)
+            .coerceIn(gestureYMinimum, gestureYMaximum)
+        return VariableCurvePoint(x, y)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val density = resources.displayMetrics.density
-        val left = 28f * density
-        val right = width - 12f * density
-        val top = 12f * density
-        val bottom = height - 24f * density
-        if (right <= left || bottom <= top) return
+        val bounds = plotBounds()
+        if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return
         canvas.drawColor(Color.WHITE)
-        for (index in 0..4) {
-            val y = top + (bottom - top) * index / 4f
-            canvas.drawLine(left, y, right, y, gridPaint)
+
+        val xRange = if (gestureActive) gestureXMinimum to gestureXMaximum else xRange()
+        val yRange = if (gestureActive) gestureYMinimum to gestureYMaximum else yRange()
+        val tickCount = 4
+        for (index in 0..tickCount) {
+            val fraction = index.toDouble() / tickCount
+            val y = bounds.top + (bounds.bottom - bounds.top) * fraction.toFloat()
+            val xValue = xRange.first + (xRange.second - xRange.first) * fraction
+            val yValue = if (relativeY) {
+                yMinimum + (yMaximum - yMinimum) * (1.0 - fraction)
+            } else {
+                yRange.second - (yRange.second - yRange.first) * fraction
+            }
+            canvas.drawLine(bounds.left, y, bounds.right, y, gridPaint)
+            canvas.drawText(
+                formatAxisValue(yValue),
+                4f * resources.displayMetrics.density,
+                y + axisPaint.textSize / 3f,
+                axisPaint
+            )
+            val x = bounds.left + (bounds.right - bounds.left) * fraction.toFloat()
+            canvas.drawLine(x, bounds.top, x, bounds.bottom, gridPaint)
+            val label = formatAxisValue(xValue)
+            canvas.drawText(
+                label,
+                x - axisPaint.measureText(label) / 2f,
+                bounds.bottom + 16f * resources.displayMetrics.density,
+                axisPaint
+            )
         }
-        for (index in 0..4) {
-            val x = left + (right - left) * index / 4f
-            canvas.drawLine(x, top, x, bottom, gridPaint)
-        }
+
+        val xAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_x_axis_label) +
+            xUnit.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+        val yAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_y_axis_label) +
+            yUnit.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+        canvas.drawText(
+            yAxisLabel,
+            bounds.left,
+            14f * resources.displayMetrics.density,
+            axisPaint
+        )
+        canvas.drawText(
+            xAxisLabel,
+            bounds.right - axisPaint.measureText(xAxisLabel),
+            height - 4f * resources.displayMetrics.density,
+            axisPaint
+        )
+
         if (points.isEmpty()) return
-        val minimumX = points.first().x
-        val maximumX = if (points.last().x > minimumX) points.last().x else minimumX + 1.0
-        val minimumY = if (relativeY) 0.0 else points.minOf { it.y }
-        val maximumY = if (relativeY) 1.0 else points.maxOf { it.y }.let {
-            if (it > minimumY) it else minimumY + 1.0
-        }
         val path = Path()
         points.forEachIndexed { index, point ->
-            val x = left + ((point.x - minimumX) / (maximumX - minimumX)).toFloat() * (right - left)
-            val y = bottom - ((point.y - minimumY) / (maximumY - minimumY)).toFloat() * (bottom - top)
+            val x = xToCanvas(point.x, xRange, bounds)
+            val normalizedY = if (relativeY) point.y.coerceIn(0.0, 1.0) else point.y
+            val y = yToCanvas(normalizedY, yRange, bounds)
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            canvas.drawCircle(x, y, 4f * density, pointPaint)
         }
         canvas.drawPath(path, curvePaint)
+        points.forEach { point ->
+            val x = xToCanvas(point.x, xRange, bounds)
+            val normalizedY = if (relativeY) point.y.coerceIn(0.0, 1.0) else point.y
+            val y = yToCanvas(normalizedY, yRange, bounds)
+            canvas.drawCircle(x, y, 5f * resources.displayMetrics.density, pointPaint)
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val bounds = plotBounds()
+        if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (event.x < bounds.left || event.x > bounds.right ||
+                    event.y < bounds.top || event.y > bounds.bottom
+                ) {
+                    return false
+                }
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val xRange = xRange()
+                val yRange = yRange()
+                gestureXMinimum = xRange.first
+                gestureXMaximum = xRange.second
+                gestureYMinimum = yRange.first
+                gestureYMaximum = yRange.second
+                gestureActive = true
+                val density = resources.displayMetrics.density
+                val hitRadius = 20f * density
+                var closestIndex = -1
+                var closestDistance = Float.MAX_VALUE
+                points.forEachIndexed { index, point ->
+                    val pointX = xToCanvas(point.x, xRange, bounds)
+                    val pointY = yToCanvas(
+                        if (relativeY) point.y.coerceIn(0.0, 1.0) else point.y,
+                        yRange,
+                        bounds
+                    )
+                    val dx = event.x - pointX
+                    val dy = event.y - pointY
+                    val distance = dx * dx + dy * dy
+                    if (distance <= hitRadius * hitRadius && distance < closestDistance) {
+                        closestIndex = index
+                        closestDistance = distance
+                    }
+                }
+                if (closestIndex >= 0) {
+                    selectedPointIndex = closestIndex
+                } else {
+                    val newPoint = mapTouchToPoint(event.x, event.y, bounds)
+                    val sorted = points.toMutableList()
+                    val insertionIndex = sorted.indexOfFirst { it.x > newPoint.x }.let {
+                        if (it < 0) sorted.size else it
+                    }
+                    val epsilon = maxOf((gestureXMaximum - gestureXMinimum) * 0.0001, 0.000001)
+                    val minimumX = sorted.getOrNull(insertionIndex - 1)?.x?.plus(epsilon)
+                        ?: gestureXMinimum
+                    val maximumX = sorted.getOrNull(insertionIndex)?.x?.minus(epsilon)
+                        ?: gestureXMaximum
+                    if (minimumX > maximumX) {
+                        selectedPointIndex = closestIndex
+                        gestureActive = false
+                        return closestIndex >= 0
+                    }
+                    val x = newPoint.x.coerceIn(minimumX, maximumX)
+                    sorted.add(insertionIndex, VariableCurvePoint(x, newPoint.y))
+                    points = sorted
+                    selectedPointIndex = insertionIndex
+                    onPointsChanged?.invoke(points)
+                }
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (selectedPointIndex !in points.indices) return true
+                val newPoint = mapTouchToPoint(event.x, event.y, bounds)
+                val sorted = points.toMutableList()
+                val epsilon = maxOf((gestureXMaximum - gestureXMinimum) * 0.0001, 0.000001)
+                val minimumX = sorted.getOrNull(selectedPointIndex - 1)?.x?.plus(epsilon)
+                    ?: gestureXMinimum
+                val maximumX = sorted.getOrNull(selectedPointIndex + 1)?.x?.minus(epsilon)
+                    ?: gestureXMaximum
+                if (minimumX > maximumX) return true
+                sorted[selectedPointIndex] = VariableCurvePoint(
+                    newPoint.x.coerceIn(minimumX, maximumX),
+                    newPoint.y
+                )
+                points = sorted
+                onPointsChanged?.invoke(points)
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                selectedPointIndex = -1
+                gestureActive = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                performClick()
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                selectedPointIndex = -1
+                gestureActive = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                invalidate()
+                return true
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 }
