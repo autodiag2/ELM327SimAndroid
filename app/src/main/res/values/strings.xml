@@ -652,7 +652,7 @@
     <string name="sim_custom_serial_script_ecu_request_address_note">For KWP, query addresses match the tester source address. For CAN 11-bit, enter the complete request CAN identifier. For CAN 29-bit, enter the tester source byte or the complete request CAN identifier. The ? wildcard matches one hexadecimal digit.</string>
     <string name="sim_custom_serial_script_ecu_response_address">Response address(es) (ECU)</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">KWP: 10, 11; CAN 11-bit: 7E8, 7E9; CAN 29-bit: 10 or 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_address_note">Missing addresses use protocol defaults: J1850/ISO 9141 F1/6A; KWP F1/33; 11-bit CAN 7DF/7E8; 29-bit OBD CAN 18DB33F1/18DAF110 (common ECU address 10); J1939 18EAFFF9/18E8FF00 (example acknowledgement from ECU address 00). User-defined CAN protocols use 7DF/7E8 as a generic OBD fallback unless custom addresses are entered.</string>
+    <string name="sim_custom_serial_script_ecu_address_note">Missing addresses use protocol defaults: J1850/ISO 9141 F1/6A; KWP F1/33; 11-bit CAN 7DF/7E8; 29-bit OBD CAN 18DB33F1/18DAF110 (example ECU source 10; actual ECU source varies); J1939 18EAFFF9/18E8FF00 (example acknowledgement from ECU source 00; actual response IDs depend on the requested PGN and ECU address). User-defined CAN protocols use 7DF/7E8 as a generic OBD fallback unless custom addresses are entered.</string>
     <string name="sim_custom_serial_script_ecu_detect_protocols">Validate addresses and detect protocols</string>
     <string name="sim_custom_serial_script_ecu_protocols">Supported protocols</string>
     <string name="sim_custom_serial_script_ecu_wait_for_protocol">Wait until a supported protocol is active</string>

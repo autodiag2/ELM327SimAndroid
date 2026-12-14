@@ -529,7 +529,7 @@
     <string name="sim_custom_serial_script_ecu_request_address_note">KWPではクエリアドレスはテスターの送信元アドレスです。CANでは要求側のCAN識別子全体を入力します。? は16進数1桁に一致します。</string>
     <string name="sim_custom_serial_script_ecu_response_address">応答アドレス（ECU）</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">KWP: 10、11 / CAN 11ビット: 7E8、7E9 / CAN 29ビット: 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_address_note">未入力のアドレスには既定値を使用します。J1850/ISO 9141 F1/6A、KWP F1/33、11ビットCAN 7DF/7E8、29ビットOBD CAN 18DB33F1/18DAF110（一般的なECUアドレス10）、J1939 18EAFFF9/18E8FF00（ECUアドレス00からの確認応答例）です。ユーザー定義CANプロトコルは、個別のアドレスが指定されない限り一般的なOBD用の7DF/7E8を使用します。</string>
+    <string name="sim_custom_serial_script_ecu_address_note">未入力のアドレスには既定値を使用します。J1850/ISO 9141 F1/6A、KWP F1/33、11ビットCAN 7DF/7E8、29ビットOBD CAN 18DB33F1/18DAF110（ECU送信元アドレス10の例。実際のアドレスはECUごとに異なります）、J1939 18EAFFF9/18E8FF00（ECU送信元アドレス00からの確認応答例。実際の応答IDは要求PGNとECUアドレスによって異なります）。ユーザー定義CANプロトコルは、個別のアドレスが指定されない限り一般的なOBD用の7DF/7E8を使用します。</string>
     <string name="sim_custom_serial_script_ecu_detect_protocols">アドレスを検証してプロトコルを検出</string>
     <string name="sim_custom_serial_script_ecu_protocols">対応プロトコル</string>
     <string name="sim_custom_serial_script_ecu_invalid_request_address">クエリアドレスの形式が無効です。各アドレスには16進数2、3、または8桁を使用し、? は1桁の代わりに使用できます。</string>
