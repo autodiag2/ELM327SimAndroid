@@ -423,6 +423,8 @@
     <string name="logview_copy">复制</string>
     <string name="logview_copy_content_title">OBD 数据交换</string>
     <string name="logview_copy_success">已复制数据交换</string>
+    <string name="logview_copy_log_content_title">OBD 日志</string>
+    <string name="logview_copy_log_success">已复制日志</string>
     <string name="settings_section_tpms">TPMS</string>
     <string name="settings_title_tpms_enabled">已启用</string>
     <string name="settings_title_tpms_profile_title">TPMS 类型</string>

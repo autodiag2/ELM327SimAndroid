@@ -25,6 +25,8 @@
     <string name="logview_copy">Copy</string>
     <string name="logview_copy_content_title">OBD exchange</string>
     <string name="logview_copy_success">Exchange copied</string>
+    <string name="logview_copy_log_content_title">OBD log</string>
+    <string name="logview_copy_log_success">Log copied</string>
     <string name="settings_autostart">Autostart emulator on app launch</string>
     <string name="settings_section_tpms">TPMS</string>
     <string name="settings_title_tpms_enabled">Enabled</string>

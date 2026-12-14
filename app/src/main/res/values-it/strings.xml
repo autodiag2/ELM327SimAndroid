@@ -423,6 +423,8 @@
     <string name="logview_copy">Copia</string>
     <string name="logview_copy_content_title">Scambio OBD</string>
     <string name="logview_copy_success">Scambio copiato</string>
+    <string name="logview_copy_log_content_title">Registro OBD</string>
+    <string name="logview_copy_log_success">Registro copiato</string>
     <string name="settings_section_tpms">TPMS</string>
     <string name="settings_title_tpms_enabled">Attivato</string>
     <string name="settings_title_tpms_profile_title">Tipo TPMS</string>

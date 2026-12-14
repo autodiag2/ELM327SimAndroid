@@ -423,6 +423,8 @@
     <string name="logview_copy">Kopieren</string>
     <string name="logview_copy_content_title">OBD-Datenaustausch</string>
     <string name="logview_copy_success">Datenaustausch kopiert</string>
+    <string name="logview_copy_log_content_title">OBD-Protokoll</string>
+    <string name="logview_copy_log_success">Protokoll kopiert</string>
     <string name="settings_section_tpms">TPMS</string>
     <string name="settings_title_tpms_enabled">Aktiviert</string>
     <string name="settings_title_tpms_profile_title">TPMS-Typ</string>

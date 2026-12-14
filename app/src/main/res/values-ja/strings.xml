@@ -423,6 +423,8 @@
     <string name="logview_copy">コピー</string>
     <string name="logview_copy_content_title">OBD 通信</string>
     <string name="logview_copy_success">通信をコピーしました</string>
+    <string name="logview_copy_log_content_title">OBD ログ</string>
+    <string name="logview_copy_log_success">ログをコピーしました</string>
     <string name="settings_section_tpms">TPMS</string>
     <string name="settings_title_tpms_enabled">有効</string>
     <string name="settings_title_tpms_profile_title">TPMS の種類</string>

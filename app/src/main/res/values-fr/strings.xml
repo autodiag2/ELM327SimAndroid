@@ -20,6 +20,8 @@
     <string name="logview_copy">Copier</string>
     <string name="logview_copy_content_title">Échange OBD</string>
     <string name="logview_copy_success">Échange copié</string>
+    <string name="logview_copy_log_content_title">Journal OBD</string>
+    <string name="logview_copy_log_success">Journal copié</string>
     <string name="logview_saved_as">Enregistré sous %1$s</string>
     <string name="settings_autostart">Démarrer automatiquement l’émulateur au lancement de l’application</string>
     <string name="settings_section_general">Paramètres généraux</string>

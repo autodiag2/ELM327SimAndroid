@@ -906,7 +906,8 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.logview_copy -> {
-                val text = if (logView.hasSelection()) {
+                val hasSelection = logView.hasSelection()
+                val text = if (hasSelection) {
                     logView.selectedLogAscii()
                 } else {
                     logView.allLogAscii()
@@ -914,11 +915,18 @@ class MainActivity : AppCompatActivity() {
                 if (text.isNotEmpty()) {
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     val clip = android.content.ClipData.newPlainText(
-                        getString(R.string.logview_copy_content_title),
+                        getString(
+                            if (hasSelection) R.string.logview_copy_content_title
+                            else R.string.logview_copy_log_content_title
+                        ),
                         text
                     )
                     clipboard.setPrimaryClip(clip)
-                    Toast.makeText(this, R.string.logview_copy_success, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this,
+                        if (hasSelection) R.string.logview_copy_success else R.string.logview_copy_log_success,
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 true
             }
