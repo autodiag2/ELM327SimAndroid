@@ -82,7 +82,8 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
     override fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController>,
-        valueExpressionEvaluator: SignalValueExpressionEvaluator?
+        valueExpressionEvaluator: SignalValueExpressionEvaluator?,
+        requestedObdCommands: List<String>?
     ): ByteArray {
         val signal = getSignal() ?: throw SignalMergeException(
             SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_unknown_signal, listOf(signalPath))
