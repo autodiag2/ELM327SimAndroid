@@ -1618,6 +1618,27 @@ class StateMachine(
         return null
     }
 
+    private fun responseEndpoint(
+        block: BlockController,
+        requestContext: EcuRequestAddressContext
+    ): String {
+        val ecu = findEcuContainer(block) ?: return "receive:${block.id}"
+        val kind = EcuAddressParser.expectedKindForProtocol(requestContext.protocol)
+        val address = kind?.let {
+            EcuAddressParser.selectResponseAddress(
+                ecu.queryAddresses,
+                ecu.responseAddress,
+                requestContext.queryAddress,
+                it
+            )
+        }
+        return if (address != null && kind != null) {
+            "${kind.name}:$address"
+        } else {
+            "ecu:${ecu.id}"
+        }
+    }
+
     private fun currentAtshAddressContext(): EcuRequestAddressContext {
         val state = try {
             JSONObject(variables["sim_elm327"] as? String ?: "{}")
@@ -2412,6 +2433,21 @@ internal fun extractCanIsoTpSingleFramePayload(
         logDebug("EXEC RECV ${bytes.size} bytes: " + bytes.toDebugString())
         refreshEmulatorStateVariables()
         val requestContext = currentAtshAddressContext()
+        val emittedResponses = mutableSetOf<Pair<String, List<Byte>>>()
+
+        fun outputHandlerFor(path: Path): (ByteArray) -> Unit = { response ->
+            val endpoint = responseEndpoint(path.block, requestContext)
+            val key = endpoint to response.toList()
+            if (emittedResponses.add(key)) {
+                if (onOutput != null) {
+                    onOutput(response.copyOf())
+                } else {
+                    recvQueue.put(response.copyOf())
+                }
+            } else {
+                logDebug("EXEC RECV SUPPRESS DUPLICATE RESPONSE endpoint=$endpoint")
+            }
+        }
 
         val waitingPaths =
             paths
@@ -2464,7 +2500,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 if (vehicleCommandBlock != null) {
                     path.requestAddressContext = requestContext
                 }
-                path.outputHandler = onOutput
+                path.outputHandler = outputHandlerFor(path)
                 logDebug("EXEC RECV MATCH ${path.block.type}(${path.block.id}) path=${path.id}")
                 setBlockState(path.block, BlockController.State.SUCCESS)
                 if (vehicleCommandBlock != null) {
