@@ -549,7 +549,7 @@
     <string name="sim_custom_serial_script_ecu_dialog_title">Configuration de l’ECU</string>
     <string name="sim_custom_serial_script_ecu_request_addresses">Adresse(s) de requête de l’ECU</string>
     <string name="sim_custom_serial_script_ecu_request_addresses_hint">ex. 10, 11 ; 7E0, 7E1 ; ou 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_request_address_note">Adresses ECU séparées par des virgules et comparées aux en-têtes de requête. '?' remplace un chiffre hexadécimal.</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">Les adresses ECU séparées par des virgules sont comparées aux en-têtes de requête. Le caractère générique ? remplace un chiffre hexadécimal.</string>
     <string name="sim_custom_serial_script_ecu_response_address">Adresse(s) de réponse de l’ECU</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">ex. 10, 11 ; 7E8, 7E9 ; ou 18DA10F1</string>
     <string name="sim_custom_serial_script_ecu_tester_addresses">Adresse(s) du testeur (facultatif)</string>

@@ -526,7 +526,7 @@
     <string name="sim_custom_serial_script_ecu_dialog_title">Configuración de ECU</string>
     <string name="sim_custom_serial_script_ecu_request_addresses">Dirección(es) de solicitud de la ECU</string>
     <string name="sim_custom_serial_script_ecu_request_addresses_hint">p. ej. 10, 11; 7E0, 7E1 o 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_request_address_note">Las direcciones de ECU separadas por comas se comparan con las cabeceras de solicitud. '?' sustituye un dígito hexadecimal.</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">Las direcciones de ECU separadas por comas se comparan con las cabeceras de solicitud. El comodín ? sustituye un dígito hexadecimal.</string>
     <string name="sim_custom_serial_script_ecu_response_address">Dirección(es) de respuesta de la ECU</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">p. ej. 10, 11; 7E8, 7E9 o 18DA10F1</string>
     <string name="sim_custom_serial_script_ecu_tester_addresses">Dirección(es) del tester (opcional)</string>

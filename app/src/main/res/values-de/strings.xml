@@ -526,7 +526,7 @@
     <string name="sim_custom_serial_script_ecu_dialog_title">ECU-Konfiguration</string>
     <string name="sim_custom_serial_script_ecu_request_addresses">ECU-Anfrageadresse(n)</string>
     <string name="sim_custom_serial_script_ecu_request_addresses_hint">z. B. 10, 11; 7E0, 7E1 oder 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_request_address_note">Kommagetrennte ECU-Adressen werden mit Anfrage-Headern abgeglichen. '?' ersetzt eine Hexadezimalziffer.</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">Kommagetrennte ECU-Adressen werden mit Anfrage-Headern abgeglichen. Das Platzhalterzeichen ? ersetzt eine Hexadezimalziffer.</string>
     <string name="sim_custom_serial_script_ecu_response_address">ECU-Antwortadresse(n)</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">z. B. 10, 11; 7E8, 7E9 oder 18DA10F1</string>
     <string name="sim_custom_serial_script_ecu_tester_addresses">Testeradresse(n) (optional)</string>

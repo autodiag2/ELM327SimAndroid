@@ -526,7 +526,7 @@
     <string name="sim_custom_serial_script_ecu_dialog_title">ECU 配置</string>
     <string name="sim_custom_serial_script_ecu_request_addresses">ECU 请求地址</string>
     <string name="sim_custom_serial_script_ecu_request_addresses_hint">例如：10、11；7E0、7E1；或 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_request_address_note">以逗号分隔的 ECU 地址会与请求头匹配。'?' 可匹配一个十六进制数字。</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">以逗号分隔的 ECU 地址会与请求头匹配。通配符 ? 可匹配一个十六进制数字。</string>
     <string name="sim_custom_serial_script_ecu_response_address">ECU 响应地址</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">例如：10、11；7E8、7E9；或 18DA10F1</string>
     <string name="sim_custom_serial_script_ecu_tester_addresses">测试仪地址（可选）</string>

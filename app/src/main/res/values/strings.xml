@@ -649,7 +649,7 @@
     <string name="sim_custom_serial_script_ecu_dialog_title">ECU configuration</string>
     <string name="sim_custom_serial_script_ecu_request_addresses">ECU request address(es)</string>
     <string name="sim_custom_serial_script_ecu_request_addresses_hint">e.g. 10, 11; 7E0, 7E1; or 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_request_address_note">Comma-separated ECU addresses matched against request headers. '?' matches one hexadecimal digit.</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">Comma-separated ECU addresses matched against request headers. The ? wildcard matches one hexadecimal digit.</string>
     <string name="sim_custom_serial_script_ecu_response_address">ECU response address(es)</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">e.g. 10, 11; 7E8, 7E9; or 18DA10F1</string>
     <string name="sim_custom_serial_script_ecu_tester_addresses">Tester address(es) (optional)</string>

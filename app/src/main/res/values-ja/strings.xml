@@ -526,7 +526,7 @@
     <string name="sim_custom_serial_script_ecu_dialog_title">ECU の設定</string>
     <string name="sim_custom_serial_script_ecu_request_addresses">ECU 要求アドレス</string>
     <string name="sim_custom_serial_script_ecu_request_addresses_hint">例: 10, 11; 7E0, 7E1; 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_request_address_note">カンマ区切りの ECU アドレスを要求ヘッダーと照合します。'?' は 16 進数 1 桁に一致します。</string>
+    <string name="sim_custom_serial_script_ecu_request_address_note">カンマ区切りの ECU アドレスを要求ヘッダーと照合します。ワイルドカード ? は 16 進数 1 桁に一致します。</string>
     <string name="sim_custom_serial_script_ecu_response_address">ECU 応答アドレス</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">例: 10, 11; 7E8, 7E9; 18DA10F1</string>
     <string name="sim_custom_serial_script_ecu_tester_addresses">テスターアドレス (任意)</string>
