@@ -150,7 +150,7 @@ internal object EcuAddressParser {
         val expectedKinds = if (protocols.isEmpty()) {
             queryKinds.distinct()
         } else {
-            protocols.mapNotNull(::expectedKindForProtocol).distinct()
+            protocols.mapNotNull { expectedKindForProtocol(it) }.distinct()
         }
         if (queryKinds.isEmpty() || expectedKinds.isEmpty()) {
             return EcuAddressValidationIssue.MISSING_QUERY_ADDRESS

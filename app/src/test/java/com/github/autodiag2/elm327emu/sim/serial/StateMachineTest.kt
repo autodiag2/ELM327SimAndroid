@@ -362,18 +362,18 @@ class StateMachineTest {
               }
             }
         """.trimIndent()
-        var simulatorState = elmState("81 10 F2")
-        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        val simulatorState = java.util.concurrent.atomic.AtomicReference(elmState("81 10 F2"))
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState.get() })
         stateMachine.start()
 
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
         val request = "221183\r".toByteArray(Charsets.ISO_8859_1)
         assertFalse(stateMachine.canHandle(request, request.size))
 
-        simulatorState = elmState("81 11 F1")
+        simulatorState.set(elmState("81 11 F1"))
         assertFalse(stateMachine.canHandle(request, request.size))
 
-        simulatorState = elmState("81 10 F1")
+        simulatorState.set(elmState("81 10 F1"))
         awaitReceive("221183\r")
         sendCommand("221183\r")
 
@@ -432,15 +432,15 @@ class StateMachineTest {
               }
             }
         """.trimIndent()
-        var simulatorState = elmState("07 E1")
-        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        val simulatorState = java.util.concurrent.atomic.AtomicReference(elmState("07 E1"))
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState.get() })
         stateMachine.start()
 
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
         val request = "010C\r".toByteArray(Charsets.ISO_8859_1)
         assertFalse(stateMachine.canHandle(request, request.size))
 
-        simulatorState = elmState("07 E0")
+        simulatorState.set(elmState("07 E0"))
         awaitReceive("010C\r")
         sendCommand("010C\r")
 
