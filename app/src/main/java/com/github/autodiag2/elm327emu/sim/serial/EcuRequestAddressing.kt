@@ -72,7 +72,7 @@ internal object EcuRequestAddressing {
         context: EcuRequestAddressContext,
         ecuResponseAddress: Int
     ): ByteArray {
-        require(context.queryAddress in 0..0xFF)
+        require(context.queryAddress in 0L..0xFFL)
         require(ecuResponseAddress in 0..0xFF)
         return byteArrayOf(
             0x41,
