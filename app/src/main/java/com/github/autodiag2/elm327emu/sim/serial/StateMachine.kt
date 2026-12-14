@@ -379,7 +379,14 @@ class StateMachine(
             val child = resolveBlock(childId)
             if (child is ShadowBlockController) continue
 
-            if (child.state != BlockController.State.IDLE || child.failureReason != null) {
+            if (child is EcuContainerBlockController && child.hasEcuAncestor()) {
+                val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
+                child.markNestingViolation(reason)
+                listener?.onBlockStateChanged(
+                    child,
+                    BlockController.State.FAILED
+                )
+            } else if (child.state != BlockController.State.IDLE || child.failureReason != null) {
                 child.resetState()
                 listener?.onBlockStateChanged(
                     child,
