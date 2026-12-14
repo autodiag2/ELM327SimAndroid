@@ -160,6 +160,32 @@ class EcuRequestAddressingTest {
             ecuAddress = 0xE8,
             priority29Bits = 0x18
         )
+        val kwp = EcuRequestAddressing.fromElmState(
+            protocol = 5,
+            customHeader = "81 10 F1",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+
+        assertTrue(
+            EcuAddressParser.matchesConfiguredAddresses(
+                "797, F1",
+                "79A, 10",
+                kwp.queryAddress,
+                kwp.ecuAddress,
+                kwp.addressKind
+            )
+        )
+        assertEquals(
+            0x10L,
+            EcuAddressParser.selectResponseAddress(
+                "797, F1",
+                "79A, 10",
+                kwp.queryAddress,
+                kwp.addressKind
+            )
+        )
 
         assertTrue(
             EcuAddressParser.matchesConfiguredAddresses(

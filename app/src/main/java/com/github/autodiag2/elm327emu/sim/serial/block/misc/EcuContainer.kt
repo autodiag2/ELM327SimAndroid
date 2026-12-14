@@ -32,7 +32,7 @@ class EcuContainerBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null,
-    var ignoreWrongProtocol: Boolean = false
+    var waitForProtocol: Boolean = false
 ) : ContainerBlockController(name, children, view, parent, id)
 
 internal enum class EcuAddressKind {
@@ -174,6 +174,13 @@ internal object EcuAddressParser {
         val kind = expectedKindForProtocol(protocol) ?: return@filter false
         addressTokensForKind(queryAddresses, kind, allowPattern = true).size > 1 ||
             addressTokensForKind(responseAddresses, kind, allowPattern = false).size > 1
+    }
+
+    fun expectedKindForProtocol(protocol: Int): EcuAddressKind? = when (protocol) {
+        1, 2, 3, 4, 5 -> EcuAddressKind.K_LINE
+        6, 8, 11, 12 -> EcuAddressKind.CAN_11
+        7, 9, 10 -> EcuAddressKind.CAN_29
+        else -> null
     }
 
     private fun addressTokensForKind(
@@ -322,7 +329,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             put("protocols", JSONArray().apply {
                 ecu.protocols.forEach { put(it) }
             })
-            put("ignoreWrongProtocol", ecu.ignoreWrongProtocol)
+            put("waitForProtocol", ecu.waitForProtocol)
         }
     }
 
@@ -373,7 +380,10 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             responseAddress = content.optString("responseAddress", ""),
             protocols = protocols,
             id = id,
-            ignoreWrongProtocol = content.optBoolean("ignoreWrongProtocol", false)
+            waitForProtocol = content.optBoolean(
+                "waitForProtocol",
+                content.optBoolean("ignoreWrongProtocol", false)
+            )
         )
     }
 
@@ -385,11 +395,11 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             setPadding(16)
         }
         val nameInput = ecu.addNameConfigurationEditor(layout)
-        val ignoreWrongProtocolInput = CheckBox(context).apply {
-            setText(R.string.sim_custom_serial_script_ecu_ignore_wrong_protocol)
-            isChecked = ecu.ignoreWrongProtocol
+        val waitForProtocolInput = CheckBox(context).apply {
+            setText(R.string.sim_custom_serial_script_ecu_wait_for_protocol)
+            isChecked = ecu.waitForProtocol
         }
-        layout.addView(ignoreWrongProtocolInput)
+        layout.addView(waitForProtocolInput)
 
         fun addLabeledField(labelResource: Int, input: EditText) {
             layout.addView(TextView(context).apply {
@@ -550,7 +560,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
                 ecu.responseAddress = responseAddressInput.text.toString().trim()
                 ecu.protocols.clear()
                 ecu.protocols.addAll(selectedProtocols())
-                ecu.ignoreWrongProtocol = ignoreWrongProtocolInput.isChecked
+                ecu.waitForProtocol = waitForProtocolInput.isChecked
                 ecu.onDataChanged()
                 dialog.dismiss()
             }

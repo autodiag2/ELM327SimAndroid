@@ -385,40 +385,51 @@ class StateMachineTest {
     }
 
     @Test
-    fun ecuCanSkipWrongProtocolWithoutFailingOrEnteringChildPaths() = runBlocking {
+    fun ecuWaitsUntilAConfiguredProtocolBecomesActive() = runBlocking {
         host = TestHost()
         val root = StartBlockController(id = 2101)
         val ecu = EcuContainerBlockController(
             children = mutableListOf(2103),
+            queryAddresses = "7E0",
+            responseAddress = "7E8",
             protocols = mutableListOf(6),
             id = 2102,
-            ignoreWrongProtocol = true
+            waitForProtocol = true
         )
         val childStart = StartBlockController(parent = ecu, id = 2103)
         host.blocks.addAll(listOf(root, ecu, childStart))
         host.links.add(LinkController(root.id, ecu.id))
 
-        val simulatorState = """
+        fun elmState(protocol: Int, header: String) = """
             {
               "content": {
                 "ignition": true,
                 "elm327": {
-                  "protocol": 7,
-                  "customHeader": "18 DA 10 F1",
+                  "protocol": $protocol,
+                  "customHeader": "$header",
                   "spaces": false,
                   "headers": true,
-                  "isCan29Bits": true
+                  "isCan11Bits": true
                 }
               }
             }
         """.trimIndent()
-        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+
+        val simulatorState = java.util.concurrent.atomic.AtomicReference(
+            elmState(7, "18 DA 10 F1")
+        )
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState.get() })
         stateMachine.start()
 
+        awaitCondition { ecu.state == BlockController.State.IN_PROGRESS }
+        assertTrue(stateMachine.isRunning())
+        assertEquals(BlockController.State.IDLE, childStart.state)
+
+        simulatorState.set(elmState(6, "07 E0"))
         awaitCondition { !stateMachine.isRunning() }
 
         assertEquals(BlockController.State.SUCCESS, ecu.state)
-        assertEquals(BlockController.State.IDLE, childStart.state)
+        assertEquals(BlockController.State.SUCCESS, childStart.state)
     }
 
     @Test

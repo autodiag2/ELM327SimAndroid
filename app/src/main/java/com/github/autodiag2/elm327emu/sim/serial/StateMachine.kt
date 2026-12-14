@@ -1146,9 +1146,13 @@ class StateMachine(
                 }
                 
                 State.WAIT -> {
-                    if (
-                        isTimeout && now >= path.wakeTime
-                    ) {
+                    if (block is EcuContainerBlockController && block.waitForProtocol) {
+                        val currentProtocol = currentDiagnosticProtocol()
+                        if (block.protocols.isEmpty() || currentProtocol in block.protocols) {
+                            path.state = State.READY
+                            logDebug("ECU PROTOCOL MATCH ${block.id}: proto=$currentProtocol")
+                        }
+                    } else if (isTimeout && now >= path.wakeTime) {
                         when ( block ) {
                             is DelayBlockController -> {
                                 path.state =
@@ -1849,9 +1853,10 @@ class StateMachine(
                 val currentProtocol = currentDiagnosticProtocol()
                 if (block.protocols.isNotEmpty() && currentProtocol !in block.protocols) {
                     logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
-                    if (block.ignoreWrongProtocol) {
-                        setBlockState(block, BlockController.State.SUCCESS)
-                        advance(path)
+                    if (block.waitForProtocol) {
+                        setBlockState(block, BlockController.State.IN_PROGRESS)
+                        path.state = State.WAIT
+                        logDebug("WAIT ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
                     } else {
                         setBlockFailed(
                             block,

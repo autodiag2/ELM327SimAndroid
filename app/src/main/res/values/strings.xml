@@ -655,7 +655,7 @@
     <string name="sim_custom_serial_script_ecu_address_note">For KWP, the response address is the ECU target in the request and ECU source in the response. For CAN 11-bit, enter the complete response CAN identifier. For CAN 29-bit, enter the ECU target byte or the complete response CAN identifier. When several addresses match one protocol, only the first matching address on each side is used.</string>
     <string name="sim_custom_serial_script_ecu_detect_protocols">Validate addresses and detect protocols</string>
     <string name="sim_custom_serial_script_ecu_protocols">Supported protocols</string>
-    <string name="sim_custom_serial_script_ecu_ignore_wrong_protocol">Skip this ECU without failing when the active protocol does not match</string>
+    <string name="sim_custom_serial_script_ecu_wait_for_protocol">Wait until a supported protocol is active</string>
     <string name="sim_custom_serial_script_ecu_multiple_addresses_warning">Multiple query or response addresses match protocol(s) %1$s. Only the first matching address on each side is used.</string>
     <string name="sim_custom_serial_script_ecu_invalid_request_address">Invalid query address list. Use 2, 3 or 8 hexadecimal digits per address; ? may replace one digit.</string>
     <string name="sim_custom_serial_script_ecu_missing_query_address">A query address is required for the selected protocol.</string>
