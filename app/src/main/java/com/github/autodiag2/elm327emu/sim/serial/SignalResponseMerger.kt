@@ -448,11 +448,10 @@ object SignalResponseMerger {
         if (optimizeMultipleObdPids) {
             val orderedSources = optimizedMultiplePidSources(sources, requestedObdCommands)
             val serviceByte = orderedSources.first().baseline[0]
-            val headerLength = if ((serviceByte.toInt() and 0xFF) == 0x41) 2 else 3
             val result = ArrayList<Byte>()
             result.add(serviceByte)
             for (source in orderedSources) {
-                result.addAll(source.response.drop(headerLength))
+                result.addAll(source.response.drop(1))
             }
             return result.toByteArray()
         }
