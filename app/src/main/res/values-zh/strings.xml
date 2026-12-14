@@ -529,7 +529,7 @@
     <string name="sim_custom_serial_script_ecu_request_address_note">KWP 的查询地址匹配测试仪源地址。CAN 请输入完整的请求 CAN 标识符。? 可匹配一个十六进制数字。</string>
     <string name="sim_custom_serial_script_ecu_response_address">响应地址（ECU）</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">KWP：10、11；11 位 CAN：7E8、7E9；29 位 CAN：18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_address_note">KWP 的响应地址是请求中的 ECU 目标地址，也是响应中的 ECU 源地址。CAN 请输入完整的响应 CAN 标识符。查询和响应地址列表按顺序配对。</string>
+    <string name="sim_custom_serial_script_ecu_address_note">缺少的地址将使用默认值：J1850/ISO 9141 F1/6A；KWP F1/33；11 位 CAN 7DF/7E8；29 位 OBD CAN 18DB33F1/18DAF110（常见 ECU 地址 10）；J1939 18EAFFF9/18E8FF00（来自 ECU 地址 00 的确认响应示例）。用户自定义 CAN 协议在未填写自定义地址时使用通用 OBD 默认值 7DF/7E8。</string>
     <string name="sim_custom_serial_script_ecu_detect_protocols">验证地址并检测协议</string>
     <string name="sim_custom_serial_script_ecu_protocols">支持的协议</string>
     <string name="sim_custom_serial_script_ecu_invalid_request_address">查询地址列表无效。每个地址使用 2、3 或 8 位十六进制数字；? 可替代一位数字。</string>

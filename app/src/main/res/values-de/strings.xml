@@ -529,7 +529,7 @@
     <string name="sim_custom_serial_script_ecu_request_address_note">Bei KWP entspricht die Abfrageadresse der Tester-Quelladresse. Bei CAN die vollständige CAN-Kennung der Anfrage eingeben. ? ersetzt eine Hexadezimalziffer.</string>
     <string name="sim_custom_serial_script_ecu_response_address">Antwortadresse(n) (ECU)</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">KWP: 10, 11; CAN 11 Bit: 7E8, 7E9; CAN 29 Bit: 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_address_note">Bei KWP ist die Antwortadresse das ECU-Ziel der Anfrage und die ECU-Quelle der Antwort. Bei CAN die vollständige CAN-Kennung der Antwort eingeben. Abfrage- und Antwortlisten werden positionsweise zugeordnet.</string>
+    <string name="sim_custom_serial_script_ecu_address_note">Fehlende Adressen verwenden Standardwerte: J1850/ISO 9141 F1/6A; KWP F1/33; 11-Bit-CAN 7DF/7E8; 29-Bit-OBD-CAN 18DB33F1/18DAF110 (übliche ECU-Adresse 10); J1939 18EAFFF9/18E8FF00 (Beispiel einer Bestätigung von ECU-Adresse 00). Benutzerdefinierte CAN-Protokolle verwenden 7DF/7E8 als generische OBD-Vorgabe, sofern keine eigenen Adressen eingetragen sind.</string>
     <string name="sim_custom_serial_script_ecu_detect_protocols">Adressen prüfen und Protokolle erkennen</string>
     <string name="sim_custom_serial_script_ecu_protocols">Unterstützte Protokolle</string>
     <string name="sim_custom_serial_script_ecu_invalid_request_address">Ungültige Abfrageadressliste. Pro Adresse 2, 3 oder 8 Hexadezimalziffern verwenden; ? ersetzt eine Ziffer.</string>

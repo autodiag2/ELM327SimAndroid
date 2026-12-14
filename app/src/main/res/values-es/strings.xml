@@ -529,7 +529,7 @@
     <string name="sim_custom_serial_script_ecu_request_address_note">En KWP, la dirección de consulta coincide con la dirección de origen del tester. En CAN, introduzca el identificador CAN completo de la solicitud. ? sustituye un dígito hexadecimal.</string>
     <string name="sim_custom_serial_script_ecu_response_address">Dirección(es) de respuesta (ECU)</string>
     <string name="sim_custom_serial_script_ecu_response_address_hint">KWP: 10, 11; CAN de 11 bits: 7E8, 7E9; CAN de 29 bits: 18DAF110</string>
-    <string name="sim_custom_serial_script_ecu_address_note">En KWP, la dirección de respuesta es el destino de la ECU en la solicitud y el origen de la ECU en la respuesta. En CAN, introduzca el identificador CAN completo de respuesta. Las listas se emparejan por orden.</string>
+    <string name="sim_custom_serial_script_ecu_address_note">Las direcciones que falten usan valores predeterminados: J1850/ISO 9141 F1/6A; KWP F1/33; CAN de 11 bits 7DF/7E8; CAN OBD de 29 bits 18DB33F1/18DAF110 (dirección ECU habitual 10); J1939 18EAFFF9/18E8FF00 (ejemplo de confirmación de ECU 00). Los protocolos CAN personalizados usan 7DF/7E8 como valor OBD genérico salvo que se indiquen direcciones propias.</string>
     <string name="sim_custom_serial_script_ecu_detect_protocols">Validar direcciones y detectar protocolos</string>
     <string name="sim_custom_serial_script_ecu_protocols">Protocolos admitidos</string>
     <string name="sim_custom_serial_script_ecu_invalid_request_address">Lista de direcciones de consulta no válida. Use 2, 3 u 8 dígitos hexadecimales por dirección; ? sustituye un dígito.</string>
