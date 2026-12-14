@@ -301,7 +301,7 @@ class CustomController(
     }
 
     override fun resetBlockStates() {
-        for (block in blocks) {
+        for(block in blocks) {
             block.resetState()
         }
         validateEcuContainerNesting()
