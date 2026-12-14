@@ -49,7 +49,8 @@ interface VehicleCommandPayload {
     fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController> = emptyList(),
-        valueExpressionEvaluator: SignalValueExpressionEvaluator? = null
+        valueExpressionEvaluator: SignalValueExpressionEvaluator? = null,
+        requestedObdCommands: List<String>? = null
     ): ByteArray
 }
 
