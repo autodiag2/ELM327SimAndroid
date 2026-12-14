@@ -518,8 +518,8 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, childStart.state)
         assertEquals(BlockController.State.IN_PROGRESS, receive.state)
 
-        awaitReceive("010C\\r")
-        sendCommand("010C\\r")
+        awaitReceive("010C\r")
+        sendCommand("010C\r")
         assertEquals("OK", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
 
