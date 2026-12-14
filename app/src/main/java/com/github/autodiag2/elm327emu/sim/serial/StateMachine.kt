@@ -275,6 +275,7 @@ class StateMachine(
                     var atLeastOneInProgress = false
                     var allSuccess = true
                     var atLeastOneFailed = false
+                    val failedChildren = mutableListOf<BlockController>()
 
                     for (childId in container.children) {
                         val child = resolveBlock(childId)
@@ -292,6 +293,7 @@ class StateMachine(
                             BlockController.State.FAILED
                         ) {
                             atLeastOneFailed = true
+                            failedChildren.add(child)
                         }
 
                         allSuccess =
@@ -330,6 +332,14 @@ class StateMachine(
 
             if (result != null) {
                 block.state = result
+                block.failureReason = if (result == BlockController.State.FAILED) {
+                    getString(
+                        R.string.sim_custom_serial_script_failure_reason_container_children,
+                        formatFailureBlocks(failedChildren)
+                    )
+                } else {
+                    null
+                }
 
                 val path =
                     paths.find {
@@ -347,8 +357,8 @@ class StateMachine(
                     }
                 }
             } else {
-                block.state =
-                    BlockController.State.IN_PROGRESS
+                block.state = BlockController.State.IN_PROGRESS
+                block.failureReason = null
             }
         }
 
@@ -366,8 +376,8 @@ class StateMachine(
             val child = resolveBlock(childId)
             if (child is ShadowBlockController) continue
 
-            if (child.state != BlockController.State.IDLE) {
-                child.state = BlockController.State.IDLE
+            if (child.state != BlockController.State.IDLE || child.failureReason != null) {
+                child.resetState()
                 listener?.onBlockStateChanged(
                     child,
                     BlockController.State.IDLE
@@ -382,14 +392,26 @@ class StateMachine(
 
     private fun setBlockState(
         block: BlockController,
-        state: BlockController.State
+        state: BlockController.State,
+        failureReason: String? = null
     ) {
         block.state = state
+        block.failureReason = if (state == BlockController.State.FAILED) {
+            failureReason?.takeIf { it.isNotBlank() }
+                ?: block.failureReason?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.sim_custom_serial_script_failure_reason_missing)
+        } else {
+            null
+        }
         setBlockStateBackPropagate(block)
         listener?.onBlockStateChanged(
             block,
             state
         )
+    }
+
+    private fun setBlockFailed(block: BlockController, reason: String) {
+        setBlockState(block, BlockController.State.FAILED, reason)
     }
 
     /**
@@ -1208,7 +1230,7 @@ class StateMachine(
                 logDebug("SIGNAL MULTIPLEXER READY ${path.block.id}")
             }
             BlockController.State.FAILED -> {
-                setBlockState(path.block, BlockController.State.FAILED)
+                setBlockFailed(path.block, gateFailureReason(path.block))
                 advance(path)
             }
             null -> {
@@ -1234,11 +1256,7 @@ class StateMachine(
             }
 
             BlockController.State.FAILED -> {
-                setBlockState(
-                    path.block,
-                    BlockController.State.FAILED
-                )
-
+                setBlockFailed(path.block, gateFailureReason(path.block))
                 advance(path)
             }
 
@@ -1359,6 +1377,58 @@ class StateMachine(
         }
     }
 
+    private fun formatFailureBlocks(blocks: List<BlockController>): String {
+        if (blocks.isEmpty()) {
+            return getString(R.string.sim_custom_serial_script_failure_reason_gate_no_inputs)
+        }
+        return blocks.joinToString("\n") { block ->
+            getString(
+                R.string.sim_custom_serial_script_failure_reason_child_block,
+                block.id,
+                block.failureReason ?: getString(R.string.sim_custom_serial_script_failure_reason_missing)
+            )
+        }
+    }
+
+    private fun gateFailureReason(block: BlockController): String {
+        val inputs = gateInputs(block)
+        if (inputs.isEmpty()) {
+            return getString(R.string.sim_custom_serial_script_failure_reason_gate_no_inputs)
+        }
+        val failedInputs = inputs.filter { it.state == BlockController.State.FAILED }
+        val successfulInputs = inputs.filter { it.state == BlockController.State.SUCCESS }
+        return when (block) {
+            is AndBlockController -> getString(
+                R.string.sim_custom_serial_script_failure_reason_gate_and,
+                formatFailureBlocks(failedInputs)
+            )
+            is OrBlockController -> getString(
+                R.string.sim_custom_serial_script_failure_reason_gate_or,
+                formatFailureBlocks(failedInputs)
+            )
+            is XorBlockController -> if (successfulInputs.size > 1) {
+                getString(
+                    R.string.sim_custom_serial_script_failure_reason_gate_xor_multiple,
+                    successfulInputs.joinToString { "#${it.id}" }
+                )
+            } else {
+                getString(
+                    R.string.sim_custom_serial_script_failure_reason_gate_xor_none,
+                    formatFailureBlocks(failedInputs)
+                )
+            }
+            is NotBlockController -> getString(
+                R.string.sim_custom_serial_script_failure_reason_gate_not,
+                successfulInputs.joinToString { "#${it.id}" }
+            )
+            is SignalMultiplexerBlockController -> getString(
+                R.string.sim_custom_serial_script_failure_reason_gate_multiplexer,
+                formatFailureBlocks(failedInputs)
+            )
+            else -> getString(R.string.sim_custom_serial_script_failure_reason_missing)
+        }
+    }
+
     private fun hasGateAfter(block: BlockController): Boolean =
         controller.links
             .filter { it.from == block.id }
@@ -1369,11 +1439,8 @@ class StateMachine(
             }
             .any { isGate(it) }
 
-    private fun failBlock(path: Path) {
-        setBlockState(
-            path.block,
-            BlockController.State.FAILED
-        )
+    private fun failBlock(path: Path, reason: String) {
+        setBlockFailed(path.block, reason)
 
         if (hasGateAfter(path.block)) {
             advance(path)
@@ -1420,8 +1487,7 @@ class StateMachine(
             observed,
             maxBlockExecutionsPerSecond
         )
-        block.state = BlockController.State.FAILED
-        listener?.onBlockStateChanged(block, BlockController.State.FAILED)
+        setBlockFailed(block, details)
         running = false
         inputJob?.cancel()
         inputJob = null
@@ -1754,30 +1820,35 @@ class StateMachine(
             return
         }
 
-        block.applyConfigurationExpressions(expressionEngine)
-
-        if (block is ContainerBlockController) {
-            resetContainerChildren(block)
-        }
-
-        if (block is EcuContainerBlockController && block.protocols.isNotEmpty()) {
-            val currentProtocol = currentDiagnosticProtocol()
-            if (currentProtocol !in block.protocols) {
-                logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
-                block.state = BlockController.State.FAILED
-                listener?.onBlockStateChanged(block, BlockController.State.FAILED)
-                block.parent?.let(::setBlockStateBackPropagate)
-                advance(path, continueAfterFailure = true)
-                return
-            }
-        }
-
-        setBlockState(
-            block,
-            BlockController.State.IN_PROGRESS
-        )
-
         try {
+            block.applyConfigurationExpressions(expressionEngine)
+
+            if (block is ContainerBlockController) {
+                resetContainerChildren(block)
+            }
+
+            if (block is EcuContainerBlockController && block.protocols.isNotEmpty()) {
+                val currentProtocol = currentDiagnosticProtocol()
+                if (currentProtocol !in block.protocols) {
+                    logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
+                    setBlockFailed(
+                        block,
+                        getString(
+                            R.string.sim_custom_serial_script_failure_reason_ecu_protocol,
+                            currentProtocol,
+                            block.protocols.joinToString()
+                        )
+                    )
+                    advance(path, continueAfterFailure = true)
+                    return
+                }
+            }
+
+            setBlockState(
+                block,
+                BlockController.State.IN_PROGRESS
+            )
+
             when (block) {
                 is StartBlockController -> {
                     setBlockState(
@@ -1965,7 +2036,10 @@ class StateMachine(
                         }
                         childRoots.isEmpty() -> {
                             controller.showNoExecutionEntryError()
-                            failBlock(path)
+                            failBlock(
+                                path,
+                                getString(R.string.sim_custom_serial_script_failure_reason_container_entry)
+                            )
                         }
                         else -> {
                             for (child in childRoots) {
@@ -1987,10 +2061,17 @@ class StateMachine(
         ) {
             logDebug("EXEC $blockType($blockId) TIMEOUT(${(block as? TimedBlockController)?.timeoutMs ?: 0}ms)")
 
-            failBlock(path)
+            failBlock(
+                path,
+                getString(
+                    R.string.sim_custom_serial_script_failure_reason_execution_timeout,
+                    blockType.name,
+                    blockId
+                )
+            )
         } catch (e: Exception) {
             logDebug("EXEC $blockType($blockId) EXCEPTION(${e.message})")
-            failBlock(path)
+            failBlock(path, e.toString())
         }
 
         logDebug("EXEC END $blockType($blockId) path=${path.id}")
@@ -2249,7 +2330,10 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
 
         if (targetIds.isEmpty()) {
-            failBlock(path)
+            failBlock(
+                path,
+                getString(R.string.sim_custom_serial_script_failure_reason_vehicle_command_no_targets)
+            )
             return
         }
 
@@ -2270,6 +2354,27 @@ internal fun extractCanIsoTpSingleFramePayload(
                 ).also(paths::add)
             }
             advance(branch, selectedTargetIds = setOf(targetId))
+        }
+    }
+
+    private fun receiveMismatchReason(receive: ReceiveBlockBaseController, bytes: ByteArray): String {
+        val received = bytes.toDebugString()
+        return if (receive is ReceiveVehicleCommandsBlockController) {
+            val expected = receive.commands
+                .filter { it.enabled }
+                .joinToString(", ") { it.command }
+                .ifBlank { getString(R.string.sim_custom_serial_script_failure_reason_no_enabled_commands) }
+            getString(
+                R.string.sim_custom_serial_script_failure_reason_vehicle_command_mismatch,
+                expected,
+                received
+            )
+        } else {
+            getString(
+                R.string.sim_custom_serial_script_failure_reason_receive_mismatch,
+                receive.text,
+                received
+            )
         }
     }
 
@@ -2311,7 +2416,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                     matchVehicleCommandTriggers(vehicleCommandBlock, bytes)
                 } catch (e: Exception) {
                     logDebug("Cannot evaluate vehicle command pattern in block ${path.block.id}: ${e.message}")
-                    failBlock(path)
+                    failBlock(path, e.toString())
                     continue
                 }
             } else {
@@ -2327,7 +2432,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                     )
                 } catch (e: Exception) {
                     logDebug("Cannot evaluate receive expression for block " + path.block.id + ": " + e.message)
-                    failBlock(path)
+                    failBlock(path, e.toString())
                     continue
                 }
             }
@@ -2347,7 +2452,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             } else if (receive.restartOnUnmatch) {
                 if (restartReceivePath(path)) {
                     if (hasGateAfter(path.block)) {
-                        failBlock(path)
+                        failBlock(path, receiveMismatchReason(receive, bytes))
                     } else {
                         path.state = State.FINISHED
                         setBlockState(path.block, BlockController.State.IN_PROGRESS)
@@ -2359,7 +2464,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                     setBlockState(path.block, BlockController.State.IN_PROGRESS)
                     logDebug("EXEC RECV ${path.block.type}(${path.block.id}) path=${path.id} keeping WAIT_RECV")
                 } else {
-                    failBlock(path)
+                    failBlock(path, receiveMismatchReason(receive, bytes))
                 }
             }
         }
@@ -2417,7 +2522,13 @@ internal fun extractCanIsoTpSingleFramePayload(
                 "timeout=${(path.block as? TimedBlockController)?.timeoutMs ?: 0}ms"
         )
 
-        failBlock(path)
+        failBlock(
+            path,
+            getString(
+                R.string.sim_custom_serial_script_failure_reason_timeout,
+                (path.block as? TimedBlockController)?.timeoutMs ?: 0
+            )
+        )
 
         paths.removeAll {
             it.state == State.FINISHED

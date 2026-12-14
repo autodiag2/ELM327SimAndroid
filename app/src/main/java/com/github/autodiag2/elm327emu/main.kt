@@ -330,6 +330,7 @@ class MainActivity : AppCompatActivity() {
         var simCustomSerialScreenIsSomeSelection = false
         var simCustomSerialScreenCanShadowCopy = false
         var simCustomSerialScreenCanAlignBlocks = false
+        var simCustomSerialScreenCanExplainFailure = false
         if ( activeScreen is CustomViewContainer ) {
             val simCustomSerialScreenContainer = activeScreen as CustomViewContainer
             val simCustomSerialScreen = simCustomSerialScreenContainer.customView
@@ -343,6 +344,7 @@ class MainActivity : AppCompatActivity() {
                     selectedBlock !is com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController &&
                     customController.selectedLinks.isEmpty()
             simCustomSerialScreenCanAlignBlocks = customController.canAlignSelectedBlocks()
+            simCustomSerialScreenCanExplainFailure = customController.canExplainFailureForSelectedBlock()
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenIsSomeSelection
@@ -352,6 +354,9 @@ class MainActivity : AppCompatActivity() {
         )
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_multiple_blocks_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
+        )
+        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_failed_block_selected,
+            activeScreen is CustomViewContainer && simCustomSerialScreenCanExplainFailure
         )
 
         return super.onPrepareOptionsMenu(menu)
@@ -849,6 +854,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_shadow_copy -> {
                 service!!.sim.customSerialScreen.onShadowCopy()
+                true
+            }
+            R.id.sim_custom_serial_script_explain_failure -> {
+                service!!.sim.customSerialScreen.onExplainFailure()
                 true
             }
             R.id.sim_custom_serial_script_start -> {

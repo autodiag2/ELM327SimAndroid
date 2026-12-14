@@ -1,6 +1,8 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +22,19 @@ class BlockControllerTest {
         }
 
         assertTrue(block.shouldOpenConfigurationOnAdd)
+    }
+
+    @Test
+    fun resettingBlockStateClearsFailureReason() {
+        val block = DelayBlockController().apply {
+            state = BlockController.State.FAILED
+            failureReason = "Timed out after 500 ms."
+        }
+
+        block.resetState()
+
+        assertEquals(BlockController.State.IDLE, block.state)
+        assertNull(block.failureReason)
     }
 
     @Test

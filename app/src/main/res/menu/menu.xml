@@ -323,4 +323,10 @@
             android:title="@string/sim_custom_serial_script_shadow_copy" />
     </group>
 
+    <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_failed_block_selected">
+        <item
+            android:id="@+id/sim_custom_serial_script_explain_failure"
+            android:title="@string/sim_custom_serial_script_explain_failure" />
+    </group>
+
 </menu>

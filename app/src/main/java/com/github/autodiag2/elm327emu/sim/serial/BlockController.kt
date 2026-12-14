@@ -65,6 +65,7 @@ abstract class BlockController(
     view = view,
     id = id
 ) {
+    var failureReason: String? = null
     open val shouldOpenConfigurationOnAdd: Boolean = false
     open val hasAdvancedSettings: Boolean = false
     open var advancedModeEnabled: Boolean = false
@@ -229,6 +230,7 @@ abstract class BlockController(
 
     fun resetState() {
         state = State.IDLE
+        failureReason = null
     }
 
     fun onDataChanged() {

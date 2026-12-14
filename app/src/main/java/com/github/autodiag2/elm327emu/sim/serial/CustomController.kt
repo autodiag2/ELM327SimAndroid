@@ -212,6 +212,7 @@ class CustomController(
         validateSignalMultiplexers()
         stateMachine.customModelChanged()
         view?.refreshLayoutBounds()
+        invalidateActionMenu()
         persistDraft()
     }
 
@@ -257,12 +258,24 @@ class CustomController(
 
     // ------------ listener state machine ------------
 
+    private fun invalidateActionMenu() {
+        val activity = view?.context as? MainActivity ?: return
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            activity.invalidateOptionsMenu()
+        } else {
+            Handler(Looper.getMainLooper()).post {
+                activity.invalidateOptionsMenu()
+            }
+        }
+    }
+
     override fun onBlockStateChanged(
         block: BlockController,
         state: BlockController.State
     ) {
         Handler(Looper.getMainLooper()).post {
             view?.refresh()
+            invalidateActionMenu()
         }
     }
 
@@ -270,6 +283,7 @@ class CustomController(
         Handler(Looper.getMainLooper()).post {
             view?.focusBlock(block)
             view?.refresh()
+            invalidateActionMenu()
         }
     }
 
@@ -417,6 +431,7 @@ class CustomController(
     override fun onUnselectAll() {
         selectedBlocks.clear()
         selectedLinks.clear()
+        invalidateActionMenu()
     }
 
     // ------------ End Listeners view ------------
@@ -694,6 +709,7 @@ class CustomController(
         }
 
         view?.refresh()
+        invalidateActionMenu()
     }
 
     fun toggleLinkSelection(
@@ -710,12 +726,14 @@ class CustomController(
         }
 
         view?.refresh()
+        invalidateActionMenu()
     }
 
     fun clearSelection() {
         selectedBlocks.clear()
         selectedLinks.clear()
         view?.refresh()
+        invalidateActionMenu()
     }
 
     fun hasSelection(): Boolean {
@@ -1664,6 +1682,35 @@ class CustomController(
 
         debugBlockTree()
         onDataChanged()
+    }
+
+    fun canExplainFailureForSelectedBlock(): Boolean {
+        if (selectedBlocks.size != 1 || selectedLinks.isNotEmpty()) return false
+        val selected = blocks.find { it.id == selectedBlocks.first() } ?: return false
+        return selected.contentBlock().state == BlockController.State.FAILED
+    }
+
+    fun onExplainFailure() {
+        if (!canExplainFailureForSelectedBlock()) return
+        val selected = blocks.find { it.id == selectedBlocks.first() } ?: return
+        val block = selected.contentBlock()
+        val context = view?.context ?: return
+        val displayName = block.name.ifBlank { block.type.name }
+        val reason = block.failureReason
+            ?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.sim_custom_serial_script_failure_reason_missing)
+
+        AlertDialog.Builder(context)
+            .setTitle(
+                context.getString(
+                    R.string.sim_custom_serial_script_failure_dialog_title,
+                    displayName,
+                    block.id
+                )
+            )
+            .setMessage(reason)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     public fun onShadowCopy() {
