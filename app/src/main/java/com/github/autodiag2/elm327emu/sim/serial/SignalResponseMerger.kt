@@ -53,7 +53,7 @@ internal fun inverseSignalValueExpressionRange(
     val maximumRaw = ((1L shl bitLength) - 1L).toDouble()
     val evaluate: (Double) -> Double? = { input ->
         runCatching {
-            evaluateSignalValueExpression(expression.ifBlank { "$input" }, input, evaluator)
+            evaluateSignalValueExpression(expression.ifBlank { "\$input" }, input, evaluator)
         }.getOrNull()?.takeIf { it.isFinite() }
     }
     val below = evaluate(-1.0) ?: return null
