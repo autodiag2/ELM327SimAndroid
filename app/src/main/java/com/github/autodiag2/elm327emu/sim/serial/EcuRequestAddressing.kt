@@ -5,8 +5,8 @@ import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
 internal data class EcuRequestAddressContext(
     val protocol: Int,
     val addressKind: EcuAddressKind,
-    val ecuAddress: Long,
-    val testerAddress: Long?
+    val queryAddress: Long,
+    val ecuAddress: Long?
 )
 
 internal object EcuRequestAddressing {
@@ -20,21 +20,17 @@ internal object EcuRequestAddressing {
         val bytes = parseHexBytes(customHeader)
         return when {
             protocol in 1..5 -> {
-                if (bytes.size == 3) {
-                    EcuRequestAddressContext(
-                        protocol,
-                        EcuAddressKind.K_LINE,
-                        bytes[1].toLong(),
-                        bytes[2].toLong()
-                    )
-                } else {
-                    EcuRequestAddressContext(
-                        protocol,
-                        EcuAddressKind.K_LINE,
-                        0x6B,
-                        testerAddress.toLong()
-                    )
+                val headerAddresses = when {
+                    bytes.size >= 3 -> bytes.takeLast(2)
+                    bytes.size == 2 -> bytes
+                    else -> emptyList()
                 }
+                EcuRequestAddressContext(
+                    protocol,
+                    EcuAddressKind.K_LINE,
+                    headerAddresses.getOrNull(1)?.toLong() ?: testerAddress.toLong(),
+                    headerAddresses.getOrNull(0)?.toLong() ?: 0x6BL
+                )
             }
             protocol in listOf(6, 8, 11, 12) -> {
                 val address = when {
@@ -46,7 +42,7 @@ internal object EcuRequestAddressing {
                     protocol,
                     EcuAddressKind.CAN_11,
                     address.toLong(),
-                    address.toLong()
+                    null
                 )
             }
             protocol in listOf(7, 9, 10) -> {
@@ -60,28 +56,27 @@ internal object EcuRequestAddressing {
                     protocol,
                     EcuAddressKind.CAN_29,
                     address,
-                    address
+                    null
                 )
             }
             else -> EcuRequestAddressContext(
                 protocol,
                 EcuAddressKind.K_LINE,
-                0x6B,
-                testerAddress.toLong()
+                testerAddress.toLong(),
+                0x6BL
             )
         }
     }
 
     fun responseHeader(
         context: EcuRequestAddressContext,
-        testerAddress: Int,
         ecuResponseAddress: Int
     ): ByteArray {
-        require(testerAddress in 0..0xFF)
+        require(context.queryAddress in 0..0xFF)
         require(ecuResponseAddress in 0..0xFF)
         return byteArrayOf(
             0x41,
-            (context.testerAddress ?: testerAddress.toLong()).toByte(),
+            context.queryAddress.toByte(),
             ecuResponseAddress.toByte()
         )
     }

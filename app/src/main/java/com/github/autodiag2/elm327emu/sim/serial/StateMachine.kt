@@ -29,7 +29,8 @@ class StateMachine(
     private val controller: Host,
     private val listener: Listener? = null,
     LOG_TAG: String = "sim.serial.StateMachine",
-    private val maxBlockExecutionsPerSecond: Int = MAX_BLOCK_EXECUTIONS_PER_SECOND
+    private val maxBlockExecutionsPerSecond: Int = MAX_BLOCK_EXECUTIONS_PER_SECOND,
+    private val simulatorStateProvider: () -> String? = { libautodiag.simToJson() }
 ) : EmuInterface(LOG_TAG = LOG_TAG), EmuInterface.Provider {
 
     interface Host {
@@ -1547,7 +1548,7 @@ class StateMachine(
 
     private fun refreshEmulatorStateVariables() {
         val snapshot = try {
-            libautodiag.simToJson()?.let { JSONObject(it) }
+            simulatorStateProvider()?.let { JSONObject(it) }
         } catch (_: Throwable) {
             null
         }
@@ -1644,19 +1645,11 @@ class StateMachine(
     ): Boolean {
         val ecu = findEcuContainer(block) ?: return true
         if (ecu.protocols.isNotEmpty() && requestContext.protocol !in ecu.protocols) return false
-        if (!EcuAddressParser.matchesRequestAddress(
-                ecu.requestAddresses,
-                requestContext.ecuAddress,
-                requestContext.addressKind
-            )
-        ) {
-            return false
-        }
-        if (ecu.testerAddresses.isBlank()) return true
-        val testerAddress = requestContext.testerAddress ?: return false
-        return EcuAddressParser.matchesRequestAddress(
-            ecu.testerAddresses,
-            testerAddress,
+        return EcuAddressParser.matchesConfiguredAddresses(
+            ecu.queryAddresses,
+            ecu.responseAddress,
+            requestContext.queryAddress,
+            requestContext.ecuAddress,
             requestContext.addressKind
         )
     }
@@ -1735,9 +1728,9 @@ class StateMachine(
         val expectedAddressKind = EcuAddressParser.expectedKindForProtocol(effectiveProtocol)
         val responseAddressOverride = if (ecuContainer != null && expectedAddressKind != null) {
             EcuAddressParser.selectResponseAddress(
-                ecuContainer.requestAddresses,
+                ecuContainer.queryAddresses,
                 ecuContainer.responseAddress,
-                pathRequestAddressContext.ecuAddress,
+                pathRequestAddressContext.queryAddress,
                 expectedAddressKind
             )
         } else {
@@ -1756,8 +1749,7 @@ class StateMachine(
             )
             !canProtocol -> EcuRequestAddressing.responseHeader(
                 pathRequestAddressContext,
-                testerAddress,
-                (responseAddressOverride ?: ecuAddress.toLong()).toInt()
+                (responseAddressOverride ?: pathRequestAddressContext.ecuAddress ?: ecuAddress.toLong()).toInt()
             )
             can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
             else -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
@@ -1831,9 +1823,9 @@ class StateMachine(
                 resetContainerChildren(block)
             }
 
-            if (block is EcuContainerBlockController && block.protocols.isNotEmpty()) {
+            if (block is EcuContainerBlockController) {
                 val currentProtocol = currentDiagnosticProtocol()
-                if (currentProtocol !in block.protocols) {
+                if (block.protocols.isNotEmpty() && currentProtocol !in block.protocols) {
                     logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
                     setBlockFailed(
                         block,
@@ -1843,6 +1835,30 @@ class StateMachine(
                             block.protocols.joinToString()
                         )
                     )
+                    advance(path, continueAfterFailure = true)
+                    return
+                }
+                val addressIssue = EcuAddressParser.validationIssue(
+                    block.queryAddresses,
+                    block.responseAddress,
+                    listOf(currentProtocol)
+                )
+                if (addressIssue != null) {
+                    val reasonResource = when (addressIssue) {
+                        EcuAddressValidationIssue.INVALID_QUERY_ADDRESS ->
+                            R.string.sim_custom_serial_script_ecu_invalid_request_address
+                        EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS ->
+                            R.string.sim_custom_serial_script_ecu_invalid_response_address
+                        EcuAddressValidationIssue.MISSING_QUERY_ADDRESS ->
+                            R.string.sim_custom_serial_script_ecu_missing_query_address
+                        EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS ->
+                            R.string.sim_custom_serial_script_ecu_missing_response_address
+                        EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH ->
+                            R.string.sim_custom_serial_script_ecu_request_protocol_mismatch
+                        EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH ->
+                            R.string.sim_custom_serial_script_ecu_response_protocol_mismatch
+                    }
+                    setBlockFailed(block, getString(reasonResource))
                     advance(path, continueAfterFailure = true)
                     return
                 }
@@ -2411,9 +2427,9 @@ internal fun extractCanIsoTpSingleFramePayload(
             val vehicleCommandBlock = receive as? ReceiveVehicleCommandsBlockController
             if (vehicleCommandBlock != null && !matchesConfiguredEcuRequest(vehicleCommandBlock, requestContext)) {
                 logDebug(
-                    "EXEC RECV SKIP ${vehicleCommandBlock.id}: ECU address " +
-                        requestContext.ecuAddress.toString(16).uppercase() +
-                        " tester address " + requestContext.testerAddress?.toString(16)?.uppercase().orEmpty()
+                    "EXEC RECV SKIP ${vehicleCommandBlock.id}: query address " +
+                        requestContext.queryAddress.toString(16).uppercase() +
+                        " ECU address " + requestContext.ecuAddress?.toString(16)?.uppercase().orEmpty()
                 )
                 continue
             }

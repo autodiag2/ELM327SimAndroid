@@ -316,6 +316,141 @@ class StateMachineTest {
     }
 
     @Test
+    fun kwpReceiveUsesQueryAndResponseAddressesAndReturnsVehicleResponse() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2001)
+        val ecu = EcuContainerBlockController(
+            children = mutableListOf(2003, 2004, 2005),
+            queryAddresses = "F1",
+            responseAddress = "10",
+            protocols = mutableListOf(5),
+            id = 2002
+        )
+        val ecuStart = StartBlockController(parent = ecu, id = 2003)
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 2004,
+            parent = ecu,
+            timeoutMs = 5000,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("221183", 2005))
+        )
+        val response = VehicleCommandBlockController(
+            id = 2005,
+            parent = ecu,
+            text = "621183028E"
+        )
+        host.blocks.addAll(listOf(root, ecu, ecuStart, receive, response))
+        host.links.addAll(
+            listOf(
+                LinkController(root.id, ecu.id),
+                LinkController(ecuStart.id, receive.id),
+                LinkController(receive.id, response.id)
+            )
+        )
+
+        fun elmState(customHeader: String) = """
+            {
+              "content": {
+                "ignition": true,
+                "elm327": {
+                  "protocol": 5,
+                  "customHeader": "$customHeader",
+                  "testerAddress": 241,
+                  "ecuAddress": 232,
+                  "spaces": false,
+                  "headers": false
+                }
+              }
+            }
+        """.trimIndent()
+        var simulatorState = elmState("81 10 F2")
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        stateMachine.start()
+
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+        val request = "221183\r".toByteArray(Charsets.ISO_8859_1)
+        assertFalse(stateMachine.canHandle(request, request.size))
+
+        simulatorState = elmState("81 11 F1")
+        assertFalse(stateMachine.canHandle(request, request.size))
+
+        simulatorState = elmState("81 10 F1")
+        awaitReceive("221183\r")
+        sendCommand("221183\r")
+
+        assertEquals("621183028E\r\n>", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+        assertEquals(BlockController.State.SUCCESS, response.state)
+    }
+
+    @Test
+    fun canReceiveUsesConfiguredRequestAndResponseIdentifiers() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2011)
+        val ecu = EcuContainerBlockController(
+            children = mutableListOf(2013, 2014, 2015),
+            queryAddresses = "7E0",
+            responseAddress = "7E8",
+            protocols = mutableListOf(6),
+            id = 2012
+        )
+        val ecuStart = StartBlockController(parent = ecu, id = 2013)
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 2014,
+            parent = ecu,
+            timeoutMs = 5000,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 2015))
+        )
+        val response = VehicleCommandBlockController(
+            id = 2015,
+            parent = ecu,
+            text = "410C1234"
+        )
+        host.blocks.addAll(listOf(root, ecu, ecuStart, receive, response))
+        host.links.addAll(
+            listOf(
+                LinkController(root.id, ecu.id),
+                LinkController(ecuStart.id, receive.id),
+                LinkController(receive.id, response.id)
+            )
+        )
+
+        fun elmState(customHeader: String) = """
+            {
+              "content": {
+                "ignition": true,
+                "elm327": {
+                  "protocol": 6,
+                  "customHeader": "$customHeader",
+                  "spaces": false,
+                  "headers": true,
+                  "isCan11Bits": true,
+                  "can": {
+                    "autoFormat": true
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        var simulatorState = elmState("07 E1")
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        stateMachine.start()
+
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+        val request = "010C\r".toByteArray(Charsets.ISO_8859_1)
+        assertFalse(stateMachine.canHandle(request, request.size))
+
+        simulatorState = elmState("07 E0")
+        awaitReceive("010C\r")
+        sendCommand("010C\r")
+
+        assertEquals("7E804410C1234\r\n>", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+        assertEquals(BlockController.State.SUCCESS, response.state)
+    }
+
+    @Test
     fun receiveVehicleCommandsRoutesToConfiguredOutgoingLink() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 861)
