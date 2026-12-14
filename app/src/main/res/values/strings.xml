@@ -608,6 +608,15 @@
     <string name="sim_custom_serial_script_signal_multiplexer_unnamed_source">Unnamed signal source</string>
     <string name="sim_custom_serial_script_signal_multiplexer_unsupported_source">Block ‘%1$s’ is not a signal source. Link a Custom Signal block.</string>
     <string name="sim_custom_serial_script_signal_multiplexer_merge_failed">The linked signals cannot be merged.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimize_multiple_pids">Optimize multiple PID responses (ELM327, CAN, services 01/02; maximum 6 PIDs)</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids">ELM327 multi-PID responses support a maximum of 6 PIDs.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_invalid_response">The response is not a valid OBD service 01/02 response.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_invalid_service">Optimized responses support only OBD services 01 and 02.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_invalid_header">PID and freeze-frame header bytes must not be modified by a signal.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_duplicate_pid">A PID or freeze-frame PID is linked more than once.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_request_mismatch">The linked signals must match the PIDs requested by the scantool.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_optimized_requires_can">Optimized multiple-PID responses require a CAN protocol.</string>
+    <string name="sim_custom_serial_script_signal_value_expression_not_invertible">The value expression must be monotonic and invertible over the signal range.</string>
     <string name="sim_custom_serial_script_signal_merge_unsupported_type">Unsupported signal message type ‘%1$s’.</string>
     <string name="sim_custom_serial_script_signal_merge_obd_response_too_short">OBD responses must include the service and PID bytes.</string>
     <string name="sim_custom_serial_script_signal_merge_mask_size_mismatch">Signal response and bit mask sizes do not match.</string>
