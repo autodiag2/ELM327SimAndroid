@@ -67,7 +67,13 @@ class StateMachine(
         var wakeTime: Long = 0L,
         var outputHandler: ((ByteArray) -> Unit)? = null,
         var requestAddressContext: EcuRequestAddressContext? = null,
-        var waitingForEcuProtocol: Boolean = false
+        var waitingForEcuProtocol: Boolean = false,
+        var vehicleCommandRequests: List<String>? = null
+    )
+
+    private data class VehicleCommandReceiveMatch(
+        val triggers: List<Pair<Int, VehicleCommandReceiveTrigger>>,
+        val requests: List<String>
     )
 
     private sealed class Event {
@@ -187,7 +193,7 @@ class StateMachine(
                         when (matcher) {
                             is VehicleCommandsReceiveBlockController ->
                                 matchesConfiguredEcuRequest(matcher, requestContext) &&
-                                    matchVehicleCommandReceiveTriggers(matcher, message).isNotEmpty()
+                                    matchVehicleCommandReceiveTriggers(matcher, message).triggers.isNotEmpty()
                             else ->
                                 matcher.recvMatches(
                                     message,
@@ -1708,13 +1714,15 @@ class StateMachine(
         onOutput: ((ByteArray) -> Unit)?,
         signalSources: List<BlockController> = emptyList(),
         sourceBlock: BlockController? = null,
-        requestAddressContext: EcuRequestAddressContext? = null
+        requestAddressContext: EcuRequestAddressContext? = null,
+        requestedObdCommands: List<String>? = null
     ) {
         refreshEmulatorStateVariables()
         val payload = block.buildResponsePayload(
             expressionEngine::interpolate,
             signalSources,
-            expressionEngine::evaluateDoubleWithInput
+            expressionEngine::evaluateDoubleWithInput,
+            requestedObdCommands
         )
         val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
         val spaces = variables["spaces"] as? Boolean ?: true
@@ -1749,6 +1757,11 @@ class StateMachine(
         val priority = can.optInt("priority29Bits", 0x18) and 0xFF
 
         val canProtocol = can11Bits || can29Bits
+        if (block is SignalMultiplexerBlockController && block.optimizeMultipleObdPids && !canProtocol) {
+            throw SignalMergeException(
+                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_requires_can)
+            )
+        }
         val frameData = VehicleCommandFramer.split(payload, canProtocol)
 
         val ecuContainer = sourceBlock?.let(::findEcuContainer)
@@ -2051,7 +2064,8 @@ class StateMachine(
                                 path.outputHandler,
                                 sources,
                                 sourceBlock = block,
-                                requestAddressContext = path.requestAddressContext
+                                requestAddressContext = path.requestAddressContext,
+                                requestedObdCommands = path.vehicleCommandRequests
                             )
                             setBlockState(block, BlockController.State.SUCCESS)
                             advance(path)
@@ -2070,6 +2084,7 @@ class StateMachine(
 
                 is ReceiveBlockBaseController -> {
                     path.requestAddressContext = null
+                    path.vehicleCommandRequests = null
                     val isRoot = !hasIncomingLink(block)
 
                     if (isRoot) {
@@ -2116,7 +2131,7 @@ class StateMachine(
                         }
                         else -> {
                             for (child in childRoots) {
-                                createPath(child, path.outputHandler, path.requestAddressContext)
+                                createPath(child, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
                             }
                             path.state = State.WAIT
                         }
@@ -2306,7 +2321,7 @@ internal fun extractCanIsoTpSingleFramePayload(
     private fun matchVehicleCommandReceiveTriggers(
         block: VehicleCommandsReceiveBlockController,
         bytes: ByteArray
-    ): List<Pair<Int, VehicleCommandReceiveTrigger>> {
+    ): VehicleCommandReceiveMatch {
         refreshEmulatorStateVariables()
         val elm = try {
             JSONObject(variables["sim_elm327"] as? String ?: "{}")
@@ -2347,10 +2362,10 @@ internal fun extractCanIsoTpSingleFramePayload(
             canProtocol,
             autoFormat,
             can.optBoolean("extendedAddressing", false)
-        ) ?: return emptyList()
+        ) ?: return VehicleCommandReceiveMatch(emptyList(), emptyList())
         logDebug("query=$query")
         val requests = VehicleCommandQueryParser.parse(query, lineEnding)
-        if (requests.isEmpty()) return emptyList()
+        if (requests.isEmpty()) return VehicleCommandReceiveMatch(emptyList(), emptyList())
 
         val candidates = requests.flatMap { request ->
             val formatted = VehicleCommandQueryParser.format(request, spaces)
@@ -2371,7 +2386,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             )
         }.distinct()
 
-        return block.commands.mapIndexedNotNull { index, trigger ->
+        val matchedTriggers = block.commands.mapIndexedNotNull { index, trigger ->
             if (!trigger.enabled) return@mapIndexedNotNull null
             val expected = expressionEngine.interpolate(trigger.command)
             if (candidates.any { candidate ->
@@ -2386,6 +2401,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 null
             }
         }
+        return VehicleCommandReceiveMatch(matchedTriggers, requests)
     }
 
     private fun advanceVehicleCommandsReceive(
@@ -2423,7 +2439,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                     block = receiveBlock,
                     state = State.READY,
                     outputHandler = outputHandler,
-                    requestAddressContext = path.requestAddressContext
+                    requestAddressContext = path.requestAddressContext,
+                    vehicleCommandRequests = path.vehicleCommandRequests
                 ).also(paths::add)
             }
             advance(branch, selectedTargetIds = setOf(targetId))
@@ -2503,7 +2520,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 )
                 continue
             }
-            val matchedVehicleCommands = if (vehicleCommandBlock != null) {
+            val vehicleCommandMatch = if (vehicleCommandBlock != null) {
                 try {
                     matchVehicleCommandReceiveTriggers(vehicleCommandBlock, bytes)
                 } catch (e: Exception) {
@@ -2514,6 +2531,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             } else {
                 null
             }
+            val matchedVehicleCommands = vehicleCommandMatch?.triggers
             val matched = if (vehicleCommandBlock != null) {
                 matchedVehicleCommands.orEmpty().isNotEmpty()
             } else {
@@ -2532,6 +2550,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             if (matched) {
                 if (vehicleCommandBlock != null) {
                     path.requestAddressContext = requestContext
+                    path.vehicleCommandRequests = vehicleCommandMatch?.requests
                 }
                 path.outputHandler = outputHandlerFor(path)
                 logDebug("EXEC RECV MATCH ${path.block.type}(${path.block.id}) path=${path.id}")
@@ -2763,10 +2782,10 @@ internal fun extractCanIsoTpSingleFramePayload(
                         evaluateGatePath(existingPath)
                     }
                 } else {
-                    createPath(block, path.outputHandler, path.requestAddressContext)
+                    createPath(block, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
                 }
             } else {
-                createPath(block, path.outputHandler, path.requestAddressContext)
+                createPath(block, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
             }
         }
     }
@@ -2806,7 +2825,8 @@ internal fun extractCanIsoTpSingleFramePayload(
     private fun createPath(
         blockAny: Any,
         outputHandler: ((ByteArray) -> Unit)? = null,
-        requestAddressContext: EcuRequestAddressContext? = null
+        requestAddressContext: EcuRequestAddressContext? = null,
+        vehicleCommandRequests: List<String>? = null
     ) {
         val block = resolveBlock(blockAny)
         if (block is ShadowBlockController) return
@@ -2816,7 +2836,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 block = block,
                 origin = block,
                 outputHandler = outputHandler,
-                requestAddressContext = requestAddressContext
+                requestAddressContext = requestAddressContext,
+                vehicleCommandRequests = vehicleCommandRequests
             )
 
         paths.add(path)
