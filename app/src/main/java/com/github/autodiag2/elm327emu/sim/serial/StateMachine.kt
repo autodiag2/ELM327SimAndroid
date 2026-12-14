@@ -1635,7 +1635,8 @@ class StateMachine(
                 ecu.queryAddresses,
                 ecu.responseAddress,
                 requestContext.queryAddress,
-                it
+                it,
+                requestContext.protocol
             )
         }
         return if (address != null && kind != null) {
@@ -1678,7 +1679,8 @@ class StateMachine(
             ecu.responseAddress,
             requestContext.queryAddress,
             requestContext.ecuAddress,
-            requestContext.addressKind
+            requestContext.addressKind,
+            requestContext.protocol
         )
     }
 
@@ -1759,7 +1761,8 @@ class StateMachine(
                 ecuContainer.queryAddresses,
                 ecuContainer.responseAddress,
                 pathRequestAddressContext.queryAddress,
-                expectedAddressKind
+                expectedAddressKind,
+                effectiveProtocol
             )
         } else {
             null

@@ -31,10 +31,8 @@ class EcuAddressParserTest {
     fun validatesMixedProtocolAddressLists() {
         assertNull(EcuAddressParser.validationIssue("797, F1", "79A, 10", listOf(6, 7)))
         assertNull(EcuAddressParser.validationIssue("F1", "10", listOf(7)))
-        assertEquals(
-            EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH,
-            EcuAddressParser.validationIssue("797, F1", "79A", listOf(6, 7))
-        )
+        assertNull(EcuAddressParser.validationIssue("797, F1", "79A", listOf(6, 7)))
+        assertNull(EcuAddressParser.validationIssue("", "", listOf(6, 7)))
     }
 
     @Test

@@ -226,21 +226,104 @@ class EcuRequestAddressingTest {
     }
 
     @Test
-    fun validatesRequiredAddressPairsForKwpAndCanProtocols() {
+    fun allowsMissingAddressesAndRejectsOnlyMalformedValues() {
+        assertNull(EcuAddressParser.validationIssue("", "", listOf(5)))
+        assertNull(EcuAddressParser.validationIssue("F1", "", listOf(5)))
+        assertNull(EcuAddressParser.validationIssue("7E0", "7E8", listOf(5)))
+        assertNull(EcuAddressParser.validationIssue("", "79A", listOf(6, 7)))
+        assertNull(EcuAddressParser.validationIssue("797", "", listOf(6, 7)))
         assertEquals(
-            EcuAddressValidationIssue.MISSING_QUERY_ADDRESS,
-            EcuAddressParser.validationIssue("", "", listOf(5))
+            EcuAddressValidationIssue.INVALID_QUERY_ADDRESS,
+            EcuAddressParser.validationIssue("79G", "7E8", listOf(6))
         )
         assertEquals(
-            EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS,
-            EcuAddressParser.validationIssue("F1", "", listOf(5))
+            EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS,
+            EcuAddressParser.validationIssue("7E0", "7G8", listOf(6))
         )
+    }
+
+    @Test
+    fun usesPerProtocolDefaultsWhenAddressListsAreEmpty() {
+        val kwp = EcuRequestAddressing.fromElmState(
+            protocol = 5,
+            customHeader = "",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+        assertEquals(0xF1L, kwp.queryAddress)
+        assertEquals(0x33L, kwp.ecuAddress)
+        assertTrue(EcuAddressParser.matchesConfiguredAddresses(
+            "", "", kwp.queryAddress, kwp.ecuAddress, kwp.addressKind, kwp.protocol
+        ))
         assertEquals(
-            EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH,
-            EcuAddressParser.validationIssue("7E0", "7E8", listOf(5))
+            0x33L,
+            EcuAddressParser.selectResponseAddress("", "", kwp.queryAddress, kwp.addressKind, kwp.protocol)
         )
-        assertNull(EcuAddressParser.validationIssue("F1", "10", listOf(5)))
-        assertNull(EcuAddressParser.validationIssue("7E0", "7E8", listOf(6)))
-        assertNull(EcuAddressParser.validationIssue("18DA10F1", "18DAF110", listOf(7)))
+
+        val can11 = EcuRequestAddressing.fromElmState(
+            protocol = 6,
+            customHeader = "",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+        assertEquals(0x7DFL, can11.queryAddress)
+        assertTrue(EcuAddressParser.matchesConfiguredAddresses(
+            "", "", can11.queryAddress, can11.ecuAddress, can11.addressKind, can11.protocol
+        ))
+        assertEquals(
+            0x7E8L,
+            EcuAddressParser.selectResponseAddress("", "", can11.queryAddress, can11.addressKind, can11.protocol)
+        )
+
+        val can29 = EcuRequestAddressing.fromElmState(
+            protocol = 7,
+            customHeader = "",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+        assertEquals(0x18DB33F1L, can29.queryAddress)
+        assertEquals(
+            0x18DAF110L,
+            EcuAddressParser.selectResponseAddress("", "", can29.queryAddress, can29.addressKind, can29.protocol)
+        )
+
+        val j1939 = EcuRequestAddressing.fromElmState(
+            protocol = 10,
+            customHeader = "",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+        assertEquals(0x18EAFFF9L, j1939.queryAddress)
+        assertEquals(
+            0x18E8FF00L,
+            EcuAddressParser.selectResponseAddress("", "", j1939.queryAddress, j1939.addressKind, j1939.protocol)
+        )
+    }
+
+    @Test
+    fun providesDefaultsForEveryElmProtocol() {
+        val expected = mapOf(
+            1 to ("F1" to "6A"),
+            2 to ("F1" to "6A"),
+            3 to ("F1" to "6A"),
+            4 to ("F1" to "33"),
+            5 to ("F1" to "33"),
+            6 to ("7DF" to "7E8"),
+            7 to ("18DB33F1" to "18DAF110"),
+            8 to ("7DF" to "7E8"),
+            9 to ("18DB33F1" to "18DAF110"),
+            10 to ("18EAFFF9" to "18E8FF00"),
+            11 to ("7DF" to "7E8"),
+            12 to ("7DF" to "7E8")
+        )
+        expected.forEach { (protocol, pair) ->
+            val defaults = EcuAddressParser.defaultAddressesForProtocol(protocol)
+            assertEquals(pair.first, defaults?.query)
+            assertEquals(pair.second, defaults?.response)
+        }
     }
 }

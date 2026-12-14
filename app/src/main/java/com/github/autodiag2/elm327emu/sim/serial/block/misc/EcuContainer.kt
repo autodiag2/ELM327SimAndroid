@@ -50,6 +50,11 @@ internal enum class EcuAddressValidationIssue {
     RESPONSE_PROTOCOL_MISMATCH
 }
 
+internal data class EcuProtocolDefaultAddresses(
+    val query: String,
+    val response: String
+)
+
 internal object EcuAddressParser {
     fun parseQueryAddressKinds(value: String): List<EcuAddressKind>? =
         parseAddressKinds(value, allowPattern = true)
@@ -82,17 +87,30 @@ internal object EcuAddressParser {
         return matchesAddressToken(pattern, address, expectedKind)
     }
 
+    fun defaultAddressesForProtocol(protocol: Int): EcuProtocolDefaultAddresses? = when (protocol) {
+        1, 2, 3 -> EcuProtocolDefaultAddresses("F1", "6A")
+        4, 5 -> EcuProtocolDefaultAddresses("F1", "33")
+        6, 8, 11, 12 -> EcuProtocolDefaultAddresses("7DF", "7E8")
+        7, 9 -> EcuProtocolDefaultAddresses("18DB33F1", "18DAF110")
+        10 -> EcuProtocolDefaultAddresses("18EAFFF9", "18E8FF00")
+        else -> null
+    }
+
     fun selectResponseAddress(
         queryAddresses: String,
         responseAddresses: String,
         queryAddress: Long,
-        expectedKind: EcuAddressKind
+        expectedKind: EcuAddressKind,
+        protocol: Int? = null
     ): Long? {
+        val defaults = protocol?.let(::defaultAddressesForProtocol)
         val queryPattern = firstAddressForKind(queryAddresses, expectedKind, allowPattern = true)
+            ?: defaults?.query
             ?: return null
         if (!matchesAddressToken(queryPattern, queryAddress, expectedKind)) return null
 
         val responseToken = firstAddressForKind(responseAddresses, expectedKind, allowPattern = false)
+            ?: defaults?.response
             ?: return null
         val responseValue = addressValueForKind(responseToken, expectedKind) ?: return null
 
@@ -110,16 +128,24 @@ internal object EcuAddressParser {
         responseAddresses: String,
         queryAddress: Long,
         ecuRequestAddress: Long?,
-        expectedKind: EcuAddressKind
+        expectedKind: EcuAddressKind,
+        protocol: Int? = null
     ): Boolean {
-        if (!matchesQueryAddress(queryAddresses, queryAddress, expectedKind)) return false
+        val defaults = protocol?.let(::defaultAddressesForProtocol)
+        val queryPattern = firstAddressForKind(queryAddresses, expectedKind, allowPattern = true)
+            ?: defaults?.query
+            ?: return false
+        if (!matchesAddressToken(queryPattern, queryAddress, expectedKind)) return false
+
         val responseToken = firstAddressForKind(responseAddresses, expectedKind, allowPattern = false)
+            ?: defaults?.response
             ?: return false
         if (selectResponseAddress(
                 queryAddresses,
                 responseAddresses,
                 queryAddress,
-                expectedKind
+                expectedKind,
+                protocol
             ) == null
         ) return false
 
@@ -139,30 +165,10 @@ internal object EcuAddressParser {
         responseAddresses: String,
         protocols: Collection<Int>
     ): EcuAddressValidationIssue? {
-        val queryKinds = parseQueryAddressKinds(queryAddresses)
+        parseQueryAddressKinds(queryAddresses)
             ?: return EcuAddressValidationIssue.INVALID_QUERY_ADDRESS
-        val responseKinds = parseResponseAddressKinds(responseAddresses)
+        parseResponseAddressKinds(responseAddresses)
             ?: return EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS
-
-        val expectedKinds = if (protocols.isEmpty()) {
-            queryKinds.distinct()
-        } else {
-            protocols.mapNotNull { expectedKindForProtocol(it) }.distinct()
-        }
-        if (queryKinds.isEmpty() || expectedKinds.isEmpty()) {
-            return EcuAddressValidationIssue.MISSING_QUERY_ADDRESS
-        }
-        if (responseKinds.isEmpty()) {
-            return EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS
-        }
-        for (expected in expectedKinds) {
-            if (firstAddressForKind(queryAddresses, expected, allowPattern = true) == null) {
-                return EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH
-            }
-            if (firstAddressForKind(responseAddresses, expected, allowPattern = false) == null) {
-                return EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH
-            }
-        }
         return null
     }
 

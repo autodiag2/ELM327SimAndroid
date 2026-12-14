@@ -1,6 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
 
 internal data class EcuRequestAddressContext(
     val protocol: Int,
@@ -18,6 +19,7 @@ internal object EcuRequestAddressing {
         priority29Bits: Int
     ): EcuRequestAddressContext {
         val bytes = parseHexBytes(customHeader)
+        val defaults = EcuAddressParser.defaultAddressesForProtocol(protocol)
         return when {
             protocol in 1..5 -> {
                 val headerAddresses = when {
@@ -28,15 +30,15 @@ internal object EcuRequestAddressing {
                 EcuRequestAddressContext(
                     protocol,
                     EcuAddressKind.K_LINE,
-                    headerAddresses.getOrNull(1)?.toLong() ?: testerAddress.toLong(),
-                    headerAddresses.getOrNull(0)?.toLong() ?: 0x6BL
+                    headerAddresses.getOrNull(1)?.toLong() ?: defaults?.query?.toLongOrNull(16) ?: testerAddress.toLong(),
+                    headerAddresses.getOrNull(0)?.toLong() ?: defaults?.response?.toLongOrNull(16) ?: 0x6BL
                 )
             }
             protocol in listOf(6, 8, 11, 12) -> {
                 val address = when {
                     bytes.size == 2 -> ((bytes[0] and 0x0F) shl 8) or bytes[1]
                     bytes.size == 3 -> ((bytes[1] and 0x0F) shl 8) or bytes[2]
-                    else -> (0x7 shl 8) or testerAddress
+                    else -> defaults?.query?.toIntOrNull(16) ?: 0x7DF
                 }
                 EcuRequestAddressContext(
                     protocol,
@@ -49,7 +51,7 @@ internal object EcuRequestAddressing {
                 val header = when {
                     bytes.size == 4 -> bytes
                     bytes.size == 3 -> listOf(priority29Bits and 0xFF) + bytes
-                    else -> listOf(priority29Bits and 0xFF, 0xDA, testerAddress and 0xFF, ecuAddress and 0xFF)
+                    else -> (defaults?.query ?: "18DB33F1").chunked(2).map { it.toInt(16) }
                 }
                 val address = header.fold(0L) { value, byte -> (value shl 8) or byte.toLong() }
                 EcuRequestAddressContext(
