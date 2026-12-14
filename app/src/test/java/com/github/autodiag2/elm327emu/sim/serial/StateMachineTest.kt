@@ -1183,8 +1183,8 @@ class StateMachineTest {
 
         assertEquals(BlockController.State.FAILED, receive.state)
         assertEquals(BlockController.State.IDLE, send.state)
-        assertTrue(receive.failureReason.orEmpty().contains("WAIT"))
-        assertTrue(receive.failureReason.orEmpty().contains("OTHER"))
+        assertTrue(receive.failureReason.orEmpty().contains("WAIT\\r"))
+        assertTrue(receive.failureReason.orEmpty().contains("OTHER\\r"))
     }
 
     @Test
