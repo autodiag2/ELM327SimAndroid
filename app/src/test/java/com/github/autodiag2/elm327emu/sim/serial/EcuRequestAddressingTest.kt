@@ -145,6 +145,61 @@ class EcuRequestAddressingTest {
     }
 
     @Test
+    fun routesMixedProtocolAddressListsToTheMatchingCanAddressKind() {
+        val can11 = EcuRequestAddressing.fromElmState(
+            protocol = 6,
+            customHeader = "07 97",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+        val can29 = EcuRequestAddressing.fromElmState(
+            protocol = 7,
+            customHeader = "18 DA 10 F1",
+            testerAddress = 0xF1,
+            ecuAddress = 0xE8,
+            priority29Bits = 0x18
+        )
+
+        assertTrue(
+            EcuAddressParser.matchesConfiguredAddresses(
+                "797, F1",
+                "79A, 10",
+                can11.queryAddress,
+                can11.ecuAddress,
+                can11.addressKind
+            )
+        )
+        assertEquals(
+            0x79AL,
+            EcuAddressParser.selectResponseAddress(
+                "797, F1",
+                "79A, 10",
+                can11.queryAddress,
+                can11.addressKind
+            )
+        )
+        assertTrue(
+            EcuAddressParser.matchesConfiguredAddresses(
+                "797, F1",
+                "79A, 10",
+                can29.queryAddress,
+                can29.ecuAddress,
+                can29.addressKind
+            )
+        )
+        assertEquals(
+            0x18DAF110L,
+            EcuAddressParser.selectResponseAddress(
+                "797, F1",
+                "79A, 10",
+                can29.queryAddress,
+                can29.addressKind
+            )
+        )
+    }
+
+    @Test
     fun validatesRequiredAddressPairsForKwpAndCanProtocols() {
         assertEquals(
             EcuAddressValidationIssue.MISSING_QUERY_ADDRESS,

@@ -1,6 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -378,6 +379,105 @@ class StateMachineTest {
         sendCommand("221183\r")
 
         assertEquals("621183028E\r\n>", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+        assertEquals(BlockController.State.SUCCESS, response.state)
+    }
+
+    @Test
+    fun ecuCanSkipWrongProtocolWithoutFailingOrEnteringChildPaths() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2101)
+        val ecu = EcuContainerBlockController(
+            children = mutableListOf(2103),
+            protocols = mutableListOf(6),
+            id = 2102,
+            ignoreWrongProtocol = true
+        )
+        val childStart = StartBlockController(parent = ecu, id = 2103)
+        host.blocks.addAll(listOf(root, ecu, childStart))
+        host.links.add(LinkController(root.id, ecu.id))
+
+        val simulatorState = """
+            {
+              "content": {
+                "ignition": true,
+                "elm327": {
+                  "protocol": 7,
+                  "customHeader": "18 DA 10 F1",
+                  "spaces": false,
+                  "headers": true,
+                  "isCan29Bits": true
+                }
+              }
+            }
+        """.trimIndent()
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        stateMachine.start()
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, ecu.state)
+        assertEquals(BlockController.State.IDLE, childStart.state)
+    }
+
+    @Test
+    fun canReceiveUsesMixedProtocolAddressesAndShortCan29Address() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2201)
+        val ecu = EcuContainerBlockController(
+            children = mutableListOf(2203, 2204, 2205),
+            queryAddresses = "797, F1",
+            responseAddress = "79A, 10",
+            protocols = mutableListOf(6, 7),
+            id = 2202
+        )
+        val ecuStart = StartBlockController(parent = ecu, id = 2203)
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 2204,
+            parent = ecu,
+            timeoutMs = 5000,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 2205))
+        )
+        val response = VehicleCommandBlockController(
+            id = 2205,
+            parent = ecu,
+            text = "410C1234"
+        )
+        host.blocks.addAll(listOf(root, ecu, ecuStart, receive, response))
+        host.links.addAll(
+            listOf(
+                LinkController(root.id, ecu.id),
+                LinkController(ecuStart.id, receive.id),
+                LinkController(receive.id, response.id)
+            )
+        )
+
+        val simulatorState = """
+            {
+              "content": {
+                "ignition": true,
+                "elm327": {
+                  "protocol": 7,
+                  "customHeader": "18 DA 10 F1",
+                  "spaces": false,
+                  "headers": true,
+                  "isCan29Bits": true,
+                  "can": {
+                    "autoFormat": true
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        stateMachine.start()
+
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+        awaitReceive("010C\\r")
+        sendCommand("010C\\r")
+
+        assertTrue(receiveReply().startsWith("18DAF110"))
         awaitCondition { !stateMachine.isRunning() }
         assertEquals(BlockController.State.SUCCESS, receive.state)
         assertEquals(BlockController.State.SUCCESS, response.state)

@@ -1849,15 +1849,20 @@ class StateMachine(
                 val currentProtocol = currentDiagnosticProtocol()
                 if (block.protocols.isNotEmpty() && currentProtocol !in block.protocols) {
                     logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
-                    setBlockFailed(
-                        block,
-                        getString(
-                            R.string.sim_custom_serial_script_failure_reason_ecu_protocol,
-                            currentProtocol,
-                            block.protocols.joinToString()
+                    if (block.ignoreWrongProtocol) {
+                        setBlockState(block, BlockController.State.SUCCESS)
+                        advance(path)
+                    } else {
+                        setBlockFailed(
+                            block,
+                            getString(
+                                R.string.sim_custom_serial_script_failure_reason_ecu_protocol,
+                                currentProtocol,
+                                block.protocols.joinToString()
+                            )
                         )
-                    )
-                    advance(path, continueAfterFailure = true)
+                        advance(path, continueAfterFailure = true)
+                    }
                     return
                 }
                 val addressIssue = EcuAddressParser.validationIssue(
