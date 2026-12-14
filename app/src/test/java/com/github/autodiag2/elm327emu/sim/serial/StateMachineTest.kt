@@ -508,10 +508,10 @@ class StateMachineTest {
         stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
         stateMachine.start()
 
-        awaitReceive("03221183\\r")
-        sendCommand("03221183\\r")
+        awaitReceive("03221183\r")
+        sendCommand("03221183\r")
 
-        assertEquals("79A 05 62 11 83 02 8E\\r\\n>", receiveReply())
+        assertEquals("79A 05 62 11 83 02 8E\r\n>", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
 
         assertEquals(BlockController.State.SUCCESS, firstResponse.state)
