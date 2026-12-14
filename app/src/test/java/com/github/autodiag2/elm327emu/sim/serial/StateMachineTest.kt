@@ -432,6 +432,102 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, childStart.state)
     }
 
+
+    @Test
+    fun ecuWaitDoesNotRestartChildStartWhileReceiveWaits() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2301)
+        val ecu = EcuContainerBlockController(
+            children = mutableListOf(2303, 2304, 2305),
+            queryAddresses = "797",
+            responseAddress = "79A",
+            protocols = mutableListOf(6),
+            id = 2302,
+            waitForProtocol = true
+        )
+        val childStart = StartBlockController(parent = ecu, id = 2303)
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 2304,
+            parent = ecu,
+            timeoutMs = 5000,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 2305))
+        )
+        val response = SendBlockController(text = "OK", parent = ecu, id = 2305)
+        host.blocks.addAll(listOf(root, ecu, childStart, receive, response))
+        host.links.addAll(
+            listOf(
+                LinkController(root.id, ecu.id),
+                LinkController(childStart.id, receive.id),
+                LinkController(receive.id, response.id)
+            )
+        )
+
+        fun elmState(protocol: Int, header: String) = """
+            {
+              "content": {
+                "ignition": true,
+                "elm327": {
+                  "protocol": $protocol,
+                  "customHeader": "$header",
+                  "spaces": false,
+                  "headers": true,
+                  "isCan11Bits": true,
+                  "can": {
+                    "autoFormat": true
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val simulatorState = java.util.concurrent.atomic.AtomicReference(
+            elmState(7, "18 DA 10 F1")
+        )
+        val childStartSuccesses = java.util.concurrent.atomic.AtomicInteger()
+        val listener = object : StateMachine.Listener {
+            override fun onBlockStateChanged(
+                block: BlockController,
+                state: BlockController.State
+            ) {
+                if (block === childStart && state == BlockController.State.SUCCESS) {
+                    childStartSuccesses.incrementAndGet()
+                }
+            }
+
+            override fun onRunStateChanged(newState: Boolean) {
+            }
+        }
+
+        stateMachine = StateMachine(
+            host,
+            listener = listener,
+            simulatorStateProvider = { simulatorState.get() }
+        )
+        stateMachine.start()
+
+        awaitCondition { ecu.state == BlockController.State.IN_PROGRESS }
+        assertEquals(BlockController.State.IDLE, childStart.state)
+        assertEquals(BlockController.State.IDLE, receive.state)
+
+        simulatorState.set(elmState(6, "07 97"))
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+        delay(150)
+
+        assertTrue(stateMachine.isRunning())
+        assertEquals(1, childStartSuccesses.get())
+        assertEquals(BlockController.State.SUCCESS, childStart.state)
+        assertEquals(BlockController.State.IN_PROGRESS, receive.state)
+
+        awaitReceive("010C\\r")
+        sendCommand("010C\\r")
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(1, childStartSuccesses.get())
+        assertEquals(BlockController.State.SUCCESS, receive.state)
+        assertEquals(BlockController.State.SUCCESS, response.state)
+    }
+
     @Test
     fun canReceiveUsesMixedProtocolAddressesAndShortCan29Address() = runBlocking {
         host = TestHost()

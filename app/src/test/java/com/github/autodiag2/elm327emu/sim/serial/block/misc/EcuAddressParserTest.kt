@@ -3,10 +3,18 @@ package com.github.autodiag2.elm327emu.sim.serial.block.misc
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EcuAddressParserTest {
+    @Test
+    fun protocolWaitingIsEnabledByDefaultForNewAndImportedEcus() {
+        assertTrue(EcuContainerBlockController().waitForProtocol)
+        val imported = EcuContainerBlockBehavior.fromJson(JSONObject(), 1) as EcuContainerBlockController
+        assertTrue(imported.waitForProtocol)
+    }
+
     @Test
     fun parsesMixedProtocolAddressKinds() {
         assertEquals(

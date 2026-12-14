@@ -32,7 +32,7 @@ class EcuContainerBlockController(
     view: BlockView? = null,
     parent: BlockController? = null,
     id: Int? = null,
-    var waitForProtocol: Boolean = false
+    var waitForProtocol: Boolean = true
 ) : ContainerBlockController(name, children, view, parent, id)
 
 internal enum class EcuAddressKind {
@@ -382,7 +382,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             id = id,
             waitForProtocol = content.optBoolean(
                 "waitForProtocol",
-                content.optBoolean("ignoreWrongProtocol", false)
+                content.optBoolean("ignoreWrongProtocol", true)
             )
         )
     }

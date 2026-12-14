@@ -66,7 +66,8 @@ class StateMachine(
         var state: State = State.READY,
         var wakeTime: Long = 0L,
         var outputHandler: ((ByteArray) -> Unit)? = null,
-        var requestAddressContext: EcuRequestAddressContext? = null
+        var requestAddressContext: EcuRequestAddressContext? = null,
+        var waitingForEcuProtocol: Boolean = false
     )
 
     private sealed class Event {
@@ -1146,9 +1147,10 @@ class StateMachine(
                 }
                 
                 State.WAIT -> {
-                    if (block is EcuContainerBlockController && block.waitForProtocol) {
+                    if (path.waitingForEcuProtocol && block is EcuContainerBlockController) {
                         val currentProtocol = currentDiagnosticProtocol()
                         if (block.protocols.isEmpty() || currentProtocol in block.protocols) {
+                            path.waitingForEcuProtocol = false
                             path.state = State.READY
                             logDebug("ECU PROTOCOL MATCH ${block.id}: proto=$currentProtocol")
                         }
@@ -1854,6 +1856,7 @@ class StateMachine(
                 if (block.protocols.isNotEmpty() && currentProtocol !in block.protocols) {
                     logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
                     if (block.waitForProtocol) {
+                        path.waitingForEcuProtocol = true
                         setBlockState(block, BlockController.State.IN_PROGRESS)
                         path.state = State.WAIT
                         logDebug("WAIT ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
@@ -2721,6 +2724,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
 
         path.block = firstBlock
+        path.waitingForEcuProtocol = false
         path.state = State.READY
 
         for (block in eligibleBlocks.drop(1)) {
