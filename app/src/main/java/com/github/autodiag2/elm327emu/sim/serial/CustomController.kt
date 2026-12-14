@@ -560,7 +560,11 @@ class CustomController(
 
         val blocksById = blocks.associateBy { it.id }
 
+        val visitedContainers = mutableSetOf<Int>()
+
         fun layoutScope(container: ContainerBlockController?, top: Float) {
+            if (container != null && !visitedContainers.add(container.id)) return
+
             val scopeBlocks = if (container == null) {
                 blocks.filter { it.parent == null }
             } else {

@@ -28,6 +28,11 @@ class BlockAutoLayoutTest {
         assertEquals(BlockAutoLayout.EDGE_PADDING, start.y, 0.001f)
         assertEquals(start.y + 40f + BlockAutoLayout.BLOCK_GAP, children.first().y, 0.001f)
         assertEquals(BlockAutoLayout.EDGE_PADDING, children.minOf { it.x }, 0.001f)
+        assertEquals(
+            BlockAutoLayout.BLOCK_GAP,
+            children[1].x - (children[0].x + 60f),
+            0.001f
+        )
         assertNoOverlaps(nodes, positions)
     }
 
@@ -41,6 +46,11 @@ class BlockAutoLayoutTest {
         assertEquals(BlockAutoLayout.EDGE_PADDING, positions.getValue(2).x, 0.001f)
         assertEquals(positions.getValue(2).y, positions.getValue(5).y, 0.001f)
         assertEquals(positions.getValue(6).y, positions.getValue(9).y, 0.001f)
+        assertEquals(
+            BlockAutoLayout.BLOCK_GAP,
+            positions.getValue(6).y - (positions.getValue(2).y + 50f),
+            0.001f
+        )
         assertTrue(positions.getValue(2).y < positions.getValue(6).y)
         assertTrue(positions.getValue(6).y < positions.getValue(10).y)
         assertEquals(3, (2..10).map { positions.getValue(it).y }.distinct().size)
