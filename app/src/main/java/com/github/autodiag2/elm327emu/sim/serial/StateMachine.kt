@@ -187,7 +187,7 @@ class StateMachine(
                         when (matcher) {
                             is VehicleCommandsReceiveBlockController ->
                                 matchesConfiguredEcuRequest(matcher, requestContext) &&
-                                    matchVehicleCommandTriggers(matcher, message).isNotEmpty()
+                                    matchVehicleCommandReceiveTriggers(matcher, message).isNotEmpty()
                             else ->
                                 matcher.recvMatches(
                                     message,
@@ -2285,7 +2285,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         .joinToString("") { "%02X".format(it) }
 }
 
-    private fun matchVehicleCommandTriggers(
+    private fun matchVehicleCommandReceiveTriggers(
         block: VehicleCommandsReceiveBlockController,
         bytes: ByteArray
     ): List<Pair<Int, VehicleCommandReceiveTrigger>> {
@@ -2370,7 +2370,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
     }
 
-    private fun advanceReceiveVehicleCommands(
+    private fun advanceVehicleCommandsReceive(
         path: Path,
         matched: List<Pair<Int, VehicleCommandReceiveTrigger>>
     ) {
@@ -2487,7 +2487,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             }
             val matchedVehicleCommands = if (vehicleCommandBlock != null) {
                 try {
-                    matchVehicleCommandTriggers(vehicleCommandBlock, bytes)
+                    matchVehicleCommandReceiveTriggers(vehicleCommandBlock, bytes)
                 } catch (e: Exception) {
                     logDebug("Cannot evaluate vehicle command pattern in block ${path.block.id}: ${e.message}")
                     failBlock(path, e.toString())
@@ -2519,7 +2519,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 logDebug("EXEC RECV MATCH ${path.block.type}(${path.block.id}) path=${path.id}")
                 setBlockState(path.block, BlockController.State.SUCCESS)
                 if (vehicleCommandBlock != null) {
-                    advanceReceiveVehicleCommands(path, matchedVehicleCommands.orEmpty())
+                    advanceVehicleCommandsReceive(path, matchedVehicleCommands.orEmpty())
                 } else {
                     advance(path)
                 }

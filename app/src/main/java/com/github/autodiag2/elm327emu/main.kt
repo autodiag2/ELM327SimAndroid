@@ -352,9 +352,10 @@ class MainActivity : AppCompatActivity() {
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_block_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenCanShadowCopy
         )
-        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_multiple_blocks_selected,
+        menu.findItem(R.id.sim_custom_serial_script_align_horizontally)?.isVisible =
             activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
-        )
+        menu.findItem(R.id.sim_custom_serial_script_align_vertically)?.isVisible =
+            activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_failed_block_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenCanExplainFailure
         )
@@ -764,27 +765,27 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddDelay()
                 true
             }
-            R.id.sim_custom_serial_script_add_recv -> {
+            R.id.sim_custom_serial_script_add_receive_raw -> {
                 service!!.sim.customSerialScreen.onAddRecv()
                 true
             }
-            R.id.sim_custom_serial_script_add_recv_vehicle_commands -> {
-                service!!.sim.customSerialScreen.onAddReceiveVehicleCommands()
+            R.id.sim_custom_serial_script_add_vehicle_command_sends_receive -> {
+                service!!.sim.customSerialScreen.onAddVehicleCommandsReceive()
                 true
             }
-            R.id.sim_custom_serial_script_add_send -> {
+            R.id.sim_custom_serial_script_add_send_raw -> {
                 service!!.sim.customSerialScreen.onAddSend()
                 true
             }
-            R.id.sim_custom_serial_script_add_vehicle_command -> {
-                service!!.sim.customSerialScreen.onAddVehicleCommand()
+            R.id.sim_custom_serial_script_add_vehicle_command_send -> {
+                service!!.sim.customSerialScreen.onAddVehicleCommandSend()
                 true
             }
             R.id.sim_custom_serial_script_add_custom_signal -> {
                 service!!.sim.customSerialScreen.onAddCustomSignal()
                 true
             }
-            R.id.sim_custom_serial_script_add_send_signal -> {
+            R.id.sim_custom_serial_script_add_send_raw_signal -> {
                 service!!.sim.customSerialScreen.onAddSendSignal()
                 true
             }
@@ -870,6 +871,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_show_variables -> {
                 service!!.sim.customSerialScreen.onShowVariables()
+                true
+            }
+            R.id.sim_custom_serial_script_auto_format -> {
+                service!!.sim.customSerialScreen.autoFormatScript()
                 true
             }
             R.id.sim_custom_serial_script_align_horizontally -> {

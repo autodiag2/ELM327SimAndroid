@@ -136,7 +136,7 @@
     <string name="sim_custom_serial_script_menu_back">Zurück</string>
     <string name="sim_custom_serial_script_add_block">Block hinzufügen</string>
     <string name="sim_custom_serial_script_add_delay">Verzögerung</string>
-    <string name="sim_custom_serial_script_add_recv">Empfangen</string>
+    <string name="sim_custom_serial_script_add_recv">Rohdaten</string>
     <string name="sim_custom_serial_script_block_name_receive_vehicle_commands">Fahrzeugbefehle empfangen</string>
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">Fahrzeugbefehle empfangen</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Fahrzeugbefehle</string>
@@ -145,7 +145,7 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Ausgangsverbindung wählen</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">Befehl hinzufügen</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Entfernen</string>
-    <string name="sim_custom_serial_script_add_send">Senden</string>
+    <string name="sim_custom_serial_script_add_send">Rohdaten</string>
     <string name="sim_custom_serial_script_add_variable_write">Variable schreiben</string>
     <string name="sim_custom_serial_script_add_join">Zusammenführen</string>
     <string name="sim_custom_serial_script_block_name_join">Zusammenführung</string>
@@ -605,4 +605,5 @@
     <string name="sim_custom_serial_script_display">Anzeige</string>
     <string name="sim_custom_serial_script_align_horizontally">Horizontal ausrichten</string>
     <string name="sim_custom_serial_script_align_vertically">Vertikal ausrichten</string>
+    <string name="sim_custom_serial_script_auto_format">Automatisch anordnen</string>
 </resources>

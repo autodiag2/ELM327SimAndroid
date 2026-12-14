@@ -136,7 +136,7 @@
     <string name="sim_custom_serial_script_menu_back">返回</string>
     <string name="sim_custom_serial_script_add_block">添加模块</string>
     <string name="sim_custom_serial_script_add_delay">延迟</string>
-    <string name="sim_custom_serial_script_add_recv">接收</string>
+    <string name="sim_custom_serial_script_add_recv">原始数据</string>
     <string name="sim_custom_serial_script_block_name_receive_vehicle_commands">接收车辆命令</string>
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">车辆命令</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">车辆命令</string>
@@ -145,7 +145,7 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">选择输出连接</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">添加命令</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">删除</string>
-    <string name="sim_custom_serial_script_add_send">发送</string>
+    <string name="sim_custom_serial_script_add_send">原始数据</string>
     <string name="sim_custom_serial_script_add_variable_write">写入变量</string>
     <string name="sim_custom_serial_script_add_join">汇合</string>
     <string name="sim_custom_serial_script_block_name_join">汇合</string>
@@ -605,4 +605,5 @@
     <string name="sim_custom_serial_script_display">显示</string>
     <string name="sim_custom_serial_script_align_horizontally">水平对齐</string>
     <string name="sim_custom_serial_script_align_vertically">垂直对齐</string>
+    <string name="sim_custom_serial_script_auto_format">自动排版</string>
 </resources>

@@ -662,7 +662,7 @@ open class BlockView(
             } else if (
                 (contentModel() as? VehicleCommandsReceiveBlockController)?.commands?.size?.let { it > 1 } == true
             ) {
-                drawReceiveVehicleCommandsContent(canvas, nodeWorldPos, textColor)
+                drawVehicleCommandsReceiveContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
                 val title = if (content is CustomSignalBlockController) {
@@ -882,7 +882,7 @@ open class BlockView(
         return RectF(left, rowTop, left + cellWidth, rowTop + rowHeight)
     }
 
-    private fun getReceiveVehicleCommandButtonBounds(index: Int): RectF? {
+    private fun getVehicleCommandReceiveButtonBounds(index: Int): RectF? {
         val receive = contentModel() as? VehicleCommandsReceiveBlockController ?: return null
         val labels = vehicleCommandsReceiveButtonLabels(receive)
         if (labels.size <= 1) return null
@@ -910,7 +910,7 @@ open class BlockView(
             }
             is VehicleCommandsReceiveBlockController -> {
                 for (index in content.commands.indices) {
-                    if (getReceiveVehicleCommandButtonBounds(index)?.contains(worldX, worldY) == true) return index
+                    if (getVehicleCommandReceiveButtonBounds(index)?.contains(worldX, worldY) == true) return index
                 }
             }
         }
@@ -929,7 +929,7 @@ open class BlockView(
         }
     }
 
-    private fun drawReceiveVehicleCommandsContent(
+    private fun drawVehicleCommandsReceiveContent(
         canvas: Canvas,
         nodeWorldPos: Coordinates,
         textColor: Int
@@ -950,7 +950,7 @@ open class BlockView(
         }
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
         for ((index, label) in labels.withIndex()) {
-            val bounds = getReceiveVehicleCommandButtonBounds(index) ?: continue
+            val bounds = getVehicleCommandReceiveButtonBounds(index) ?: continue
             val enabled = receive.commands[index].enabled
             paint.style = Paint.Style.FILL
             paint.color = if (enabled) accentColor else getThemeColor(android.R.attr.textColorSecondary)

@@ -554,6 +554,65 @@ class CustomController(
             .show()
     }
 
+
+    fun autoFormatScript() {
+        if (feedbackIfRunning()) return
+
+        val blocksById = blocks.associateBy { it.id }
+
+        fun layoutScope(container: ContainerBlockController?, top: Float) {
+            val scopeBlocks = if (container == null) {
+                blocks.filter { it.parent == null }
+            } else {
+                container.children.mapNotNull { blocksById[it] }
+                    .filter { it.parent === container }
+            }.distinctBy { it.id }
+
+            scopeBlocks.forEach { block ->
+                when (block) {
+                    is ContainerBlockController -> layoutScope(
+                        block,
+                        BlockAutoLayout.CONTAINER_CONTENT_TOP
+                    )
+                    else -> block.view?.updateBlockContentSize()
+                }
+            }
+
+            container?.view?.updateContainerBounds()
+
+            val visibleBlocks = scopeBlocks.filter { it.view != null }
+            if (visibleBlocks.isEmpty()) return
+            val visibleIds = visibleBlocks.map { it.id }.toSet()
+            val positions = BlockAutoLayout.arrange(
+                nodes = visibleBlocks.map { block ->
+                    val blockView = block.view!!
+                    BlockAutoLayoutNode(
+                        block.id,
+                        blockView.width,
+                        blockView.height
+                    )
+                },
+                links = links.filter { it.from in visibleIds && it.to in visibleIds }
+                    .map { it.from to it.to },
+                startIds = visibleBlocks.filterIsInstance<StartBlockController>().map { it.id },
+                top = top
+            ).associateBy { it.id }
+
+            visibleBlocks.forEach { block ->
+                val position = positions[block.id] ?: return@forEach
+                block.view?.let { blockView ->
+                    blockView.x = position.x
+                    blockView.y = position.y
+                }
+            }
+
+            container?.view?.updateContainerBounds()
+        }
+
+        layoutScope(null, BlockAutoLayout.EDGE_PADDING)
+        onDataChanged()
+    }
+
     private fun selectedBlocksForAlignment(): List<BlockController> {
         val selected = selectedBlocks.mapNotNull { id ->
             blocks.find { it.id == id }
@@ -955,7 +1014,7 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_recv
                         )
-                    BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE ->
+                    BlockController.Type.VEHICLE_COMMANDS_RECEIVE ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_receive_vehicle_commands
                         )
@@ -1383,8 +1442,8 @@ class CustomController(
         )
     }
 
-    public fun onAddVehicleCommandSendsReceive() {
-        addBlock(BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE)
+    public fun onAddVehicleCommandsReceive() {
+        addBlock(BlockController.Type.VEHICLE_COMMANDS_RECEIVE)
     }
 
     public fun onAddSend() {

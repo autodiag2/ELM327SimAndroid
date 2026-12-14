@@ -136,7 +136,7 @@
     <string name="sim_custom_serial_script_menu_back">Indietro</string>
     <string name="sim_custom_serial_script_add_block">Aggiungi blocco</string>
     <string name="sim_custom_serial_script_add_delay">Ritardo</string>
-    <string name="sim_custom_serial_script_add_recv">Ricevi</string>
+    <string name="sim_custom_serial_script_add_recv">Grezzo</string>
     <string name="sim_custom_serial_script_block_name_receive_vehicle_commands">Ricevi comandi del veicolo</string>
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">Comandi del veicolo</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Comandi del veicolo</string>
@@ -145,7 +145,7 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Seleziona collegamento in uscita</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">Aggiungi comando</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Rimuovi</string>
-    <string name="sim_custom_serial_script_add_send">Invia</string>
+    <string name="sim_custom_serial_script_add_send">Grezzo</string>
     <string name="sim_custom_serial_script_add_variable_write">Scrivi variabile</string>
     <string name="sim_custom_serial_script_add_join">Unione</string>
     <string name="sim_custom_serial_script_block_name_join">Unione</string>
@@ -605,4 +605,5 @@
     <string name="sim_custom_serial_script_display">Visualizzazione</string>
     <string name="sim_custom_serial_script_align_horizontally">Allinea orizzontalmente</string>
     <string name="sim_custom_serial_script_align_vertically">Allinea verticalmente</string>
+    <string name="sim_custom_serial_script_auto_format">Formattazione automatica</string>
 </resources>

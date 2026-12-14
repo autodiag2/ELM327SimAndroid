@@ -144,7 +144,7 @@
     <string name="sim_custom_serial_script_menu_back">Retour</string>
     <string name="sim_custom_serial_script_add_block">Ajouter un bloc</string>
     <string name="sim_custom_serial_script_add_delay">Délai</string>
-    <string name="sim_custom_serial_script_add_recv">Réception</string>
+    <string name="sim_custom_serial_script_add_recv">Brut</string>
     <string name="sim_custom_serial_script_block_name_receive_vehicle_commands">Réceptionner des commandes véhicule</string>
     <string name="sim_custom_serial_script_add_recv_vehicle_commands">Commandes véhicule</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_commands">Commandes véhicule</string>
@@ -153,7 +153,7 @@
     <string name="sim_custom_serial_script_receive_vehicle_commands_unassigned">Choisir une liaison de sortie</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_add">Ajouter une commande</string>
     <string name="sim_custom_serial_script_receive_vehicle_commands_remove">Supprimer</string>
-    <string name="sim_custom_serial_script_add_send">Envoi brut</string>
+    <string name="sim_custom_serial_script_add_send">Brut</string>
     <string name="sim_custom_serial_script_add_variable_write">Écrire une variable</string>
     <string name="sim_custom_serial_script_add_join">Jonction</string>
     <string name="sim_custom_serial_script_block_name_join">Jonction</string>
@@ -649,4 +649,5 @@
     <string name="sim_custom_serial_script_variable_controller_random_seed_hint">ex. 42 (séquence reproductible)</string>
     <string name="sim_custom_serial_script_variable_controller_cycle_gears_hint">ex. 4</string>
     <string name="sim_custom_serial_script_variable_controller_expression_hint">ex. $input * 2</string>
+    <string name="sim_custom_serial_script_auto_format">Mise en page automatique</string>
 </resources>

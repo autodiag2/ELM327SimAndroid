@@ -45,7 +45,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CLIENT_CONNECTED -> ClientConnectedBlockBehavior
         BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockBehavior
         BlockController.Type.RECV -> ReceiveBlockBehavior
-        BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE -> VehicleCommandsReceiveBlockBehavior
+        BlockController.Type.VEHICLE_COMMANDS_RECEIVE -> VehicleCommandsReceiveBlockBehavior
         BlockController.Type.SEND -> SendBlockBehavior
         BlockController.Type.VEHICLE_COMMAND_SEND -> VehicleCommandSendBlockBehavior
         BlockController.Type.SEND_SIGNAL -> SignalSendBlockBehavior
@@ -98,7 +98,7 @@ internal object BlockControllerFactory {
         val type = when (typeString) {
             "delay" -> BlockController.Type.DELAY
             "recv" -> BlockController.Type.RECV
-            "recv_vehicle_commands" -> BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE
+            "recv_vehicle_commands" -> BlockController.Type.VEHICLE_COMMANDS_RECEIVE
             "send" -> BlockController.Type.SEND
             "vehicle_command", "send_obd" -> BlockController.Type.VEHICLE_COMMAND_SEND
             "send_signal" -> BlockController.Type.SEND_SIGNAL
@@ -142,7 +142,7 @@ internal object BlockControllerFactory {
                 BlockController.Type.CLIENT_CONNECTED -> R.string.sim_custom_serial_script_block_name_client_connected
                 BlockController.Type.CLIENT_DISCONNECTED -> R.string.sim_custom_serial_script_block_name_client_disconnected
                 BlockController.Type.RECV -> R.string.sim_custom_serial_script_block_name_recv
-                BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE -> R.string.sim_custom_serial_script_block_name_receive_vehicle_commands
+                BlockController.Type.VEHICLE_COMMANDS_RECEIVE -> R.string.sim_custom_serial_script_block_name_receive_vehicle_commands
                 BlockController.Type.SEND -> R.string.sim_custom_serial_script_block_name_send
                 BlockController.Type.VEHICLE_COMMAND_SEND -> R.string.sim_custom_serial_script_block_name_vehicle_command
                 BlockController.Type.SEND_SIGNAL -> R.string.sim_custom_serial_script_block_name_send_signal
@@ -193,7 +193,7 @@ internal object BlockControllerFactory {
         BlockController.Type.CLIENT_CONNECTED -> ClientConnectedBlockController(name = name.ifBlank { "Client connected" })
         BlockController.Type.CLIENT_DISCONNECTED -> ClientDisconnectedBlockController(name = name.ifBlank { "Client disconnected" })
         BlockController.Type.RECV -> ReceiveBlockController(name = name.ifBlank { "Recv" }, interpretEscapes = interpretEscapes)
-        BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE -> VehicleCommandsReceiveBlockController(name = name.ifBlank { "Receive vehicle commands" }, interpretEscapes = interpretEscapes)
+        BlockController.Type.VEHICLE_COMMANDS_RECEIVE -> VehicleCommandsReceiveBlockController(name = name.ifBlank { "Receive vehicle commands" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND -> SendBlockController(name = name.ifBlank { "Send" }, interpretEscapes = interpretEscapes)
         BlockController.Type.VEHICLE_COMMAND_SEND -> VehicleCommandSendBlockController(name = name.ifBlank { "Vehicle command" }, interpretEscapes = interpretEscapes)
         BlockController.Type.SEND_SIGNAL -> SignalSendBlockController(name = name.ifBlank { "Send signal" })

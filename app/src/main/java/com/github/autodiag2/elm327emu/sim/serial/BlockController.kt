@@ -110,7 +110,7 @@ abstract class BlockController(
             is CustomSignalBlockController -> Type.CUSTOM_SIGNAL
             is SignalSendBlockController -> Type.SEND_SIGNAL
             is VehicleCommandSendBlockController -> Type.VEHICLE_COMMAND_SEND
-            is VehicleCommandsReceiveBlockController -> Type.VEHICLE_COMMAND_SENDS_RECEIVE
+            is VehicleCommandsReceiveBlockController -> Type.VEHICLE_COMMANDS_RECEIVE
             is ReceiveBlockController -> Type.RECV
             is SendBlockController -> Type.SEND
             is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
