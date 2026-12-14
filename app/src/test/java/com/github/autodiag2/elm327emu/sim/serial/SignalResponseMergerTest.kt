@@ -163,4 +163,124 @@ class SignalResponseMergerTest {
             (error as SignalMergeException).issue.messageResId
         )
     }
+
+    @Test
+    fun combinesDistinctService01PidRecordsInRequestOrder() {
+        val sources = listOf(
+            SignalMergeSource(
+                "rpm",
+                byteArrayOf(0x41, 0x0C, 0x1A, 0xF8.toByte()),
+                byteArrayOf(0x41, 0x0C, 0x00, 0x00),
+                byteArrayOf(0, 0, 0xFF.toByte(), 0xFF.toByte())
+            ),
+            SignalMergeSource(
+                "speed",
+                byteArrayOf(0x41, 0x0D, 0x64),
+                byteArrayOf(0x41, 0x0D, 0x00),
+                byteArrayOf(0, 0, 0xFF.toByte())
+            )
+        )
+
+        assertNull(SignalResponseMerger.incompatibility(sources, optimizeMultipleObdPids = true))
+        assertArrayEquals(
+            byteArrayOf(0x41, 0x0D, 0x64, 0x0C, 0x1A, 0xF8.toByte()),
+            SignalResponseMerger.merge(
+                sources,
+                optimizeMultipleObdPids = true,
+                requestedObdCommands = listOf("010D", "010C")
+            )
+        )
+    }
+
+    @Test
+    fun combinesService02PidAndFreezeFrameRecords() {
+        val sources = listOf(
+            SignalMergeSource(
+                "rpm",
+                byteArrayOf(0x42, 0x0C, 0x00, 0x12, 0x34),
+                byteArrayOf(0x42, 0x0C, 0x00, 0x00, 0x00),
+                byteArrayOf(0, 0, 0, 0xFF.toByte(), 0xFF.toByte())
+            ),
+            SignalMergeSource(
+                "speed",
+                byteArrayOf(0x42, 0x0D, 0x00, 0x50),
+                byteArrayOf(0x42, 0x0D, 0x00, 0x00),
+                byteArrayOf(0, 0, 0, 0xFF.toByte())
+            )
+        )
+
+        assertArrayEquals(
+            byteArrayOf(0x42, 0x0C, 0x00, 0x12, 0x34, 0x0D, 0x00, 0x50),
+            SignalResponseMerger.merge(
+                sources,
+                optimizeMultipleObdPids = true,
+                requestedObdCommands = listOf("020C00", "020D00")
+            )
+        )
+    }
+
+    @Test
+    fun rejectsMoreThanSixOptimizedPids() {
+        val sources = (0..6).map { pid ->
+            SignalMergeSource(
+                "pid-$pid",
+                byteArrayOf(0x41, pid.toByte(), 0x01),
+                byteArrayOf(0x41, pid.toByte(), 0x00),
+                byteArrayOf(0, 0, 0xFF.toByte())
+            )
+        }
+
+        val issue = SignalResponseMerger.incompatibility(sources, optimizeMultipleObdPids = true)
+
+        assertNotNull(issue)
+        assertEquals(
+            R.string.sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids,
+            issue!!.messageResId
+        )
+    }
+
+    @Test
+    fun rejectsOptimizedSignalsThatDoNotMatchTheScantoolRequest() {
+        val sources = listOf(
+            SignalMergeSource(
+                "rpm",
+                byteArrayOf(0x41, 0x0C, 0x01),
+                byteArrayOf(0x41, 0x0C, 0x00),
+                byteArrayOf(0, 0, 0xFF.toByte())
+            )
+        )
+
+        val error = runCatching {
+            SignalResponseMerger.merge(
+                sources,
+                optimizeMultipleObdPids = true,
+                requestedObdCommands = listOf("010D")
+            )
+        }.exceptionOrNull()
+
+        assertNotNull(error)
+        assertEquals(
+            R.string.sim_custom_serial_script_signal_multiplexer_optimized_request_mismatch,
+            (error as SignalMergeException).issue.messageResId
+        )
+    }
+
+    @Test
+    fun invertsValueExpressionToDeriveSliderBounds() {
+        val range = inverseSignalValueExpressionRange("\$input / 4", 8)
+
+        assertNotNull(range)
+        assertEquals(0.0, range!!.first, 1e-5)
+        assertEquals(1020.0, range.second, 1e-5)
+    }
+
+    @Test
+    fun invertsDecreasingValueExpressionToDeriveOrderedSliderBounds() {
+        val range = inverseSignalValueExpressionRange("255 - \$input", 8)
+
+        assertNotNull(range)
+        assertEquals(0.0, range!!.first, 1e-5)
+        assertEquals(255.0, range.second, 1e-5)
+    }
+
 }
