@@ -108,7 +108,7 @@ class CustomSignalBlockControllerTest {
 
     @Test
     fun vehicleCommandAcceptsGenericPayloadAndLegacyObdBlockType() {
-        val block = VehicleCommandBlockController(
+        val block = VehicleCommandSendBlockController(
             name = "Vehicle command",
             text = "2EF19001"
         )
@@ -121,7 +121,7 @@ class CustomSignalBlockControllerTest {
         val json = block.toJson()
         assertEquals("vehicle_command", json.getString("type"))
         json.put("type", "send_obd")
-        assertTrue(BlockController.fromJson(json, block.id, null) is VehicleCommandBlockController)
+        assertTrue(BlockController.fromJson(json, block.id, null) is VehicleCommandSendBlockController)
     }
 
     @Test

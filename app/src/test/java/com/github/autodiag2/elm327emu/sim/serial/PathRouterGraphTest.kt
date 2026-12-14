@@ -167,18 +167,18 @@ class PathRouterGraphTest {
 
     @Test
     fun receiveVehicleCommandButtonLabelsSurviveJsonRoundTrip() {
-        val block = ReceiveVehicleCommandsBlockController(
+        val block = VehicleCommandsReceiveBlockController(
             commands = mutableListOf(
-                ReceiveVehicleCommandTrigger("010C", 12, true, "Engine RPM"),
-                ReceiveVehicleCommandTrigger("010D", 13, false, "Vehicle speed")
+                VehicleCommandReceiveTrigger("010C", 12, true, "Engine RPM"),
+                VehicleCommandReceiveTrigger("010D", 13, false, "Vehicle speed")
             ),
             id = 10
         )
 
         val restored = BlockController.fromJson(block.toJson(), 10, null)
 
-        assertTrue(restored is ReceiveVehicleCommandsBlockController)
-        val commands = (restored as ReceiveVehicleCommandsBlockController).commands
+        assertTrue(restored is VehicleCommandsReceiveBlockController)
+        val commands = (restored as VehicleCommandsReceiveBlockController).commands
         assertEquals("Engine RPM", commands[0].buttonLabel)
         assertEquals("Vehicle speed", commands[1].buttonLabel)
         assertFalse(commands[1].enabled)
@@ -235,7 +235,7 @@ class PathRouterGraphTest {
             bitOffset = 2,
             bitLength = 6
         )
-        val block = VehicleCommandBlockController(
+        val block = VehicleCommandSendBlockController(
             name = "Custom OBD",
             text = "41 0C 00 00",
             customSignal = config,
@@ -244,8 +244,8 @@ class PathRouterGraphTest {
         )
 
         val restored = BlockController.fromJson(block.toJson(), 10, null)
-        assertTrue(restored is VehicleCommandBlockController)
-        val restoredVehicleCommand = restored as VehicleCommandBlockController
+        assertTrue(restored is VehicleCommandSendBlockController)
+        val restoredVehicleCommand = restored as VehicleCommandSendBlockController
 
         assertEquals(config, restoredVehicleCommand.customSignal)
         assertEquals(42.5, restoredVehicleCommand.signalValue, 0.0)

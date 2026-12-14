@@ -179,7 +179,7 @@ class CustomController(
                     val unsupported = sources.firstOrNull {
                         it !is CustomSignalBlockController &&
                             it !is SignalSendBlockController &&
-                            !(it is VehicleCommandBlockController && it.customSignal != null)
+                            !(it is VehicleCommandSendBlockController && it.customSignal != null)
                     }
                     if (unsupported != null) {
                         SignalMergeIssue(
@@ -346,7 +346,7 @@ class CustomController(
                 val unsupported = sourceBlocks.firstOrNull {
                     it !is CustomSignalBlockController &&
                         it !is SignalSendBlockController &&
-                        !(it is VehicleCommandBlockController && it.customSignal != null)
+                        !(it is VehicleCommandSendBlockController && it.customSignal != null)
                 }
                 if (unsupported != null) {
                     SignalMergeIssue(
@@ -955,7 +955,7 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_recv
                         )
-                    BlockController.Type.RECV_VEHICLE_COMMANDS ->
+                    BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_receive_vehicle_commands
                         )
@@ -965,7 +965,7 @@ class CustomController(
                             R.string.sim_custom_serial_script_block_name_send
                         )
 
-                    BlockController.Type.VEHICLE_COMMAND ->
+                    BlockController.Type.VEHICLE_COMMAND_SEND ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_vehicle_command
                         )
@@ -1030,7 +1030,7 @@ class CustomController(
         val block = BlockController.create(
             type = type,
             name = blockName,
-            interpretEscapes = type != BlockController.Type.VEHICLE_COMMAND
+            interpretEscapes = type != BlockController.Type.VEHICLE_COMMAND_SEND
         )
 
         val view = this.view
@@ -1341,8 +1341,8 @@ class CustomController(
         addBlock(BlockController.Type.JOIN)
     }
 
-    fun toggleReceiveVehicleCommand(
-        receive: ReceiveVehicleCommandsBlockController,
+    fun toggleVehicleCommandsReceive(
+        receive: VehicleCommandsReceiveBlockController,
         commandIndex: Int
     ) {
         if (feedbackIfRunning()) return
@@ -1383,8 +1383,8 @@ class CustomController(
         )
     }
 
-    public fun onAddReceiveVehicleCommands() {
-        addBlock(BlockController.Type.RECV_VEHICLE_COMMANDS)
+    public fun onAddVehicleCommandSendsReceive() {
+        addBlock(BlockController.Type.VEHICLE_COMMAND_SENDS_RECEIVE)
     }
 
     public fun onAddSend() {
@@ -1393,9 +1393,9 @@ class CustomController(
         )
     }
 
-    public fun onAddVehicleCommand() {
+    public fun onAddVehicleCommandSend() {
         addBlock(
-            BlockController.Type.VEHICLE_COMMAND
+            BlockController.Type.VEHICLE_COMMAND_SEND
         )
     }
 
@@ -1589,9 +1589,9 @@ class CustomController(
         }
 
         for ((originalId, duplicate) in originalToDuplicate) {
-            val original = blocks.find { it.id == originalId } as? ReceiveVehicleCommandsBlockController ?: continue
-            val duplicateReceive = duplicate as? ReceiveVehicleCommandsBlockController ?: continue
-            duplicateReceive.commands = original.commands.map { trigger ->
+            val original = blocks.find { it.id == originalId } as? VehicleCommandsReceiveBlockController ?: continue
+            val duplicateVehicleCommandsReceive = duplicate as? VehicleCommandsReceiveBlockController ?: continue
+            duplicateVehicleCommandsReceive.commands = original.commands.map { trigger ->
                 trigger.copy(
                     targetId = trigger.targetId?.let { originalToDuplicate[it]?.id }
                 )

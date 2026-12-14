@@ -185,7 +185,7 @@ class StateMachine(
             if (matchers.any { matcher ->
                     try {
                         when (matcher) {
-                            is ReceiveVehicleCommandsBlockController ->
+                            is VehicleCommandsReceiveBlockController ->
                                 matchesConfiguredEcuRequest(matcher, requestContext) &&
                                     matchVehicleCommandTriggers(matcher, message).isNotEmpty()
                             else ->
@@ -1999,7 +1999,7 @@ class StateMachine(
                     advance(path)
                 }
 
-                is VehicleCommandBlockController -> {
+                is VehicleCommandSendBlockController -> {
                     val isSignalSource = block is SignalSendBlockController ||
                         block is CustomSignalBlockController || block.customSignal != null
                     val isConsumedByMultiplexer = isSignalSource && controller.links.any { link ->
@@ -2286,9 +2286,9 @@ internal fun extractCanIsoTpSingleFramePayload(
 }
 
     private fun matchVehicleCommandTriggers(
-        block: ReceiveVehicleCommandsBlockController,
+        block: VehicleCommandsReceiveBlockController,
         bytes: ByteArray
-    ): List<Pair<Int, ReceiveVehicleCommandTrigger>> {
+    ): List<Pair<Int, VehicleCommandReceiveTrigger>> {
         refreshEmulatorStateVariables()
         val elm = try {
             JSONObject(variables["sim_elm327"] as? String ?: "{}")
@@ -2372,9 +2372,9 @@ internal fun extractCanIsoTpSingleFramePayload(
 
     private fun advanceReceiveVehicleCommands(
         path: Path,
-        matched: List<Pair<Int, ReceiveVehicleCommandTrigger>>
+        matched: List<Pair<Int, VehicleCommandReceiveTrigger>>
     ) {
-        val receive = path.block as? ReceiveVehicleCommandsBlockController ?: return
+        val receive = path.block as? VehicleCommandsReceiveBlockController ?: return
         val targetIds = matched.mapNotNull { (_, trigger) ->
             trigger.targetId
         }.distinct()
@@ -2414,7 +2414,7 @@ internal fun extractCanIsoTpSingleFramePayload(
 
     private fun receiveMismatchReason(receive: ReceiveBlockBaseController, bytes: ByteArray): String {
         val received = bytes.toDebugString()
-        return if (receive is ReceiveVehicleCommandsBlockController) {
+        return if (receive is VehicleCommandsReceiveBlockController) {
             val expected = receive.commands
                 .filter { it.enabled }
                 .joinToString(", ") {
@@ -2476,7 +2476,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             if (!running) break
             if (path !in paths || path.state != State.WAIT) continue
             val receive = path.block as ReceiveBlockBaseController
-            val vehicleCommandBlock = receive as? ReceiveVehicleCommandsBlockController
+            val vehicleCommandBlock = receive as? VehicleCommandsReceiveBlockController
             if (vehicleCommandBlock != null && !matchesConfiguredEcuRequest(vehicleCommandBlock, requestContext)) {
                 logDebug(
                     "EXEC RECV SKIP ${vehicleCommandBlock.id}: query address " +

@@ -58,7 +58,7 @@ class SignalSendBlockControllerTest {
 
     @Test
     fun obdResponseBlockBuildsPayloadBeforeProtocolFormatting() {
-        val block = VehicleCommandBlockController(text = "41 0C 0F A0")
+        val block = VehicleCommandSendBlockController(text = "41 0C 0F A0")
 
         val payload = block.buildResponsePayload({ it }, emptyList())
 

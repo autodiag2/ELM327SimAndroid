@@ -1016,7 +1016,7 @@ class CustomView(
             val disabled = when (from) {
                 is PathRouterBlockController ->
                     link.to in from.disabledPathTargets
-                is ReceiveVehicleCommandsBlockController ->
+                is VehicleCommandsReceiveBlockController ->
                     from.commands.size > 1 && from.commands.none { it.targetId == link.to && it.enabled }
                 else -> false
             }

@@ -328,13 +328,13 @@ class StateMachineTest {
             id = 2002
         )
         val ecuStart = StartBlockController(parent = ecu, id = 2003)
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 2004,
             parent = ecu,
             timeoutMs = 5000,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("221183", 2005))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("221183", 2005))
         )
-        val response = VehicleCommandBlockController(
+        val response = VehicleCommandSendBlockController(
             id = 2005,
             parent = ecu,
             text = "621183028E"
@@ -446,11 +446,11 @@ class StateMachineTest {
             waitForProtocol = true
         )
         val childStart = StartBlockController(parent = ecu, id = 2303)
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 2304,
             parent = ecu,
             timeoutMs = 5000,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 2305))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("010C", 2305))
         )
         val response = SendBlockController(text = "OK", parent = ecu, id = 2305)
         host.blocks.addAll(listOf(root, ecu, childStart, receive, response))
@@ -540,13 +540,13 @@ class StateMachineTest {
             id = 2202
         )
         val ecuStart = StartBlockController(parent = ecu, id = 2203)
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 2204,
             parent = ecu,
             timeoutMs = 5000,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 2205))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("010C", 2205))
         )
-        val response = VehicleCommandBlockController(
+        val response = VehicleCommandSendBlockController(
             id = 2205,
             parent = ecu,
             text = "410C1234"
@@ -602,13 +602,13 @@ class StateMachineTest {
             id = 2012
         )
         val ecuStart = StartBlockController(parent = ecu, id = 2013)
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 2014,
             parent = ecu,
             timeoutMs = 5000,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 2015))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("010C", 2015))
         )
-        val response = VehicleCommandBlockController(
+        val response = VehicleCommandSendBlockController(
             id = 2015,
             parent = ecu,
             text = "410C1234"
@@ -669,18 +669,18 @@ class StateMachineTest {
             id = 2092
         )
         val ecuStart = StartBlockController(parent = ecu, id = 2093)
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 2094,
             parent = ecu,
             timeoutMs = 5000,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("221183"))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("221183"))
         )
-        val firstResponse = VehicleCommandBlockController(
+        val firstResponse = VehicleCommandSendBlockController(
             id = 2095,
             parent = ecu,
             text = "621183028E"
         )
-        val secondResponse = VehicleCommandBlockController(
+        val secondResponse = VehicleCommandSendBlockController(
             id = 2096,
             parent = ecu,
             text = "621183028E"
@@ -732,17 +732,17 @@ class StateMachineTest {
     }
 
     @Test
-    fun receiveVehicleCommandsRoutesToConfiguredOutgoingLink() = runBlocking {
+    fun vehicleCommandsReceiveRoutesToConfiguredOutgoingLink() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 861)
         val first = sendBlock(id = 862, text = "FIRST")
         val second = sendBlock(id = 863, text = "SECOND")
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 864,
             timeoutMs = 2000,
             commands = mutableListOf(
-                ReceiveVehicleCommandTrigger("010C", second.id),
-                ReceiveVehicleCommandTrigger("010D", first.id)
+                VehicleCommandReceiveTrigger("010C", second.id),
+                VehicleCommandReceiveTrigger("010D", first.id)
             )
         )
         host.blocks.addAll(listOf(start, receive, first, second))
@@ -768,15 +768,15 @@ class StateMachineTest {
     }
 
     @Test
-    fun receiveVehicleCommandsSingleCommandContinuesToEveryLinkedPath() = runBlocking {
+    fun vehicleCommandsReceiveSingleCommandContinuesToEveryLinkedPath() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 851)
         val first = sendBlock(id = 852, text = "FIRST")
         val second = sendBlock(id = 853, text = "SECOND")
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 854,
             timeoutMs = 2000,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", first.id))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("010C", first.id))
         )
         host.blocks.addAll(listOf(start, receive, first, second))
         host.links.addAll(listOf(
@@ -875,12 +875,12 @@ class StateMachineTest {
         val start = StartBlockController(id = 871)
         val first = sendBlock(id = 872, text = "SPEED")
         val second = sendBlock(id = 873, text = "RPM")
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 874,
             timeoutMs = 2000,
             commands = mutableListOf(
-                ReceiveVehicleCommandTrigger("010C", first.id),
-                ReceiveVehicleCommandTrigger("010D", second.id)
+                VehicleCommandReceiveTrigger("010C", first.id),
+                VehicleCommandReceiveTrigger("010D", second.id)
             )
         )
         host.blocks.addAll(listOf(start, receive, first, second))
@@ -913,11 +913,11 @@ class StateMachineTest {
 
         val start = StartBlockController(id = 881)
         val send = sendBlock(id = 882, text = "MATCHED")
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 883,
             timeoutMs = 2000,
             commands = mutableListOf(
-                ReceiveVehicleCommandTrigger("010C\$eol", send.id)
+                VehicleCommandReceiveTrigger("010C\$eol", send.id)
             )
         )
         host.blocks.addAll(listOf(start, receive, send))
@@ -1188,14 +1188,14 @@ class StateMachineTest {
     }
 
     @Test
-    fun receiveVehicleCommandsTimeoutDoesNotRestartWhenRestartOnUnmatchIsEnabled() = runBlocking {
+    fun vehicleCommandsReceiveTimeoutDoesNotRestartWhenRestartOnUnmatchIsEnabled() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 21)
-        val receive = ReceiveVehicleCommandsBlockController(
+        val receive = VehicleCommandsReceiveBlockController(
             id = 22,
             timeoutMs = 80,
             restartOnUnmatch = true,
-            commands = mutableListOf(ReceiveVehicleCommandTrigger("010C", 23))
+            commands = mutableListOf(VehicleCommandReceiveTrigger("010C", 23))
         )
         val send = sendBlock(id = 23, text = "UNREACHED")
         host.blocks.addAll(listOf(start, receive, send))
