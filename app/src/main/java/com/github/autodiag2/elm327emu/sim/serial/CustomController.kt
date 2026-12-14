@@ -565,12 +565,12 @@ class CustomController(
         fun layoutScope(container: ContainerBlockController?, top: Float) {
             if (container != null && !visitedContainers.add(container.id)) return
 
-            val scopeBlocks = if (container == null) {
+            val scopeBlocks = (if (container == null) {
                 blocks.filter { it.parent == null }
             } else {
                 container.children.mapNotNull { blocksById[it] }
                     .filter { it.parent === container }
-            }.distinctBy { it.id }
+            }).distinctBy { it.id }
 
             scopeBlocks.forEach { block ->
                 when (block) {
