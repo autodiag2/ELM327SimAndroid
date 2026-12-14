@@ -474,8 +474,8 @@ class StateMachineTest {
         stateMachine.start()
 
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
-        awaitReceive("010C\\r")
-        sendCommand("010C\\r")
+        awaitReceive("010C\r")
+        sendCommand("010C\r")
 
         assertTrue(receiveReply().startsWith("18DAF110"))
         awaitCondition { !stateMachine.isRunning() }
