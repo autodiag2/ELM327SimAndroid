@@ -1178,7 +1178,7 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        sendCommand("OTHER\\r")
+        sendCommand("OTHER\r")
         awaitCondition { !stateMachine.isRunning() }
 
         assertEquals(BlockController.State.FAILED, receive.state)
