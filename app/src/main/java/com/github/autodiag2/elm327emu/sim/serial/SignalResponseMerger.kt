@@ -44,6 +44,72 @@ internal fun evaluateSignalValueExpression(
             .evaluateDoubleWithInput(expression, input)
 }
 
+internal fun inverseSignalValueExpressionRange(
+    expression: String,
+    bitLength: Int,
+    evaluator: SignalValueExpressionEvaluator? = null
+): Pair<Double, Double>? {
+    if (bitLength !in 1..32) return null
+    val maximumRaw = ((1L shl bitLength) - 1L).toDouble()
+    val evaluate: (Double) -> Double? = { input ->
+        runCatching {
+            evaluateSignalValueExpression(expression.ifBlank { "$input" }, input, evaluator)
+        }.getOrNull()?.takeIf { it.isFinite() }
+    }
+    val below = evaluate(-1.0) ?: return null
+    val atZero = evaluate(0.0) ?: return null
+    val above = evaluate(1.0) ?: return null
+    val direction = when {
+        below < atZero && atZero < above -> 1
+        below > atZero && atZero > above -> -1
+        else -> return null
+    }
+
+    fun inverse(target: Double): Double? {
+        var radius = 1.0
+        var lower = -radius
+        var upper = radius
+        var lowerValue = evaluate(lower) ?: return null
+        var upperValue = evaluate(upper) ?: return null
+        while (if (direction > 0) lowerValue > target || upperValue < target else lowerValue < target || upperValue > target) {
+            radius *= 2.0
+            if (!radius.isFinite() || radius > 1.0e15) return null
+            lower = -radius
+            upper = radius
+            lowerValue = evaluate(lower) ?: return null
+            upperValue = evaluate(upper) ?: return null
+        }
+        repeat(100) {
+            val middle = lower + (upper - lower) / 2.0
+            val middleValue = evaluate(middle) ?: return null
+            if (if (direction > 0) middleValue < target else middleValue > target) {
+                lower = middle
+            } else {
+                upper = middle
+            }
+        }
+        return lower + (upper - lower) / 2.0
+    }
+
+    val first = inverse(0.0) ?: return null
+    val second = inverse(maximumRaw) ?: return null
+    val min = minOf(first, second)
+    val max = maxOf(first, second)
+    if (!min.isFinite() || !max.isFinite() || min >= max) return null
+    for (index in 0..32) {
+        val input = min + (max - min) * index / 32.0
+        val raw = evaluate(input) ?: return null
+        if (raw < -1e-7 || raw > maximumRaw + 1e-7) return null
+        if (index > 0) {
+            val previousInput = min + (max - min) * (index - 1) / 32.0
+            val previous = evaluate(previousInput) ?: return null
+            if (direction > 0 && raw + 1e-7 < previous) return null
+            if (direction < 0 && raw - 1e-7 > previous) return null
+        }
+    }
+    return min to max
+}
+
 internal fun isObdServiceResponse(payload: ByteArray): Boolean =
     payload.size >= 2 && (payload[0].toInt() and 0xFF) in 0x41..0x4A
 
