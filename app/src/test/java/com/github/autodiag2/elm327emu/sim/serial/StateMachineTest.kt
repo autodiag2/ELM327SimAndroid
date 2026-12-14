@@ -451,6 +451,80 @@ class StateMachineTest {
     }
 
     @Test
+    fun canAutoFormatOffDoesNotSendDuplicateResponseFromParallelPathsInSameEcu() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2091)
+        val ecu = EcuContainerBlockController(
+            children = mutableListOf(2093, 2094, 2095, 2096),
+            queryAddresses = "797",
+            responseAddress = "79A",
+            protocols = mutableListOf(6),
+            id = 2092
+        )
+        val ecuStart = StartBlockController(parent = ecu, id = 2093)
+        val receive = ReceiveVehicleCommandsBlockController(
+            id = 2094,
+            parent = ecu,
+            timeoutMs = 5000,
+            commands = mutableListOf(ReceiveVehicleCommandTrigger("221183"))
+        )
+        val firstResponse = VehicleCommandBlockController(
+            id = 2095,
+            parent = ecu,
+            text = "621183028E"
+        )
+        val secondResponse = VehicleCommandBlockController(
+            id = 2096,
+            parent = ecu,
+            text = "621183028E"
+        )
+        host.blocks.addAll(listOf(root, ecu, ecuStart, receive, firstResponse, secondResponse))
+        host.links.addAll(
+            listOf(
+                LinkController(root.id, ecu.id),
+                LinkController(ecuStart.id, receive.id),
+                LinkController(receive.id, firstResponse.id),
+                LinkController(receive.id, secondResponse.id)
+            )
+        )
+
+        val simulatorState = """
+            {
+              "content": {
+                "ignition": true,
+                "elm327": {
+                  "protocol": 6,
+                  "customHeader": "07 97",
+                  "spaces": true,
+                  "headers": true,
+                  "isCan11Bits": true,
+                  "can": {
+                    "autoFormat": false
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState })
+        stateMachine.start()
+
+        awaitReceive("03221183\\r")
+        sendCommand("03221183\\r")
+
+        assertEquals("79A 05 62 11 83 02 8E\\r\\n>", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, firstResponse.state)
+        assertEquals(BlockController.State.SUCCESS, secondResponse.state)
+
+        val buffer = ByteArray(4096)
+        val extra = withContext(Dispatchers.IO) {
+            stateMachine.recv(buffer, 100)
+        }
+        assertEquals(0, extra)
+    }
+
+    @Test
     fun receiveVehicleCommandsRoutesToConfiguredOutgoingLink() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 861)
