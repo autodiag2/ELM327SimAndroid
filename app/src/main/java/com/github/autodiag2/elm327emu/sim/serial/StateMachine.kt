@@ -1694,7 +1694,7 @@ class StateMachine(
         return state.optInt("defaultProtocol", 6).takeIf { it > 0 } ?: 6
     }
 
-    private fun executeVehicleCommand(
+    private fun executeVehicleCommandSend(
         block: VehicleCommandPayload,
         onOutput: ((ByteArray) -> Unit)?,
         signalSources: List<BlockController> = emptyList(),
@@ -2008,7 +2008,7 @@ class StateMachine(
                         }
                     }
                     if (!isConsumedByMultiplexer) {
-                        executeVehicleCommand(
+                        executeVehicleCommandSend(
                             block,
                             path.outputHandler,
                             sourceBlock = block,
@@ -2028,7 +2028,7 @@ class StateMachine(
                     when (evaluateGate(block)) {
                         BlockController.State.SUCCESS -> {
                             val sources = gateInputs(block)
-                            executeVehicleCommand(
+                            executeVehicleCommandSend(
                                 block,
                                 path.outputHandler,
                                 sources,

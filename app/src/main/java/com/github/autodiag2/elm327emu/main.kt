@@ -769,7 +769,7 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddRecv()
                 true
             }
-            R.id.sim_custom_serial_script_add_vehicle_command_sends_receive -> {
+            R.id.sim_custom_serial_script_add_vehicle_commands_receive -> {
                 service!!.sim.customSerialScreen.onAddVehicleCommandsReceive()
                 true
             }
@@ -785,7 +785,7 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddCustomSignal()
                 true
             }
-            R.id.sim_custom_serial_script_add_send_raw_signal -> {
+            R.id.sim_custom_serial_script_add_send_signal -> {
                 service!!.sim.customSerialScreen.onAddSendSignal()
                 true
             }
