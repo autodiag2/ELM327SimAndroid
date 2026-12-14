@@ -147,16 +147,20 @@ internal object EcuAddressParser {
         val responseKinds = parseResponseAddressKinds(responseAddresses)
             ?: return EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS
 
-        for (protocol in protocols.distinct()) {
-            val expected = expectedKindForProtocol(protocol) ?: continue
-            if (queryKinds.isEmpty()) {
-                return EcuAddressValidationIssue.MISSING_QUERY_ADDRESS
-            }
+        val expectedKinds = if (protocols.isEmpty()) {
+            queryKinds.distinct()
+        } else {
+            protocols.mapNotNull(::expectedKindForProtocol).distinct()
+        }
+        if (queryKinds.isEmpty() || expectedKinds.isEmpty()) {
+            return EcuAddressValidationIssue.MISSING_QUERY_ADDRESS
+        }
+        if (responseKinds.isEmpty()) {
+            return EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS
+        }
+        for (expected in expectedKinds) {
             if (expected !in queryKinds) {
                 return EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH
-            }
-            if (responseKinds.isEmpty()) {
-                return EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS
             }
             if (expected !in responseKinds) {
                 return EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH
@@ -271,9 +275,11 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             .filter { it.isNotEmpty() }
         fun addressWidth(value: String) = value.trim().replace(Regex("(?i)^0x"), "").length
         val hasKLineAddresses = protocols.any { it in 1..5 } ||
-            legacyRequestTokens.any { addressWidth(it) == 2 }
+            legacyRequestTokens.any { addressWidth(it) == 2 } ||
+            legacyTesterTokens.any { addressWidth(it) == 2 }
         val hasCanAddresses = protocols.any { it in 6..12 } ||
-            legacyRequestTokens.any { addressWidth(it) == 3 || addressWidth(it) == 8 }
+            legacyRequestTokens.any { addressWidth(it) == 3 || addressWidth(it) == 8 } ||
+            legacyTesterTokens.any { addressWidth(it) == 3 || addressWidth(it) == 8 }
         val legacyQueryAddresses = when {
             hasKLineAddresses && hasCanAddresses ->
                 (legacyTesterTokens + legacyRequestTokens.filter { addressWidth(it) != 2 })

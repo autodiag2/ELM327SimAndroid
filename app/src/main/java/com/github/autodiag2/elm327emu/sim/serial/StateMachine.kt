@@ -10,6 +10,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrivePrevie
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.evaluateVariableDrivePreviews
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressValidationIssue
 import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressing
 import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressContext
 import kotlinx.coroutines.*
