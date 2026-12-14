@@ -171,6 +171,71 @@ class StateMachineTest {
     }
 
     @Test
+    fun ecuNestedThroughContainersFailsAndDoesNotExecuteChildStart() = runBlocking {
+        host = TestHost()
+        val root = StartBlockController(id = 2201)
+        val outerEcu = EcuContainerBlockController(
+            children = mutableListOf(2203),
+            id = 2202
+        )
+        val intermediateContainer = ContainerBlockController(
+            children = mutableListOf(2204),
+            parent = outerEcu,
+            id = 2203
+        )
+        val nestedEcu = EcuContainerBlockController(
+            children = mutableListOf(2205),
+            parent = intermediateContainer,
+            id = 2204
+        )
+        val nestedStart = StartBlockController(parent = nestedEcu, id = 2205)
+
+        host.blocks.addAll(listOf(root, outerEcu, intermediateContainer, nestedEcu, nestedStart))
+        host.links.add(LinkController(root.id, outerEcu.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, nestedEcu.state)
+        assertEquals(BlockController.State.IDLE, nestedStart.state)
+        assertTrue(
+            nestedEcu.failureReason.orEmpty().contains(
+                R.string.sim_custom_serial_script_failure_reason_ecu_nested.toString()
+            )
+        )
+    }
+
+    @Test
+    fun ecuNestingViolationClearsWhenMovedOutsideTheEnclosingEcu() {
+        val outerEcu = EcuContainerBlockController(id = 2210)
+        val intermediateContainer = ContainerBlockController(parent = outerEcu, id = 2211)
+        val nestedEcu = EcuContainerBlockController(parent = intermediateContainer, id = 2212)
+
+        assertTrue(nestedEcu.hasEcuAncestor())
+        nestedEcu.markNestingViolation("test failure")
+        assertEquals(BlockController.State.FAILED, nestedEcu.state)
+
+        nestedEcu.parent = null
+        nestedEcu.clearNestingViolation()
+
+        assertFalse(nestedEcu.hasEcuAncestor())
+        assertEquals(BlockController.State.IDLE, nestedEcu.state)
+        assertEquals(null, nestedEcu.failureReason)
+    }
+
+    @Test
+    fun ecuBlocksInSeparateContainerBranchesAreNotNested() {
+        val rootContainer = ContainerBlockController(id = 2220)
+        val nestedContainer = ContainerBlockController(parent = rootContainer, id = 2221)
+        val nestedContainerEcu = EcuContainerBlockController(parent = nestedContainer, id = 2222)
+        val siblingEcu = EcuContainerBlockController(parent = rootContainer, id = 2223)
+
+        assertFalse(nestedContainerEcu.hasEcuAncestor())
+        assertFalse(siblingEcu.hasEcuAncestor())
+    }
+
+    @Test
     fun logBlockWritesMessagesRegardlessOfApplicationLogLevel() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 200)

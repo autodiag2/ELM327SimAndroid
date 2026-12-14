@@ -587,6 +587,7 @@
     <string name="sim_custom_serial_script_failure_reason_execution_timeout">L’exécution du bloc %1$s (#%2$d) a été annulée à cause d’un délai dépassé.</string>
     <string name="sim_custom_serial_script_failure_reason_container_entry">Le conteneur contient des blocs enfants, mais aucun point d’entrée d’exécution. Ajoutez un bloc Start ou reliez les blocs pour définir un point d’entrée.</string>
     <string name="sim_custom_serial_script_failure_reason_ecu_protocol">Le protocole ELM actuel (%1$d) n’est pas activé pour ce bloc ECU. Identifiants des protocoles activés : %2$s.</string>
+    <string name="sim_custom_serial_script_failure_reason_ecu_nested">Un bloc ECU ne peut pas être imbriqué dans un autre bloc ECU, même avec des conteneurs intermédiaires.</string>
     <string name="sim_custom_serial_script_failure_reason_receive_mismatch">Les données reçues ne correspondent pas au motif configuré. Attendu : %1$s. Reçu : %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_vehicle_command_mismatch">La commande véhicule reçue ne correspond à aucune commande activée. Commandes attendues : %1$s. Reçu : %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_no_enabled_commands">Aucune commande véhicule n’est activée.</string>

@@ -688,6 +688,7 @@
     <string name="sim_custom_serial_script_failure_reason_execution_timeout">Execution of %1$s block #%2$d was cancelled by a timeout.</string>
     <string name="sim_custom_serial_script_failure_reason_container_entry">The container contains child blocks but has no execution entry point. Add a Start block or connect the blocks to define an entry point.</string>
     <string name="sim_custom_serial_script_failure_reason_ecu_protocol">ELM protocol %1$d is not enabled for this ECU block. Enabled protocol IDs: %2$s.</string>
+    <string name="sim_custom_serial_script_failure_reason_ecu_nested">An ECU block cannot be embedded inside another ECU block, including through nested containers.</string>
     <string name="sim_custom_serial_script_failure_reason_receive_mismatch">Received data did not match the configured pattern. Expected: %1$s. Received: %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_vehicle_command_mismatch">The received vehicle command did not match an enabled command. Expected one of: %1$s. Received: %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_no_enabled_commands">No vehicle command is enabled.</string>

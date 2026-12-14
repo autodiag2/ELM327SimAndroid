@@ -566,6 +566,7 @@
     <string name="sim_custom_serial_script_failure_reason_execution_timeout">La ejecución del bloque %1$s (#%2$d) se canceló por un tiempo de espera agotado.</string>
     <string name="sim_custom_serial_script_failure_reason_container_entry">El contenedor tiene bloques secundarios, pero no dispone de un punto de entrada de ejecución. Añada un bloque Start o conecte los bloques para definir un punto de entrada.</string>
     <string name="sim_custom_serial_script_failure_reason_ecu_protocol">El protocolo ELM actual (%1$d) no está habilitado para este bloque ECU. ID de protocolos habilitados: %2$s.</string>
+    <string name="sim_custom_serial_script_failure_reason_ecu_nested">Un bloque ECU no puede estar dentro de otro bloque ECU, tampoco a través de contenedores anidados.</string>
     <string name="sim_custom_serial_script_failure_reason_receive_mismatch">Los datos recibidos no coinciden con el patrón configurado. Esperado: %1$s. Recibido: %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_vehicle_command_mismatch">El comando del vehículo recibido no coincide con ningún comando habilitado. Se esperaba uno de: %1$s. Recibido: %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_no_enabled_commands">No hay ningún comando del vehículo habilitado.</string>

@@ -209,6 +209,15 @@ class LogAdapter(
             .joinToString("\n")
     }
 
+    fun allLogAscii(): String {
+        return items
+            .map { item ->
+                if (item.type == LogEntryType.NONE) item.text else asciiText(item)
+            }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+    }
+
     private fun asciiText(entry: LogEntry): String {
         val data = if (entry.serial.isEmpty()) entry.data else entry.serial
         if (data.isEmpty()) return ""

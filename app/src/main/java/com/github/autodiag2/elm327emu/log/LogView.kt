@@ -303,6 +303,8 @@ class LogView(
 
     fun selectedLogAscii(): String = logAdapter.selectedLogAscii()
 
+    fun allLogAscii(): String = logAdapter.allLogAscii()
+
     private fun scheduleSearch(
         text: String,
         debounceMs: Long,

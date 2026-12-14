@@ -42,6 +42,10 @@
             android:title="@string/logview_download_as" />
 
         <item
+            android:id="@+id/logview_copy"
+            android:title="@string/logview_copy" />
+
+        <item
             android:id="@+id/logview_clear"
             android:title="@string/logview_clear" />
 
@@ -52,9 +56,7 @@
             android:id="@+id/logview_unselect_all"
             android:title="@string/logview_unselect_all" />
 
-        <item
-            android:id="@+id/logview_copy"
-            android:title="@string/logview_copy" />
+
     </group>
 
     <group android:id="@+id/action_menu_group_sim_ecu_gui_default">

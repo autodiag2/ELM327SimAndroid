@@ -33,7 +33,31 @@ class EcuContainerBlockController(
     parent: BlockController? = null,
     id: Int? = null,
     var waitForProtocol: Boolean = true
-) : ContainerBlockController(name, children, view, parent, id)
+) : ContainerBlockController(name, children, view, parent, id) {
+    var nestingViolation: Boolean = false
+        private set
+
+    fun hasEcuAncestor(): Boolean {
+        var ancestor = parent
+        while (ancestor != null) {
+            if (ancestor is EcuContainerBlockController) return true
+            ancestor = ancestor.parent
+        }
+        return false
+    }
+
+    fun markNestingViolation(reason: String) {
+        nestingViolation = true
+        state = BlockController.State.FAILED
+        failureReason = reason
+    }
+
+    fun clearNestingViolation() {
+        if (!nestingViolation) return
+        nestingViolation = false
+        resetState()
+    }
+}
 
 internal enum class EcuAddressKind {
     K_LINE,

@@ -566,6 +566,7 @@
     <string name="sim_custom_serial_script_failure_reason_execution_timeout">Die Ausführung des Blocks %1$s (#%2$d) wurde wegen einer Zeitüberschreitung abgebrochen.</string>
     <string name="sim_custom_serial_script_failure_reason_container_entry">Der Container enthält Unterblöcke, hat aber keinen Ausführungseinstieg. Fügen Sie einen Start-Block hinzu oder verbinden Sie die Blöcke, um einen Einstiegspunkt festzulegen.</string>
     <string name="sim_custom_serial_script_failure_reason_ecu_protocol">Das aktuelle ELM-Protokoll (%1$d) ist für diesen ECU-Block nicht aktiviert. Aktivierte Protokoll-IDs: %2$s.</string>
+    <string name="sim_custom_serial_script_failure_reason_ecu_nested">Ein ECU-Block darf nicht innerhalb eines anderen ECU-Blocks liegen, auch nicht über verschachtelte Container.</string>
     <string name="sim_custom_serial_script_failure_reason_receive_mismatch">Die empfangenen Daten entsprechen nicht dem konfigurierten Muster. Erwartet: %1$s. Empfangen: %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_vehicle_command_mismatch">Der empfangene Fahrzeugbefehl stimmt mit keinem aktivierten Befehl überein. Erwartet wurde einer von: %1$s. Empfangen: %2$s.</string>
     <string name="sim_custom_serial_script_failure_reason_no_enabled_commands">Es ist kein Fahrzeugbefehl aktiviert.</string>

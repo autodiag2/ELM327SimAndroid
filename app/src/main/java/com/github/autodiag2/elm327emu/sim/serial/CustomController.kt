@@ -167,6 +167,17 @@ class CustomController(
      * This is deliberately separate from selection and runtime
      * state changes.
      */
+    private fun validateEcuContainerNesting() {
+        val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
+        for (ecu in blocks.filterIsInstance<EcuContainerBlockController>()) {
+            if (ecu.hasEcuAncestor()) {
+                ecu.markNestingViolation(reason)
+            } else {
+                ecu.clearNestingViolation()
+            }
+        }
+    }
+
     private fun validateSignalMultiplexers() {
         for (multiplexer in blocks.filterIsInstance<SignalMultiplexerBlockController>()) {
             val sources = links
@@ -210,8 +221,10 @@ class CustomController(
 
     public fun onDataChanged() {
         validateSignalMultiplexers()
+        validateEcuContainerNesting()
         stateMachine.customModelChanged()
         view?.refreshLayoutBounds()
+        view?.refresh()
         invalidateActionMenu()
         persistDraft()
     }
@@ -288,9 +301,10 @@ class CustomController(
     }
 
     override fun resetBlockStates() {
-        for(block in blocks) {
+        for (block in blocks) {
             block.resetState()
         }
+        validateEcuContainerNesting()
         view?.refresh()
         invalidateActionMenu()
     }

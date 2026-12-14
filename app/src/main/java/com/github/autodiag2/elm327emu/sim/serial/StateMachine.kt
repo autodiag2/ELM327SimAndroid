@@ -1841,6 +1841,14 @@ class StateMachine(
 
         logDebug("EXEC $blockType($blockId) path=${path.id}")
 
+        if (block is EcuContainerBlockController && block.hasEcuAncestor()) {
+            val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
+            block.markNestingViolation(reason)
+            setBlockFailed(block, reason)
+            advance(path, continueAfterFailure = true)
+            return
+        }
+
         val observedExecutions = recordBlockExecution(block)
         if (observedExecutions != null) {
             failExecutionRate(block, observedExecutions)

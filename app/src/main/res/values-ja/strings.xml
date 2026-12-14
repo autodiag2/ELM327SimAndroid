@@ -566,6 +566,7 @@
     <string name="sim_custom_serial_script_failure_reason_execution_timeout">タイムアウトにより、ブロック %1$s (#%2$d) の実行がキャンセルされました。</string>
     <string name="sim_custom_serial_script_failure_reason_container_entry">コンテナーに子ブロックがありますが、実行開始点がありません。Start ブロックを追加するか、開始点を定義するようにブロックを接続してください。</string>
     <string name="sim_custom_serial_script_failure_reason_ecu_protocol">現在の ELM プロトコル (%1$d) はこの ECU ブロックで有効になっていません。有効なプロトコル ID: %2$s。</string>
+    <string name="sim_custom_serial_script_failure_reason_ecu_nested">ECU ブロックは、入れ子になったコンテナーを介する場合も含め、別の ECU ブロック内に配置できません。</string>
     <string name="sim_custom_serial_script_failure_reason_receive_mismatch">受信データが設定されたパターンと一致しません。期待値: %1$s。受信値: %2$s。</string>
     <string name="sim_custom_serial_script_failure_reason_vehicle_command_mismatch">受信した車両コマンドが有効なコマンドと一致しません。期待されるコマンド: %1$s。受信値: %2$s。</string>
     <string name="sim_custom_serial_script_failure_reason_no_enabled_commands">有効な車両コマンドがありません。</string>

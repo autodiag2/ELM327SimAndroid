@@ -566,6 +566,7 @@
     <string name="sim_custom_serial_script_failure_reason_execution_timeout">由于超时，区块 %1$s (#%2$d) 的执行已取消。</string>
     <string name="sim_custom_serial_script_failure_reason_container_entry">容器中有子区块，但没有执行入口。请添加 Start 区块或连接区块以定义入口点。</string>
     <string name="sim_custom_serial_script_failure_reason_ecu_protocol">当前 ELM 协议 (%1$d) 未在此 ECU 区块中启用。已启用的协议 ID：%2$s。</string>
+    <string name="sim_custom_serial_script_failure_reason_ecu_nested">ECU 区块不能嵌套在另一个 ECU 区块中，即使中间隔着多个容器也不行。</string>
     <string name="sim_custom_serial_script_failure_reason_receive_mismatch">接收的数据与配置的模式不匹配。预期：%1$s。实际接收：%2$s。</string>
     <string name="sim_custom_serial_script_failure_reason_vehicle_command_mismatch">接收到的车辆命令与任何已启用命令都不匹配。预期命令之一：%1$s。实际接收：%2$s。</string>
     <string name="sim_custom_serial_script_failure_reason_no_enabled_commands">没有启用任何车辆命令。</string>
