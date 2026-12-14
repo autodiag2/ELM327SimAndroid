@@ -195,7 +195,7 @@ class StateMachineTest {
 
         stateMachine = StateMachine(host)
         stateMachine.start()
-        awaitCondition { !stateMachine.isRunning() }
+        awaitCondition { nestedEcu.state == BlockController.State.FAILED && !stateMachine.isRunning() }
 
         assertEquals(BlockController.State.FAILED, nestedEcu.state)
         assertEquals(BlockController.State.IDLE, nestedStart.state)
@@ -213,6 +213,8 @@ class StateMachineTest {
         val nestedEcu = EcuContainerBlockController(parent = intermediateContainer, id = 2212)
 
         assertTrue(nestedEcu.hasEcuAncestor())
+        val directlyNestedEcu = EcuContainerBlockController(parent = outerEcu, id = 2213)
+        assertTrue(directlyNestedEcu.hasEcuAncestor())
         nestedEcu.markNestingViolation("test failure")
         assertEquals(BlockController.State.FAILED, nestedEcu.state)
 
