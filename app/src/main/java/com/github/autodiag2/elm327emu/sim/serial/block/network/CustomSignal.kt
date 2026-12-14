@@ -28,6 +28,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalBitOrder
 import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
 import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.evaluateSignalValueExpression
+import com.github.autodiag2.elm327emu.sim.serial.inverseSignalValueExpressionRange
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
@@ -220,8 +221,13 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             hint = context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
             setText(signalValueExpression)
         }
+        val valueExpressionError = TextView(context).apply {
+            setTextColor(android.graphics.Color.RED)
+            textSize = 10f
+        }
         layout.addView(valueExpressionLabel)
         layout.addView(valueExpressionInput)
+        layout.addView(valueExpressionError)
         val byteOrderValues = SignalByteOrder.entries
         val bitOrderValues = SignalBitOrder.entries
         val byteOrderSpinner = Spinner(context).apply {
@@ -266,6 +272,8 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         var activeBase: ByteArray? = null
         var updatingSlider = false
         var updatingValueInput = false
+        var updatingExpressionRange = false
+        var expressionRangeValid = true
 
         fun parsedConfig(): Pair<CustomSignalConfig?, MutableMap<String, String>> {
             val validation = mutableMapOf<String, String>()
@@ -346,6 +354,14 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         }
 
         fun refreshPreview(): Boolean {
+            if (!expressionRangeValid) {
+                activeConfig = null
+                activeBase = null
+                slider.isEnabled = false
+                valueLabel.setText(R.string.sim_custom_serial_script_signal_invalid_configuration)
+                preview.setText(R.string.sim_custom_serial_script_signal_expression_not_invertible)
+                return false
+            }
             val (config, validation) = parsedConfig()
             val base = parseExample()
             if (base == null) validation["example"] = context.getString(R.string.sim_custom_serial_script_signal_example_invalid)
@@ -432,6 +448,38 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         var maxUsesDefaultRange = !hasConfigurationVariableReference(initialMax) &&
             initialMax.toDoubleOrNull() == maxForBitLength(current.bitLength)
         var updatingRangeDefaults = false
+        fun updateExpressionRange() {
+            val bitLength = fields.getValue("bitLength").text.toString().toIntOrNull()
+                ?.takeIf { it in 1..32 } ?: return
+            val expression = valueExpressionInput.text.toString().ifBlank { "\$input" }
+            val range = inverseSignalValueExpressionRange(expression, bitLength) { formula, input ->
+                view?.parentView?.model?.stateMachine?.evaluateSignalValueExpression(formula, input)
+                    ?: evaluateSignalValueExpression(formula, input)
+            }
+            if (range == null) {
+                expressionRangeValid = false
+                valueExpressionError.setText(R.string.sim_custom_serial_script_signal_expression_not_invertible)
+                refreshPreview()
+                return
+            }
+            expressionRangeValid = true
+            valueExpressionError.text = ""
+            updatingExpressionRange = true
+            fields.getValue("min").setText(formatNumber(range.first))
+            fields.getValue("max").setText(formatNumber(range.second))
+            updatingExpressionRange = false
+            minUsesDefaultRange = true
+            maxUsesDefaultRange = true
+            val currentInput = signalValueInput.text.toString()
+            if (!hasConfigurationVariableReference(currentInput)) {
+                selectedValue = currentInput.toDoubleOrNull()?.takeIf { it.isFinite() }
+                    ?.coerceIn(range.first, range.second) ?: selectedValue.coerceIn(range.first, range.second)
+                updatingValueInput = true
+                signalValueInput.setText(formatNumber(selectedValue))
+                updatingValueInput = false
+            }
+            refreshPreview()
+        }
         fields.getValue("bitLength").addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -440,7 +488,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 if (minUsesDefaultRange) fields.getValue("min").setText("0")
                 if (maxUsesDefaultRange) fields.getValue("max").setText(formatNumber(maxForBitLength(bitLength)))
                 updatingRangeDefaults = false
-                refreshPreview()
+                updateExpressionRange()
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -448,11 +496,11 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             field.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    if (!updatingRangeDefaults) {
+                    if (!updatingRangeDefaults && !updatingExpressionRange) {
                         if (key == "min") minUsesDefaultRange = false
                         if (key == "max") maxUsesDefaultRange = false
                     }
-                    refreshPreview()
+                    if (!updatingExpressionRange) refreshPreview()
                 }
                 override fun afterTextChanged(s: Editable?) {}
             })
@@ -460,7 +508,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         valueExpressionInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                refreshPreview()
+                updateExpressionRange()
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -499,7 +547,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
-        refreshPreview()
+        updateExpressionRange()
         layout.addAdvancedModeToggle(
             block,
             listOf(
@@ -511,6 +559,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 signalValueError,
                 valueExpressionLabel,
                 valueExpressionInput,
+                valueExpressionError,
                 conventionRow
             )
         )
