@@ -228,6 +228,7 @@ class StateMachineTest {
         assertTrue(status.message.contains("Loop"))
         assertTrue(status.details.orEmpty().contains("202"))
         assertTrue(status.details.orEmpty().contains("4"))
+        assertEquals(status.details, loop.failureReason)
     }
 
     @Test
@@ -735,6 +736,39 @@ class StateMachineTest {
         assertEquals(BlockController.State.FAILED, receive.state)
         assertEquals(BlockController.State.IDLE, send.state)
         assertEquals(1, host.logs.size)
+        assertTrue(receive.failureReason.orEmpty().contains("80"))
+    }
+
+    @Test
+    fun nonRootReceiveMismatchExplainsExpectedAndReceivedPayload() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 13)
+        val receive = receiveBlock(
+            id = 14,
+            text = "WAIT\\r",
+            timeoutMs = 2000,
+            restartOnUnmatch = false
+        )
+        val send = sendBlock(id = 15, text = "UNREACHED")
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, receive.id),
+                LinkController(receive.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        sendCommand("OTHER\\r")
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, receive.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+        assertTrue(receive.failureReason.orEmpty().contains("WAIT"))
+        assertTrue(receive.failureReason.orEmpty().contains("OTHER"))
     }
 
     @Test
