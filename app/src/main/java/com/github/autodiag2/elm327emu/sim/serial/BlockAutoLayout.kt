@@ -64,7 +64,7 @@ internal object BlockAutoLayout {
             }
         }
 
-        startIds.filter { it in nodeIds }.distinct().forEach(::enqueue)
+        startIds.filter { it in nodeIds }.distinct().forEach { enqueue(it) }
         uniqueNodes.filter { indegree.getValue(it.id) == 0 }.forEach { enqueue(it.id) }
         visitQueuedNodes()
 
@@ -81,7 +81,7 @@ internal object BlockAutoLayout {
             val level = visitOrder.mapNotNull { id ->
                 if (depths[id] == depth) nodesById[id] else null
             }
-            level.chunked(maxBlocksPerRow).forEach(rows::add)
+            level.chunked(maxBlocksPerRow).forEach { rows.add(it) }
         }
 
         val rowWidths = rows.map { row ->
