@@ -2159,7 +2159,10 @@ class StateMachine(
             )
         } catch (e: Exception) {
             logDebug("EXEC $blockType($blockId) EXCEPTION(${e.message})")
-            failBlock(path, e.toString())
+            val reason = (e as? SignalMergeException)?.issue?.let {
+                controller.getString(it.messageResId, *it.formatArgs.toTypedArray())
+            } ?: e.toString()
+            failBlock(path, reason)
         }
 
         logDebug("EXEC END $blockType($blockId) path=${path.id}")
