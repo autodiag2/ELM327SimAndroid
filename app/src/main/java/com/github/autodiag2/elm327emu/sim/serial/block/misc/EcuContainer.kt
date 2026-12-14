@@ -28,6 +28,7 @@ class EcuContainerBlockController(
     children: MutableList<Int> = mutableListOf(),
     var requestAddresses: String = "",
     var responseAddress: String = "",
+    var testerAddresses: String = "",
     var protocols: MutableList<Int> = mutableListOf(),
     view: BlockView? = null,
     parent: BlockController? = null,
@@ -43,47 +44,95 @@ internal enum class EcuAddressKind {
 internal enum class EcuAddressValidationIssue {
     INVALID_REQUEST_ADDRESS,
     INVALID_RESPONSE_ADDRESS,
+    INVALID_TESTER_ADDRESS,
     REQUEST_PROTOCOL_MISMATCH,
-    RESPONSE_PROTOCOL_MISMATCH
+    RESPONSE_PROTOCOL_MISMATCH,
+    TESTER_PROTOCOL_MISMATCH
 }
 
 internal object EcuAddressParser {
-    fun parseRequestAddressKinds(value: String): List<EcuAddressKind>? {
-        val addresses = value
-            .split(Regex("[,;\\s]+"))
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-        if (addresses.isEmpty()) return emptyList()
-        val kinds = mutableListOf<EcuAddressKind>()
-        for (address in addresses) {
-            kinds.add(parseAddressKind(address, allowPattern = true) ?: return null)
-        }
-        return kinds.distinct()
-    }
+    fun parseRequestAddressKinds(value: String): List<EcuAddressKind>? =
+        parseAddressKinds(value, allowPattern = true)
+
+    fun parseResponseAddressKinds(value: String): List<EcuAddressKind>? =
+        parseAddressKinds(value, allowPattern = false)
 
     fun parseResponseAddressKind(value: String): EcuAddressKind? {
-        if (value.isBlank()) return null
-        return parseAddressKind(value, allowPattern = false)
+        val kinds = parseResponseAddressKinds(value) ?: return null
+        return kinds.distinct().singleOrNull()
     }
 
-    fun parseResponseAddressValue(value: String): Long? {
-        val normalized = normalize(value)
-        val kind = parseAddressKind(value, allowPattern = false) ?: return null
-        val parsed = normalized.toLongOrNull(16) ?: return null
-        return parsed.takeIf {
-            when (kind) {
-                EcuAddressKind.K_LINE -> it <= 0xFFL
-                EcuAddressKind.CAN_11 -> it <= 0x7FFL
-                EcuAddressKind.CAN_29 -> it <= 0x1FFFFFFFL
+    fun parseResponseAddressValues(value: String): List<Long>? {
+        if (value.isBlank()) return emptyList()
+        val addresses = splitAddresses(value)
+        if (addresses.isEmpty()) return emptyList()
+        return addresses.map { address ->
+            val kind = parseAddressKind(address, allowPattern = false) ?: return null
+            normalize(address).toLongOrNull(16)?.takeIf {
+                when (kind) {
+                    EcuAddressKind.K_LINE -> it <= 0xFFL
+                    EcuAddressKind.CAN_11 -> it <= 0x7FFL
+                    EcuAddressKind.CAN_29 -> it <= 0x1FFFFFFFL
+                }
+            } ?: return null
+        }
+    }
+
+    fun parseResponseAddressValue(value: String): Long? =
+        parseResponseAddressValues(value)?.singleOrNull()
+
+    fun matchesRequestAddress(
+        value: String,
+        address: Long,
+        expectedKind: EcuAddressKind
+    ): Boolean {
+        val patterns = splitAddresses(value)
+        if (patterns.isEmpty()) return true
+        val target = formatAddress(address, expectedKind) ?: return false
+        if (patterns.any { parseAddressKind(it, allowPattern = true) == null }) return false
+        return patterns.any { pattern ->
+            if (parseAddressKind(pattern, allowPattern = true) != expectedKind) {
+                false
+            } else {
+                val normalized = normalize(pattern).uppercase()
+                normalized.length == target.length && normalized.indices.all { index ->
+                    normalized[index] == '?' || normalized[index] == target[index]
+                }
             }
         }
+    }
+
+    fun selectResponseAddress(
+        requestAddresses: String,
+        responseAddresses: String,
+        requestAddress: Long,
+        expectedKind: EcuAddressKind
+    ): Long? {
+        val responses = parseResponseAddressValues(responseAddresses) ?: return null
+        if (responses.isEmpty()) return null
+        val responseKinds = parseResponseAddressKinds(responseAddresses) ?: return null
+        val requestPatterns = splitAddresses(requestAddresses)
+        val matchingRequestIndex = requestPatterns.indexOfFirst { pattern ->
+            parseAddressKind(pattern, allowPattern = true) == expectedKind &&
+                matchesRequestAddress(pattern, requestAddress, expectedKind)
+        }
+        if (responses.size == 1) {
+            return responses.single().takeIf { responseKinds.singleOrNull() == expectedKind }
+        }
+        if (matchingRequestIndex >= 0 && responses.size == requestPatterns.size &&
+            responseKinds.getOrNull(matchingRequestIndex) == expectedKind
+        ) {
+            return responses[matchingRequestIndex]
+        }
+        return responses.indices.firstOrNull { responseKinds[it] == expectedKind }
+            ?.let(responses::get)
     }
 
     fun detectProtocols(value: String): List<Int>? {
         val kinds = parseRequestAddressKinds(value) ?: return null
         return kinds.flatMap { kind ->
             when (kind) {
-                EcuAddressKind.K_LINE -> listOf(3, 4, 5)
+                EcuAddressKind.K_LINE -> listOf(1, 2, 3, 4, 5)
                 EcuAddressKind.CAN_11 -> listOf(6, 8, 11, 12)
                 EcuAddressKind.CAN_29 -> listOf(7, 9, 10)
             }
@@ -92,34 +141,57 @@ internal object EcuAddressParser {
 
     fun validationIssue(
         requestAddresses: String,
-        responseAddress: String,
+        responseAddresses: String,
+        testerAddresses: String,
         protocols: Collection<Int>
     ): EcuAddressValidationIssue? {
         val requestKinds = parseRequestAddressKinds(requestAddresses)
             ?: return EcuAddressValidationIssue.INVALID_REQUEST_ADDRESS
-        val responseKind = if (responseAddress.isBlank()) {
-            null
-        } else {
-            parseResponseAddressKind(responseAddress)
-                ?: return EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS
-        }
+        val responseKinds = parseResponseAddressKinds(responseAddresses)
+            ?: return EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS
+        val testerKinds = parseRequestAddressKinds(testerAddresses)
+            ?: return EcuAddressValidationIssue.INVALID_TESTER_ADDRESS
+
         for (protocol in protocols.distinct()) {
             val expected = expectedKindForProtocol(protocol) ?: continue
             if (expected !in requestKinds) {
                 return EcuAddressValidationIssue.REQUEST_PROTOCOL_MISMATCH
             }
-            if (responseKind != null && responseKind != expected) {
+            if (responseKinds.isNotEmpty() && expected !in responseKinds) {
                 return EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH
+            }
+            if (testerKinds.isNotEmpty() && expected !in testerKinds) {
+                return EcuAddressValidationIssue.TESTER_PROTOCOL_MISMATCH
             }
         }
         return null
     }
 
+    fun validationIssue(
+        requestAddresses: String,
+        responseAddress: String,
+        protocols: Collection<Int>
+    ): EcuAddressValidationIssue? =
+        validationIssue(requestAddresses, responseAddress, "", protocols)
+
     fun expectedKindForProtocol(protocol: Int): EcuAddressKind? = when (protocol) {
-        3, 4, 5 -> EcuAddressKind.K_LINE
+        1, 2, 3, 4, 5 -> EcuAddressKind.K_LINE
         6, 8, 11, 12 -> EcuAddressKind.CAN_11
         7, 9, 10 -> EcuAddressKind.CAN_29
         else -> null
+    }
+
+    private fun parseAddressKinds(
+        value: String,
+        allowPattern: Boolean
+    ): List<EcuAddressKind>? {
+        val addresses = splitAddresses(value)
+        if (addresses.isEmpty()) return emptyList()
+        val kinds = mutableListOf<EcuAddressKind>()
+        for (address in addresses) {
+            kinds.add(parseAddressKind(address, allowPattern = allowPattern) ?: return null)
+        }
+        return kinds
     }
 
     private fun parseAddressKind(value: String, allowPattern: Boolean): EcuAddressKind? {
@@ -151,6 +223,19 @@ internal object EcuAddressParser {
         return kind
     }
 
+    private fun formatAddress(address: Long, kind: EcuAddressKind): String? {
+        val (maximum, width) = when (kind) {
+            EcuAddressKind.K_LINE -> 0xFFL to 2
+            EcuAddressKind.CAN_11 -> 0x7FFL to 3
+            EcuAddressKind.CAN_29 -> 0x1FFFFFFFL to 8
+        }
+        if (address !in 0L..maximum) return null
+        return "%0${width}X".format(address)
+    }
+
+    private fun splitAddresses(value: String): List<String> =
+        value.split(Regex("[,;\\s]+")).map { it.trim() }.filter { it.isNotEmpty() }
+
     private fun normalize(value: String): String =
         value.trim().replace(Regex("(?i)^0x"), "")
 }
@@ -167,6 +252,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             })
             put("requestAddresses", ecu.requestAddresses)
             put("responseAddress", ecu.responseAddress)
+            put("testerAddresses", ecu.testerAddresses)
             put("protocols", JSONArray().apply {
                 ecu.protocols.forEach { put(it) }
             })
@@ -190,6 +276,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             children = children,
             requestAddresses = content.optString("requestAddresses", ""),
             responseAddress = content.optString("responseAddress", ""),
+            testerAddresses = content.optString("testerAddresses", ""),
             protocols = protocols,
             id = id
         )
@@ -217,33 +304,47 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             )
         }
 
-        val requestAddressInput = EditText(context).apply {
+        fun addressInput(
+            key: String,
+            value: String,
+            hintResource: Int,
+            singleLine: Boolean
+        ) = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            setSingleLine(false)
+            setSingleLine(singleLine)
             minLines = 1
-            maxLines = 3
-            hint = context.getString(R.string.sim_custom_serial_script_ecu_request_addresses_hint)
-            setText(ecu.configurationInput("requestAddresses", ecu.requestAddresses))
+            maxLines = if (singleLine) 1 else 3
+            hint = context.getString(hintResource)
+            setText(ecu.configurationInput(key, value))
         }
-        addLabeledField(
-            R.string.sim_custom_serial_script_ecu_request_addresses,
-            requestAddressInput
+
+        val requestAddressInput = addressInput(
+            "requestAddresses",
+            ecu.requestAddresses,
+            R.string.sim_custom_serial_script_ecu_request_addresses_hint,
+            false
         )
+        addLabeledField(R.string.sim_custom_serial_script_ecu_request_addresses, requestAddressInput)
+
+        val responseAddressInput = addressInput(
+            "responseAddress",
+            ecu.responseAddress,
+            R.string.sim_custom_serial_script_ecu_response_address_hint,
+            false
+        )
+        addLabeledField(R.string.sim_custom_serial_script_ecu_response_address, responseAddressInput)
+
+        val testerAddressInput = addressInput(
+            "testerAddresses",
+            ecu.testerAddresses,
+            R.string.sim_custom_serial_script_ecu_tester_addresses_hint,
+            false
+        )
+        addLabeledField(R.string.sim_custom_serial_script_ecu_tester_addresses, testerAddressInput)
         layout.addView(TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_ecu_request_address_note)
+            setText(R.string.sim_custom_serial_script_ecu_address_note)
             textSize = 12f
         })
-
-        val responseAddressInput = EditText(context).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            setSingleLine(true)
-            hint = context.getString(R.string.sim_custom_serial_script_ecu_response_address_hint)
-            setText(ecu.configurationInput("responseAddress", ecu.responseAddress))
-        }
-        addLabeledField(
-            R.string.sim_custom_serial_script_ecu_response_address,
-            responseAddressInput
-        )
 
         val warning = TextView(context).apply {
             setTextColor(Color.RED)
@@ -271,6 +372,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             val issue = EcuAddressParser.validationIssue(
                 requestAddressInput.text.toString(),
                 responseAddressInput.text.toString(),
+                testerAddressInput.text.toString(),
                 selectedProtocols()
             )
             val message = when (issue) {
@@ -278,10 +380,14 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
                     R.string.sim_custom_serial_script_ecu_invalid_request_address
                 EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS ->
                     R.string.sim_custom_serial_script_ecu_invalid_response_address
+                EcuAddressValidationIssue.INVALID_TESTER_ADDRESS ->
+                    R.string.sim_custom_serial_script_ecu_invalid_tester_address
                 EcuAddressValidationIssue.REQUEST_PROTOCOL_MISMATCH ->
                     R.string.sim_custom_serial_script_ecu_request_protocol_mismatch
                 EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH ->
                     R.string.sim_custom_serial_script_ecu_response_protocol_mismatch
+                EcuAddressValidationIssue.TESTER_PROTOCOL_MISMATCH ->
+                    R.string.sim_custom_serial_script_ecu_tester_protocol_mismatch
                 null -> null
             }
             if (message == null) {
@@ -315,6 +421,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
         }
         requestAddressInput.addTextChangedListener(watcher)
         responseAddressInput.addTextChangedListener(watcher)
+        testerAddressInput.addTextChangedListener(watcher)
         updateWarning()
 
         val dialog = AlertDialog.Builder(context)
@@ -328,6 +435,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
                 ecu.saveNameConfiguration(nameInput)
                 ecu.requestAddresses = requestAddressInput.text.toString().trim()
                 ecu.responseAddress = responseAddressInput.text.toString().trim()
+                ecu.testerAddresses = testerAddressInput.text.toString().trim()
                 ecu.protocols.clear()
                 ecu.protocols.addAll(selectedProtocols())
                 ecu.onDataChanged()

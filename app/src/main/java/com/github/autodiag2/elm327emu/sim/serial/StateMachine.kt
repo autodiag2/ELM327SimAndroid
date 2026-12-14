@@ -10,6 +10,8 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrivePrevie
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.evaluateVariableDrivePreviews
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
+import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressing
+import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.io.ByteArrayOutputStream
@@ -55,13 +57,14 @@ class StateMachine(
         FINISHED
     }
 
-    data class Path(
+    internal data class Path(
         val id: Int,
         var origin: BlockController,
         var block: BlockController,
         var state: State = State.READY,
         var wakeTime: Long = 0L,
-        var outputHandler: ((ByteArray) -> Unit)? = null
+        var outputHandler: ((ByteArray) -> Unit)? = null,
+        var requestAddressContext: EcuRequestAddressContext? = null
     )
 
     private sealed class Event {
@@ -158,6 +161,7 @@ class StateMachine(
             return false
         }
 
+        refreshEmulatorStateVariables()
         val matchers = receiveMatchers
         var index = 0
         var start = 0
@@ -174,11 +178,13 @@ class StateMachine(
             }
 
             val message = buffer.copyOfRange(start, end)
+            val requestContext = currentAtshAddressContext()
             if (matchers.any { matcher ->
                     try {
                         when (matcher) {
                             is ReceiveVehicleCommandsBlockController ->
-                                matchVehicleCommandTriggers(matcher, message).isNotEmpty()
+                                matchesConfiguredEcuRequest(matcher, requestContext) &&
+                                    matchVehicleCommandTriggers(matcher, message).isNotEmpty()
                             else ->
                                 matcher.recvMatches(
                                     message,
@@ -877,7 +883,6 @@ class StateMachine(
 
     private fun handleStop(listenerEvent: Boolean = true) {
         running = false
-
         inputJob?.cancel()
         inputJob = null
 
@@ -1541,6 +1546,51 @@ class StateMachine(
         return null
     }
 
+    private fun currentAtshAddressContext(): EcuRequestAddressContext {
+        val state = try {
+            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val selectedProtocol = state.optInt("protocol", (variables["proto"] as? Number)?.toInt() ?: 6)
+        val effectiveProtocol = if (selectedProtocol == 0) {
+            state.optInt("defaultProtocol", 6).takeIf { it > 0 } ?: 6
+        } else {
+            selectedProtocol
+        }
+        val can = state.optJSONObject("can") ?: JSONObject()
+        return EcuRequestAddressing.fromElmState(
+            effectiveProtocol,
+            state.optString("customHeader", ""),
+            state.optInt("testerAddress", 0xF1) and 0xFF,
+            state.optInt("ecuAddress", 0xE8) and 0xFF,
+            can.optInt("priority29Bits", 0x18) and 0xFF
+        )
+    }
+
+    private fun matchesConfiguredEcuRequest(
+        block: BlockController,
+        requestContext: EcuRequestAddressContext
+    ): Boolean {
+        val ecu = findEcuContainer(block) ?: return true
+        if (ecu.protocols.isNotEmpty() && requestContext.protocol !in ecu.protocols) return false
+        if (!EcuAddressParser.matchesRequestAddress(
+                ecu.requestAddresses,
+                requestContext.ecuAddress,
+                requestContext.addressKind
+            )
+        ) {
+            return false
+        }
+        if (ecu.testerAddresses.isBlank()) return true
+        val testerAddress = requestContext.testerAddress ?: return false
+        return EcuAddressParser.matchesRequestAddress(
+            ecu.testerAddresses,
+            testerAddress,
+            requestContext.addressKind
+        )
+    }
+
     private fun currentDiagnosticProtocol(): Int {
         refreshEmulatorStateVariables()
         val selected = (variables["proto"] as? Number)?.toInt() ?: 6
@@ -1557,7 +1607,8 @@ class StateMachine(
         block: VehicleCommandPayload,
         onOutput: ((ByteArray) -> Unit)?,
         signalSources: List<BlockController> = emptyList(),
-        sourceBlock: BlockController? = null
+        sourceBlock: BlockController? = null,
+        requestAddressContext: EcuRequestAddressContext? = null
     ) {
         refreshEmulatorStateVariables()
         val payload = block.buildResponsePayload(
@@ -1600,14 +1651,27 @@ class StateMachine(
         val canProtocol = can11Bits || can29Bits
         val frameData = VehicleCommandFramer.split(payload, canProtocol)
 
-        val configuredResponseAddress = sourceBlock?.let(::findEcuContainer)?.responseAddress.orEmpty()
-        val configuredResponseAddressKind = EcuAddressParser.parseResponseAddressKind(configuredResponseAddress)
-        val parsedResponseAddress = EcuAddressParser.parseResponseAddressValue(configuredResponseAddress)
-        val responseAddressOverride = when {
-            can11Bits && configuredResponseAddressKind == EcuAddressKind.CAN_11 -> parsedResponseAddress
-            can29Bits && configuredResponseAddressKind == EcuAddressKind.CAN_29 -> parsedResponseAddress
-            effectiveProtocol in 3..5 && configuredResponseAddressKind == EcuAddressKind.K_LINE -> parsedResponseAddress
-            else -> null
+        val ecuContainer = sourceBlock?.let(::findEcuContainer)
+        if (ecuContainer != null && ecuContainer.protocols.isNotEmpty() &&
+            effectiveProtocol !in ecuContainer.protocols
+        ) {
+            logDebug("SKIP VEHICLE COMMAND: proto=$effectiveProtocol not enabled in ECU ${ecuContainer.id}")
+            return
+        }
+
+        val pathRequestAddressContext = requestAddressContext
+            ?.takeIf { it.protocol == effectiveProtocol }
+            ?: currentAtshAddressContext()
+        val expectedAddressKind = EcuAddressParser.expectedKindForProtocol(effectiveProtocol)
+        val responseAddressOverride = if (ecuContainer != null && expectedAddressKind != null) {
+            EcuAddressParser.selectResponseAddress(
+                ecuContainer.requestAddresses,
+                ecuContainer.responseAddress,
+                pathRequestAddressContext.ecuAddress,
+                expectedAddressKind
+            )
+        } else {
+            null
         }
         val headerBytes = when {
             can11Bits && responseAddressOverride != null -> byteArrayOf(
@@ -1620,11 +1684,13 @@ class StateMachine(
                 ((responseAddressOverride ushr 8) and 0xFF).toByte(),
                 (responseAddressOverride and 0xFF).toByte()
             )
-            effectiveProtocol in 3..5 && responseAddressOverride != null ->
-                byteArrayOf(0x41, testerAddress.toByte(), responseAddressOverride.toByte())
+            !canProtocol -> EcuRequestAddressing.responseHeader(
+                pathRequestAddressContext,
+                testerAddress,
+                (responseAddressOverride ?: ecuAddress.toLong()).toInt()
+            )
             can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
-            can29Bits -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
-            else -> byteArrayOf(0x41, testerAddress.toByte(), ecuAddress.toByte())
+            else -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
         } + if (extendedAddressing && (can11Bits || can29Bits)) byteArrayOf(extendedTarget.toByte()) else byteArrayOf()
 
         val lines = mutableListOf<String>()
@@ -1816,7 +1882,12 @@ class StateMachine(
                         }
                     }
                     if (!isConsumedByMultiplexer) {
-                        executeVehicleCommand(block, path.outputHandler, sourceBlock = block)
+                        executeVehicleCommand(
+                            block,
+                            path.outputHandler,
+                            sourceBlock = block,
+                            requestAddressContext = path.requestAddressContext
+                        )
                     }
 
                     setBlockState(
@@ -1831,7 +1902,13 @@ class StateMachine(
                     when (evaluateGate(block)) {
                         BlockController.State.SUCCESS -> {
                             val sources = gateInputs(block)
-                            executeVehicleCommand(block, path.outputHandler, sources, sourceBlock = block)
+                            executeVehicleCommand(
+                                block,
+                                path.outputHandler,
+                                sources,
+                                sourceBlock = block,
+                                requestAddressContext = path.requestAddressContext
+                            )
                             setBlockState(block, BlockController.State.SUCCESS)
                             advance(path)
                         }
@@ -1848,6 +1925,7 @@ class StateMachine(
                 }
 
                 is ReceiveBlockBaseController -> {
+                    path.requestAddressContext = null
                     val isRoot = !hasIncomingLink(block)
 
                     if (isRoot) {
@@ -1891,7 +1969,7 @@ class StateMachine(
                         }
                         else -> {
                             for (child in childRoots) {
-                                createPath(child, path.outputHandler)
+                                createPath(child, path.outputHandler, path.requestAddressContext)
                             }
                             path.state = State.WAIT
                         }
@@ -2085,13 +2163,19 @@ internal fun extractCanIsoTpSingleFramePayload(
         val lineEnding = expressionEngine.getEol()
         val rawInput = bytes.toString(Charsets.ISO_8859_1).trim()
         val protocol = elm.optInt("protocol", -1).takeIf { it >= 0 } ?: currentDiagnosticProtocol()
+        val effectiveProtocol = if (protocol == 0) {
+            elm.optInt("defaultProtocol", currentDiagnosticProtocol()).takeIf { it > 0 } ?: currentDiagnosticProtocol()
+        } else {
+            protocol
+        }
+        val commandInput = rawInput
         val isCan11Bits = elm.optBoolean(
             "isCan11Bits",
-            protocol == 6 || protocol == 8 || protocol == 11 || protocol == 12
+            effectiveProtocol == 6 || effectiveProtocol == 8 || effectiveProtocol == 11 || effectiveProtocol == 12
         )
         val isCan29Bits = elm.optBoolean(
             "isCan29Bits",
-            protocol == 7 || protocol == 9 || protocol == 10
+            effectiveProtocol == 7 || effectiveProtocol == 9 || effectiveProtocol == 10
         )
         val canProtocol = isCanProtocolForVehicleCommandMatching(
             protocol,
@@ -2105,7 +2189,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 "canProtocol=$canProtocol autoFormat=$autoFormat rawInput=$rawInput"
         )
         val query = normalizeVehicleCommandInputForMatching(
-            rawInput,
+            commandInput,
             canProtocol,
             autoFormat,
             can.optBoolean("extendedAddressing", false)
@@ -2181,7 +2265,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                     origin = origin,
                     block = receiveBlock,
                     state = State.READY,
-                    outputHandler = outputHandler
+                    outputHandler = outputHandler,
+                    requestAddressContext = path.requestAddressContext
                 ).also(paths::add)
             }
             advance(branch, selectedTargetIds = setOf(targetId))
@@ -2197,6 +2282,8 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
 
         logDebug("EXEC RECV ${bytes.size} bytes: " + bytes.toDebugString())
+        refreshEmulatorStateVariables()
+        val requestContext = currentAtshAddressContext()
 
         val waitingPaths =
             paths
@@ -2211,6 +2298,14 @@ internal fun extractCanIsoTpSingleFramePayload(
             if (path !in paths || path.state != State.WAIT) continue
             val receive = path.block as ReceiveBlockBaseController
             val vehicleCommandBlock = receive as? ReceiveVehicleCommandsBlockController
+            if (vehicleCommandBlock != null && !matchesConfiguredEcuRequest(vehicleCommandBlock, requestContext)) {
+                logDebug(
+                    "EXEC RECV SKIP ${vehicleCommandBlock.id}: ECU address " +
+                        requestContext.ecuAddress.toString(16).uppercase() +
+                        " tester address " + requestContext.testerAddress?.toString(16)?.uppercase().orEmpty()
+                )
+                continue
+            }
             val matchedVehicleCommands = if (vehicleCommandBlock != null) {
                 try {
                     matchVehicleCommandTriggers(vehicleCommandBlock, bytes)
@@ -2238,6 +2333,9 @@ internal fun extractCanIsoTpSingleFramePayload(
             }
 
             if (matched) {
+                if (vehicleCommandBlock != null) {
+                    path.requestAddressContext = requestContext
+                }
                 path.outputHandler = onOutput
                 logDebug("EXEC RECV MATCH ${path.block.type}(${path.block.id}) path=${path.id}")
                 setBlockState(path.block, BlockController.State.SUCCESS)
@@ -2358,7 +2456,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 block = receive,
                 state = State.WAIT,
                 wakeTime = wakeTime,
-                outputHandler = path.outputHandler
+                outputHandler = path.outputHandler,
+                requestAddressContext = null
             )
         )
         logDebug("RESTART RECV ${receive.id} after unmatch/timeout")
@@ -2460,10 +2559,10 @@ internal fun extractCanIsoTpSingleFramePayload(
                         evaluateGatePath(existingPath)
                     }
                 } else {
-                    createPath(block, path.outputHandler)
+                    createPath(block, path.outputHandler, path.requestAddressContext)
                 }
             } else {
-                createPath(block, path.outputHandler)
+                createPath(block, path.outputHandler, path.requestAddressContext)
             }
         }
     }
@@ -2502,7 +2601,8 @@ internal fun extractCanIsoTpSingleFramePayload(
 
     private fun createPath(
         blockAny: Any,
-        outputHandler: ((ByteArray) -> Unit)? = null
+        outputHandler: ((ByteArray) -> Unit)? = null,
+        requestAddressContext: EcuRequestAddressContext? = null
     ) {
         val block = resolveBlock(blockAny)
         if (block is ShadowBlockController) return
@@ -2511,7 +2611,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 id = nextPathId++,
                 block = block,
                 origin = block,
-                outputHandler = outputHandler
+                outputHandler = outputHandler,
+                requestAddressContext = requestAddressContext
             )
 
         paths.add(path)
