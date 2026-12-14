@@ -411,7 +411,11 @@ class StateMachine(
     }
 
     private fun setBlockFailed(block: BlockController, reason: String) {
-        setBlockState(block, BlockController.State.FAILED, reason)
+        block.state = BlockController.State.FAILED
+        block.failureReason = reason.takeIf { it.isNotBlank() }
+            ?: getString(R.string.sim_custom_serial_script_failure_reason_missing)
+        block.parent?.let(::setBlockStateBackPropagate)
+        listener?.onBlockStateChanged(block, BlockController.State.FAILED)
     }
 
     /**
