@@ -62,7 +62,8 @@ class CustomSignalBlockController(
     override fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController>,
-        valueExpressionEvaluator: SignalValueExpressionEvaluator?
+        valueExpressionEvaluator: SignalValueExpressionEvaluator?,
+        requestedObdCommands: List<String>?
     ): ByteArray {
         val config = customSignal ?: throw SignalMergeException(
             SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_configure_before_sending)
