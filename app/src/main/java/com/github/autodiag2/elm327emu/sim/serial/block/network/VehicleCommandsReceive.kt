@@ -25,14 +25,14 @@ import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class ReceiveVehicleCommandTrigger(
+data class VehicleCommandReceiveTrigger(
     val command: String,
     val targetId: Int? = null,
     val enabled: Boolean = true,
     val buttonLabel: String = ""
 )
 
-class ReceiveVehicleCommandsBlockController(
+class VehicleCommandsReceiveBlockController(
     name: String = "Receive vehicle commands",
     timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     match: String = "exact",
@@ -42,7 +42,7 @@ class ReceiveVehicleCommandsBlockController(
     parent: BlockController? = null,
     id: Int? = null,
     restartOnUnmatch: Boolean = true,
-    var commands: MutableList<ReceiveVehicleCommandTrigger> = mutableListOf(ReceiveVehicleCommandTrigger("010C"))
+    var commands: MutableList<VehicleCommandReceiveTrigger> = mutableListOf(VehicleCommandReceiveTrigger("010C"))
 ) : ReceiveBlockBaseController(
     name = name,
     timeoutMs = timeoutMs,
@@ -56,11 +56,11 @@ class ReceiveVehicleCommandsBlockController(
     restartOnUnmatch = restartOnUnmatch
 )
 
-internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
+internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
     override val typeName = "recv_vehicle_commands"
 
     override fun toJsonContent(block: BlockController): JSONObject {
-        val receive = block as ReceiveVehicleCommandsBlockController
+        val receive = block as VehicleCommandsReceiveBlockController
         return JSONObject().apply {
             put("name", receive.name)
             put("timeoutMs", receive.timeoutMs)
@@ -82,14 +82,14 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
     }
 
     override fun fromJson(content: JSONObject, id: Int): BlockController {
-        val commands = mutableListOf<ReceiveVehicleCommandTrigger>()
+        val commands = mutableListOf<VehicleCommandReceiveTrigger>()
         content.optJSONArray("commands")?.let { array ->
             for (index in 0 until array.length()) {
                 val item = array.optJSONObject(index) ?: continue
                 val command = item.optString("command").trim()
                 if (command.isNotEmpty()) {
                     commands.add(
-                        ReceiveVehicleCommandTrigger(
+                        VehicleCommandReceiveTrigger(
                             command = command,
                             targetId = if (item.has("targetId")) item.optInt("targetId") else null,
                             enabled = item.optBoolean("enabled", true),
@@ -99,8 +99,8 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                 }
             }
         }
-        if (commands.isEmpty()) commands.add(ReceiveVehicleCommandTrigger("010C"))
-        return ReceiveVehicleCommandsBlockController(
+        if (commands.isEmpty()) commands.add(VehicleCommandReceiveTrigger("010C"))
+        return VehicleCommandsReceiveBlockController(
             name = content.optString("name", "Receive vehicle commands"),
             timeoutMs = content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
             match = content.optString("match", "exact"),
@@ -119,7 +119,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
     ): Boolean = ReceiveBlockBehavior.recvMatches(block, received, expectedText)
 
     override fun edit(block: BlockController) {
-        val receive = block as ReceiveVehicleCommandsBlockController
+        val receive = block as VehicleCommandsReceiveBlockController
         val context = receive.view?.context ?: return
         val controller = receive.view?.parentView?.model ?: return
         val routeTargets = controller.links
@@ -173,7 +173,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
             }
         }
 
-        fun addCommandRow(trigger: ReceiveVehicleCommandTrigger?) {
+        fun addCommandRow(trigger: VehicleCommandReceiveTrigger?) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, 8, 0, 8)
@@ -250,7 +250,7 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
             updateCommandRowsVisibility()
         }
 
-        receive.commands.ifEmpty { mutableListOf(ReceiveVehicleCommandTrigger("010C")) }.forEach(::addCommandRow)
+        receive.commands.ifEmpty { mutableListOf(VehicleCommandReceiveTrigger("010C")) }.forEach(::addCommandRow)
 
         val addCommand = Button(context).apply {
             setText(R.string.sim_custom_serial_script_receive_vehicle_commands_add)
@@ -392,13 +392,13 @@ internal object ReceiveVehicleCommandsBlockBehavior : BlockControllerBehavior {
                         null
                     } else {
                         val targetIndex = row.route.selectedItemPosition
-                        ReceiveVehicleCommandTrigger(
+                        VehicleCommandReceiveTrigger(
                             command = command,
                             targetId = if (rows.size > 1) routeTargets.getOrNull(targetIndex)?.id else null,
                             buttonLabel = row.buttonLabel.text.toString().trim()
                         )
                     }
-                }.toMutableList().ifEmpty { mutableListOf(ReceiveVehicleCommandTrigger("010C")) }
+                }.toMutableList().ifEmpty { mutableListOf(VehicleCommandReceiveTrigger("010C")) }
 
                 receive.onDataChanged()
             }

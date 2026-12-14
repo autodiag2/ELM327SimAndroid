@@ -32,7 +32,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
-open class VehicleCommandBlockController(
+open class VehicleCommandSendBlockController(
     timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     text: String = "",
     interpretEscapes: Boolean = false,
@@ -122,15 +122,15 @@ internal fun customSignalConfigToJson(config: CustomSignalConfig, forceObd: Bool
     put("messageType", if (forceObd) "OBD" else config.messageType)
 }
 
-internal object VehicleCommandBlockBehavior : BlockControllerBehavior {
+internal object VehicleCommandSendBlockBehavior : BlockControllerBehavior {
     override val typeName = "vehicle_command"
-    override fun toJsonContent(block: BlockController) = (block as VehicleCommandBlockController).let { obd -> JSONObject().apply {
+    override fun toJsonContent(block: BlockController) = (block as VehicleCommandSendBlockController).let { obd -> JSONObject().apply {
         put("name", obd.name); put("timeoutMs", obd.timeoutMs); put("text", obd.text); put("interpret_esc", obd.interpretEscapes)
         obd.customSignal?.let { put("signalValue", obd.signalValue); put("customSignal", customSignalConfigToJson(it)) }
     } }
     override fun fromJson(content: JSONObject, id: Int): BlockController {
         val config = content.optJSONObject("customSignal")?.let { customSignalConfigFromJson(it, forceObd = false) }
-        return VehicleCommandBlockController(
+        return VehicleCommandSendBlockController(
             timeoutMs = content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS),
             name = content.optString("name", "Vehicle command"),
             text = content.optString("text", ""),

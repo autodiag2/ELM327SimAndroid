@@ -81,7 +81,7 @@ abstract class BlockController(
     enum class Type {
         DELAY,
         RECV,
-        RECV_VEHICLE_COMMANDS,
+        VEHICLE_COMMANDS_RECEIVE,
         SEND,
         CONTAINER,
         ECU,
@@ -109,8 +109,8 @@ abstract class BlockController(
             is SignalMultiplexerBlockController -> Type.SIGNAL_MULTIPLEXER
             is CustomSignalBlockController -> Type.CUSTOM_SIGNAL
             is SignalSendBlockController -> Type.SEND_SIGNAL
-            is VehicleCommandBlockController -> Type.VEHICLE_COMMAND
-            is ReceiveVehicleCommandsBlockController -> Type.RECV_VEHICLE_COMMANDS
+            is VehicleCommandSendBlockController -> Type.VEHICLE_COMMAND_SEND
+            is VehicleCommandsReceiveBlockController -> Type.VEHICLE_COMMAND_SENDS_RECEIVE
             is ReceiveBlockController -> Type.RECV
             is SendBlockController -> Type.SEND
             is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
@@ -328,8 +328,8 @@ typealias ClientConnectedBlockController = com.github.autodiag2.elm327emu.sim.se
 typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ClientDisconnectedBlockController
 typealias ReceiveBlockBaseController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockBaseController
 typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockController
-typealias ReceiveVehicleCommandsBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveVehicleCommandsBlockController
-typealias ReceiveVehicleCommandTrigger = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveVehicleCommandTrigger
+typealias VehicleCommandsReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandsReceiveBlockController
+typealias VehicleCommandReceiveTrigger = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandReceiveTrigger
 typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SendBlockController
 typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ContainerBlockController
 typealias EcuContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.EcuContainerBlockController
@@ -340,7 +340,7 @@ typealias AndBlockController = com.github.autodiag2.elm327emu.sim.serial.block.A
 typealias OrBlockController = com.github.autodiag2.elm327emu.sim.serial.block.OrBlockController
 typealias XorBlockController = com.github.autodiag2.elm327emu.sim.serial.block.XorBlockController
 typealias NotBlockController = com.github.autodiag2.elm327emu.sim.serial.block.NotBlockController
-typealias VehicleCommandBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandBlockController
+typealias VehicleCommandSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandSendBlockController
 typealias SignalSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SignalSendBlockController
 typealias CustomSignalBlockController = com.github.autodiag2.elm327emu.sim.serial.block.CustomSignalBlockController
 typealias SignalMultiplexerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SignalMultiplexerBlockController
