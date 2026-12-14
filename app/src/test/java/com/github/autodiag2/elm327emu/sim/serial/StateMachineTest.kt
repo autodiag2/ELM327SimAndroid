@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
 import kotlinx.coroutines.Dispatchers
