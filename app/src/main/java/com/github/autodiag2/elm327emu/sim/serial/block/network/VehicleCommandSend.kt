@@ -92,7 +92,8 @@ open class VehicleCommandSendBlockController(
     open override fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController>,
-        valueExpressionEvaluator: SignalValueExpressionEvaluator?
+        valueExpressionEvaluator: SignalValueExpressionEvaluator?,
+        requestedObdCommands: List<String>?
     ): ByteArray {
         val base = buildBaseVehicleCommandPayload(interpolate)
         val config = customSignal ?: return base
