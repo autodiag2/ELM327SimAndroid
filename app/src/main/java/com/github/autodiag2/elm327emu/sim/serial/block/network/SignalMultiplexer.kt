@@ -33,12 +33,16 @@ class SignalMultiplexerBlockController(name: String = "Signal multiplexer", time
     TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id), VehicleCommandPayload {
     var linkValidationError: String? = null
     var linkValidationErrorFromAttempt: Boolean = false
+    var optimizeMultipleObdPids: Boolean = false
     override fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController>,
-        valueExpressionEvaluator: SignalValueExpressionEvaluator?
+        valueExpressionEvaluator: SignalValueExpressionEvaluator?,
+        requestedObdCommands: List<String>?
     ): ByteArray = SignalResponseMerger.merge(
-        signalSources.map { it.toSignalMergeSource(interpolate, valueExpressionEvaluator) }
+        signalSources.map { it.toSignalMergeSource(interpolate, valueExpressionEvaluator) },
+        optimizeMultipleObdPids,
+        requestedObdCommands
     )
 }
 
@@ -46,9 +50,12 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
     override val typeName = "signal_multiplexer"
     override fun toJsonContent(block: BlockController) = (block as SignalMultiplexerBlockController).let { mux -> JSONObject().apply {
         put("name", mux.name); put("timeoutMs", mux.timeoutMs); put("text", ""); put("interpret_esc", false)
+        put("optimizeMultipleObdPids", mux.optimizeMultipleObdPids)
     } }
     override fun fromJson(content: JSONObject, id: Int) =
-        SignalMultiplexerBlockController(content.optString("name", "Signal multiplexer"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id)
+        SignalMultiplexerBlockController(content.optString("name", "Signal multiplexer"), content.optInt("timeoutMs", DEFAULT_TIMEOUT_MS), id = id).apply {
+            optimizeMultipleObdPids = content.optBoolean("optimizeMultipleObdPids", false)
+        }
     override fun edit(block: BlockController) { with(block as SignalMultiplexerBlockController) {
 
         val context = view!!.context
@@ -71,6 +78,10 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             setText(timeoutMs.toString())
             hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
         }
+        val optimizeMultipleObdPidsInput = CheckBox(context).apply {
+            setText(R.string.sim_custom_serial_script_signal_multiplexer_optimize_multiple_pids)
+            isChecked = optimizeMultipleObdPids
+        }
         val targetsLabel = TextView(context).apply {
             setText(R.string.sim_custom_serial_script_signal_multiplexer_targets)
         }
@@ -89,6 +100,7 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             setText(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
         })
         layout.addView(timeoutInput)
+        layout.addView(optimizeMultipleObdPidsInput)
         layout.addView(targetsLabel)
         layout.addView(targets)
         layout.addView(error)
@@ -100,6 +112,7 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
                     context.getString(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
                 }
                 timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                optimizeMultipleObdPids = optimizeMultipleObdPidsInput.isChecked
                 linkValidationError = null
                 linkValidationErrorFromAttempt = false
                 onDataChanged()
