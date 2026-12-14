@@ -334,7 +334,7 @@ open class BlockView(
                     value + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
             }
-            is VehicleCommandBlockController -> {
+            is VehicleCommandSendBlockController -> {
                 val config = content.customSignal
                 if (config == null) {
                     content.text
@@ -346,7 +346,7 @@ open class BlockView(
                         config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
             }
-            is ReceiveVehicleCommandsBlockController -> content.commands.joinToString("\n") { it.command }
+            is VehicleCommandsReceiveBlockController -> content.commands.joinToString("\n") { it.command }
             is ReceiveBlockBaseController -> content.text
             is LogBlockController -> content.text
             is VariableWriteBlockController -> content.variableName + " = " + content.valueExpression
@@ -372,7 +372,7 @@ open class BlockView(
         val content = contentModel()
         if (block is ContainerBlockController) return
 
-        val receiveVehicleCommands = content as? ReceiveVehicleCommandsBlockController
+        val vehicleCommandsReceive = content as? VehicleCommandsReceiveBlockController
         titleTextPaint.set(textPaint)
         titleTextPaint.color = getThemeColor(android.R.attr.textColor)
         summaryTextPaint.set(textPaint)
@@ -393,8 +393,8 @@ open class BlockView(
             )
             return
         }
-        if (receiveVehicleCommands != null && receiveVehicleCommands.commands.size > 1) {
-            val labels = receiveVehicleCommandButtonLabels(receiveVehicleCommands)
+        if (vehicleCommandsReceive != null && vehicleCommandsReceive.commands.size > 1) {
+            val labels = vehicleCommandsReceiveButtonLabels(vehicleCommandsReceive)
             width = getButtonGridWidth(labels, content.name)
             cachedTitleLayout = createWrappedTextLayout(
                 content.name,
@@ -660,7 +660,7 @@ open class BlockView(
             if (contentModel() is PathRouterBlockController) {
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
             } else if (
-                (contentModel() as? ReceiveVehicleCommandsBlockController)?.commands?.size?.let { it > 1 } == true
+                (contentModel() as? VehicleCommandsReceiveBlockController)?.commands?.size?.let { it > 1 } == true
             ) {
                 drawReceiveVehicleCommandsContent(canvas, nodeWorldPos, textColor)
             } else {
@@ -817,7 +817,7 @@ open class BlockView(
     private fun getPathRouterButtonLabels(): List<String> =
         getPathRouterTargets().mapIndexed { index, target -> pathRouterButtonLabel(target, index) }
 
-    private fun receiveVehicleCommandButtonLabels(receive: ReceiveVehicleCommandsBlockController): List<String> =
+    private fun vehicleCommandsReceiveButtonLabels(receive: VehicleCommandsReceiveBlockController): List<String> =
         receive.commands.map { trigger -> trigger.buttonLabel.ifBlank { trigger.command } }
 
     private fun getButtonGridColumnCount(buttonCount: Int): Int =
@@ -883,8 +883,8 @@ open class BlockView(
     }
 
     private fun getReceiveVehicleCommandButtonBounds(index: Int): RectF? {
-        val receive = contentModel() as? ReceiveVehicleCommandsBlockController ?: return null
-        val labels = receiveVehicleCommandButtonLabels(receive)
+        val receive = contentModel() as? VehicleCommandsReceiveBlockController ?: return null
+        val labels = vehicleCommandsReceiveButtonLabels(receive)
         if (labels.size <= 1) return null
         val nodeWorldPos = getWorldCoords()
         val top = nodeWorldPos.y + 24f +
@@ -908,7 +908,7 @@ open class BlockView(
                     if (getPathRouterButtonBounds(index)?.contains(worldX, worldY) == true) return index
                 }
             }
-            is ReceiveVehicleCommandsBlockController -> {
+            is VehicleCommandsReceiveBlockController -> {
                 for (index in content.commands.indices) {
                     if (getReceiveVehicleCommandButtonBounds(index)?.contains(worldX, worldY) == true) return index
                 }
@@ -923,8 +923,8 @@ open class BlockView(
                 val target = getPathRouterTargets().getOrNull(index) ?: return
                 parentView.model?.togglePathRouterPath(content, target.id)
             }
-            is ReceiveVehicleCommandsBlockController -> {
-                parentView.model?.toggleReceiveVehicleCommand(content, index)
+            is VehicleCommandsReceiveBlockController -> {
+                parentView.model?.toggleVehicleCommandsReceive(content, index)
             }
         }
     }
@@ -934,8 +934,8 @@ open class BlockView(
         nodeWorldPos: Coordinates,
         textColor: Int
     ) {
-        val receive = contentModel() as? ReceiveVehicleCommandsBlockController ?: return
-        val labels = receiveVehicleCommandButtonLabels(receive)
+        val receive = contentModel() as? VehicleCommandsReceiveBlockController ?: return
+        val labels = vehicleCommandsReceiveButtonLabels(receive)
         if (labels.size <= 1) return
         val commandTextPaint = TextPaint(textPaint).apply {
             color = textColor

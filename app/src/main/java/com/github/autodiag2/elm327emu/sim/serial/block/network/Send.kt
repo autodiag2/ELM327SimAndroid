@@ -86,7 +86,7 @@ internal fun editSendBlock(block: BlockController) {
             visibility = android.view.View.GONE
         }
 
-        if (this is VehicleCommandBlockController) {
+        if (this is VehicleCommandSendBlockController) {
             initial_text_label.setText(R.string.sim_custom_serial_script_vehicle_command_payload)
             layout.addView(hexValidationError, layout.indexOfChild(initial_text) + 1)
 
@@ -135,7 +135,7 @@ internal fun editSendBlock(block: BlockController) {
         }
         (layout as LinearLayout).addView(escapesExpressionLabel)
         layout.addView(escapesExpression)
-        val isVehicleCommand = this is VehicleCommandBlockController
+        val isVehicleCommand = this is VehicleCommandSendBlockController
         if (isVehicleCommand) {
             escapes.visibility = android.view.View.GONE
             escapesExpressionLabel.visibility = android.view.View.GONE
@@ -150,7 +150,7 @@ internal fun editSendBlock(block: BlockController) {
         val dialog = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
                 when (this) {
-                    is VehicleCommandBlockController -> R.string.sim_custom_serial_script_block_name_vehicle_command
+                    is VehicleCommandSendBlockController -> R.string.sim_custom_serial_script_block_name_vehicle_command
                     else -> R.string.sim_custom_serial_script_send
                 }
             )
@@ -161,7 +161,7 @@ internal fun editSendBlock(block: BlockController) {
 
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (this is VehicleCommandBlockController && validateHexPayload(initial_text.text.toString(), allowExpressions = true) != null) {
+                if (this is VehicleCommandSendBlockController && validateHexPayload(initial_text.text.toString(), allowExpressions = true) != null) {
                     val error = validateHexPayload(initial_text.text.toString(), allowExpressions = true)
                     hexValidationError.text = when (error) {
                         HexAsciiValidationError.EMPTY ->

@@ -49,7 +49,7 @@ class CustomSignalBlockController(
     signalValue: Double = 0.0,
     customSignal: CustomSignalConfig = CustomSignalConfig(),
     var signalValueExpression: String = "\$input"
-) : VehicleCommandBlockController(
+) : VehicleCommandSendBlockController(
     timeoutMs = timeoutMs,
     name = name,
     text = text,

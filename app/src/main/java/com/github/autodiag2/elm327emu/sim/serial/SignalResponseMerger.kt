@@ -303,7 +303,7 @@ fun BlockController.toSignalMergeSource(
                 if (isObdServiceResponse(baseline)) "OBD" else "VEHICLE_COMMAND"
             )
         }
-        is VehicleCommandBlockController -> {
+        is VehicleCommandSendBlockController -> {
             val config = customSignal
                 ?: throw SignalMergeException(
                     SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_only_signal_sources)
