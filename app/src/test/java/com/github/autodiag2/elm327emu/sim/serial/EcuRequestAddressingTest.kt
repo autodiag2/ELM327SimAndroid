@@ -276,6 +276,16 @@ class EcuRequestAddressingTest {
             0x7E8L,
             EcuAddressParser.selectResponseAddress("", "", can11.queryAddress, can11.addressKind, can11.protocol)
         )
+        assertTrue(EcuAddressParser.matchesConfiguredAddresses(
+            "F1", "79A", can11.queryAddress, can11.ecuAddress, can11.addressKind, can11.protocol
+        ))
+        assertEquals(
+            0x79AL,
+            EcuAddressParser.selectResponseAddress("F1", "79A", can11.queryAddress, can11.addressKind, can11.protocol)
+        )
+        assertTrue(EcuAddressParser.matchesConfiguredAddresses(
+            "7DF", "", can11.queryAddress, can11.ecuAddress, can11.addressKind, can11.protocol
+        ))
 
         val can29 = EcuRequestAddressing.fromElmState(
             protocol = 7,
