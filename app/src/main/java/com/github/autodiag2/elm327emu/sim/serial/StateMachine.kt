@@ -2435,17 +2435,19 @@ internal fun extractCanIsoTpSingleFramePayload(
         val requestContext = currentAtshAddressContext()
         val emittedResponses = mutableSetOf<Pair<String, List<Byte>>>()
 
-        fun outputHandlerFor(path: Path): (ByteArray) -> Unit = { response ->
+        fun outputHandlerFor(path: Path): (ByteArray) -> Unit {
             val endpoint = responseEndpoint(path.block, requestContext)
-            val key = endpoint to response.toList()
-            if (emittedResponses.add(key)) {
-                if (onOutput != null) {
-                    onOutput(response.copyOf())
+            return { response ->
+                val key = endpoint to response.toList()
+                if (emittedResponses.add(key)) {
+                    if (onOutput != null) {
+                        onOutput(response.copyOf())
+                    } else {
+                        recvQueue.put(response.copyOf())
+                    }
                 } else {
-                    recvQueue.put(response.copyOf())
+                    logDebug("EXEC RECV SUPPRESS DUPLICATE RESPONSE endpoint=$endpoint")
                 }
-            } else {
-                logDebug("EXEC RECV SUPPRESS DUPLICATE RESPONSE endpoint=$endpoint")
             }
         }
 
