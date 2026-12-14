@@ -283,4 +283,29 @@ class SignalResponseMergerTest {
         assertEquals(255.0, range.second, 1e-5)
     }
 
+
+    @Test
+    fun rejectsRequestsContainingMoreThanSixPidsEvenWhenOnlySixSignalsAreLinked() {
+        val sources = (0 until 6).map { pid ->
+            SignalMergeSource(
+                "pid-$pid",
+                byteArrayOf(0x41, pid.toByte(), 0x01),
+                byteArrayOf(0x41, pid.toByte(), 0x00),
+                byteArrayOf(0, 0, 0xFF.toByte())
+            )
+        }
+
+        val issue = SignalResponseMerger.incompatibility(
+            sources,
+            optimizeMultipleObdPids = true,
+            requestedObdCommands = (0..6).map { pid -> "01%02X".format(pid) }
+        )
+
+        assertNotNull(issue)
+        assertEquals(
+            R.string.sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids,
+            issue!!.messageResId
+        )
+    }
+
 }
