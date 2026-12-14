@@ -270,12 +270,12 @@ class StateMachine(
     ) {
         if (block is ContainerBlockController) {
             val container = block
+            val failedChildren = mutableListOf<BlockController>()
             val result =
                 run {
                     var atLeastOneInProgress = false
                     var allSuccess = true
                     var atLeastOneFailed = false
-                    val failedChildren = mutableListOf<BlockController>()
 
                     for (childId in container.children) {
                         val child = resolveBlock(childId)
@@ -1984,7 +1984,7 @@ class StateMachine(
                             advance(path)
                         }
                         BlockController.State.FAILED -> {
-                            setBlockState(block, BlockController.State.FAILED)
+                            setBlockFailed(block, gateFailureReason(block))
                             advance(path)
                         }
                         null -> {
@@ -2362,7 +2362,9 @@ internal fun extractCanIsoTpSingleFramePayload(
         return if (receive is ReceiveVehicleCommandsBlockController) {
             val expected = receive.commands
                 .filter { it.enabled }
-                .joinToString(", ") { it.command }
+                .joinToString(", ") {
+                    runCatching { expressionEngine.interpolate(it.command) }.getOrDefault(it.command)
+                }
                 .ifBlank { getString(R.string.sim_custom_serial_script_failure_reason_no_enabled_commands) }
             getString(
                 R.string.sim_custom_serial_script_failure_reason_vehicle_command_mismatch,
@@ -2372,7 +2374,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         } else {
             getString(
                 R.string.sim_custom_serial_script_failure_reason_receive_mismatch,
-                receive.text,
+                runCatching { expressionEngine.interpolate(receive.text) }.getOrDefault(receive.text),
                 received
             )
         }

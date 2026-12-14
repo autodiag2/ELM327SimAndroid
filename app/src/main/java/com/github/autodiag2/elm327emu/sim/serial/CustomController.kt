@@ -292,6 +292,7 @@ class CustomController(
             block.resetState()
         }
         view?.refresh()
+        invalidateActionMenu()
     }
 
     // ------------ Listeners of view ------------
