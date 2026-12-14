@@ -202,7 +202,8 @@ class CustomController(
                             sources.map { it.toSignalMergeSource(
                                 interpolate = { expression -> expression },
                                 valueExpressionEvaluator = { _, _ -> 0.0 }
-                            ) }
+                            ) },
+                            multiplexer.optimizeMultipleObdPids
                         )
                     }
                 } catch (error: Exception) {
@@ -372,7 +373,8 @@ class CustomController(
                         sourceBlocks.map { it.toSignalMergeSource(
                                 interpolate = { expression -> expression },
                                 valueExpressionEvaluator = { _, _ -> 0.0 }
-                            ) }
+                            ) },
+                        multiplexer.optimizeMultipleObdPids
                     )
                 }
             } catch (error: Exception) {
