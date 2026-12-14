@@ -55,8 +55,6 @@
         <item
             android:id="@+id/logview_unselect_all"
             android:title="@string/logview_unselect_all" />
-
-
     </group>
 
     <group android:id="@+id/action_menu_group_sim_ecu_gui_default">
