@@ -98,7 +98,7 @@ abstract class BlockController(
         SHADOW,
         VARIABLE_WRITE,
         VARIABLE_CONTROLLER,
-        VEHICLE_COMMAND,
+        VEHICLE_COMMAND_SEND,
         SEND_SIGNAL,
         CUSTOM_SIGNAL,
         SIGNAL_MULTIPLEXER
