@@ -300,11 +300,12 @@ object SignalResponseMerger {
                 pid = source.baseline[1].toInt() and 0xFF,
                 frame = if (headerLength == 3) source.baseline[2].toInt() and 0xFF else null
             )
-            if (sourcesByKey.putIfAbsent(key, source) != null) {
+            if (key in sourcesByKey) {
                 throw SignalMergeException(
                     SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_duplicate_pid)
                 )
             }
+            sourcesByKey[key] = source
         }
 
         if (requestedObdCommands == null) return sources
