@@ -3,6 +3,7 @@ import kotlinx.coroutines.*
 import java.io.*
 import java.util.UUID
 import android.content.Context
+import android.content.pm.PackageManager
 import com.github.autodiag2.elm327emu.R
 import android.bluetooth.*
 import android.bluetooth.le.*
@@ -557,6 +558,16 @@ class BLEBridge(
         tpmsSensors: List<TpmsSensorAdvertisement>
     ) {
         stopIndependentAdvertisingSets()
+        if (
+            tpmsSensors.isNotEmpty() &&
+            service.checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            appendLog(
+                "This app cannot force a unique BLE address per TPMS advertising set. Android's system privacy policy is used; scanners may group the sensors under one address.",
+                LogLevel.WARNING
+            )
+        }
         val generation = synchronized(advertisingSetLock) {
             advertisingSetGeneration += 1
             advertisingSetGeneration
@@ -605,15 +616,21 @@ class BLEBridge(
         scanResponse: AdvertiseData
     ) {
         val label = position ?: "ELM327"
-        // Separate AdvertisingSet instances let Android use per-advertiser private addresses when adapter privacy supports it.
+        // Android controls advertiser addresses. The privileged system API can request a private
+        // address per TPMS set; ordinary app installs must rely on the device privacy policy.
         // Legacy PDUs preserve compatibility with existing ELM327 and TPMS scanners.
-        val parameters = AdvertisingSetParameters.Builder()
+        val parametersBuilder = AdvertisingSetParameters.Builder()
             .setLegacyMode(true)
             .setConnectable(connectable)
             .setScannable(connectable)
             .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
-            .build()
+
+        if (position != null) {
+            requestNonResolvableAddress(parametersBuilder, label)
+        }
+
+        val parameters = parametersBuilder.build()
 
         val callback = object : AdvertisingSetCallback() {
             override fun onAdvertisingSetStarted(
@@ -723,6 +740,42 @@ class BLEBridge(
                 "Unable to start BLE advertising set '$label': ${e.message}",
                 LogLevel.ERROR
             )
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun requestNonResolvableAddress(
+        parametersBuilder: AdvertisingSetParameters.Builder,
+        label: String
+    ): Boolean {
+        if (
+            service.checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+
+        return try {
+            val setter = parametersBuilder.javaClass.getMethod(
+                "setOwnAddressType",
+                Int::class.javaPrimitiveType
+            )
+            try {
+                setter.invoke(parametersBuilder, 2)
+            } catch (_: Exception) {
+                setter.invoke(parametersBuilder, 1)
+                appendLog(
+                    "BLE '$label': non-resolvable private addresses are unsupported; requested resolvable private address instead.",
+                    LogLevel.WARNING
+                )
+            }
+            true
+        } catch (e: Exception) {
+            appendLog(
+                "Unable to request a private BLE address for '$label': ${e.message}",
+                LogLevel.WARNING
+            )
+            false
         }
     }
 
