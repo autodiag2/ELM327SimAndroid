@@ -3,6 +3,7 @@ package com.github.autodiag2.elm327emu.sim.ecu
 import android.view.LayoutInflater
 import android.widget.Button
 import android.widget.EditText
+import android.widget.Toast
 import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.libautodiag
@@ -44,8 +45,16 @@ class EcuReplayView(context: Context) : EcuView(context) {
         }
         findViewById<Button>(R.id.sim_ecu_replay_import_file).setOnClickListener {
             val activity = context as MainActivity
-            activity.launchJsonPicker { text ->
-                onPaste.invoke(text)
+            activity.launchJsonPicker { result ->
+                result.onSuccess { text ->
+                    onPaste.invoke(text)
+                }.onFailure { error ->
+                    Toast.makeText(
+                        context,
+                        error.localizedMessage ?: "Failed to read file",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
         findViewById<Button>(R.id.sim_ecu_replay_format).setOnClickListener {
