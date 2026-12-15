@@ -494,11 +494,11 @@ class BLEBridge(
                 return
             }
         }
-        scope.launch(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             advertiser = service.btAdapter.bluetoothLeAdvertiser ?: run {
                 appendLog(getString(R.string.log_ble_advertiser_null), LogLevel.DEBUG)
                 appendLog(getString(R.string.log_ble_peripherical_mode_error), LogLevel.ERROR)
-                return@launch
+                return@withContext
             }
 
             val btManager = service.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -509,7 +509,7 @@ class BLEBridge(
                 logDebug("XXX: Add service elm")
                 if (elmService == null || !addGattService(elmService)) {
                     logDebug("elm service null or failed to add elm service")
-                    return@launch
+                    return@withContext
                 }
             }
             if (tpmsService.enabled) {
