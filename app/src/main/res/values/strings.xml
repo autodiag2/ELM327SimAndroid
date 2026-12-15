@@ -675,7 +675,9 @@
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">The query address format does not match the configured protocols.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">The response address format does not match the configured protocols.</string>
     <string name="sim_custom_serial_script_advanced">Advanced</string>
-    <string name="sim_custom_serial_script_signal_value_expression">Value expression</string>
+    <string name="sim_custom_serial_script_signal_value_expression">Signal expansion</string>
+    <string name="sim_custom_serial_script_signal_value_expression_manual_range_warning">This expression cannot be inverted automatically. Set the signal minimum and maximum manually.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_preview">Merged response preview</string>
     <string name="sim_custom_serial_script_signal_byte_order">Byte order</string>
     <string name="sim_custom_serial_script_signal_byte_order_big">Big-endian</string>
     <string name="sim_custom_serial_script_signal_byte_order_little">Little-endian</string>
