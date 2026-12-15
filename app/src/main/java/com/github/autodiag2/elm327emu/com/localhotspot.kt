@@ -352,8 +352,10 @@ public class LocalHotspotManager(
             context: Context? = null
         ): HotspotIpResult {
             try {
-                context?.let { appContext ->
-                    findPublicHotspotIp(appContext.applicationContext, preferCommonIp)?.let { return it }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    context?.let { appContext ->
+                        findPublicHotspotIp(appContext.applicationContext, preferCommonIp)?.let { return it }
+                    }
                 }
 
                 when (getRootStatus()) {
