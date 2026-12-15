@@ -42,10 +42,21 @@ Available with [releases](https://github.com/autodiag2/ELM327SimAndroid/releases
 **Compatibility**: The application supports Android 5.1 (API 22) and newer. However, the embedded Godot engine requires Android 7.0 (API 24) or later, so Godot-based features are available only on devices running Android 7.0+. For older devices prefer `com.github.autodiag2.elm327emu.apk`. For full featured app prefer `com.github.autodiag2.elm327emu-full.apk`.
 
 ## Dev
-See [this](/doc/DEV.md)
+Retrieve the app
+```bash
+git clone --depth=1 https://github.com/autodiag2/ELM327SimAndroid/ && \
+ cd ELM327SimAndroid && \
+ git submodule update --init --recursive --depth=1
+```
+Compile the app
+```bash
+./gradlew assembleDebug
+```
+**Note:** this app need ndk to build
 
 ## Contributing
- - This app is open to contributions, also if you want to help the app to grow you can participate to internal tests for google play (send a mail at autodiag@netcourrier.com with your google account mail).
+This app is open to contributions, also if you want to help the app to grow you can participate to internal tests for google play (send a mail at autodiag@netcourrier.com with your google account mail).  
+It is free and open source and will remain forever.
 
 ## Credits
  - [Godot-Advanced-Vehicle](https://github.com/Dechode/Godot-Advanced-Vehicle) for the car sim view
