@@ -586,7 +586,7 @@ class BLEBridge(
         }
 
         appendLog(
-            "Starting independent BLE advertising sets: ELM327=\${elmEnabled}, TPMS sensors=\${tpmsSensors.size}",
+            "Starting independent BLE advertising sets: ELM327=${elmEnabled}, TPMS sensors=${tpmsSensors.size}",
             LogLevel.INFO
         )
     }
@@ -650,7 +650,7 @@ class BLEBridge(
                     try {
                         advertiser.stopAdvertisingSet(this)
                     } catch (e: Exception) {
-                        logDebug("Unable to stop stale advertising set '$label': \${e.message}")
+                        logDebug("Unable to stop stale advertising set '$label': ${e.message}")
                     }
                     return
                 }
@@ -660,7 +660,7 @@ class BLEBridge(
                         advertisingSet.setAdvertisingData(data)
                     } catch (e: Exception) {
                         appendLog(
-                            "Unable to apply pending advertisement for '$label': \${e.message}",
+                            "Unable to apply pending advertisement for '$label': ${e.message}",
                             LogLevel.ERROR
                         )
                     }
@@ -713,7 +713,7 @@ class BLEBridge(
                 }
             }
             appendLog(
-                "Unable to start BLE advertising set '$label': \${e.message}",
+                "Unable to start BLE advertising set '$label': ${e.message}",
                 LogLevel.ERROR
             )
         }
@@ -735,7 +735,7 @@ class BLEBridge(
                 advertisingSet.setAdvertisingData(data)
             } catch (e: Exception) {
                 appendLog(
-                    "Unable to update TPMS \${sensor.position} advertising data: \${e.message}",
+                    "Unable to update TPMS ${sensor.position} advertising data: ${e.message}",
                     LogLevel.ERROR
                 )
             }
@@ -762,7 +762,7 @@ class BLEBridge(
             try {
                 advertiser.stopAdvertisingSet(callback)
             } catch (e: Exception) {
-                logDebug("Unable to stop advertising set: \${e.message}")
+                logDebug("Unable to stop advertising set: ${e.message}")
             }
         }
     }
