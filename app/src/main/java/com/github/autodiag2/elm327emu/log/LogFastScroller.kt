@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.roundToInt
 
@@ -30,6 +31,7 @@ internal class LogFastScroller(context: Context) : View(context) {
     private val thumbBounds = RectF()
     private val minimumThumbHeight = 44f * density
     private var recyclerView: RecyclerView? = null
+    private var observedAdapter: RecyclerView.Adapter<*>? = null
     private var dragging = false
     private var touchOffset = 0f
 
@@ -37,17 +39,38 @@ internal class LogFastScroller(context: Context) : View(context) {
     var onDragEnd: (() -> Unit)? = null
 
     private data class ScrollMetrics(
-        val range: Int,
-        val extent: Int,
-        val offset: Int,
-        val maxOffset: Int,
+        val maxPosition: Int,
+        val positionFraction: Float,
         val thumbHeight: Float
     )
 
+    private val adapterObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onChanged() = scheduleVisibilityUpdate()
+
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) =
+            scheduleVisibilityUpdate()
+
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) =
+            scheduleVisibilityUpdate()
+
+        override fun onItemRangeChanged(positionStart: Int, itemCount: Int) =
+            scheduleVisibilityUpdate()
+    }
+
     fun attachTo(recyclerView: RecyclerView) {
         this.recyclerView = recyclerView
+        observedAdapter?.unregisterAdapterDataObserver(adapterObserver)
+        observedAdapter = recyclerView.adapter
+        observedAdapter?.registerAdapterDataObserver(adapterObserver)
         updateVisibility()
         invalidate()
+    }
+
+    private fun scheduleVisibilityUpdate() {
+        post {
+            updateVisibility()
+            invalidate()
+        }
     }
 
     fun updateVisibility() {
@@ -69,18 +92,13 @@ internal class LogFastScroller(context: Context) : View(context) {
 
         val thumbHeight = metrics.thumbHeight.coerceAtMost(trackHeight)
         val travel = trackHeight - thumbHeight
-        val fraction = if (metrics.maxOffset > 0) {
-            metrics.offset.toFloat() / metrics.maxOffset
-        } else {
-            0f
-        }
-        val thumbTop = top + travel * fraction.coerceIn(0f, 1f)
-        val centerX = width - 3f * density
+        val thumbTop = top + travel * metrics.positionFraction
+        val centerX = width - 6f * density
         trackBounds.set(centerX - 1f * density, top, centerX + 1f * density, bottom)
         thumbBounds.set(
-            centerX - 3.5f * density,
+            centerX - 4f * density,
             thumbTop,
-            centerX + 3.5f * density,
+            centerX + 4f * density,
             thumbTop + thumbHeight
         )
         return true
@@ -88,22 +106,42 @@ internal class LogFastScroller(context: Context) : View(context) {
 
     private fun scrollMetrics(): ScrollMetrics? {
         val rv = recyclerView ?: return null
-        if ((rv.adapter?.itemCount ?: 0) == 0) return null
-        val range = rv.computeVerticalScrollRange()
-        val extent = rv.computeVerticalScrollExtent()
-        val maxOffset = range - extent
-        if (maxOffset <= 0 || height <= 16f * density) return null
+        val adapter = rv.adapter ?: return null
+        val layoutManager = rv.layoutManager as? LinearLayoutManager ?: return null
+        val itemCount = adapter.itemCount
+        if (itemCount == 0 || (!rv.canScrollVertically(-1) && !rv.canScrollVertically(1))) {
+            return null
+        }
+
+        val firstPosition = layoutManager.findFirstVisibleItemPosition()
+        val lastPosition = layoutManager.findLastVisibleItemPosition()
+        if (firstPosition == RecyclerView.NO_POSITION || lastPosition < firstPosition) {
+            return null
+        }
+
+        val visibleCount = (lastPosition - firstPosition + 1).coerceAtLeast(1)
+        val maxPosition = (itemCount - visibleCount).coerceAtLeast(1)
+        val firstView = layoutManager.findViewByPosition(firstPosition)
+        val firstViewHeight = firstView?.height ?: 0
+        val firstViewProgress = if (firstViewHeight > 0) {
+            (-firstView.top).coerceIn(0, firstViewHeight).toFloat() / firstViewHeight
+        } else {
+            0f
+        }
+        val positionFraction = (
+            (firstPosition + firstViewProgress) / maxPosition.toFloat()
+        ).coerceIn(0f, 1f)
 
         val top = 8f * density
         val trackHeight = height - 16f * density
-        val thumbHeight = (trackHeight * extent.toFloat() / range)
+        if (trackHeight <= 0f) return null
+        val thumbHeight = (trackHeight * visibleCount.toFloat() / itemCount)
             .coerceAtLeast(minimumThumbHeight)
             .coerceAtMost(trackHeight)
+
         return ScrollMetrics(
-            range = range,
-            extent = extent,
-            offset = rv.computeVerticalScrollOffset().coerceIn(0, maxOffset),
-            maxOffset = maxOffset,
+            maxPosition = maxPosition,
+            positionFraction = positionFraction,
             thumbHeight = thumbHeight
         )
     }
@@ -117,8 +155,8 @@ internal class LogFastScroller(context: Context) : View(context) {
         thumbPaint.alpha = if (dragging) 255 else 190
         canvas.drawRoundRect(trackBounds, trackBounds.width() / 2f, trackBounds.width() / 2f, trackPaint)
 
-        val thumbWidth = if (dragging) 11f * density else 7f * density
-        val centerX = width - 3f * density
+        val thumbWidth = if (dragging) 12f * density else 8f * density
+        val centerX = width - 6f * density
         thumbBounds.left = centerX - thumbWidth / 2f
         thumbBounds.right = centerX + thumbWidth / 2f
         canvas.drawRoundRect(
@@ -131,6 +169,7 @@ internal class LogFastScroller(context: Context) : View(context) {
 
     private fun scrollToTouchPosition(y: Float) {
         val rv = recyclerView ?: return
+        val layoutManager = rv.layoutManager as? LinearLayoutManager ?: return
         val metrics = scrollMetrics() ?: return
         if (!updateBounds(metrics)) return
 
@@ -140,10 +179,9 @@ internal class LogFastScroller(context: Context) : View(context) {
         if (travel <= 0f) return
 
         val thumbTop = (y - touchOffset).coerceIn(trackTop, trackBottom - metrics.thumbHeight)
-        val fraction = (thumbTop - trackTop) / travel
-        val targetOffset = (fraction * metrics.maxOffset).roundToInt()
-        val currentOffset = rv.computeVerticalScrollOffset()
-        rv.scrollBy(0, targetOffset - currentOffset)
+        val fraction = ((thumbTop - trackTop) / travel).coerceIn(0f, 1f)
+        val targetPosition = (fraction * metrics.maxPosition).roundToInt()
+        layoutManager.scrollToPositionWithOffset(targetPosition, 0)
         invalidate()
     }
 
@@ -187,5 +225,12 @@ internal class LogFastScroller(context: Context) : View(context) {
     override fun performClick(): Boolean {
         super.performClick()
         return true
+    }
+
+    override fun onDetachedFromWindow() {
+        observedAdapter?.unregisterAdapterDataObserver(adapterObserver)
+        observedAdapter = null
+        recyclerView = null
+        super.onDetachedFromWindow()
     }
 }
