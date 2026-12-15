@@ -11,6 +11,7 @@
     <string name="log_btnClear">Effacer le journal</string>
     <string name="log_btnUp">↑</string>
     <string name="log_btnDown">↓</string>
+    <string name="log_fast_scroll">Faire défiler le journal</string>
     <string name="log_search_hint">texte, binaires ex. 4100 ...</string>
     <string name="logview_search">Rechercher</string>
     <string name="logview_download">Enregistrer</string>
