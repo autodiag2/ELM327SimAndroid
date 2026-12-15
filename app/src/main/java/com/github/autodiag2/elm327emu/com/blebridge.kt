@@ -363,7 +363,6 @@ class BLEBridge(
                 }
                 val indication = tpmsService.getIndicationCharacteristic(characteristic.uuid)
                 if (indication != null && device.address in tpmsIndicationsEnabled) {
-                    indication.value = tpmsResponse
                     notifyIndicationCompat(device, indication, tpmsResponse)
                 }
                 appendLog(
