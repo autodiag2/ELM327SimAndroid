@@ -359,7 +359,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 activeBase = null
                 slider.isEnabled = false
                 valueLabel.setText(R.string.sim_custom_serial_script_signal_invalid_configuration)
-                preview.setText(R.string.sim_custom_serial_script_signal_expression_not_invertible)
+                preview.setText(R.string.sim_custom_serial_script_signal_value_expression_not_invertible)
                 return false
             }
             val (config, validation) = parsedConfig()
@@ -458,7 +458,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             }
             if (range == null) {
                 expressionRangeValid = false
-                valueExpressionError.setText(R.string.sim_custom_serial_script_signal_expression_not_invertible)
+                valueExpressionError.setText(R.string.sim_custom_serial_script_signal_value_expression_not_invertible)
                 refreshPreview()
                 return
             }
