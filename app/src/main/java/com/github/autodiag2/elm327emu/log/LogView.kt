@@ -206,7 +206,7 @@ class LogView(
 
         val rv = findViewById<RecyclerView>(R.id.rvLogs)
         val logContentContainer = findViewById<FrameLayout>(R.id.log_content_container)
-        val fastScrollerWidth = (40 * resources.displayMetrics.density).toInt()
+        val fastScrollerWidth = (24 * resources.displayMetrics.density).toInt()
         rv.setPaddingRelative(
             rv.paddingStart,
             rv.paddingTop,
@@ -233,6 +233,7 @@ class LogView(
         )
         fastScroller.attachTo(rv)
         rv.viewTreeObserver.addOnGlobalLayoutListener {
+            fastScroller.updateVisibility()
             updateLayoutMetrics(rv)
         }
 
@@ -251,6 +252,7 @@ class LogView(
 
         rv.layoutManager = LinearLayoutManager(context)
         rv.adapter = logAdapter
+        fastScroller.updateVisibility()
         logAdapter.onEntryLongPress = { entryId ->
             if (rv.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
                 logAdapter.toggleEntrySelection(entryId)
@@ -285,6 +287,7 @@ class LogView(
                 if (dy < 0) {
                     stickToBottom = false
                 }
+                fastScroller.updateVisibility()
                 fastScroller.invalidate()
                 showOverlayButtons()
             }
@@ -476,6 +479,7 @@ class LogView(
                 logAdapter.notifyChanged(result.entry)
             }
         }
+        fastScroller.updateVisibility()
         fastScroller.invalidate()
         updateMatchNavigationState()
         if (searchText.isNotBlank()) {
