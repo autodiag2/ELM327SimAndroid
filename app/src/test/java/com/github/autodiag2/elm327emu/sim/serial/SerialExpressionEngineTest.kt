@@ -79,6 +79,18 @@ class SerialExpressionEngineTest {
             setOf("input", "offset"),
             expressionVariableReferences("\$input * 256 + \$offset")
         )
+        assertEquals(
+            setOf("input"),
+            expressionVariableReferences("\${input} * 256")
+        )
+    }
+
+    @Test
+    fun rejectsInversionWhenExpressionUsesOtherVariables() {
+        val engine = SerialExpressionEngine(mutableMapOf("offset" to 4), { "\\r\\n" })
+
+        assertEquals(null, engine.invertInput("\$input * 256 + \$offset", 128.0))
+        assertEquals(0.5, engine.invertInput("\${input} * 256", 128.0)!!, 1e-8)
     }
 
     @Test
