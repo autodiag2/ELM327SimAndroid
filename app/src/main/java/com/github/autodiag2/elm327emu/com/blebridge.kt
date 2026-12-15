@@ -43,6 +43,8 @@ class BLEBridge(
 ) : Bridge(emuProvider = emuProvider, scope = scope, service = service, LOG_TAG = "BLE", listener = listener) {
     private val prefs = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     private val requestQueue = Channel<PendingRequest>(Channel.UNLIMITED)
+    private var originalBluetoothAdapterName: String? = null
+    private var tpmsBluetoothNameOverrideActive = false
 
     // Client Characteristic Configuration Descriptor
     private lateinit var gattServer: BluetoothGattServer
@@ -475,6 +477,56 @@ class BLEBridge(
         }
     }
 
+    private fun updateBluetoothAdapterNameForTpms(sensors: List<TpmsSensorAdvertisement>) {
+        val requiredName = sensors.firstNotNullOfOrNull { it.advertisedLocalName } ?: run {
+            restoreBluetoothAdapterName()
+            return
+        }
+
+        try {
+            if (!tpmsBluetoothNameOverrideActive) {
+                originalBluetoothAdapterName = service.btAdapter.name
+                tpmsBluetoothNameOverrideActive = true
+            }
+            if (service.btAdapter.name != requiredName && !service.btAdapter.setName(requiredName)) {
+                appendLog(
+                    "Unable to set the Bluetooth local name to '$requiredName'; Type G discovery may fail.",
+                    LogLevel.ERROR
+                )
+            }
+        } catch (e: Exception) {
+            appendLog(
+                "Unable to configure the Bluetooth local name for TPMS: ${e.message}",
+                LogLevel.ERROR
+            )
+        }
+    }
+
+    private fun restoreBluetoothAdapterName() {
+        if (!tpmsBluetoothNameOverrideActive) return
+        val name = prefs.getString("com_bt_name", null)
+            ?.takeIf { it.isNotBlank() }
+            ?: originalBluetoothAdapterName
+        try {
+            if (name != null && service.btAdapter.isEnabled && service.btAdapter.name != name) {
+                if (!service.btAdapter.setName(name)) {
+                    appendLog(
+                        "Unable to restore the Bluetooth local name '$name'.",
+                        LogLevel.WARNING
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            appendLog(
+                "Unable to restore the Bluetooth local name: ${e.message}",
+                LogLevel.WARNING
+            )
+        } finally {
+            originalBluetoothAdapterName = null
+            tpmsBluetoothNameOverrideActive = false
+        }
+    }
+
     fun isElmEnabled(): Boolean {
         return prefs.getBoolean("com_ble_elm_enabled", DEFAULT_ENABLED)
     }
@@ -537,6 +589,7 @@ class BLEBridge(
             appendLog(getString(R.string.log_ble_advertising_starting), LogLevel.DEBUG)
             val tpmsSensors = tpmsService.getSensors()
             val firstTpmsFrame = tpmsSensors.firstOrNull()
+            updateBluetoothAdapterNameForTpms(tpmsSensors)
             if (
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 service.btAdapter.isMultipleAdvertisementSupported
@@ -584,6 +637,7 @@ class BLEBridge(
                 generation,
                 null,
                 true,
+                true,
                 advertiseData,
                 scanResponse
             )
@@ -591,12 +645,18 @@ class BLEBridge(
 
         if (tpmsService.enabled) {
             tpmsSensors.forEach { sensor ->
+                val scanResponse = AdvertiseData.Builder().apply {
+                    if (sensor.advertisedLocalName != null) {
+                        setIncludeDeviceName(true)
+                    }
+                }.build()
                 startIndependentAdvertisingSet(
                     generation,
                     sensor.position,
                     tpmsService.connectable,
+                    tpmsService.connectable || sensor.advertisedLocalName != null,
                     sensor.toAdvertiseData(),
-                    AdvertiseData.Builder().build()
+                    scanResponse
                 )
             }
         }
@@ -612,6 +672,7 @@ class BLEBridge(
         generation: Long,
         position: String?,
         connectable: Boolean,
+        scannable: Boolean,
         advertiseData: AdvertiseData,
         scanResponse: AdvertiseData
     ) {
@@ -622,7 +683,7 @@ class BLEBridge(
         val parametersBuilder = AdvertisingSetParameters.Builder()
             .setLegacyMode(true)
             .setConnectable(connectable)
-            .setScannable(connectable)
+            .setScannable(scannable)
             .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
 
@@ -871,8 +932,11 @@ class BLEBridge(
             if ( elmEnabled ) {
                 builder.addServiceUuid(ParcelUuid(elm327Service.ELM_SERVICE_UUID))
             } else {
-                if ( tpmsSensor != null ) {
+                if (tpmsSensor != null) {
                     tpmsSensor.addTo(builder)
+                    if (tpmsSensor.advertisedLocalName != null) {
+                        builder.setIncludeDeviceName(true)
+                    }
                 }
             }
             val advData = builder.build()
@@ -884,6 +948,9 @@ class BLEBridge(
             }
             if (tpmsService.enabled && tpmsSensor != null) {
                 tpmsSensor.addTo(scanRespBuilder)
+                if (tpmsSensor.advertisedLocalName != null) {
+                    scanRespBuilder.setIncludeDeviceName(true)
+                }
             }
             if ( elmEnabled || tpmsService.enabled ) {
                 delay(onAdvertisingDataChangedRestartMs)
@@ -964,6 +1031,7 @@ class BLEBridge(
                 LogLevel.DEBUG
             )
         }
+        restoreBluetoothAdapterName()
         clearNotificationQueue()
         notificationJob?.cancel()
         notificationJob = null
