@@ -1642,19 +1642,17 @@ class StateMachine(
         requestContext: EcuRequestAddressContext
     ): String {
         val ecu = findEcuContainer(block) ?: return "receive:${block.id}"
-        val kind = EcuAddressParser.expectedKindForProtocol(requestContext.protocol)
-        val address = EcuAddressParser.selectResponseAddress(
-            ecu.queryAddresses,
-            ecu.responseAddress,
-            requestContext.queryAddress,
-            kind,
-            requestContext.protocol
-        )
-        return if (address != null) {
-            "${kind.name}:$address"
-        } else {
-            "ecu:${ecu.id}"
+        val endpoint = EcuAddressParser.expectedKindForProtocol(requestContext.protocol)?.let { kind ->
+            val address = EcuAddressParser.selectResponseAddress(
+                ecu.queryAddresses,
+                ecu.responseAddress,
+                requestContext.queryAddress,
+                kind,
+                requestContext.protocol
+            )
+            address?.let { "${kind.name}:$it" }
         }
+        return endpoint ?: "ecu:${ecu.id}"
     }
 
     private fun currentAtshAddressContext(): EcuRequestAddressContext {
