@@ -48,6 +48,40 @@ class SerialExpressionEngineTest {
     }
 
     @Test
+    fun invertsAffineSignalExpressions() {
+        val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+
+        assertEquals(0.0, engine.invertInput("\$input * 256", 0.0)!!, 1e-8)
+        assertEquals(255.99609375, engine.invertInput("\$input * 256", 65535.0)!!, 1e-8)
+        assertEquals(10.0, engine.invertInput("\$input - 10", 0.0)!!, 1e-8)
+        assertEquals(65545.0, engine.invertInput("\$input - 10", 65535.0)!!, 1e-8)
+        assertEquals(32767.5, engine.invertInput("\$input * 2", 65535.0)!!, 1e-8)
+    }
+
+    @Test
+    fun invertsDecreasingExpression() {
+        val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+
+        assertEquals(255.0, engine.invertInput("255 - \$input", 0.0)!!, 1e-8)
+        assertEquals(0.0, engine.invertInput("255 - \$input", 255.0)!!, 1e-8)
+    }
+
+    @Test
+    fun rejectsNonMonotonicExpressionInversion() {
+        val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+
+        assertEquals(null, engine.invertInput("\$input * \$input", 16.0))
+    }
+
+    @Test
+    fun findsReferencedExpressionVariables() {
+        assertEquals(
+            setOf("input", "offset"),
+            expressionVariableReferences("\$input * 256 + \$offset")
+        )
+    }
+
+    @Test
     fun evaluatesPlainTextAsString() {
         val engine = SerialExpressionEngine(mutableMapOf("name" to "ELM"), { "\r\n" })
 
