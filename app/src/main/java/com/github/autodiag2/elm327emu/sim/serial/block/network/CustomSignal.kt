@@ -557,10 +557,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 conventionRow,
                 minMaxRow,
                 stepRow,
-                timeoutRow,
-                valueExpressionInput,
-                valueExpressionError,
-                conventionRow
+                timeoutRow
             )
         )
 
