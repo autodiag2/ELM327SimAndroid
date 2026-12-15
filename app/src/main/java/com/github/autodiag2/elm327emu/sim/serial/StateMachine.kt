@@ -1643,16 +1643,14 @@ class StateMachine(
     ): String {
         val ecu = findEcuContainer(block) ?: return "receive:${block.id}"
         val kind = EcuAddressParser.expectedKindForProtocol(requestContext.protocol)
-        val address = kind?.let {
-            EcuAddressParser.selectResponseAddress(
-                ecu.queryAddresses,
-                ecu.responseAddress,
-                requestContext.queryAddress,
-                it,
-                requestContext.protocol
-            )
-        }
-        return if (address != null && kind != null) {
+        val address = EcuAddressParser.selectResponseAddress(
+            ecu.queryAddresses,
+            ecu.responseAddress,
+            requestContext.queryAddress,
+            kind,
+            requestContext.protocol
+        )
+        return if (address != null) {
             "${kind.name}:$address"
         } else {
             "ecu:${ecu.id}"
