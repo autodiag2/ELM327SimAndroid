@@ -341,4 +341,28 @@ class SignalResponseMergerTest {
         assertEquals(null, inverseSignalValueExpressionStep("\$input * 256 + \$offset"))
     }
 
+
+    @Test
+    fun previewsSignalExpansionWhenBuildingMultiplexerPayload() {
+        val signal = CustomSignalBlockController(
+            text = "AABB0000",
+            signalValue = 0.5,
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 65535.0 / 256.0,
+                step = 1.0 / 256.0,
+                byteOffset = 2,
+                bitLength = 16
+            ),
+            signalValueExpression = "\$input * 256"
+        )
+
+        val source = signal.toSignalMergeSource({ it })
+
+        assertArrayEquals(
+            byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0x00, 0x80.toByte()),
+            SignalResponseMerger.merge(listOf(source))
+        )
+    }
+
 }
