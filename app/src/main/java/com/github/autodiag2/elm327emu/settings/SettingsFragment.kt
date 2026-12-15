@@ -5,6 +5,7 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -120,9 +121,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private var hotspotManager: LocalHotspotManager? = null
 
-    private companion object {
-        const val REQUEST_BLUETOOTH_CONNECT = 1001
-    }
+    private val bluetoothConnectPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted && isAdded) {
+                showPairedBluetoothDevices()
+            }
+        }
 
     override fun onResume() {
         super.onResume()
@@ -174,10 +178,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 Manifest.permission.BLUETOOTH_CONNECT
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.BLUETOOTH_CONNECT),
-                REQUEST_BLUETOOTH_CONNECT
-            )
+            bluetoothConnectPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
             return
         }
 
