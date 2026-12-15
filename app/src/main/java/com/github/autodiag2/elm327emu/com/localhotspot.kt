@@ -308,6 +308,7 @@ public class LocalHotspotManager(
                 val request = NetworkRequest.Builder()
                     .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                     .addCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK)
+                    .setIncludeOtherUidNetworks(true)
                     .build()
                 connectivityManager.registerNetworkCallback(
                     request,
