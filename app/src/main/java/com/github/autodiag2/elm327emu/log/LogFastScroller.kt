@@ -132,7 +132,7 @@ internal class LogFastScroller(context: Context) : View(context) {
             (firstPosition + firstViewProgress) / maxPosition.toFloat()
         ).coerceIn(0f, 1f)
 
-        val trackHeight = height - 16f * density
+        val trackHeight = rv.height - 16f * density
         if (trackHeight <= 0f) return null
         val thumbHeight = (trackHeight * visibleCount.toFloat() / itemCount)
             .coerceAtLeast(minimumThumbHeight)
