@@ -60,7 +60,7 @@ It is free and open source and will remain forever.
 
 ## Credits
  - [Godot-Advanced-Vehicle](https://github.com/Dechode/Godot-Advanced-Vehicle) for the car sim view
- - TPMS simulators:
+ - TPMS advertising:
     - https://github.com/pankajsammal/jktyre_treel_esp32_oled
     - https://github.com/andi38/TPMS
     - https://github.com/ra6070/BLE-TPMS
