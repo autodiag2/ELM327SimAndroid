@@ -207,10 +207,10 @@ class LogView(
         val rv = findViewById<RecyclerView>(R.id.rvLogs)
         val logContentContainer = findViewById<FrameLayout>(R.id.log_content_container)
         val fastScrollerWidth = (40 * resources.displayMetrics.density).toInt()
-        rv.setPadding(
-            rv.paddingLeft,
+        rv.setPaddingRelative(
+            rv.paddingStart,
             rv.paddingTop,
-            rv.paddingRight + fastScrollerWidth,
+            rv.paddingEnd + fastScrollerWidth,
             rv.paddingBottom
         )
         fastScroller = LogFastScroller(context).apply {
