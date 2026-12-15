@@ -564,7 +564,9 @@
     <string name="sim_custom_serial_script_ecu_request_protocol_mismatch">Le format de l’adresse de requête ne correspond pas aux protocoles configurés.</string>
     <string name="sim_custom_serial_script_ecu_response_protocol_mismatch">Le format de l’adresse de réponse ne correspond pas aux protocoles configurés.</string>
     <string name="sim_custom_serial_script_advanced">Avancé</string>
-    <string name="sim_custom_serial_script_signal_value_expression">Expression de valeur</string>
+    <string name="sim_custom_serial_script_signal_value_expression">Expansion du signal</string>
+    <string name="sim_custom_serial_script_signal_value_expression_manual_range_warning">Cette expression ne peut pas être inversée automatiquement. Définissez manuellement les limites minimale et maximale du signal.</string>
+    <string name="sim_custom_serial_script_signal_multiplexer_preview">Aperçu de la réponse fusionnée</string>
     <string name="sim_custom_serial_script_signal_byte_order">Ordre des octets</string>
     <string name="sim_custom_serial_script_signal_byte_order_big">Big-endian</string>
     <string name="sim_custom_serial_script_signal_byte_order_little">Little-endian</string>
