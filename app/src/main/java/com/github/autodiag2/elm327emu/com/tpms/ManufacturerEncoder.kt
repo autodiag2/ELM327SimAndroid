@@ -75,7 +75,10 @@ interface TpmsManufacturerEncoder {
     val id: String
     val displayName: String
     val connectable: Boolean get() = false
+    val advertisedLocalName: String? get() = null
     fun encode(reading: TpmsReading, sensorId: ByteArray): TpmsSensorFrame
+    fun encode(reading: TpmsReading, sensorId: ByteArray, position: String): TpmsSensorFrame =
+        encode(reading, sensorId)
     fun createGattProfiles(
         position: String,
         initialReading: TpmsReading
@@ -175,11 +178,23 @@ class ZeepinTp630Encoder : TpmsManufacturerEncoder {
     override val id = "zeepin_tp630"
     override val displayName = "ZEEPIN / TP630"
 
-    override fun encode(reading: TpmsReading, sensorId: ByteArray): TpmsSensorFrame {
+    override fun encode(reading: TpmsReading, sensorId: ByteArray): TpmsSensorFrame =
+        encode(reading, sensorId, "FL")
+
+    override fun encode(
+        reading: TpmsReading,
+        sensorId: ByteArray,
+        position: String
+    ): TpmsSensorFrame {
         require(sensorId.size == 3) { "ZEEPIN sensorId must contain exactly 3 bytes" }
-        val sensorIndex = sensorId[2].toInt() and 0xFF
-        require(sensorIndex in 1..0x80) { "ZEEPIN sensor index must be between 1 and 128" }
-        val sensorNumber = 0x80 + sensorIndex - 1
+        val sensorNumber = when (position.uppercase()) {
+            "FL" -> 0x80
+            "FR" -> 0x81
+            "RL" -> 0x82
+            "RR" -> 0x83
+            "SP" -> 0x84
+            else -> throw IllegalArgumentException("Unsupported ZEEPIN sensor position: $position")
+        }
         val pressureMilliKpa = ((reading.pressureCentiPsi ?: reading.pressurePsi * 100) * PSI_TO_KPA * 10.0)
             .roundToLong().coerceIn(0L, 0xFFFFFFFFL)
         val temperatureCenti = (reading.temperatureCentiC ?: reading.temperatureC * 100)
@@ -192,7 +207,7 @@ class ZeepinTp630Encoder : TpmsManufacturerEncoder {
         putUInt32Le(payload, 6, pressureMilliKpa)
         putUInt32Le(payload, 10, temperatureCenti)
         payload[14] = reading.batteryPercent.coerceIn(0, 100).toByte()
-        payload[15] = reading.statusFlags.coerceIn(0, 255).toByte()
+        payload[15] = if (reading.statusFlags != 0) 0x01 else 0x00
         return TpmsSensorFrame(TpmsAdvertisingData.ManufacturerData(COMPANY_ID, payload))
     }
 
