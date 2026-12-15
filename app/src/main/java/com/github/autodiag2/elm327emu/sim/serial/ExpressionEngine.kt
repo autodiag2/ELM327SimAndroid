@@ -531,6 +531,7 @@ internal fun invertMonotonicInput(
         val middle = lower + (upper - lower) / 2.0
         if (middle == lower || middle == upper) return@repeat
         val middleValue = evaluate(middle) ?: return null
+        if (middleValue == output) return middle
         if (if (direction > 0) middleValue < output else middleValue > output) {
             lower = middle
         } else {
