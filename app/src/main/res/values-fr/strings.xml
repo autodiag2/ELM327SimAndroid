@@ -655,4 +655,7 @@
     <string name="sim_custom_serial_script_variable_controller_cycle_gears_hint">ex. 4</string>
     <string name="sim_custom_serial_script_variable_controller_expression_hint">ex. $input * 2</string>
     <string name="sim_custom_serial_script_auto_format">Mise en page automatique</string>
+    <string name="sim_custom_serial_script_show_sources">Afficher les sources</string>
+    <string name="sim_custom_serial_script_sources_title">Sources du script</string>
+    <string name="sim_custom_serial_script_sources_empty">Aucune source n’a été ajoutée à ce script.</string>
 </resources>
