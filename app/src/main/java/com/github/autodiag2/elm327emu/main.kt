@@ -873,6 +873,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onShowVariables()
                 true
             }
+            R.id.sim_custom_serial_script_show_sources -> {
+                service!!.sim.customSerialScreen.onShowSources()
+                true
+            }
             R.id.sim_custom_serial_script_auto_format -> {
                 service!!.sim.customSerialScreen.autoFormatScript()
                 true
