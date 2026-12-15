@@ -27,6 +27,7 @@ import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
+import com.github.autodiag2.elm327emu.sim.serial.localizedSignalMergeMessage
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class SignalMultiplexerBlockController(name: String = "Signal multiplexer", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
@@ -95,6 +96,34 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             setTextColor(android.graphics.Color.RED)
             visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
         }
+        val previewLabel = TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_signal_multiplexer_preview)
+        }
+        val preview = TextView(context).apply {
+            textSize = 13f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+        }
+        fun refreshPreview() {
+            val stateMachine = controller.stateMachine
+            val evaluator: SignalValueExpressionEvaluator = { expression, input ->
+                stateMachine.evaluateSignalValueExpression(expression, input)
+            }
+            val result = runCatching {
+                val mergeSources = sources.map {
+                    it.toSignalMergeSource(stateMachine::evaluateDisplayExpression, evaluator)
+                }
+                SignalResponseMerger.merge(
+                    mergeSources,
+                    optimizeMultipleObdPidsInput.isChecked
+                ).joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+            }
+            preview.text = result.getOrElse { failure ->
+                failure.localizedSignalMergeMessage(context)
+                    ?: context.getString(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
+            }
+        }
+        optimizeMultipleObdPidsInput.setOnCheckedChangeListener { _, _ -> refreshPreview() }
         layout.addView(nameInput)
         layout.addView(TextView(context).apply {
             setText(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
@@ -103,7 +132,10 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
         layout.addView(optimizeMultipleObdPidsInput)
         layout.addView(targetsLabel)
         layout.addView(targets)
+        layout.addView(previewLabel)
+        layout.addView(preview)
         layout.addView(error)
+        refreshPreview()
         android.app.AlertDialog.Builder(context)
             .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
             .setView(layout)
