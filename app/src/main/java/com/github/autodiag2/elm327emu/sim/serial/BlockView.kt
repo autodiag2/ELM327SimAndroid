@@ -209,6 +209,7 @@ open class BlockView(
         return textPaint.measureText(text)
     }
 
+    @Suppress("DEPRECATION")
     private fun createWrappedTextLayout(
         text: String,
         paint: TextPaint,
