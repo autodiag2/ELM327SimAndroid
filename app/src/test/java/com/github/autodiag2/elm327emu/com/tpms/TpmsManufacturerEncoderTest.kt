@@ -2,7 +2,6 @@ package com.github.autodiag2.elm327emu.com.tpms
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TpmsManufacturerEncoderTest {
