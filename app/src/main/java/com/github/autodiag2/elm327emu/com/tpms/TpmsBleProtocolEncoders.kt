@@ -8,7 +8,6 @@ object TpmsBleProtocolIds {
     val TYPE_C_SENSOR_ID = UUID.fromString("0000a82c-0000-1000-8000-00805f9b34fb")
     val TYPE_E_SENSOR_ID = UUID.fromString("0000a82e-0000-1000-8000-00805f9b34fb")
     val TYPE_F_SENSOR_ID = UUID.fromString("0000a82f-0000-1000-8000-00805f9b34fb")
-    val TYPE_G_SENSOR_ID = UUID.fromString("0000a829-0000-1000-8000-00805f9b34fb")
     val BEKUBEE_TPMS = UUID.fromString("0000a82a-0000-1000-8000-00805f9b34fb")
 }
 
@@ -184,6 +183,7 @@ class TpmsBleTypeFEncoder : TpmsManufacturerEncoder {
 class TpmsBleTypeGEncoder : TpmsManufacturerEncoder {
     override val id = "tpms_ble_g"
     override val displayName = "Ai TPMS AI-8000 Type G"
+    override val advertisedLocalName = "AI-8000"
 
     override fun encode(reading: TpmsReading, sensorId: ByteArray): TpmsSensorFrame {
         val absolutePressure = ((TpmsBleEncoding.psi(reading) + 14.696) * 10.0)
@@ -196,8 +196,7 @@ class TpmsBleTypeGEncoder : TpmsManufacturerEncoder {
         )
         return TpmsBleEncoding.companyFrame(
             TpmsBleEncoding.batteryStatusCompanyId(reading),
-            payload,
-            TpmsBleEncoding.idData(TpmsBleProtocolIds.TYPE_G_SENSOR_ID, sensorId)
+            payload
         )
     }
 }
