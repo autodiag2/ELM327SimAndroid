@@ -173,6 +173,9 @@
     <string name="sim_custom_serial_script_stop">Stop</string>
     <string name="sim_custom_serial_script_execution">Execution</string>
     <string name="sim_custom_serial_script_show_variables">Show variables</string>
+    <string name="sim_custom_serial_script_show_sources">Show sources</string>
+    <string name="sim_custom_serial_script_sources_title">Script sources</string>
+    <string name="sim_custom_serial_script_sources_empty">No sources have been added to this script.</string>
     <string name="sim_custom_serial_script_variables_title">Registered variables</string>
     <string name="sim_custom_serial_script_variables_empty">No variables have been registered or used yet.</string>
     <string name="sim_custom_serial_script_variable_value">%1$s = %2$s</string>
