@@ -54,6 +54,13 @@ class BLEBridge(
     private val elm327Service: Elm327Service = Elm327Service(service, scope)
     private val tpmsService: TpmsService = TpmsService(service, scope, ::onAdvertisingDataChanged)
     private val onAdvertisingDataChangedRestartMs = 100L
+    private val advertisingSetLock = Any()
+    private var advertisingSetGeneration = 0L
+    private var elmAdvertisingSet: AdvertisingSet? = null
+    private var elmAdvertisingSetCallback: AdvertisingSetCallback? = null
+    private val tpmsAdvertisingSets = mutableMapOf<String, AdvertisingSet>()
+    private val tpmsAdvertisingSetCallbacks = mutableMapOf<String, AdvertisingSetCallback>()
+    private val pendingTpmsAdvertisingData = mutableMapOf<String, AdvertiseData>()
 
     public fun updateTpmsSensorConfiguration() {
         tpmsService.updateSensorConfiguration()
@@ -529,15 +536,245 @@ class BLEBridge(
             appendLog(getString(R.string.log_ble_advertising_starting), LogLevel.DEBUG)
             val tpmsSensors = tpmsService.getSensors()
             val firstTpmsFrame = tpmsSensors.firstOrNull()
-            if (!service.btAdapter.isMultipleAdvertisementSupported) {
-                appendLog(getString(R.string.log_ble_advertising_not_supported), LogLevel.WARNING)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startIndependentAdvertisingSets(elmEnabled, tpmsSensors)
+            } else {
+                if (!service.btAdapter.isMultipleAdvertisementSupported) {
+                    appendLog(getString(R.string.log_ble_advertising_not_supported), LogLevel.WARNING)
+                }
+                onAdvertisingDataChanged(firstTpmsFrame)
             }
-            onAdvertisingDataChanged(firstTpmsFrame)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun startIndependentAdvertisingSets(
+        elmEnabled: Boolean,
+        tpmsSensors: List<TpmsSensorAdvertisement>
+    ) {
+        val generation = synchronized(advertisingSetLock) {
+            advertisingSetGeneration += 1
+            advertisingSetGeneration
+        }
+
+        if (elmEnabled) {
+            val advertiseData = AdvertiseData.Builder()
+                .addServiceUuid(ParcelUuid(elm327Service.ELM_SERVICE_UUID))
+                .build()
+            val scanResponse = AdvertiseData.Builder()
+                .setIncludeDeviceName(true)
+                .build()
+            startIndependentAdvertisingSet(
+                generation,
+                null,
+                true,
+                advertiseData,
+                scanResponse
+            )
+        }
+
+        if (tpmsService.enabled) {
+            tpmsSensors.forEach { sensor ->
+                startIndependentAdvertisingSet(
+                    generation,
+                    sensor.position,
+                    tpmsService.connectable,
+                    sensor.toAdvertiseData(),
+                    AdvertiseData.Builder().build()
+                )
+            }
+        }
+
+        appendLog(
+            "Starting independent BLE advertising sets: ELM327=\${elmEnabled}, TPMS sensors=\${tpmsSensors.size}",
+            LogLevel.INFO
+        )
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun startIndependentAdvertisingSet(
+        generation: Long,
+        position: String?,
+        connectable: Boolean,
+        advertiseData: AdvertiseData,
+        scanResponse: AdvertiseData
+    ) {
+        val label = position ?: "ELM327"
+        val parameters = AdvertisingSetParameters.Builder()
+            .setLegacyMode(true)
+            .setConnectable(connectable)
+            .setScannable(connectable)
+            .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
+            .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
+            .build()
+
+        val callback = object : AdvertisingSetCallback() {
+            override fun onAdvertisingSetStarted(
+                advertisingSet: AdvertisingSet?,
+                txPower: Int,
+                status: Int
+            ) {
+                if (status != AdvertisingSetCallback.ADVERTISE_SUCCESS || advertisingSet == null) {
+                    synchronized(advertisingSetLock) {
+                        if (generation == advertisingSetGeneration) {
+                            if (position == null) {
+                                elmAdvertisingSetCallback = null
+                            } else {
+                                tpmsAdvertisingSetCallbacks.remove(position)
+                            }
+                        }
+                    }
+                    appendLog(
+                        "BLE advertising set '$label' failed: status=$status",
+                        LogLevel.ERROR
+                    )
+                    return
+                }
+
+                var pendingData: AdvertiseData? = null
+                val accepted = synchronized(advertisingSetLock) {
+                    if (generation != advertisingSetGeneration) {
+                        false
+                    } else {
+                        if (position == null) {
+                            elmAdvertisingSet = advertisingSet
+                        } else {
+                            tpmsAdvertisingSets[position] = advertisingSet
+                            pendingData = pendingTpmsAdvertisingData.remove(position)
+                        }
+                        true
+                    }
+                }
+
+                if (!accepted) {
+                    try {
+                        advertiser.stopAdvertisingSet(this)
+                    } catch (e: Exception) {
+                        logDebug("Unable to stop stale advertising set '$label': \${e.message}")
+                    }
+                    return
+                }
+
+                pendingData?.let { data ->
+                    try {
+                        advertisingSet.setAdvertisingData(data)
+                    } catch (e: Exception) {
+                        appendLog(
+                            "Unable to apply pending advertisement for '$label': \${e.message}",
+                            LogLevel.ERROR
+                        )
+                    }
+                }
+                appendLog(
+                    "BLE advertising set '$label' started (txPower=$txPower dBm)",
+                    LogLevel.DEBUG
+                )
+            }
+
+            override fun onAdvertisingDataSet(
+                advertisingSet: AdvertisingSet,
+                status: Int
+            ) {
+                if (status != AdvertisingSetCallback.ADVERTISE_SUCCESS) {
+                    appendLog(
+                        "Unable to update BLE advertising data for '$label': status=$status",
+                        LogLevel.ERROR
+                    )
+                }
+            }
+        }
+
+        synchronized(advertisingSetLock) {
+            if (generation != advertisingSetGeneration) return
+            if (position == null) {
+                elmAdvertisingSetCallback = callback
+            } else {
+                tpmsAdvertisingSetCallbacks[position] = callback
+            }
+        }
+
+        try {
+            advertiser.startAdvertisingSet(
+                parameters,
+                advertiseData,
+                scanResponse,
+                null,
+                null,
+                callback
+            )
+        } catch (e: Exception) {
+            synchronized(advertisingSetLock) {
+                if (generation == advertisingSetGeneration) {
+                    if (position == null) {
+                        elmAdvertisingSetCallback = null
+                    } else {
+                        tpmsAdvertisingSetCallbacks.remove(position)
+                    }
+                }
+            }
+            appendLog(
+                "Unable to start BLE advertising set '$label': \${e.message}",
+                LogLevel.ERROR
+            )
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun updateTpmsAdvertisingSet(sensor: TpmsSensorAdvertisement) {
+        val data = sensor.toAdvertiseData()
+        val advertisingSet = synchronized(advertisingSetLock) {
+            val current = tpmsAdvertisingSets[sensor.position]
+            if (current == null) {
+                pendingTpmsAdvertisingData[sensor.position] = data
+            }
+            current
+        }
+
+        if (advertisingSet != null) {
+            try {
+                advertisingSet.setAdvertisingData(data)
+            } catch (e: Exception) {
+                appendLog(
+                    "Unable to update TPMS \${sensor.position} advertising data: \${e.message}",
+                    LogLevel.ERROR
+                )
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun stopIndependentAdvertisingSets() {
+        val callbacks = synchronized(advertisingSetLock) {
+            advertisingSetGeneration += 1
+            val active = buildList {
+                elmAdvertisingSetCallback?.let(::add)
+                addAll(tpmsAdvertisingSetCallbacks.values)
+            }
+            elmAdvertisingSet = null
+            elmAdvertisingSetCallback = null
+            tpmsAdvertisingSets.clear()
+            tpmsAdvertisingSetCallbacks.clear()
+            pendingTpmsAdvertisingData.clear()
+            active
+        }
+
+        callbacks.forEach { callback ->
+            try {
+                advertiser.stopAdvertisingSet(callback)
+            } catch (e: Exception) {
+                logDebug("Unable to stop advertising set: \${e.message}")
+            }
         }
     }
 
     suspend fun onAdvertisingDataChanged(tpmsSensor: TpmsSensorAdvertisement?) {
         logDebug("advertising data changed")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (tpmsSensor != null) {
+                updateTpmsAdvertisingSet(tpmsSensor)
+            }
+            return
+        }
         val elmEnabled = isElmEnabled()
         val settings = if (tpmsService.connectable) tpmsService.getSettings() else elm327Service.getSettings()
         val tpmsSettings = tpmsService.getSettings()
@@ -641,6 +878,9 @@ class BLEBridge(
     override fun stop() {
         elm327Service.stop()
         tpmsService.stop()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && this::advertiser.isInitialized) {
+            stopIndependentAdvertisingSets()
+        }
         try {
             advertiser.stopAdvertising(tpmsService.advertiseCallback)
         } catch (e: Exception) {
