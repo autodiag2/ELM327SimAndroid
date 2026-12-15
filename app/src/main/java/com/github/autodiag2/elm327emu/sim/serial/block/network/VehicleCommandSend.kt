@@ -65,9 +65,7 @@ open class VehicleCommandSendBlockController(
 
     open override fun updateSignalValue(value: Double) {
         val config = customSignal ?: return
-        val step = config.step.takeIf { it > 0.0 && it.isFinite() } ?: 1.0
-        val clamped = value.coerceIn(config.min, config.max)
-        signalValue = (config.min + kotlin.math.round((clamped - config.min) / step) * step).coerceIn(config.min, config.max)
+        signalValue = value.coerceIn(config.min, config.max)
         view?.parentView?.refresh()
     }
     fun buildBaseVehicleCommandPayload(interpolate: (String) -> String): ByteArray {
@@ -112,7 +110,9 @@ internal fun customSignalConfigFromJson(value: JSONObject, forceObd: Boolean = f
         .getOrDefault(SignalByteOrder.LITTLE_ENDIAN),
     bitOrder = runCatching { SignalBitOrder.valueOf(value.optString("bitOrder", "LSB0")) }
         .getOrDefault(SignalBitOrder.LSB0),
-    messageType = if (forceObd) "OBD" else value.optString("messageType", "VEHICLE_COMMAND")
+    messageType = if (forceObd) "OBD" else value.optString("messageType", "VEHICLE_COMMAND"),
+    valueRangeManual = value.optBoolean("valueRangeManual", false),
+    valueStepManual = value.optBoolean("valueStepManual", false)
 )
 
 internal fun customSignalConfigToJson(config: CustomSignalConfig, forceObd: Boolean = false) = JSONObject().apply {
@@ -121,6 +121,8 @@ internal fun customSignalConfigToJson(config: CustomSignalConfig, forceObd: Bool
     put("bitLength", config.bitLength); put("byteOrder", config.byteOrder.name)
     put("bitOrder", config.bitOrder.name)
     put("messageType", if (forceObd) "OBD" else config.messageType)
+    put("valueRangeManual", config.valueRangeManual)
+    put("valueStepManual", config.valueStepManual)
 }
 
 internal object VehicleCommandSendBlockBehavior : BlockControllerBehavior {
