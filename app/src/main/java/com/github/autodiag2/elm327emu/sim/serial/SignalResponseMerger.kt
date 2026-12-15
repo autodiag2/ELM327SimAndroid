@@ -44,6 +44,21 @@ internal fun evaluateSignalValueExpression(
             .evaluateDoubleWithInput(expression, input)
 }
 
+internal fun inverseSignalValueExpressionInput(
+    expression: String,
+    output: Double,
+    evaluator: SignalValueExpressionEvaluator? = null
+): Double? {
+    val normalized = expression.ifBlank { "\$input" }
+    val references = expressionVariableReferences(normalized)
+    if (references.isEmpty() || references.any { it != "input" }) return null
+    return invertMonotonicInput(output) { input ->
+        runCatching {
+            evaluateSignalValueExpression(normalized, input, evaluator)
+        }.getOrNull()?.takeIf { it.isFinite() }
+    }
+}
+
 internal fun inverseSignalValueExpressionRange(
     expression: String,
     bitLength: Int,
@@ -51,63 +66,36 @@ internal fun inverseSignalValueExpressionRange(
 ): Pair<Double, Double>? {
     if (bitLength !in 1..32) return null
     val maximumRaw = ((1L shl bitLength) - 1L).toDouble()
-    val evaluate: (Double) -> Double? = { input ->
-        runCatching {
-            evaluateSignalValueExpression(expression.ifBlank { "\$input" }, input, evaluator)
-        }.getOrNull()?.takeIf { it.isFinite() }
-    }
-    val below = evaluate(-1.0) ?: return null
-    val atZero = evaluate(0.0) ?: return null
-    val above = evaluate(1.0) ?: return null
-    val direction = when {
-        below < atZero && atZero < above -> 1
-        below > atZero && atZero > above -> -1
-        else -> return null
-    }
-
-    fun inverse(target: Double): Double? {
-        var radius = 1.0
-        var lower = -radius
-        var upper = radius
-        var lowerValue = evaluate(lower) ?: return null
-        var upperValue = evaluate(upper) ?: return null
-        while (if (direction > 0) lowerValue > target || upperValue < target else lowerValue < target || upperValue > target) {
-            radius *= 2.0
-            if (!radius.isFinite() || radius > 1.0e15) return null
-            lower = -radius
-            upper = radius
-            lowerValue = evaluate(lower) ?: return null
-            upperValue = evaluate(upper) ?: return null
-        }
-        repeat(100) {
-            val middle = lower + (upper - lower) / 2.0
-            val middleValue = evaluate(middle) ?: return null
-            if (if (direction > 0) middleValue < target else middleValue > target) {
-                lower = middle
-            } else {
-                upper = middle
-            }
-        }
-        return lower + (upper - lower) / 2.0
-    }
-
-    val first = inverse(0.0) ?: return null
-    val second = inverse(maximumRaw) ?: return null
-    val min = minOf(first, second)
-    val max = maxOf(first, second)
+    val first = inverseSignalValueExpressionInput(expression, 0.0, evaluator) ?: return null
+    val last = inverseSignalValueExpressionInput(expression, maximumRaw, evaluator) ?: return null
+    val min = minOf(first, last)
+    val max = maxOf(first, last)
     if (!min.isFinite() || !max.isFinite() || min >= max) return null
-    for (index in 0..32) {
-        val input = min + (max - min) * index / 32.0
-        val raw = evaluate(input) ?: return null
+
+    val direction = if (last > first) 1 else -1
+    var previous: Double? = null
+    for (index in 0..64) {
+        val input = min + (max - min) * index / 64.0
+        val raw = runCatching {
+            evaluateSignalValueExpression(expression.ifBlank { "\$input" }, input, evaluator)
+        }.getOrNull()?.takeIf { it.isFinite() } ?: return null
         if (raw < -1e-7 || raw > maximumRaw + 1e-7) return null
-        if (index > 0) {
-            val previousInput = min + (max - min) * (index - 1) / 32.0
-            val previous = evaluate(previousInput) ?: return null
-            if (direction > 0 && raw + 1e-7 < previous) return null
-            if (direction < 0 && raw - 1e-7 > previous) return null
+        previous?.let {
+            if (direction > 0 && raw + 1e-7 < it) return null
+            if (direction < 0 && raw - 1e-7 > it) return null
         }
+        previous = raw
     }
     return min to max
+}
+
+internal fun inverseSignalValueExpressionStep(
+    expression: String,
+    evaluator: SignalValueExpressionEvaluator? = null
+): Double? {
+    val zero = inverseSignalValueExpressionInput(expression, 0.0, evaluator) ?: return null
+    val one = inverseSignalValueExpressionInput(expression, 1.0, evaluator) ?: return null
+    return kotlin.math.abs(one - zero).takeIf { it.isFinite() && it > 0.0 }
 }
 
 internal fun isObdServiceResponse(payload: ByteArray): Boolean =
@@ -124,7 +112,9 @@ data class CustomSignalConfig(
     val bitLength: Int = 8,
     val byteOrder: SignalByteOrder = SignalByteOrder.BIG_ENDIAN,
     val bitOrder: SignalBitOrder = SignalBitOrder.MSB0,
-    val messageType: String = "VEHICLE_COMMAND"
+    val messageType: String = "VEHICLE_COMMAND",
+    val valueRangeManual: Boolean = false,
+    val valueStepManual: Boolean = false
 ) {
     private fun bitPosition(index: Int): Pair<Int, Int> {
         val absoluteBit = bitOffset + index
