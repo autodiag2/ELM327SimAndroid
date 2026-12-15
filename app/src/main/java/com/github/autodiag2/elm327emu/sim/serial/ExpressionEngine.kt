@@ -83,6 +83,11 @@ internal class SerialExpressionEngine(
         }
     }
 
+    fun invertInput(expression: String, output: Double): Double? =
+        invertMonotonicInput(output) { input ->
+            runCatching { evaluateDoubleWithInput(expression, input) }.getOrNull()
+        }
+
     fun evaluate(expression: String): Any? {
         val source = expression.trim()
         if (source.isEmpty()) return ""
@@ -477,4 +482,62 @@ internal class SerialExpressionEngine(
             throw ExpressionSyntaxException("Unterminated braced expression")
         }
     }
+}
+
+
+internal fun expressionVariableReferences(expression: String): Set<String> =
+    Regex("""(?<!\$)\$([A-Za-z_][A-Za-z0-9_]*)""")
+        .findAll(expression)
+        .map { it.groupValues[1].lowercase() }
+        .toSet()
+
+internal fun invertMonotonicInput(
+    output: Double,
+    evaluate: (Double) -> Double?
+): Double? {
+    if (!output.isFinite()) return null
+
+    val below = evaluate(-1.0) ?: return null
+    val atZero = evaluate(0.0) ?: return null
+    val above = evaluate(1.0) ?: return null
+    val direction = when {
+        below < atZero && atZero < above -> 1
+        below > atZero && atZero > above -> -1
+        else -> return null
+    }
+
+    var radius = 1.0
+    var lower = -radius
+    var upper = radius
+    var lowerValue = evaluate(lower) ?: return null
+    var upperValue = evaluate(upper) ?: return null
+
+    while (
+        if (direction > 0) lowerValue > output || upperValue < output
+        else lowerValue < output || upperValue > output
+    ) {
+        radius *= 2.0
+        if (!radius.isFinite() || radius > 1.0e15) return null
+        lower = -radius
+        upper = radius
+        lowerValue = evaluate(lower) ?: return null
+        upperValue = evaluate(upper) ?: return null
+    }
+
+    repeat(128) {
+        val middle = lower + (upper - lower) / 2.0
+        if (middle == lower || middle == upper) return@repeat
+        val middleValue = evaluate(middle) ?: return null
+        if (if (direction > 0) middleValue < output else middleValue > output) {
+            lower = middle
+        } else {
+            upper = middle
+        }
+    }
+
+    val result = lower + (upper - lower) / 2.0
+    val resolved = evaluate(result) ?: return null
+    val tolerance = maxOf(1.0e-7, kotlin.math.abs(output) * 1.0e-10)
+    if (kotlin.math.abs(resolved - output) > tolerance) return null
+    return result.takeIf { it.isFinite() }
 }
