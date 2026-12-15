@@ -4,13 +4,19 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.R
@@ -231,54 +237,110 @@ public class LocalHotspotManager(
             }
         }
 
+        @RequiresApi(35)
         private fun findPublicHotspotIp(context: Context, preferCommonIp: Boolean): HotspotIpResult? {
-            try {
-                if (Build.VERSION.SDK_INT >= 35) {
-                    val connectivityManager =
-                        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                    val candidates = connectivityManager.allNetworks.mapNotNull { network ->
-                        val capabilities = connectivityManager.getNetworkCapabilities(network)
-                            ?: return@mapNotNull null
-
-                        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK)
-                        ) {
-                            return@mapNotNull null
+            val connectivityManager =
+                context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val callbackThread = HandlerThread("HotspotNetworkDiscovery").apply { start() }
+            val candidates = linkedMapOf<String, Pair<String, List<String>>>()
+            val lock = Any()
+            val firstCandidate = CountDownLatch(1)
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                private fun update(network: Network) {
+                    val capabilities = connectivityManager.getNetworkCapabilities(network)
+                        ?: return
+                    if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                        !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK)
+                    ) {
+                        synchronized(lock) {
+                            candidates.remove(network.toString())
                         }
-
-                        val properties = connectivityManager.getLinkProperties(network)
-                            ?: return@mapNotNull null
-                        val interfaceName = properties.interfaceName ?: return@mapNotNull null
-                        val addresses = properties.linkAddresses.mapNotNull { linkAddress ->
-                            (linkAddress.address as? Inet4Address)?.takeIf {
-                                !it.isLoopbackAddress && !it.isLinkLocalAddress
-                            }?.hostAddress
-                        }.distinct()
-
-                        if (addresses.isEmpty()) null else interfaceName to addresses
+                        return
                     }
 
-                    if (candidates.size == 1) {
-                        val (interfaceName, addresses) = candidates.first()
-                        val commonIps = listOf(
-                            "192.168.0.10",
-                            "192.168.0.123",
-                            "192.168.1.10",
-                            "192.168.1.123"
-                        )
-                        val ip = if (preferCommonIp) {
-                            commonIps.firstOrNull { it in addresses } ?: addresses.first()
+                    val properties = connectivityManager.getLinkProperties(network)
+                        ?: return
+                    val interfaceName = properties.interfaceName ?: return
+                    val addresses = properties.linkAddresses.mapNotNull { linkAddress ->
+                        (linkAddress.address as? Inet4Address)?.takeIf {
+                            !it.isLoopbackAddress && !it.isLinkLocalAddress
+                        }?.hostAddress
+                    }.distinct()
+
+                    synchronized(lock) {
+                        if (addresses.isEmpty()) {
+                            candidates.remove(network.toString())
                         } else {
-                            addresses.first()
+                            candidates[network.toString()] = interfaceName to addresses
                         }
-                        return HotspotIpResult.Success(interfaceName, ip)
                     }
-
-                    if (candidates.size > 1) {
-                        return HotspotIpResult.MultipleApInterfaces(candidates.map { it.first })
+                    if (addresses.isNotEmpty()) {
+                        firstCandidate.countDown()
                     }
                 }
+
+                override fun onAvailable(network: Network) {
+                    update(network)
+                }
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities
+                ) {
+                    update(network)
+                }
+
+                override fun onLinkPropertiesChanged(
+                    network: Network,
+                    linkProperties: android.net.LinkProperties
+                ) {
+                    update(network)
+                }
+
+                override fun onLost(network: Network) {
+                    synchronized(lock) {
+                        candidates.remove(network.toString())
+                    }
+                }
+            }
+
+            try {
+                val request = NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK)
+                    .build()
+                connectivityManager.registerNetworkCallback(
+                    request,
+                    callback,
+                    Handler(callbackThread.looper)
+                )
+                firstCandidate.await(500, TimeUnit.MILLISECONDS)
+                Thread.sleep(100)
+
+                val matches = synchronized(lock) { candidates.values.toList() }
+                if (matches.size == 1) {
+                    val (interfaceName, addresses) = matches.first()
+                    val commonIps = listOf(
+                        "192.168.0.10",
+                        "192.168.0.123",
+                        "192.168.1.10",
+                        "192.168.1.123"
+                    )
+                    val ip = if (preferCommonIp) {
+                        commonIps.firstOrNull { it in addresses } ?: addresses.first()
+                    } else {
+                        addresses.first()
+                    }
+                    return HotspotIpResult.Success(interfaceName, ip)
+                }
+
+                if (matches.size > 1) {
+                    return HotspotIpResult.MultipleApInterfaces(matches.map { it.first })
+                }
             } catch (_: Throwable) {
+            } finally {
+                runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+                callbackThread.quitSafely()
             }
 
             return null
