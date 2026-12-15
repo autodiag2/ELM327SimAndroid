@@ -122,17 +122,17 @@ Recommended format:
 ~~~json
 {
   "sources": [
-  {
-    "title": "Vehicle service manual",
-    "url": "https://example.org/service-manual",
-    "date": "2024-06-01",
-    "accessed": "2026-12-15",
-    "author": "Vehicle manufacturer",
-    "type": "Service manual",
-    "vehicle": "Example model",
-    "description": "Diagnostic request and response reference",
-    "pages": "12-14"
-  }
+    {
+      "title": "Vehicle service manual",
+      "url": "https://example.org/service-manual",
+      "date": "2024-06-01",
+      "accessed": "2026-12-15",
+      "author": "Vehicle manufacturer",
+      "type": "Service manual",
+      "vehicle": "Example model",
+      "description": "Diagnostic request and response reference",
+      "pages": "12-14"
+    }
   ]
 }
 ~~~
