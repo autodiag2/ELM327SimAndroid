@@ -231,7 +231,6 @@ class LogView(
                 Gravity.END
             )
         )
-        fastScroller.attachTo(rv)
         rv.viewTreeObserver.addOnGlobalLayoutListener {
             fastScroller.updateVisibility()
             updateLayoutMetrics(rv)
@@ -252,7 +251,11 @@ class LogView(
 
         rv.layoutManager = LinearLayoutManager(context)
         rv.adapter = logAdapter
-        fastScroller.updateVisibility()
+        fastScroller.attachTo(rv)
+        fastScroller.post {
+            fastScroller.updateVisibility()
+            fastScroller.invalidate()
+        }
         logAdapter.onEntryLongPress = { entryId ->
             if (rv.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
                 logAdapter.toggleEntrySelection(entryId)
