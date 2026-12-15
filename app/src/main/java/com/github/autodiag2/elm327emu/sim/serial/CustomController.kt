@@ -608,6 +608,7 @@ class CustomController(
                         setTextIsSelectable(true)
                         autoLinkMask = Linkify.WEB_URLS
                         linksClickable = true
+                        Linkify.addLinks(this, Linkify.WEB_URLS)
                         movementMethod = LinkMovementMethod.getInstance()
                         setPadding(0, 0, 0, 4)
                     })
