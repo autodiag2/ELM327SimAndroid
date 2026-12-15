@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.text.InputType
+import android.text.method.LinkMovementMethod
+import android.text.util.Linkify
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.ArrayAdapter
@@ -89,6 +91,7 @@ class CustomController(
     private val replayToolbar = ReplayToolbar(service = service, this, scope)
     override val blocks = mutableListOf<BlockController>()
     override val links = mutableListOf<LinkController>()
+    var sources: JSONArray = JSONArray()
     val selectedBlocks = mutableSetOf<Int>()
     val selectedLinks = mutableSetOf<Pair<Int, Int>>()
 
@@ -571,6 +574,68 @@ class CustomController(
     }
 
 
+    fun onShowSources() {
+        val activity = view?.context as? MainActivity ?: return
+        val entries = parseScriptSources(sources)
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 16, 24, 16)
+        }
+
+        if (entries.isEmpty()) {
+            content.addView(TextView(activity).apply {
+                setText(R.string.sim_custom_serial_script_sources_empty)
+                textSize = 14f
+            })
+        } else {
+            entries.forEachIndexed { index, entry ->
+                content.addView(TextView(activity).apply {
+                    text = entry.title
+                    textSize = 18f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setPadding(0, if (index == 0) 0 else 16, 0, 8)
+                })
+                entry.fields.forEach { (label, value) ->
+                    content.addView(TextView(activity).apply {
+                        text = label
+                        textSize = 11f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        setPadding(0, 8, 0, 2)
+                    })
+                    content.addView(TextView(activity).apply {
+                        text = value
+                        textSize = 14f
+                        setTextIsSelectable(true)
+                        autoLinkMask = Linkify.WEB_URLS
+                        linksClickable = true
+                        movementMethod = LinkMovementMethod.getInstance()
+                        setPadding(0, 0, 0, 4)
+                    })
+                }
+                if (index < entries.lastIndex) {
+                    content.addView(View(activity).apply {
+                        setBackgroundColor(0x33000000)
+                    }, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(1)
+                    ).apply {
+                        topMargin = dp(12)
+                    })
+                }
+            }
+        }
+
+        val scroll = android.widget.ScrollView(activity).apply {
+            addView(content)
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.sim_custom_serial_script_sources_title)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+
     fun autoFormatScript() {
         if (feedbackIfRunning()) return
 
@@ -880,6 +945,7 @@ class CustomController(
         if ( ! feedbackIfRunning() ) {
             blocks.clear()
             links.clear()
+            sources = JSONArray()
             onUnselectAll()
     
             onDataChanged()
@@ -1863,6 +1929,11 @@ class CustomController(
             VERSION
         )
 
+        root.put(
+            "sources",
+            copyScriptSources(sources)
+        )
+
         val content =
             JSONObject()
 
@@ -2098,6 +2169,7 @@ class CustomController(
         /*
          * Replace the current script only after all references are valid.
          */
+        sources = copyScriptSources(desc.optJSONArray("sources"))
         blocks.clear()
         links.clear()
         onUnselectAll()
