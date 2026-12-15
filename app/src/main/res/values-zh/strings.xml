@@ -11,6 +11,7 @@
     <string name="log_btnClear">清除日志</string>
     <string name="log_btnUp">↑</string>
     <string name="log_btnDown">↓</string>
+    <string name="log_fast_scroll">滚动日志</string>
     <string name="log_search_hint">文本、二进制，例如 4100 ...</string>
     <string name="logview_search">搜索</string>
     <string name="logview_download">保存</string>
