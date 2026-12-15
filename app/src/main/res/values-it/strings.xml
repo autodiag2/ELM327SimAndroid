@@ -11,6 +11,7 @@
     <string name="log_btnClear">Cancella registro</string>
     <string name="log_btnUp">↑</string>
     <string name="log_btnDown">↓</string>
+    <string name="log_fast_scroll">Scorri il registro</string>
     <string name="log_search_hint">testo, binari es. 4100 ...</string>
     <string name="logview_search">Cerca</string>
     <string name="logview_download">Salva</string>

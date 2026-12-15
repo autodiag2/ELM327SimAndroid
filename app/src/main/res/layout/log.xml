@@ -37,15 +37,20 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- RecyclerView -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvLogs"
+        <FrameLayout
+            android:id="@+id/log_content_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:focusable="true"
-            android:scrollbars="vertical"
-            android:focusableInTouchMode="true" />
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvLogs"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:focusable="true"
+                android:scrollbars="none"
+                android:focusableInTouchMode="true" />
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Overlay buttons -->
@@ -57,7 +62,7 @@
         android:layout_gravity="end|bottom"
         android:padding="8dp"
         android:elevation="6dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="28dp"
         android:layout_marginBottom="8dp">
 
         <Button

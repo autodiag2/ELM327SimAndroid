@@ -311,7 +311,7 @@ class LogAdapter(
                     setMargins(
                         marginHorizontal,
                         marginVertical,
-                        marginHorizontal,
+                        (4 * density).toInt(),
                         marginVertical
                     )
                 }

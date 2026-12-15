@@ -11,6 +11,7 @@
     <string name="log_btnClear">Protokoll löschen</string>
     <string name="log_btnUp">↑</string>
     <string name="log_btnDown">↓</string>
+    <string name="log_fast_scroll">Im Protokoll blättern</string>
     <string name="log_search_hint">Text, Binärdaten z. B. 4100 ...</string>
     <string name="logview_search">Suchen</string>
     <string name="logview_download">Speichern</string>
