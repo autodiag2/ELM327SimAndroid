@@ -121,18 +121,18 @@ internal class LogFastScroller(context: Context) : View(context) {
 
         val visibleCount = (lastPosition - firstPosition + 1).coerceAtLeast(1)
         val maxPosition = (itemCount - visibleCount).coerceAtLeast(1)
-        val firstViewProgress = layoutManager.findViewByPosition(firstPosition)
-            ?.takeIf { it.height > 0 }
-            ?.let {
-                (-it.top).coerceIn(0, it.height).toFloat() / it.height
-            } ?: 0f
+        val scrollRange = rv.computeVerticalScrollRange()
+        val scrollExtent = rv.computeVerticalScrollExtent()
+        val maxOffset = scrollRange - scrollExtent
+        if (maxOffset <= 0) return null
+
         val positionFraction = (
-            (firstPosition + firstViewProgress) / maxPosition.toFloat()
+            rv.computeVerticalScrollOffset().toFloat() / maxOffset
         ).coerceIn(0f, 1f)
 
         val trackHeight = rv.height - 16f * density
         if (trackHeight <= 0f) return null
-        val thumbHeight = (trackHeight * visibleCount.toFloat() / itemCount)
+        val thumbHeight = (trackHeight * scrollExtent.toFloat() / scrollRange)
             .coerceAtLeast(minimumThumbHeight)
             .coerceAtMost(trackHeight)
 
