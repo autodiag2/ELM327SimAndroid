@@ -137,7 +137,7 @@ Recommended format:
 }
 ~~~
 
-Use real sources and dates. Do not invent references. If the script has no external references, use an empty array.
+All values in this example are placeholders; replace them with actual source information before including it in a real script. Use real sources and dates. Do not invent references. If the script has no external references, use an empty array.
 
 ## 2. Block type reference
 
