@@ -61,6 +61,7 @@ class LogView(
     private lateinit var searchInput: EditText
     private lateinit var previousMatchButton: Button
     private lateinit var nextMatchButton: Button
+    private lateinit var fastScroller: LogFastScroller
     private var searchText = ""
     private var searchJob: Job? = null
     private var searchGeneration = 0L
@@ -118,7 +119,7 @@ class LogView(
         rv.post {
             val tv = logAdapter.testTextView(rv.context)
             val sampleCharWidth = tv.paint.measureText("M")
-            val availableWidthPx = rv.width.toFloat()
+            val availableWidthPx = (rv.width - rv.paddingLeft - rv.paddingRight).toFloat()
             if (availableWidthPx <= 0) return@post
             val charsPerLine =
                 (availableWidthPx / sampleCharWidth).toInt().coerceAtLeast(20)
@@ -204,6 +205,33 @@ class LogView(
         logTopBar.isVisible = false
 
         val rv = findViewById<RecyclerView>(R.id.rvLogs)
+        val logContentContainer = findViewById<FrameLayout>(R.id.log_content_container)
+        val fastScrollerWidth = (40 * resources.displayMetrics.density).toInt()
+        rv.setPadding(
+            rv.paddingLeft,
+            rv.paddingTop,
+            rv.paddingRight + fastScrollerWidth,
+            rv.paddingBottom
+        )
+        fastScroller = LogFastScroller(context).apply {
+            contentDescription = context.getString(R.string.log_fast_scroll)
+            onDragStart = {
+                stickToBottom = false
+                userTouching = true
+            }
+            onDragEnd = {
+                userTouching = false
+            }
+        }
+        logContentContainer.addView(
+            fastScroller,
+            FrameLayout.LayoutParams(
+                fastScrollerWidth,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.END
+            )
+        )
+        fastScroller.attachTo(rv)
         rv.viewTreeObserver.addOnGlobalLayoutListener {
             updateLayoutMetrics(rv)
         }
@@ -257,6 +285,7 @@ class LogView(
                 if (dy < 0) {
                     stickToBottom = false
                 }
+                fastScroller.invalidate()
                 showOverlayButtons()
             }
         })
@@ -447,6 +476,7 @@ class LogView(
                 logAdapter.notifyChanged(result.entry)
             }
         }
+        fastScroller.invalidate()
         updateMatchNavigationState()
         if (searchText.isNotBlank()) {
             refreshSearch()
