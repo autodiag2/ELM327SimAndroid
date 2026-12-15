@@ -6,6 +6,11 @@ import android.bluetooth.BluetoothGattService
 import java.util.UUID
 import kotlin.math.roundToLong
 
+@Suppress("DEPRECATION")
+private fun BluetoothGattCharacteristic.setLocalValue(value: ByteArray) {
+    this.value = value
+}
+
 data class TpmsReading(
     val pressurePsi: Int,
     val temperatureC: Int,
@@ -297,7 +302,7 @@ class TeslaTpmsEncoder : TpmsManufacturerEncoder {
             VERSION_UUID,
             BluetoothGattCharacteristic.PROPERTY_READ,
             BluetoothGattCharacteristic.PERMISSION_READ
-        ).apply { value = byteArrayOf(1) }
+        ).apply { setLocalValue(byteArrayOf(1)) }
         service.addCharacteristic(writeCharacteristic)
         service.addCharacteristic(indicationCharacteristic)
         service.addCharacteristic(versionCharacteristic)
@@ -313,13 +318,13 @@ class TeslaTpmsEncoder : TpmsManufacturerEncoder {
             val wheel = encodeLengthDelimited(0xE2, body)
             return encodeLengthDelimited(0x12, wheel)
         }
-        indicationCharacteristic.value = response(current)
+        indicationCharacteristic.setLocalValue(response(current))
         return listOf(
             TpmsGattProfileInstance(
                 service = service,
                 updater = { reading ->
                     current = reading
-                    indicationCharacteristic.value = response(reading)
+                    indicationCharacteristic.setLocalValue(response(reading))
                 },
                 requestCharacteristic = writeCharacteristic,
                 indicationCharacteristic = indicationCharacteristic,
@@ -377,17 +382,17 @@ object TpmsGattProfile {
             TEMPERATURE_UUID,
             BluetoothGattCharacteristic.PROPERTY_READ,
             BluetoothGattCharacteristic.PERMISSION_READ
-        ).apply { value = byteArrayOf(initialReading.temperatureC.toByte()) }
+        ).apply { setLocalValue(byteArrayOf(initialReading.temperatureC.toByte())) }
         val pressureCharacteristic = BluetoothGattCharacteristic(
             PRESSURE_UUID,
             BluetoothGattCharacteristic.PROPERTY_READ,
             BluetoothGattCharacteristic.PERMISSION_READ
-        ).apply { value = byteArrayOf(initialReading.pressurePsi.toByte()) }
+        ).apply { setLocalValue(byteArrayOf(initialReading.pressurePsi.toByte())) }
         service.addCharacteristic(temperatureCharacteristic)
         service.addCharacteristic(pressureCharacteristic)
         return TpmsGattProfileInstance(service, updater = { reading ->
-            temperatureCharacteristic.value = byteArrayOf(reading.temperatureC.toByte())
-            pressureCharacteristic.value = byteArrayOf(reading.pressurePsi.toByte())
+            temperatureCharacteristic.setLocalValue(byteArrayOf(reading.temperatureC.toByte()))
+            pressureCharacteristic.setLocalValue(byteArrayOf(reading.pressurePsi.toByte()))
         })
     }
 }
