@@ -77,6 +77,8 @@
     <string name="sim_custom_serial_script_import_clipboard_empty">Le presse-papiers est vide</string>
     <string name="sim_custom_serial_script_import_clipboard_success">Script importé depuis le presse-papiers</string>
     <string name="sim_custom_serial_script_import_clipboard_error">Échec de l’importation du script : %1$s</string>
+    <string name="sim_custom_serial_script_import_file_success">Script importé depuis le fichier</string>
+    <string name="sim_custom_serial_script_import_file_error">Échec de l’importation du script depuis le fichier : %1$s</string>
     <string name="sim_custom_serial_script_import_clipboard">presse-papiers</string>
     <string name="sim_custom_serial_script_import_file">fichier</string>
     <string name="sim_custom_serial_script_import_menu">Importer</string>
