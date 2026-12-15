@@ -463,8 +463,13 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             }
             expressionRange = range
             if (range == null) {
-                valueExpressionError.setText(R.string.sim_custom_serial_script_signal_value_expression_manual_range_warning)
-                valueExpressionError.visibility = android.view.View.VISIBLE
+                if (manualRange) {
+                    valueExpressionError.text = ""
+                    valueExpressionError.visibility = android.view.View.GONE
+                } else {
+                    valueExpressionError.setText(R.string.sim_custom_serial_script_signal_value_expression_manual_range_warning)
+                    valueExpressionError.visibility = android.view.View.VISIBLE
+                }
             } else {
                 if (!manualRange) {
                     updatingExpressionRange = true
@@ -490,9 +495,13 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     if (!updatingExpressionRange) {
-                        if (key == "min" || key == "max") manualRange = true
-                        if (key == "step") manualStep = true
-                        if (key == "bitLength") {
+                        if (key == "min" || key == "max") {
+                            manualRange = true
+                            updateExpressionRange()
+                        } else if (key == "step") {
+                            manualStep = true
+                            refreshPreview()
+                        } else if (key == "bitLength") {
                             updateExpressionRange()
                         } else {
                             refreshPreview()
