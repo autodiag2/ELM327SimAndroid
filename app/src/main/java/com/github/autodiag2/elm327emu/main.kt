@@ -189,9 +189,9 @@ class MainActivity : AppCompatActivity() {
         }
 
     private lateinit var filePickerLauncher: ActivityResultLauncher<String>
-    private var pendingFileCallback: ((String) -> Unit)? = null
+    private var pendingFileCallback: ((Result<String>) -> Unit)? = null
 
-    fun launchJsonPicker(callback: (String) -> Unit) {
+    fun launchJsonPicker(callback: (Result<String>) -> Unit) {
         pendingFileCallback = callback
         filePickerLauncher.launch("application/json")
     }
@@ -423,15 +423,27 @@ class MainActivity : AppCompatActivity() {
             ActivityResultContracts.GetContent()
         ) { uri: Uri? ->
             val callback = pendingFileCallback
-            pendingFileCallback = null  // avoid reuse / leaks
+            pendingFileCallback = null
 
             if (uri != null && callback != null) {
-                val text = contentResolver.openInputStream(uri)
-                    ?.bufferedReader()
-                    ?.use { it.readText() }
-                    ?: ""
+                lifecycleScope.launch {
+                    val result: Result<String> = try {
+                        Result.success(
+                            withContext(Dispatchers.IO) {
+                                contentResolver.openInputStream(uri)
+                                    ?.bufferedReader(Charsets.UTF_8)
+                                    ?.use { it.readText() }
+                                    ?: throw IllegalStateException("Unable to open selected file")
+                            }
+                        )
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        Result.failure(error)
+                    }
 
-                callback(text)
+                    callback(result)
+                }
             }
         }
 
