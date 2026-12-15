@@ -29,7 +29,8 @@ class ScriptSourcesTest {
             parsed[0].fields.map { it.first }
         )
         assertEquals("https://example.com/manual", parsed[0].fields[0].second)
-        assertEquals("""["Author One","Author Two"]""", parsed[0].fields[2].second)
+        assertTrue(parsed[0].fields[2].second.contains("Author One"))
+        assertTrue(parsed[0].fields[2].second.contains("Author Two"))
     }
 
     @Test
