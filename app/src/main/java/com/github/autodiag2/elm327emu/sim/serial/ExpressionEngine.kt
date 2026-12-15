@@ -83,10 +83,13 @@ internal class SerialExpressionEngine(
         }
     }
 
-    fun invertInput(expression: String, output: Double): Double? =
-        invertMonotonicInput(output) { input ->
+    fun invertInput(expression: String, output: Double): Double? {
+        val references = expressionVariableReferences(expression)
+        if (references.isEmpty() || references.any { it != "input" }) return null
+        return invertMonotonicInput(output) { input ->
             runCatching { evaluateDoubleWithInput(expression, input) }.getOrNull()
         }
+    }
 
     fun evaluate(expression: String): Any? {
         val source = expression.trim()
@@ -486,9 +489,9 @@ internal class SerialExpressionEngine(
 
 
 internal fun expressionVariableReferences(expression: String): Set<String> =
-    Regex("""(?<!\$)\$([A-Za-z_][A-Za-z0-9_]*)""")
+    Regex("""(?<!\$)\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))""")
         .findAll(expression)
-        .map { it.groupValues[1].lowercase() }
+        .map { it.groupValues[1].ifBlank { it.groupValues[2] }.lowercase() }
         .toSet()
 
 internal fun invertMonotonicInput(
