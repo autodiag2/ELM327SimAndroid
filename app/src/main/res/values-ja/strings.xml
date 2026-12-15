@@ -11,6 +11,7 @@
     <string name="log_btnClear">ログを消去</string>
     <string name="log_btnUp">↑</string>
     <string name="log_btnDown">↓</string>
+    <string name="log_fast_scroll">ログをスクロール</string>
     <string name="log_search_hint">テキスト、バイナリ 例: 4100 ...</string>
     <string name="logview_search">検索</string>
     <string name="logview_download">保存</string>
