@@ -11,6 +11,7 @@
     <string name="log_btnClear">Borrar registro</string>
     <string name="log_btnUp">↑</string>
     <string name="log_btnDown">↓</string>
+    <string name="log_fast_scroll">Desplazarse por el registro</string>
     <string name="log_search_hint">texto, binarios p. ej. 4100 ...</string>
     <string name="logview_search">Buscar</string>
     <string name="logview_download">Guardar</string>
