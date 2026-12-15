@@ -31,7 +31,8 @@ import kotlin.random.Random
 
 data class TpmsSensorAdvertisement(
     val position: String,
-    val frame: TpmsSensorFrame
+    val frame: TpmsSensorFrame,
+    val advertisedLocalName: String? = null
 ) {
     val payload: ByteArray
         get() = frame.advertisingData.payload
@@ -193,7 +194,8 @@ class TpmsService(
                     onAdvertisingDataChanged(
                         TpmsSensorAdvertisement(
                             definition.position,
-                            encoder.encode(reading, definition.sensorId.copyOf())
+                            encoder.encode(reading, definition.sensorId.copyOf(), definition.position),
+                            encoder.advertisedLocalName
                         )
                     )
                 } catch (e: CancellationException) {
@@ -267,7 +269,8 @@ class TpmsService(
         val encoder = encoders.getValue(definition.position)
         return TpmsSensorAdvertisement(
             definition.position,
-            encoder.encode(currentReadings.getValue(definition.position), definition.sensorId.copyOf())
+            encoder.encode(currentReadings.getValue(definition.position), definition.sensorId.copyOf(), definition.position),
+            encoder.advertisedLocalName
         )
     }
 
@@ -397,7 +400,8 @@ class TpmsService(
             val encoder = encoders[definition.position] ?: return@mapNotNull null
             TpmsSensorAdvertisement(
                 definition.position,
-                encoder.encode(currentReadings.getValue(definition.position), definition.sensorId.copyOf())
+                encoder.encode(currentReadings.getValue(definition.position), definition.sensorId.copyOf(), definition.position),
+                encoder.advertisedLocalName
             )
         }
     }
