@@ -601,7 +601,7 @@ class BLEBridge(
         scanResponse: AdvertiseData
     ) {
         val label = position ?: "ELM327"
-        // Separate AdvertisingSet instances let the Bluetooth stack assign a private address per advertiser.
+        // Separate AdvertisingSet instances let Android use per-advertiser private addresses when adapter privacy supports it.
         // Legacy PDUs preserve compatibility with existing ELM327 and TPMS scanners.
         val parameters = AdvertisingSetParameters.Builder()
             .setLegacyMode(true)
