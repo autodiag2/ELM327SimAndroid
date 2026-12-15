@@ -758,7 +758,7 @@ class BLEBridge(
         return try {
             val setter = parametersBuilder.javaClass.getMethod(
                 "setOwnAddressType",
-                Int::class.javaPrimitiveType
+                Int::class.javaPrimitiveType!!
             )
             try {
                 setter.invoke(parametersBuilder, 2)
