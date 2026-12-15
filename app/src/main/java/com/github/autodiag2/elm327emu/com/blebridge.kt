@@ -536,12 +536,16 @@ class BLEBridge(
             appendLog(getString(R.string.log_ble_advertising_starting), LogLevel.DEBUG)
             val tpmsSensors = tpmsService.getSensors()
             val firstTpmsFrame = tpmsSensors.firstOrNull()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                service.btAdapter.isMultipleAdvertisementSupported
+            ) {
                 startIndependentAdvertisingSets(elmEnabled, tpmsSensors)
             } else {
-                if (!service.btAdapter.isMultipleAdvertisementSupported) {
-                    appendLog(getString(R.string.log_ble_advertising_not_supported), LogLevel.WARNING)
-                }
+                appendLog(
+                    "This adapter cannot run independent BLE advertising sets; TPMS sensors will share the legacy advertiser.",
+                    LogLevel.WARNING
+                )
                 onAdvertisingDataChanged(firstTpmsFrame)
             }
         }
@@ -772,7 +776,10 @@ class BLEBridge(
 
     suspend fun onAdvertisingDataChanged(tpmsSensor: TpmsSensorAdvertisement?) {
         logDebug("advertising data changed")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            service.btAdapter.isMultipleAdvertisementSupported
+        ) {
             if (tpmsSensor != null) {
                 updateTpmsAdvertisingSet(tpmsSensor)
             }
