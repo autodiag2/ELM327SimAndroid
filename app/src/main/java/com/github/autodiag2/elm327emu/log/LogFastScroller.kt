@@ -28,7 +28,7 @@ internal class LogFastScroller(context: Context) : View(context) {
     }
     private val trackBounds = RectF()
     private val thumbBounds = RectF()
-    private val minimumThumbHeight = 36f * density
+    private val minimumThumbHeight = 44f * density
     private var recyclerView: RecyclerView? = null
     private var dragging = false
     private var touchOffset = 0f
@@ -46,7 +46,19 @@ internal class LogFastScroller(context: Context) : View(context) {
 
     fun attachTo(recyclerView: RecyclerView) {
         this.recyclerView = recyclerView
+        updateVisibility()
         invalidate()
+    }
+
+    fun updateVisibility() {
+        val shouldShow = scrollMetrics() != null
+        if (!shouldShow && dragging) {
+            dragging = false
+            parent?.requestDisallowInterceptTouchEvent(false)
+            onDragEnd?.invoke()
+        }
+        visibility = if (shouldShow) View.VISIBLE else View.GONE
+        if (shouldShow) invalidate()
     }
 
     private fun updateBounds(metrics: ScrollMetrics): Boolean {
@@ -63,11 +75,12 @@ internal class LogFastScroller(context: Context) : View(context) {
             0f
         }
         val thumbTop = top + travel * fraction.coerceIn(0f, 1f)
-        trackBounds.set(width / 2f - 1f * density, top, width / 2f + 1f * density, bottom)
+        val centerX = width - 3f * density
+        trackBounds.set(centerX - 1f * density, top, centerX + 1f * density, bottom)
         thumbBounds.set(
-            width / 2f - 2f * density,
+            centerX - 3.5f * density,
             thumbTop,
-            width / 2f + 2f * density,
+            centerX + 3.5f * density,
             thumbTop + thumbHeight
         )
         return true
@@ -75,6 +88,7 @@ internal class LogFastScroller(context: Context) : View(context) {
 
     private fun scrollMetrics(): ScrollMetrics? {
         val rv = recyclerView ?: return null
+        if ((rv.adapter?.itemCount ?: 0) == 0) return null
         val range = rv.computeVerticalScrollRange()
         val extent = rv.computeVerticalScrollExtent()
         val maxOffset = range - extent
@@ -103,8 +117,8 @@ internal class LogFastScroller(context: Context) : View(context) {
         thumbPaint.alpha = if (dragging) 255 else 190
         canvas.drawRoundRect(trackBounds, trackBounds.width() / 2f, trackBounds.width() / 2f, trackPaint)
 
-        val thumbWidth = if (dragging) 8f * density else 4f * density
-        val centerX = width / 2f
+        val thumbWidth = if (dragging) 11f * density else 7f * density
+        val centerX = width - 3f * density
         thumbBounds.left = centerX - thumbWidth / 2f
         thumbBounds.right = centerX + thumbWidth / 2f
         canvas.drawRoundRect(
