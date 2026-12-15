@@ -88,7 +88,9 @@ class CustomSignalBlockControllerTest {
                 byteOffset = 2,
                 bitOffset = 0,
                 bitLength = 16,
-                messageType = "OBD"
+                messageType = "OBD",
+                valueRangeManual = true,
+                valueStepManual = true
             ),
             signalValueExpression = "\$input / 2"
         )
@@ -103,6 +105,8 @@ class CustomSignalBlockControllerTest {
         assertEquals(1200.0, restoredSignal.signalValue, 0.0)
         assertEquals("VEHICLE_COMMAND", restoredSignal.customSignal!!.messageType)
         assertEquals("RPM", restoredSignal.customSignal!!.name)
+        assertTrue(restoredSignal.customSignal!!.valueRangeManual)
+        assertTrue(restoredSignal.customSignal!!.valueStepManual)
         assertEquals("\$input / 2", restoredSignal.signalValueExpression)
     }
 
@@ -257,4 +261,26 @@ class CustomSignalBlockControllerTest {
             (error as SignalMergeException).issue.messageResId
         )
     }
+
+    @Test
+    fun expandsScaledInputBeforeEncodingTwoByteSignal() {
+        val block = CustomSignalBlockController(
+            text = "AABB0000",
+            signalValue = 0.5,
+            customSignal = CustomSignalConfig(
+                min = 0.0,
+                max = 65535.0 / 256.0,
+                step = 1.0 / 256.0,
+                byteOffset = 2,
+                bitLength = 16
+            ),
+            signalValueExpression = "\$input * 256"
+        )
+
+        assertArrayEquals(
+            byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0x00, 0x80.toByte()),
+            block.buildResponsePayload({ it })
+        )
+    }
+
 }
