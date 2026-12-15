@@ -132,7 +132,6 @@ internal class LogFastScroller(context: Context) : View(context) {
             (firstPosition + firstViewProgress) / maxPosition.toFloat()
         ).coerceIn(0f, 1f)
 
-        val top = 8f * density
         val trackHeight = height - 16f * density
         if (trackHeight <= 0f) return null
         val thumbHeight = (trackHeight * visibleCount.toFloat() / itemCount)
@@ -227,10 +226,21 @@ internal class LogFastScroller(context: Context) : View(context) {
         return true
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        val rv = recyclerView ?: return
+        observedAdapter?.unregisterAdapterDataObserver(adapterObserver)
+        observedAdapter = rv.adapter
+        observedAdapter?.registerAdapterDataObserver(adapterObserver)
+        post {
+            updateVisibility()
+            invalidate()
+        }
+    }
+
     override fun onDetachedFromWindow() {
         observedAdapter?.unregisterAdapterDataObserver(adapterObserver)
         observedAdapter = null
-        recyclerView = null
         super.onDetachedFromWindow()
     }
 }
