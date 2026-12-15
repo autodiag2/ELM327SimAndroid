@@ -246,6 +246,9 @@
                 <item
                     android:id="@+id/sim_custom_serial_script_show_variables"
                     android:title="@string/sim_custom_serial_script_show_variables" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_show_sources"
+                    android:title="@string/sim_custom_serial_script_show_sources" />
             </menu>
         </item>
         <item
