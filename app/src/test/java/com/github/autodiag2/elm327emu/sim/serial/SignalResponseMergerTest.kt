@@ -308,4 +308,37 @@ class SignalResponseMergerTest {
         )
     }
 
+
+    @Test
+    fun derivesSliderBoundsAndStepFromSignalExpression() {
+        val range = inverseSignalValueExpressionRange("\$input * 256", 16)
+        val step = inverseSignalValueExpressionStep("\$input * 256")
+
+        assertNotNull(range)
+        assertEquals(0.0, range!!.first, 1e-8)
+        assertEquals(255.99609375, range.second, 1e-8)
+        assertNotNull(step)
+        assertEquals(1.0 / 256.0, step!!, 1e-8)
+    }
+
+    @Test
+    fun derivesOffsetAndScaledSliderBounds() {
+        val offsetRange = inverseSignalValueExpressionRange("\$input - 10", 16)
+        val scaledRange = inverseSignalValueExpressionRange("\$input * 2", 16)
+
+        assertNotNull(offsetRange)
+        assertEquals(10.0, offsetRange!!.first, 1e-8)
+        assertEquals(65545.0, offsetRange.second, 1e-8)
+        assertNotNull(scaledRange)
+        assertEquals(0.0, scaledRange!!.first, 1e-8)
+        assertEquals(32767.5, scaledRange.second, 1e-8)
+        assertEquals(0.5, inverseSignalValueExpressionStep("\$input * 2")!!, 1e-8)
+    }
+
+    @Test
+    fun requiresManualRangeWhenExpressionReferencesOtherVariables() {
+        assertEquals(null, inverseSignalValueExpressionRange("\$input * 256 + \$offset", 16))
+        assertEquals(null, inverseSignalValueExpressionStep("\$input * 256 + \$offset"))
+    }
+
 }
