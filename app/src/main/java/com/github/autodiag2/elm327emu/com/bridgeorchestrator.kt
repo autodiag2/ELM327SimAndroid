@@ -22,6 +22,8 @@ import com.github.autodiag2.elm327emu.sim.EmuInterface
 import android.util.Log
 import com.github.autodiag2.elm327emu.BuildConfig
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.github.autodiag2.elm327emu.sim.EmuManaged
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
 import com.github.autodiag2.elm327emu.com.ble.TpmsService
@@ -44,6 +46,7 @@ class BridgeOrchestrator(
     public val btBridge = BluetoothBridge(emuProvider = this, scope = scope, service = service, listener = this)
     private var btBridgeJob: Job? = null
     private val prefs = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    private val bleSetupMutex = Mutex()
 
     data class ConnectedClient(
         val clientIdentifier: String,
@@ -124,7 +127,9 @@ class BridgeOrchestrator(
     }
     fun setupBleBridge() {
         scope.launch {
-            setupBridge("com_ble_elm_enabled", bleBridge)
+            bleSetupMutex.withLock {
+                setupBridge("com_ble_elm_enabled", bleBridge)
+            }
         }
     }
     fun setupBluetoothBridge() {
@@ -155,7 +160,7 @@ class BridgeOrchestrator(
             }
         }
         if (enabled) {
-            if ( job != null ) {
+            if (job != null || bridge is BLEBridge) {
                 stopBridge(bridge)
                 setJob(null)
             }
