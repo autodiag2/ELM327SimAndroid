@@ -4,10 +4,10 @@ This document is the authoring reference for files imported by the ELM327SimAndr
 
 The format identifier is:
 
-- Schema: \`autodiag/sim/elm327/serialscript\`
-- Version: numeric \`1.0\`
+- Schema: `autodiag/sim/elm327/serialscript`
+- Version: numeric `1.0`
 
-The importer currently requires an exact schema and version match. Do not write \`2.0\`, a string version such as \`"1.0"\`, or a different schema.
+The importer currently requires an exact schema and version match. Do not write `2.0`, a string version such as `"1.0"`, or a different schema.
 
 ## 1. Complete document structure
 
@@ -15,10 +15,10 @@ A script is a JSON object with four top-level fields:
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`schema\` | string | Must be \`autodiag/sim/elm327/serialscript\`. |
-| \`version\` | number | Must be \`1.0\`. |
-| \`sources\` | array | Optional source/reference metadata. Keep it at the document root, beside \`content\`. |
-| \`content\` | object | Contains the block definitions and directed links. |
+| `schema` | string | Must be `autodiag/sim/elm327/serialscript`. |
+| `version` | number | Must be `1.0`. |
+| `sources` | array | Optional source/reference metadata. Keep it at the document root, beside `content`. |
+| `content` | object | Contains the block definitions and directed links. |
 
 Minimal valid document:
 
@@ -50,8 +50,8 @@ Minimal valid document:
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`block\` | array of objects | All blocks in the script, including blocks nested inside containers. |
-| \`flow\` | array of objects | Directed links between blocks. Each link has integer \`from\` and \`to\` IDs. |
+| `block` | array of objects | All blocks in the script, including blocks nested inside containers. |
+| `flow` | array of objects | Directed links between blocks. Each link has integer `from` and `to` IDs. |
 
 Each block ID must be unique across the entire document, including nested containers. Use positive integers and keep IDs stable when editing an existing script.
 
@@ -69,12 +69,12 @@ Every block object has these fields:
 
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
-| \`id\` | integer | yes | Unique block ID. |
-| \`type\` | string | yes | One of the exact type names in the block reference below. |
-| \`content\` | object | yes | Type-specific values. |
-| \`view\` | object | no | Position on the canvas: \`x\` and \`y\` numbers. |
-| \`advancedMode\` | boolean | no | Persist the block's advanced-settings switch as enabled. Usually omit or set false unless required. |
-| \`expressions\` | object | no | Dynamic configuration overrides, keyed by configuration property. See Expressions. |
+| `id` | integer | yes | Unique block ID. |
+| `type` | string | yes | One of the exact type names in the block reference below. |
+| `content` | object | yes | Type-specific values. |
+| `view` | object | no | Position on the canvas: `x` and `y` numbers. |
+| `advancedMode` | boolean | no | Persist the block's advanced-settings switch as enabled. Usually omit or set false unless required. |
+| `expressions` | object | no | Dynamic configuration overrides, keyed by configuration property. See Expressions. |
 
 Example:
 
@@ -99,28 +99,29 @@ Unknown block types are rejected. The importer builds all block models before re
 
 ### 1.3 Sources metadata
 
-The optional \`sources\` array is for provenance, not runtime behavior. It is not nested inside \`content\`.
+The optional `sources` array is for provenance, not runtime behavior. It is not nested inside `content`.
 
-Each entry should be an object. There is no fixed set of accepted keys; metadata is preserved and shown in the editor's **Show sources** popup. The popup uses \`title\`, \`name\`, or \`label\` as the heading (in that order), and displays common fields first:
+Each entry should be an object. There is no fixed set of accepted keys; metadata is preserved and shown in the editor's **Show sources** popup. The popup uses `title`, `name`, or `label` as the heading (in that order), and displays common fields first:
 
-- \`url\`
-- \`date\`
-- \`published\`
-- \`accessed\`
-- \`author\`
-- \`authors\`
-- \`publisher\`
-- \`version\`
-- \`type\`
-- \`vehicle\`
-- \`description\`
+- `url`
+- `date`
+- `published`
+- `accessed`
+- `author`
+- `authors`
+- `publisher`
+- `version`
+- `type`
+- `vehicle`
+- `description`
 
 Any other fields are also displayed. Nested objects and arrays are formatted as JSON. URLs are made clickable.
 
 Recommended format:
 
 ~~~json
-"sources": [
+{
+  "sources": [
   {
     "title": "Vehicle service manual",
     "url": "https://example.org/service-manual",
@@ -130,9 +131,10 @@ Recommended format:
     "type": "Service manual",
     "vehicle": "Example model",
     "description": "Diagnostic request and response reference",
-    "pages": "12-14"
-  }
-]
+      "pages": "12-14"
+    }
+  ]
+}
 ~~~
 
 Use real sources and dates. Do not invent references. If the script has no external references, use an empty array.
@@ -143,7 +145,7 @@ The type string is case-sensitive. The JSON names below are the canonical names 
 
 ### 2.1 Execution and communication
 
-#### \`start\`
+#### `start`
 
 Entry point for an execution scope. It completes immediately and advances along its outgoing links. A scope may contain multiple Start blocks; each starts an independent execution path.
 
@@ -151,7 +153,7 @@ Content:
 
 | Field | Type | Default |
 |---|---|---|
-| \`name\` | string | \`"Start"\` |
+| `name` | string | `"Start"` |
 
 ~~~json
 {
@@ -163,14 +165,14 @@ Content:
 
 Start has no incoming port. Never use it as the destination of a flow link.
 
-#### \`delay\`
+#### `delay`
 
 Waits for a duration, then completes and advances.
 
 | Field | Type | Default | Effect |
 |---|---|---:|---|
-| \`name\` | string | \`"Delay"\` | Display name. |
-| \`timeoutMs\` | integer | \`10\` | Delay duration in milliseconds. |
+| `name` | string | `"Delay"` | Display name. |
+| `timeoutMs` | integer | `10` | Delay duration in milliseconds. |
 
 ~~~json
 {
@@ -185,27 +187,27 @@ Waits for a duration, then completes and advances.
 
 This field is a duration, not a receive deadline. A value of zero results in an effectively immediate delay.
 
-#### \`send\`
+#### `send`
 
 Writes literal bytes to the serial client and then advances. This is for ELM/serial text or binary output, not a diagnostic vehicle payload.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Send"\` | Display name. |
-| \`timeoutMs\` | integer | \`0\` | Serialized compatibility/configuration field; it does not delay this immediate send operation. |
-| \`text\` | string | \`""\` | Text/byte template to send. Variable interpolation is performed first. |
-| \`interpret_esc\` | boolean | \`true\` | If true, decode supported backslash escapes. If false, encode the resulting text as ISO-8859-1 bytes. |
+| `name` | string | `"Send"` | Display name. |
+| `timeoutMs` | integer | `0` | Serialized compatibility/configuration field; it does not delay this immediate send operation. |
+| `text` | string | `""` | Text/byte template to send. Variable interpolation is performed first. |
+| `interpret_esc` | boolean | `true` | If true, decode supported backslash escapes. If false, encode the resulting text as ISO-8859-1 bytes. |
 
-Supported escapes when \`interpret_esc\` is true:
+Supported escapes when `interpret_esc` is true:
 
 | Escape | Byte |
 |---|---:|
-| \`\\r\` | carriage return, 0x0D |
-| \`\\n\` | line feed, 0x0A |
-| \`\\t\` | tab, 0x09 |
-| \`\\0\` | NUL, 0x00 |
-| \`\\\\\` | backslash, 0x5C |
-| \`\\xHH\` | byte represented by two hexadecimal digits |
+| `\r` | carriage return, 0x0D |
+| `\n` | line feed, 0x0A |
+| `\t` | tab, 0x09 |
+| `\0` | NUL, 0x00 |
+| `\\` | backslash, 0x5C |
+| `\xHH` | byte represented by two hexadecimal digits |
 
 Example:
 
@@ -216,32 +218,32 @@ Example:
   "content": {
     "name": "ELM prompt",
     "timeoutMs": 0,
-    "text": "READY\\r\\n>",
+    "text": "READY\r\n>",
     "interpret_esc": true
   }
 }
 ~~~
 
-#### \`recv\`
+#### `recv`
 
 Waits for incoming serial bytes. On a match, it completes and advances. The match is performed against the bytes received for one input message (normally terminated by CR or CR/LF).
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Recv"\` | Display name. |
-| \`timeoutMs\` | integer | \`0\` | Positive value is the deadline for a linked receive block. Zero means no deadline. A root receive block waits indefinitely. |
-| \`match\` | string | \`"regex"\` | \`"exact"\` or \`"regex"\`. |
-| \`ignoreCase\` | boolean | \`false\` | Case-insensitive comparison / regular expression. |
-| \`restartOnUnmatch\` | boolean | \`true\` | On a non-matching message, restart the receive wait rather than consuming the path as a failure. See behavior below. |
-| \`text\` | string | \`""\` | Expected text or regular expression. |
-| \`interpret_esc\` | boolean | \`true\` | Decode escapes in the expected text/pattern before matching. |
+| `name` | string | `"Recv"` | Display name. |
+| `timeoutMs` | integer | `0` | Positive value is the deadline for a linked receive block. Zero means no deadline. A root receive block waits indefinitely. |
+| `match` | string | `"regex"` | `"exact"` or `"regex"`. |
+| `ignoreCase` | boolean | `false` | Case-insensitive comparison / regular expression. |
+| `restartOnUnmatch` | boolean | `true` | On a non-matching message, restart the receive wait rather than consuming the path as a failure. See behavior below. |
+| `text` | string | `""` | Expected text or regular expression. |
+| `interpret_esc` | boolean | `true` | Decode escapes in the expected text/pattern before matching. |
 
 Match modes:
 
-- \`exact\`: compare the full received message with the expected byte sequence. If \`ignoreCase\` is true, compare their ISO-8859-1 text representations without case sensitivity.
-- \`regex\`: use a Kotlin/JVM regular expression and succeed when it matches any substring of the received message. If \`interpret_esc\` is true, decode escape sequences before compiling the expression.
+- `exact`: compare the full received message with the expected byte sequence. If `ignoreCase` is true, compare their ISO-8859-1 text representations without case sensitivity.
+- `regex`: use a Kotlin/JVM regular expression and succeed when it matches any substring of the received message. If `interpret_esc` is true, decode escape sequences before compiling the expression.
 
-A linked receive block with a positive \`timeoutMs\` fails if no matching input arrives before the deadline. A root receive block has no incoming link and waits indefinitely, even when a positive timeout is present. With \`restartOnUnmatch: true\`, a non-matching input restarts the wait; with false, a root receive keeps waiting and a linked receive fails on an unmatching input. If a receive block is followed by a gate, an unmatching message can mark the current path as failed so the gate can evaluate it.
+A linked receive block with a positive `timeoutMs` fails if no matching input arrives before the deadline. A root receive block has no incoming link and waits indefinitely, even when a positive timeout is present. With `restartOnUnmatch: true`, a non-matching input restarts the wait; with false, a root receive keeps waiting and a linked receive fails on an unmatching input. If a receive block is followed by a gate, an unmatching message can mark the current path as failed so the gate can evaluate it.
 
 Example:
 
@@ -255,26 +257,26 @@ Example:
     "match": "exact",
     "ignoreCase": true,
     "restartOnUnmatch": true,
-    "text": "OK\\r",
+    "text": "OK\r",
     "interpret_esc": true
   }
 }
 ~~~
 
-#### \`vehicle_command\`
+#### `vehicle_command`
 
 Builds a vehicle diagnostic response payload. The emulator applies protocol-specific framing and ELM formatting when returning it. The payload is hexadecimal bytes, not ASCII hex text to be transmitted literally.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Vehicle command"\` | Display name. |
-| \`timeoutMs\` | integer | \`0\` | Serialized configuration field; command payload generation is immediate. |
-| \`text\` | string | \`""\` | Hexadecimal response payload. |
-| \`interpret_esc\` | boolean | \`false\` | Retained for compatibility; vehicle payload parsing is hexadecimal, not escape-decoded serial text. |
-| \`signalValue\` | number | signal minimum or \`0\` | Optional current value when a \`customSignal\` configuration is present. |
-| \`customSignal\` | object | absent | Optional embedded signal definition. |
+| `name` | string | `"Vehicle command"` | Display name. |
+| `timeoutMs` | integer | `0` | Serialized configuration field; command payload generation is immediate. |
+| `text` | string | `""` | Hexadecimal response payload. |
+| `interpret_esc` | boolean | `false` | Retained for compatibility; vehicle payload parsing is hexadecimal, not escape-decoded serial text. |
+| `signalValue` | number | signal minimum or `0` | Optional current value when a `customSignal` configuration is present. |
+| `customSignal` | object | absent | Optional embedded signal definition. |
 
-Hex payload rules: hexadecimal digits only after removing optional \`0x\` prefixes and separators (whitespace, comma, semicolon, colon, underscore, and hyphen). The compacted string must contain an even number of digits. Use bytes in the diagnostic payload only; do not prepend CAN identifiers or ISO-TP framing bytes unless the diagnostic payload itself requires them. The emulator handles transport framing according to the active ELM state.
+Hex payload rules: hexadecimal digits only after removing optional `0x` prefixes and separators (whitespace, comma, semicolon, colon, underscore, and hyphen). The compacted string must contain an even number of digits. Use bytes in the diagnostic payload only; do not prepend CAN identifiers or ISO-TP framing bytes unless the diagnostic payload itself requires them. The emulator handles transport framing according to the active ELM state.
 
 ~~~json
 {
@@ -291,32 +293,32 @@ Hex payload rules: hexadecimal digits only after removing optional \`0x\` prefix
 
 The example payload is a Mode 01 PID 0C response. Choose response bytes based on the vehicle-specific command definition and encoding, not just the display name.
 
-Legacy import alias: \`send_obd\`. Always generate \`vehicle_command\`.
+Legacy import alias: `send_obd`. Always generate `vehicle_command`.
 
-#### \`recv_vehicle_commands\`
+#### `recv_vehicle_commands`
 
-Receives vehicle diagnostic requests and matches them against a list of configured commands. Unlike \`recv\`, this block understands the active ELM protocol and normalizes CAN/ISO-TP formatting before comparing configured command payloads. Use this block for OBD/vehicle-specific request matching.
+Receives vehicle diagnostic requests and matches them against a list of configured commands. Unlike `recv`, this block understands the active ELM protocol and normalizes CAN/ISO-TP formatting before comparing configured command payloads. Use this block for OBD/vehicle-specific request matching.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Receive vehicle commands"\` | Display name. |
-| \`timeoutMs\` | integer | \`0\` | Positive deadline when this is a linked receive. Zero means no deadline. |
-| \`match\` | string | \`"exact"\` | \`"exact"\` or \`"regex"\`, applied to normalized command text. |
-| \`ignoreCase\` | boolean | \`true\` | Ignore hexadecimal letter case while matching. |
-| \`restartOnUnmatch\` | boolean | \`true\` | Re-arm the receive wait on an unmatching message. |
-| \`interpret_esc\` | boolean | \`true\` | Escape handling for configured command patterns. |
-| \`commands\` | array | one \`010C\` trigger | Configured requests and optional output routes. |
+| `name` | string | `"Receive vehicle commands"` | Display name. |
+| `timeoutMs` | integer | `0` | Positive deadline when this is a linked receive. Zero means no deadline. |
+| `match` | string | `"exact"` | `"exact"` or `"regex"`, applied to normalized command text. |
+| `ignoreCase` | boolean | `true` | Ignore hexadecimal letter case while matching. |
+| `restartOnUnmatch` | boolean | `true` | Re-arm the receive wait on an unmatching message. |
+| `interpret_esc` | boolean | `true` | Escape handling for configured command patterns. |
+| `commands` | array | one `010C` trigger | Configured requests and optional output routes. |
 
 Each command object:
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`command\` | string | \`"010C"\` | Request payload/pattern, e.g. \`"010C"\`, without CAN ID or ISO-TP PCI. |
-| \`targetId\` | integer | absent | Destination block ID for this command when multiple command entries are configured. It must identify an outgoing linked block. |
-| \`enabled\` | boolean | \`true\` | Whether the command trigger is active. |
-| \`buttonLabel\` | string | \`""\` | Label shown on this command's route button in the editor. |
+| `command` | string | `"010C"` | Request payload/pattern, e.g. `"010C"`, without CAN ID or ISO-TP PCI. |
+| `targetId` | integer | absent | Destination block ID for this command when multiple command entries are configured. It must identify an outgoing linked block. |
+| `enabled` | boolean | `true` | Whether the command trigger is active. |
+| `buttonLabel` | string | `""` | Label shown on this command's route button in the editor. |
 
-For a single command entry, the block follows all outgoing links and \`targetId\` is not needed. For multiple command entries, assign a valid \`targetId\` to each command so each matching request selects the intended outgoing route. If multiple configured commands match the same input and point to different targets, those selected targets are advanced. An empty or omitted \`commands\` array is restored as the default \`010C\` entry; always provide the intended entries explicitly.
+For a single command entry, the block follows all outgoing links and `targetId` is not needed. For multiple command entries, assign a valid `targetId` to each command so each matching request selects the intended outgoing route. If multiple configured commands match the same input and point to different targets, those selected targets are advanced. An empty or omitted `commands` array is restored as the default `010C` entry; always provide the intended entries explicitly.
 
 Example with two request routes:
 
@@ -351,14 +353,14 @@ Example with two request routes:
 
 If the block is inside an ECU container, request-address and protocol matching are checked against that ECU before command matching. The configured command is the service/PID-level query; CAN arbitration IDs, headers, and PCI bytes are handled by the active ELM/protocol configuration.
 
-#### \`client_connected\` and \`client_disconnected\`
+#### `client_connected` and `client_disconnected`
 
 Wait for a client connection or disconnection event, then complete and advance.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Client connected"\` / \`"Client disconnected"\` | Display name. |
-| \`timeoutMs\` | integer | \`0\` | Positive deadline; zero means wait indefinitely. |
+| `name` | string | `"Client connected"` / `"Client disconnected"` | Display name. |
+| `timeoutMs` | integer | `0` | Positive deadline; zero means wait indefinitely. |
 
 ~~~json
 {
@@ -371,48 +373,48 @@ Wait for a client connection or disconnection event, then complete and advance.
 }
 ~~~
 
-\`client_disconnected\` has the same structure and waits for the corresponding disconnect event.
+`client_disconnected` has the same structure and waits for the corresponding disconnect event.
 
 ### 2.2 Vehicle signal responses
 
 #### Signal configuration object
 
-\`customSignal\` is used by \`custom_signal\` and can also be embedded in \`vehicle_command\`. It defines how a physical slider value maps into a bit field in a diagnostic response payload.
+`customSignal` is used by `custom_signal` and can also be embedded in `vehicle_command`. It defines how a physical slider value maps into a bit field in a diagnostic response payload.
 
 | Field | Type | Default when missing on import | Meaning |
 |---|---|---:|---|
-| \`name\` | string | \`"Signal"\` | Signal display name. |
-| \`unit\` | string | \`""\` | Physical unit label. |
-| \`min\` | number | \`0\` | Minimum physical value. |
-| \`max\` | number | \`255\` | Maximum physical value. |
-| \`step\` | number | \`1\` | Slider increment; must be finite and greater than zero. |
-| \`byteOffset\` | integer | \`2\` | Zero-based byte index in the payload where the signal field starts. |
-| \`bitOffset\` | integer | \`0\` | Bit offset from the start byte; valid range 0–7. |
-| \`bitLength\` | integer | \`8\` | Number of bits used; valid range 1–32. |
-| \`byteOrder\` | string | \`"LITTLE_ENDIAN"\` | \`"BIG_ENDIAN"\` or \`"LITTLE_ENDIAN"\`. |
-| \`bitOrder\` | string | \`"LSB0"\` | \`"MSB0"\` or \`"LSB0"\`; chooses the bit numbering within each byte. |
-| \`messageType\` | string | \`"VEHICLE_COMMAND"\` | Signal source family. Supported merger values are \`"OBD"\`, \`"CAN"\`, and \`"VEHICLE_COMMAND"\`. A \`custom_signal\` block is forced to \`"VEHICLE_COMMAND"\`. |
-| \`valueRangeManual\` | boolean | \`false\` | UI metadata indicating that the physical range was manually chosen. |
-| \`valueStepManual\` | boolean | \`false\` | UI metadata indicating that the step was manually chosen. |
+| `name` | string | `"Signal"` | Signal display name. |
+| `unit` | string | `""` | Physical unit label. |
+| `min` | number | `0` | Minimum physical value. |
+| `max` | number | `255` | Maximum physical value. |
+| `step` | number | `1` | Slider increment; must be finite and greater than zero. |
+| `byteOffset` | integer | `2` | Zero-based byte index in the payload where the signal field starts. |
+| `bitOffset` | integer | `0` | Bit offset from the start byte; valid range 0–7. |
+| `bitLength` | integer | `8` | Number of bits used; valid range 1–32. |
+| `byteOrder` | string | `"LITTLE_ENDIAN"` | `"BIG_ENDIAN"` or `"LITTLE_ENDIAN"`. |
+| `bitOrder` | string | `"LSB0"` | `"MSB0"` or `"LSB0"`; chooses the bit numbering within each byte. |
+| `messageType` | string | `"VEHICLE_COMMAND"` | Signal source family. Supported merger values are `"OBD"`, `"CAN"`, and `"VEHICLE_COMMAND"`. A `custom_signal` block is forced to `"VEHICLE_COMMAND"`. |
+| `valueRangeManual` | boolean | `false` | UI metadata indicating that the physical range was manually chosen. |
+| `valueStepManual` | boolean | `false` | UI metadata indicating that the step was manually chosen. |
 
-For portable JSON, explicitly write \`byteOrder\` and \`bitOrder\`; the import fallback values can differ from the constructor's UI defaults. Payload offsets are zero-based. The selected field must fit entirely inside the base payload.
+For portable JSON, explicitly write `byteOrder` and `bitOrder`; the import fallback values can differ from the constructor's UI defaults. Payload offsets are zero-based. The selected field must fit entirely inside the base payload.
 
-The physical value is clamped to \`min..max\`. The signal value expression converts that physical value to an unsigned raw integer; the result is rounded and must fit in \`0..(2^bitLength - 1)\`. The raw bits are then written into the payload while bits outside the signal mask are preserved.
+The physical value is clamped to `min..max`. The signal value expression converts that physical value to an unsigned raw integer; the result is rounded and must fit in `0..(2^bitLength - 1)`. The raw bits are then written into the payload while bits outside the signal mask are preserved.
 
-#### \`custom_signal\`
+#### `custom_signal`
 
-Defines and sends a custom signal encoded into a hexadecimal vehicle response payload. It is a signal-source block and can be linked into a \`signal_multiplexer\`.
+Defines and sends a custom signal encoded into a hexadecimal vehicle response payload. It is a signal-source block and can be linked into a `signal_multiplexer`.
 
 | Field | Type | Default |
 |---|---|---|
-| \`name\` | string | \`"Custom Signal"\` |
-| \`text\` | string | \`"410000"\` |
-| \`timeoutMs\` | integer | \`0\` |
-| \`signalValue\` | number | \`customSignal.min\` |
-| \`signalValueExpression\` | string | \`"$input"\` |
-| \`customSignal\` | object | default signal configuration |
+| `name` | string | `"Custom Signal"` |
+| `text` | string | `"410000"` |
+| `timeoutMs` | integer | `0` |
+| `signalValue` | number | `customSignal.min` |
+| `signalValueExpression` | string | `"$input"` |
+| `customSignal` | object | default signal configuration |
 
-\`text\` is the complete base response payload before the signal field is written. \`signalValue\` is the current physical value. \`signalValueExpression\` receives the physical value as \`$input\` and must return the raw unsigned integer to encode. It supports the expression language below. Use \`"$input"\` for a 1:1 mapping.
+`text` is the complete base response payload before the signal field is written. `signalValue` is the current physical value. `signalValueExpression` receives the physical value as `$input` and must return the raw unsigned integer to encode. It supports the expression language below. Use `"$input"` for a 1:1 mapping.
 
 Example: encode a physical value in tenths (e.g. 12.3 becomes raw 123):
 
@@ -447,17 +449,17 @@ Example: encode a physical value in tenths (e.g. 12.3 becomes raw 123):
 
 The example's 16-bit field begins at byte index 3. Its raw mapping must yield a non-negative integer fitting in 16 bits; the example is illustrative and should only be used where the selected physical range and conversion make sense for the real protocol.
 
-#### \`send_signal\`
+#### `send_signal`
 
 Sends an existing simulator OBD signal generated by the native simulator. This is not a custom byte-field definition.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Send signal"\` | Display name. |
-| \`signalPath\` | string | \`""\` | Exact signal path returned by the simulator's signal catalogue. |
-| \`signalValue\` | number | \`0\` | Physical signal value to generate. |
-| \`signalMin\` | number | absent | Optional lower slider-range override. |
-| \`signalMax\` | number | absent | Optional upper slider-range override. |
+| `name` | string | `"Send signal"` | Display name. |
+| `signalPath` | string | `""` | Exact signal path returned by the simulator's signal catalogue. |
+| `signalValue` | number | `0` | Physical signal value to generate. |
+| `signalMin` | number | absent | Optional lower slider-range override. |
+| `signalMax` | number | absent | Optional upper slider-range override. |
 
 ~~~json
 {
@@ -465,7 +467,7 @@ Sends an existing simulator OBD signal generated by the native simulator. This i
   "type": "send_signal",
   "content": {
     "name": "Engine speed",
-    "signalPath": "engine.speed",
+    "signalPath": "REPLACE_WITH_EXACT_SIM_SIGNAL_PATH",
     "signalValue": 1000,
     "signalMin": 0,
     "signalMax": 8000
@@ -473,35 +475,35 @@ Sends an existing simulator OBD signal generated by the native simulator. This i
 }
 ~~~
 
-The path must exist in the active simulator's signal catalogue. Do not invent paths. Prefer \`custom_signal\` when the required response is vehicle-specific and is not an existing native simulator signal. \`send_signal\` uses the signal's native OBD response encoder and can be used as an input to a signal multiplexer.
+The path must exist in the active simulator's signal catalogue. Do not invent paths. Prefer `custom_signal` when the required response is vehicle-specific and is not an existing native simulator signal. `send_signal` uses the signal's native OBD response encoder and can be used as an input to a signal multiplexer.
 
-#### \`signal_multiplexer\`
+#### `signal_multiplexer`
 
 Combines compatible incoming signal-source blocks into one vehicle response. Connect signal source blocks to the multiplexer with links ending at the multiplexer; connect the multiplexer to the next execution block using its outgoing link.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Signal multiplexer"\` | Display name. |
-| \`timeoutMs\` | integer | \`0\` | Serialized field shown in advanced settings. The current gate-wait execution path does not enforce it as a deadline; do not depend on it for timeout behavior. |
-| \`text\` | string | \`""\` | Reserved compatibility field; leave empty. |
-| \`interpret_esc\` | boolean | \`false\` | Reserved compatibility field; leave false. |
-| \`optimizeMultipleObdPids\` | boolean | \`false\` | Enable special multi-PID OBD response optimization. |
+| `name` | string | `"Signal multiplexer"` | Display name. |
+| `timeoutMs` | integer | `0` | Serialized field shown in advanced settings. The current gate-wait execution path does not enforce it as a deadline; do not depend on it for timeout behavior. |
+| `text` | string | `""` | Reserved compatibility field; leave empty. |
+| `interpret_esc` | boolean | `false` | Reserved compatibility field; leave false. |
+| `optimizeMultipleObdPids` | boolean | `false` | Enable special multi-PID OBD response optimization. |
 
-Normal merge mode (\`optimizeMultipleObdPids: false\`):
+Normal merge mode (`optimizeMultipleObdPids: false`):
 
 - Every source must produce a response of the same length and compatible message type.
 - The unmodified baseline bytes must agree outside the bits owned by signal masks.
 - Signal masks must not overlap.
 - Each source's selected signal bits are merged into one response payload.
 
-Optimized multi-PID mode (\`true\`):
+Optimized multi-PID mode (`true`):
 
 - Intended for compatible Mode 01 (service 01) or Mode 02 (service 02) OBD signals over CAN.
 - Supports at most six distinct PID sources.
 - The requested command set must exactly match the linked source PID set.
 - Do not use this mode for arbitrary vehicle-command payloads or mixed message types.
 
-All linked source blocks must be signal sources: \`send_signal\`, \`custom_signal\`, or a \`vehicle_command\` with an embedded \`customSignal\`.
+All linked source blocks must be signal sources: `send_signal`, `custom_signal`, or a `vehicle_command` with an embedded `customSignal`.
 
 ~~~json
 {
@@ -519,14 +521,14 @@ All linked source blocks must be signal sources: \`send_signal\`, \`custom_signa
 
 ### 2.3 Containers and ECU addressing
 
-#### \`container\`
+#### `container`
 
-A visual and execution container. Its children are ordinary blocks listed in the container's \`content.blocks\` array. The child blocks remain separate entries in the global \`content.block\` array and are positioned relative to the container.
+A visual and execution container. Its children are ordinary blocks listed in the container's `content.blocks` array. The child blocks remain separate entries in the global `content.block` array and are positioned relative to the container.
 
 | Field | Type | Default |
 |---|---|---|
-| \`name\` | string | \`""\` |
-| \`blocks\` | array of integer IDs | \`[]\` |
+| `name` | string | `""` |
+| `blocks` | array of integer IDs | `[]` |
 
 ~~~json
 {
@@ -545,51 +547,51 @@ A visual and execution container. Its children are ordinary blocks listed in the
 
 Rules:
 
-- Every child ID in \`blocks\` must exist in the global block array.
+- Every child ID in `blocks` must exist in the global block array.
 - A child belongs to at most one container. Do not use self-references or containment cycles.
 - A nested regular container is allowed.
-- Use \`view.x\` and \`view.y\` on each child for its position relative to its immediate parent container.
+- Use `view.x` and `view.y` on each child for its position relative to its immediate parent container.
 - Links within the child scope connect child siblings. The container's parent-scope links connect to the container block itself.
 - When a container executes, its child scope is started. Explicit Start blocks inside the container are recommended.
 - The container completes when its child execution paths have completed; a failed child causes the container to fail.
 
-Do not also serialize a \`parent\` field on a child. Parent relationships are rebuilt from each container's \`content.blocks\` list.
+Do not also serialize a `parent` field on a child. Parent relationships are rebuilt from each container's `content.blocks` list.
 
-#### \`ecu\`
+#### `ecu`
 
 An ECU container is a specialized container that scopes diagnostic requests and responses to a protocol and address mapping.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`""\` | ECU label. |
-| \`blocks\` | array of integer IDs | \`[]\` | Child block IDs, same rules as \`container\`. |
-| \`queryAddresses\` | string | \`""\` | Tester/request destination address pattern(s). |
-| \`responseAddress\` | string | \`""\` | ECU response address(es). |
-| \`protocols\` | array of integers | \`[]\` | Allowed ELM protocol numbers. Empty means any protocol. |
-| \`waitForProtocol\` | boolean | \`true\` | If the current protocol is not allowed, wait for a matching protocol instead of failing immediately. |
+| `name` | string | `""` | ECU label. |
+| `blocks` | array of integer IDs | `[]` | Child block IDs, same rules as `container`. |
+| `queryAddresses` | string | `""` | Tester/request destination address pattern(s). |
+| `responseAddress` | string | `""` | ECU response address(es). |
+| `protocols` | array of integers | `[]` | Allowed ELM protocol numbers. Empty means any protocol. |
+| `waitForProtocol` | boolean | `true` | If the current protocol is not allowed, wait for a matching protocol instead of failing immediately. |
 
 Supported protocol/address families:
 
 | ELM protocol | Address family | Default query address | Default response address |
 |---:|---|---|---|
-| 1, 2, 3 | K-line | \`F1\` | \`6A\` |
-| 4, 5 | K-line | \`F1\` | \`33\` |
-| 6, 8, 11, 12 | CAN 11-bit | \`7DF\` | \`7E8\` |
-| 7, 9 | CAN 29-bit | \`18DB33F1\` | \`18DAF110\` |
-| 10 | CAN 29-bit | \`18EAFFF9\` | \`18E8FF00\` |
+| 1, 2, 3 | K-line | `F1` | `6A` |
+| 4, 5 | K-line | `F1` | `33` |
+| 6, 8, 11, 12 | CAN 11-bit | `7DF` | `7E8` |
+| 7, 9 | CAN 29-bit | `18DB33F1` | `18DAF110` |
+| 10 | CAN 29-bit | `18EAFFF9` | `18E8FF00` |
 
 Address syntax:
 
-- K-line address: two hexadecimal digits, e.g. \`F1\` or \`6A\`.
-- CAN 11-bit address: three hexadecimal digits, e.g. \`7DF\` or \`7E8\`.
-- CAN 29-bit address: eight hexadecimal digits, e.g. \`18DB33F1\`.
+- K-line address: two hexadecimal digits, e.g. `F1` or `6A`.
+- CAN 11-bit address: three hexadecimal digits, e.g. `7DF` or `7E8`.
+- CAN 29-bit address: eight hexadecimal digits, e.g. `18DB33F1`.
 - A short two-digit response address is also accepted for CAN 29-bit addressing and is combined with the request context.
-- Query address patterns may contain \`?\` wildcard nibbles. Response addresses must be concrete hexadecimal addresses.
+- Query address patterns may contain `?` wildcard nibbles. Response addresses must be concrete hexadecimal addresses.
 - Multiple tokens may be separated by spaces, commas, or semicolons. Prefer one address per address family; multiple same-family entries are ambiguous and the first matching token is selected.
 
 Blank query or response addresses use the defaults for the active protocol. Explicitly set both fields when modeling a non-default ECU. Choose the address family to match the selected protocol. An ECU's response address is not the tester address.
 
-Nested ECU containers are invalid. Do not put an \`ecu\` block inside another \`ecu\` block. A regular \`container\` may contain an ECU container.
+Nested ECU containers are invalid. Do not put an `ecu` block inside another `ecu` block. A regular `container` may contain an ECU container.
 
 Example:
 
@@ -612,11 +614,11 @@ Example:
 }
 ~~~
 
-This example uses 11-bit CAN addresses. Replace them with verified addresses for the target vehicle. If the current ELM protocol is outside \`protocols\`, \`waitForProtocol: true\` waits until it changes to an allowed protocol; false marks the ECU path failed and allows failure-aware downstream gates to evaluate.
+This example uses 11-bit CAN addresses. Replace them with verified addresses for the target vehicle. If the current ELM protocol is outside `protocols`, `waitForProtocol: true` waits until it changes to an allowed protocol; false marks the ECU path failed and allows failure-aware downstream gates to evaluate.
 
 ### 2.4 Logic, branching, and diagnostics
 
-#### \`and\`, \`or\`, \`xor\`, \`not\`, and \`join\`
+#### `and`, `or`, `xor`, `not`, and `join`
 
 These are gate blocks. Their incoming flow links define their inputs; their content only contains a display name.
 
@@ -632,25 +634,25 @@ Semantics:
 
 | Type | Completes successfully when | Fails when |
 |---|---|---|
-| \`and\` | Every incoming block succeeds. | Any incoming block fails. |
-| \`or\` | At least one incoming block succeeds, after all incoming paths have finished. | All incoming blocks fail. |
-| \`xor\` | Exactly one incoming block succeeds, after all incoming paths have finished. | No input succeeds or more than one succeeds. |
-| \`not\` | All incoming blocks fail. | Any incoming block succeeds. |
-| \`join\` | All incoming paths have finished, regardless of success/failure. | It does not fail based on its input states. |
+| `and` | Every incoming block succeeds. | Any incoming block fails. |
+| `or` | At least one incoming block succeeds, after all incoming paths have finished. | All incoming blocks fail. |
+| `xor` | Exactly one incoming block succeeds, after all incoming paths have finished. | No input succeeds or more than one succeeds. |
+| `not` | All incoming blocks fail. | Any incoming block succeeds. |
+| `join` | All incoming paths have finished, regardless of success/failure. | It does not fail based on its input states. |
 
 Gate outcomes are evaluated after all inputs have reached a final state. A gate with no inputs is not useful; always connect at least one incoming block.
 
-Use \`join\` to synchronize branches before continuing. Use the other gates to select downstream success/failure behavior. If a preceding block fails, normal flow advancement only continues into gate blocks unless the failure is explicitly handled.
+Use `join` to synchronize branches before continuing. Use the other gates to select downstream success/failure behavior. If a preceding block fails, normal flow advancement only continues into gate blocks unless the failure is explicitly handled.
 
-#### \`path_router\`
+#### `path_router`
 
 A router has one outgoing link per selectable branch. The editor displays path buttons for the outgoing targets. A disabled path is skipped during execution.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Path router"\` | Display name. |
-| \`disabledPaths\` | array of integer IDs | \`[]\` | Outgoing target block IDs currently disabled. |
-| \`buttonLabels\` | object | \`{}\` | Map from target ID as a string to the displayed button label. |
+| `name` | string | `"Path router"` | Display name. |
+| `disabledPaths` | array of integer IDs | `[]` | Outgoing target block IDs currently disabled. |
+| `buttonLabels` | object | `{}` | Map from target ID as a string to the displayed button label. |
 
 ~~~json
 {
@@ -667,17 +669,17 @@ A router has one outgoing link per selectable branch. The editor displays path b
 }
 ~~~
 
-Every ID in \`disabledPaths\` and every key in \`buttonLabels\` should identify an actual outgoing target. If a path is enabled/disabled in the UI, the ID is stored in \`disabledPaths\`. The button label is optional; the UI has a numeric fallback. Flow links define which routes exist.
+Every ID in `disabledPaths` and every key in `buttonLabels` should identify an actual outgoing target. If a path is enabled/disabled in the UI, the ID is stored in `disabledPaths`. The button label is optional; the UI has a numeric fallback. Flow links define which routes exist.
 
-#### \`log\`
+#### `log`
 
 Appends a message to the script's execution log and advances.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Log"\` | Display name. |
-| \`text\` | string | \`""\` | Message template; variable interpolation is applied. |
-| \`level\` | string | \`"debug"\` | One of \`"none"\`, \`"error"\`, \`"warning"\`, \`"info"\`, \`"debug"\`. |
+| `name` | string | `"Log"` | Display name. |
+| `text` | string | `""` | Message template; variable interpolation is applied. |
+| `level` | string | `"debug"` | One of `"none"`, `"error"`, `"warning"`, `"info"`, `"debug"`. |
 
 ~~~json
 {
@@ -685,23 +687,23 @@ Appends a message to the script's execution log and advances.
   "type": "log",
   "content": {
     "name": "Trace request",
-    "text": "Received command: $lastCommand",
+    "text": "Active protocol: $proto",
     "level": "info"
   }
 }
 ~~~
 
-#### \`variable_write\`
+#### `variable_write`
 
 Evaluates a value expression and assigns the result to a script variable. It then advances.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| \`name\` | string | \`"Write variable"\` | Display name. |
-| \`variable\` | string | \`""\` | Variable name to assign. |
-| \`value\` | string | \`""\` | Expression to evaluate. |
+| `name` | string | `"Write variable"` | Display name. |
+| `variable` | string | `""` | Variable name to assign. |
+| `value` | string | `""` | Expression to evaluate. |
 
-Variable names must match \`[A-Za-z_][A-Za-z0-9_]*\`. Do not assign to the engine-managed names \`eol\`, \`proto\`, \`spaces\`, \`headers\`, \`protostr\`, or \`input\`.
+Variable names must match `[A-Za-z_][A-Za-z0-9_]*`. Do not assign to the engine-managed names `eol`, `proto`, `spaces`, `headers`, `protostr`, or `input`.
 
 ~~~json
 {
@@ -715,20 +717,20 @@ Variable names must match \`[A-Za-z_][A-Za-z0-9_]*\`. Do not assign to the engin
 }
 ~~~
 
-#### \`variable_controller\`
+#### `variable_controller`
 
 Provides a slider input and computes one or more script variables from that input. Drive definitions are evaluated in array order, so a later drive can refer to a variable created by an earlier drive.
 
 | Field | Type | Default |
 |---|---|---|
-| \`name\` | string | \`"Variable controller"\` |
-| \`inputValue\` | number | \`0\` |
-| \`inputMinimum\` | number | \`0\` |
-| \`inputMaximum\` | number | \`100\` |
-| \`inputAdvancedMode\` | boolean | \`false\` |
-| \`drives\` | array | \`[]\` |
+| `name` | string | `"Variable controller"` |
+| `inputValue` | number | `0` |
+| `inputMinimum` | number | `0` |
+| `inputMaximum` | number | `100` |
+| `inputAdvancedMode` | boolean | `false` |
+| `drives` | array | `[]` |
 
-The slider value is clamped to \`inputMinimum..inputMaximum\`. Each drive has a \`target\` variable name and one of the following \`type\` values.
+The slider value is clamped to `inputMinimum..inputMaximum`. Each drive has a `target` variable name and one of the following `type` values.
 
 **CURVE**
 
@@ -736,19 +738,19 @@ Maps the controller input through piecewise-linear interpolation between points.
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`type\` | string | \`"CURVE"\`. |
-| \`target\` | string | Variable to assign. |
-| \`points\` | array | Ordered or unordered points \`{"x": number, "y": number}\`; the app sorts by X. In the exported normalized representation, Y values are fractions from 0 to 1. |
-| \`minimum\` | number | Physical output minimum. |
-| \`maximum\` | number | Physical output maximum. |
-| \`normalizedOutput\` | boolean | Use \`true\` for the normalized point representation described here. |
-| \`minimumExpression\` | string | Optional dynamic expression for output minimum. |
-| \`maximumExpression\` | string | Optional dynamic expression for output maximum. |
-| \`xUnit\` | string | Input-axis unit label. |
-| \`yUnit\` | string | Output-axis unit label. |
-| \`advancedMode\` | boolean | UI advanced-mode state for the drive. |
+| `type` | string | `"CURVE"`. |
+| `target` | string | Variable to assign. |
+| `points` | array | Ordered or unordered points `{"x": number, "y": number}`; the app sorts by X. In the exported normalized representation, Y values are fractions from 0 to 1. |
+| `minimum` | number | Physical output minimum. |
+| `maximum` | number | Physical output maximum. |
+| `normalizedOutput` | boolean | Use `true` for the normalized point representation described here. |
+| `minimumExpression` | string | Optional dynamic expression for output minimum. |
+| `maximumExpression` | string | Optional dynamic expression for output maximum. |
+| `xUnit` | string | Input-axis unit label. |
+| `yUnit` | string | Output-axis unit label. |
+| `advancedMode` | boolean | UI advanced-mode state for the drive. |
 
-When \`normalizedOutput\` is true, a point with Y=0 maps to the resolved minimum and Y=1 maps to the resolved maximum. The output is linearly interpolated between points.
+When `normalizedOutput` is true, a point with Y=0 maps to the resolved minimum and Y=1 maps to the resolved maximum. The output is linearly interpolated between points.
 
 ~~~json
 {
@@ -778,11 +780,11 @@ Returns a uniformly distributed random number in the configured range each time 
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`type\` | string | \`"RANDOM"\`. |
-| \`target\` | string | Variable to assign. |
-| \`minimum\` | number | Inclusive lower bound. |
-| \`maximum\` | number | Upper bound. |
-| \`seed\` | integer | Random generator seed; defaults to 0. |
+| `type` | string | `"RANDOM"`. |
+| `target` | string | Variable to assign. |
+| `minimum` | number | Inclusive lower bound. |
+| `maximum` | number | Upper bound. |
+| `seed` | integer | Random generator seed; defaults to 0. |
 
 ~~~json
 {
@@ -796,20 +798,20 @@ Returns a uniformly distributed random number in the configured range each time 
 
 **CYCLE**
 
-Produces a sequence of values. Without a legacy \`values\` array, it interpolates a sequence of \`gearCount\` equally spaced values between \`minimum\` and \`maximum\`. With the default \`reverse: true\`, the sequence ascends and then descends, for example 0, 1, 2, 3, 2, 1, then repeats.
+Produces a sequence of values. Without a legacy `values` array, it interpolates a sequence of `gearCount` equally spaced values between `minimum` and `maximum`. With the default `reverse: true`, the sequence ascends and then descends, for example 0, 1, 2, 3, 2, 1, then repeats.
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`type\` | string | \`"CYCLE"\`. |
-| \`target\` | string | Variable to assign. |
-| \`minimum\` | number | Sequence minimum. |
-| \`maximum\` | number | Sequence maximum. |
-| \`gearCount\` | integer | Number of points from minimum to maximum; minimum effective value is 1. |
-| \`index\` | integer | Initial sequence index; defaults to 0. |
-| \`minimumExpression\` | string | Optional dynamic minimum. |
-| \`maximumExpression\` | string | Optional dynamic maximum. |
-| \`reverse\` | boolean | Whether to reverse direction at the end of the sequence; defaults to true. |
-| \`values\` | array of strings | Optional legacy sequence of expressions. When present, these expressions are evaluated in order instead of using the numeric range. |
+| `type` | string | `"CYCLE"`. |
+| `target` | string | Variable to assign. |
+| `minimum` | number | Sequence minimum. |
+| `maximum` | number | Sequence maximum. |
+| `gearCount` | integer | Number of points from minimum to maximum; minimum effective value is 1. |
+| `index` | integer | Initial sequence index; defaults to 0. |
+| `minimumExpression` | string | Optional dynamic minimum. |
+| `maximumExpression` | string | Optional dynamic maximum. |
+| `reverse` | boolean | Whether to reverse direction at the end of the sequence; defaults to true. |
+| `values` | array of strings | Optional legacy sequence of expressions. When present, these expressions are evaluated in order instead of using the numeric range. |
 
 ~~~json
 {
@@ -831,9 +833,9 @@ Evaluates an expression and assigns its result to the target variable.
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`type\` | string | \`"EXPRESSION"\`. |
-| \`target\` | string | Variable to assign. |
-| \`expression\` | string | Expression to evaluate. |
+| `type` | string | `"EXPRESSION"`. |
+| `target` | string | Variable to assign. |
+| `expression` | string | Expression to evaluate. |
 
 ~~~json
 {
@@ -843,7 +845,7 @@ Evaluates an expression and assigns its result to the target variable.
 }
 ~~~
 
-The expression may also be written as an assignment such as \`"$rawValue = $input * 10"\`; the matching target assignment prefix is stripped before evaluation.
+The expression may also be written as an assignment such as `"$rawValue = $input * 10"`; the matching target assignment prefix is stripped before evaluation.
 
 A complete variable controller:
 
@@ -884,9 +886,9 @@ A complete variable controller:
 }
 ~~~
 
-### 2.5 Internal compatibility type: \`shadow\`
+### 2.5 Internal compatibility type: `shadow`
 
-\`shadow\` is an internal reference/duplicate representation, not a normal authoring block. It has:
+`shadow` is an internal reference/duplicate representation, not a normal authoring block. It has:
 
 ~~~json
 {
@@ -906,8 +908,8 @@ These aliases are accepted when importing, but exports use the canonical names:
 
 | Accepted alias | Canonical type |
 |---|---|
-| \`send_obd\` | \`vehicle_command\` |
-| \`define_signal\` | \`custom_signal\` |
+| `send_obd` | `vehicle_command` |
+| `define_signal` | `custom_signal` |
 
 Do not use aliases in new scripts.
 
@@ -915,22 +917,22 @@ Do not use aliases in new scripts.
 
 Expressions allow script values to be computed from live simulator/ELM state, earlier script variables, or a signal input. There are two related mechanisms:
 
-1. Text interpolation in text fields such as \`send.text\`, \`vehicle_command.text\`, \`log.text\`, and receive command patterns.
-2. Typed per-block configuration overrides in the block's \`expressions\` object.
+1. Text interpolation in text fields such as `send.text`, `vehicle_command.text`, `log.text`, and receive command patterns.
+2. Typed per-block configuration overrides in the block's `expressions` object.
 
 ### 3.1 Variable references and interpolation
 
-- \`$name\` inserts the value of a variable.
-- \`${expression}\` evaluates an expression and inserts its result. In JSON, this is written with a dollar sign before the opening brace: \`$\{expression}\`.
-- \`$$\` represents a literal dollar sign during interpolation.
+- `$name` inserts the value of a variable.
+- `${expression}` evaluates an expression and inserts its result. In JSON, this is written with a dollar sign before the opening brace: `${expression}`.
+- `$$` represents a literal dollar sign during interpolation.
 
 Examples:
 
 | Template | Meaning |
 |---|---|
-| \`"RPM=$rpm"\` | Insert the current \`rpm\` variable. |
-| \`"value=$\{rpm / 4}"\` | Insert the evaluated expression. |
-| \`"literal $$ sign"\` | Output a literal dollar sign. |
+| `"RPM=$rpm"` | Insert the current `rpm` variable. |
+| `"value=${rpm / 4}"` | Insert the evaluated expression. |
+| `"literal $$ sign"` | Output a literal dollar sign. |
 
 Variables are case-sensitive except for the engine-managed names listed below. Use valid identifiers beginning with a letter or underscore and continuing with letters, digits, or underscores.
 
@@ -940,22 +942,22 @@ Supported operators, from lower to higher precedence:
 
 | Operator(s) | Meaning |
 |---|---|
-| \`||\` | Boolean OR. |
-| \`&&\` | Boolean AND. |
-| \`|\` | Boolean OR when both operands are booleans; otherwise integer bitwise OR. |
-| \`^\` | Boolean XOR when both operands are booleans; otherwise integer bitwise XOR. |
-| \`&\` | Boolean AND when both operands are booleans; otherwise integer bitwise AND. |
-| \`==\`, \`!=\` | Equality / inequality. Numeric values compare numerically. |
-| \`<\`, \`<=\`, \`>\`, \`>=\` | Numeric comparison, or lexicographic comparison after text conversion. |
-| \`+\`, \`-\` | Addition/subtraction. Addition concatenates when either operand is non-numeric. |
-| \`*\`, \`/\`, \`%\` | Multiplication, division, remainder. |
-| \`**\` | Exponentiation. |
-| unary \`!\`, \`+\`, \`-\` | Logical NOT, numeric unary plus/minus. |
-| \`(...)\` | Parenthesized expression. |
+| `||` | Boolean OR. |
+| `&&` | Boolean AND. |
+| `|` | Boolean OR when both operands are booleans; otherwise integer bitwise OR. |
+| `^` | Boolean XOR when both operands are booleans; otherwise integer bitwise XOR. |
+| `&` | Boolean AND when both operands are booleans; otherwise integer bitwise AND. |
+| `==`, `!=` | Equality / inequality. Numeric values compare numerically. |
+| `<`, `<=`, `>`, `>=` | Numeric comparison, or lexicographic comparison after text conversion. |
+| `+`, `-` | Addition/subtraction. Addition concatenates when either operand is non-numeric. |
+| `*`, `/`, `%` | Multiplication, division, remainder. |
+| `**` | Exponentiation. |
+| unary `!`, `+`, `-` | Logical NOT, numeric unary plus/minus. |
+| `(...)` | Parenthesized expression. |
 
-Supported literals: integer and decimal numbers (including exponent notation), single- or double-quoted strings, \`true\`, \`false\`, and \`null\`.
+Supported literals: integer and decimal numbers (including exponent notation), single- or double-quoted strings, `true`, `false`, and `null`.
 
-String escapes inside expression literals include newline, carriage return, tab, slash, quotes, and hexadecimal \`\\xHH\`. There are no general-purpose function calls, property accessors, or ternary operator. Keep expressions to the operators and variable references documented here.
+String escapes inside expression literals include newline, carriage return, tab, slash, quotes, and hexadecimal `\xHH`. There are no general-purpose function calls, property accessors, or ternary operator. Keep expressions to the operators and variable references documented here.
 
 ### 3.3 Built-in variables
 
@@ -963,85 +965,84 @@ The following variables are populated from the active ELM/emulator state:
 
 | Variable | Value |
 |---|---|
-| \`$proto\` | Active ELM protocol number. |
-| \`$protostr\` | Active protocol display string. |
-| \`$spaces\` | Whether ELM responses are formatted with spaces. |
-| \`$headers\` | Whether ELM headers are enabled. |
-| \`$eol\` | Configured serial line ending. |
-| \`$input\` | Current input value for a variable controller or signal value expression. |
-| \`$sim\` | Full simulator state JSON string. |
-| \`$sim_json\` | Alias of the simulator state JSON string. |
-| \`$sim_schema\` | Simulator state schema. |
-| \`$sim_version\` | Simulator state version. |
-| \`$sim_ignition\` | Ignition state boolean. |
-| \`$sim_elm327\` | ELM327 state JSON string. |
+| `$proto` | Active ELM protocol number. |
+| `$protostr` | Active protocol display string. |
+| `$spaces` | Whether ELM responses are formatted with spaces. |
+| `$headers` | Whether ELM headers are enabled. |
+| `$eol` | Configured serial line ending. |
+| `$input` | Current input value for a variable controller or signal value expression. |
+| `$sim` | Full simulator state JSON string. |
+| `$sim_json` | Alias of the simulator state JSON string. |
+| `$sim_schema` | Simulator state schema. |
+| `$sim_version` | Simulator state version. |
+| `$sim_ignition` | Ignition state boolean. |
+| `$sim_elm327` | ELM327 state JSON string. |
 
-Simulator content fields are also exposed as flattened variables. For example, an ELM field named \`protocol\` becomes \`$sim_elm327_protocol\`; a nested CAN field such as \`autoFormat\` becomes \`$sim_elm327_can_autoFormat\`. JSON arrays expose indexed variables with an underscore and zero-based index. These flattened names reflect the active simulator JSON and can change when that schema changes.
+Simulator content fields are also exposed as flattened variables. For example, an ELM field named `protocol` becomes `$sim_elm327_protocol`; a nested CAN field such as `autoFormat` becomes `$sim_elm327_can_autoFormat`. JSON arrays expose indexed variables with an underscore and zero-based index. These flattened names reflect the active simulator JSON and can change when that schema changes.
 
-The engine-managed names \`eol\`, \`proto\`, \`spaces\`, \`headers\`, \`protostr\`, and \`input\` are reserved. Do not create variables with those names.
+The engine-managed names `eol`, `proto`, `spaces`, `headers`, `protostr`, and `input` are reserved. Do not create variables with those names.
 
 An identifier without a dollar sign is treated as a literal identifier/string unless it resolves as a variable. Use the dollar-prefixed form for variable references to avoid ambiguity.
 
 ### 3.4 Dynamic configuration overrides
 
-A block may contain an \`expressions\` object. Each entry has:
+A block may contain an `expressions` object. Each entry has:
 
 | Field | Type | Meaning |
 |---|---|---|
-| \`expression\` | string | Expression or interpolation template. |
-| \`type\` | string | One of \`"STRING"\`, \`"DOUBLE"\`, \`"INTEGER"\`, \`"BOOLEAN"\`. |
-| \`fallback\` | string | Static fallback value serialized as text. |
+| `expression` | string | Expression or interpolation template. |
+| `type` | string | One of `"STRING"`, `"DOUBLE"`, `"INTEGER"`, `"BOOLEAN"`. |
+| `fallback` | string | Static fallback value serialized as text. |
 
 Example:
 
 ~~~json
 {
   "id": 5,
-  "type": "vehicle_command",
+  "type": "log",
   "content": {
-    "name": "Dynamic response",
-    "timeoutMs": 0,
-    "text": "41 0C 00 00",
-    "interpret_esc": false
+    "name": "Dynamic log",
+    "text": "RPM=$rpm",
+    "level": "info"
   },
   "expressions": {
-    "text": {
-      "expression": "41 0C $rpmHigh $rpmLow",
+    "name": {
+      "expression": "$ecuName",
       "type": "STRING",
-      "fallback": "41 0C 00 00"
+      "fallback": "Dynamic log"
     }
   }
 }
 ~~~
 
-Only store an expression override for a value that actually needs runtime evaluation. If a field is constant, put it directly in \`content\`. The fallback is used if evaluation fails.
+Only store an expression override for a value that actually needs runtime evaluation. If a field is constant, put it directly in `content`. The fallback is used if evaluation fails. Text interpolation in a block's ordinary `text` or `command` field is separate from the `expressions` object: for example, put `RPM=$rpm` directly in `log.content.text` or put a dynamic hex template directly in `vehicle_command.content.text`. The `expressions.text` configuration key is for the `log` block, not for serial-send or vehicle-command payload text.
 
 Supported configuration keys:
 
 | Key | Expected type | Applies to |
 |---|---|---|
-| \`name\` | STRING | Any block. |
-| \`timeoutMs\` | INTEGER | Timed blocks. |
-| \`text\` | STRING | Text blocks. |
-| \`interpretEscapes\` | BOOLEAN | Timed text blocks. |
-| \`signal.value\` | DOUBLE | Signal-capable blocks. |
-| \`input.min\` | DOUBLE | \`variable_controller\`. |
-| \`input.max\` | DOUBLE | \`variable_controller\`. |
-| \`input.value\` | DOUBLE | \`variable_controller\`. |
-| \`signal.min\` | DOUBLE | \`send_signal\` or a vehicle-command block with custom signal. |
-| \`signal.max\` | DOUBLE | \`send_signal\` or a vehicle-command block with custom signal. |
-| \`signal.step\` | DOUBLE | Vehicle-command block with custom signal. |
-| \`signal.byteOffset\` | INTEGER | Vehicle-command block with custom signal. |
-| \`signal.bitOffset\` | INTEGER | Vehicle-command block with custom signal. |
-| \`signal.bitLength\` | INTEGER | Vehicle-command block with custom signal. |
-| \`signal.name\` | STRING | Vehicle-command block with custom signal. |
-| \`signal.unit\` | STRING | Vehicle-command block with custom signal. |
-| \`signal.path\` | STRING | \`send_signal\`. |
-| \`variableName\` | STRING | \`variable_write\`. |
-| \`logLevel\` | STRING | \`log\`. |
-| \`match\` | STRING | Receive blocks. |
-| \`ignoreCase\` | BOOLEAN | Receive blocks. |
-| \`pathButtonLabel.<targetId>\` | STRING | \`path_router\`, where the suffix is the outgoing target block ID. |
+| `name` | STRING | Any block. |
+| `timeoutMs` | INTEGER | Timed blocks. |
+| `text` | STRING | The `log` block (a TextBlockController). Other text fields such as `send.text` and `vehicle_command.text` use direct interpolation in the field value. |
+| `interpretEscapes` | BOOLEAN | Timed text blocks such as `send` and `recv`. Vehicle-command payloads are hexadecimal and do not use escape decoding. |
+| `signal.value` | DOUBLE | Signal-capable blocks. |
+| `input.min` | DOUBLE | `variable_controller`. |
+| `input.max` | DOUBLE | `variable_controller`. |
+| `input.value` | DOUBLE | `variable_controller`. |
+| `signal.min` | DOUBLE | `send_signal` or a vehicle-command block with custom signal. |
+| `signal.max` | DOUBLE | `send_signal` or a vehicle-command block with custom signal. |
+| `signal.step` | DOUBLE | Vehicle-command block with custom signal. |
+| `signal.byteOffset` | INTEGER | Vehicle-command block with custom signal. |
+| `signal.bitOffset` | INTEGER | Vehicle-command block with custom signal. |
+| `signal.bitLength` | INTEGER | Vehicle-command block with custom signal. |
+| `signal.name` | STRING | Vehicle-command block with custom signal. |
+| `signal.unit` | STRING | Vehicle-command block with custom signal. |
+| `signal.path` | STRING | `send_signal`. |
+| `variableName` | STRING | `variable_write`. |
+| `logLevel` | STRING | `log`. |
+| `match` | STRING | Receive blocks. |
+| `ignoreCase` | BOOLEAN | Receive blocks. |
+| `pathButtonLabel.<targetId>` | STRING | `path_router`, where the suffix is the outgoing target block ID. |
 
 Configuration expressions are evaluated when the corresponding block executes. Keep the content value as a valid fallback because the expression may be unavailable or invalid at runtime.
 
@@ -1091,7 +1092,7 @@ The top-level canvas is one execution scope. Every regular container and ECU con
 
 At the beginning of a scope:
 
-1. If one or more \`start\` blocks exist in that scope, every Start block is an entry point.
+1. If one or more `start` blocks exist in that scope, every Start block is an entry point.
 2. Otherwise, blocks with no incoming link from a sibling in that scope are entry points.
 3. If there are no entry points, the editor reports that there is no execution entry.
 
@@ -1109,7 +1110,7 @@ Common patterns:
 - **Success/failure logic:** independent operations → AND/OR/XOR/NOT gate → handler.
 - **Signal response:** signal source blocks → Signal multiplexer → next block.
 
-A \`signal_multiplexer\` is a gate as well as a response producer. Its incoming links identify source signals. It proceeds only when all linked sources have completed successfully; a failed source makes the multiplexer fail.
+A `signal_multiplexer` is a gate as well as a response producer. Its incoming links identify source signals. It proceeds only when all linked sources have completed successfully; a failed source makes the multiplexer fail.
 
 ### 4.3 ECU and container scopes
 
@@ -1117,9 +1118,9 @@ A container is both a visual grouping and an execution unit. Its child flow exec
 
 Use container membership, not links, to define parent-child containment. For example:
 
-- \`container.content.blocks = [21, 22, 23]\` means those blocks are its children.
-- \`flow: 21 → 22\` means those two child blocks are connected inside that container.
-- \`flow: 20 → 30\` means container 20 advances to sibling block 30 in its parent scope.
+- `container.content.blocks = [21, 22, 23]` means those blocks are its children.
+- `flow: 21 → 22` means those two child blocks are connected inside that container.
+- `flow: 20 → 30` means container 20 advances to sibling block 30 in its parent scope.
 
 Do not link a child block directly to a block in another scope. Do not use an ECU container inside another ECU container.
 
@@ -1127,10 +1128,10 @@ Do not link a child block directly to a block in another scope. Do not use an EC
 
 A common vehicle-command script is:
 
-1. A Start block enters a \`recv_vehicle_commands\` block.
+1. A Start block enters a `recv_vehicle_commands` block.
 2. The receive block waits for a request.
 3. A matching request selects its configured route.
-4. The route reaches one or more \`vehicle_command\` blocks or a \`signal_multiplexer\`.
+4. The route reaches one or more `vehicle_command` blocks or a `signal_multiplexer`.
 5. The response payload is emitted using the active ELM protocol and formatting state.
 6. Execution advances or returns to a receive block for the next request.
 
@@ -1142,13 +1143,13 @@ The JSON importer restores explicit positions. It does not require the user to r
 
 ### 5.1 Coordinate rules
 
-- Every visible block should have a \`view\` object with numeric \`x\` and \`y\`.
+- Every visible block should have a `view` object with numeric `x` and `y`.
 - Root-level block positions are in the top-level canvas coordinate system.
 - A block inside a container uses coordinates relative to its immediate container.
 - A child inside a nested container is relative to that nested container, not the top-level canvas.
-- \`x\` increases to the right; \`y\` increases downward.
+- `x` increases to the right; `y` increases downward.
 - Coordinates are layout units used by the canvas, not screen pixels that should be scaled for a particular phone resolution.
-- The importer will use fallback positions when \`view\` is omitted, but generated scripts should provide positions for every visible block.
+- The importer will use fallback positions when `view` is omitted, but generated scripts should provide positions for every visible block.
 
 ### 5.2 Recommended dimensions and spacing
 
@@ -1168,23 +1169,23 @@ Actual block sizes are calculated from each block's displayed title and content,
 
 For a simple linear chain, a safe placement is:
 
-- First block at \`x = 40, y = 40\`.
-- Each next block at the same X and \`y = previous y + previous estimated height + 64\`.
+- First block at `x = 40, y = 40`.
+- Each next block at the same X and `y = previous y + previous estimated height + 64`.
 
 For parallel branches, place blocks at the same execution depth on the same row, separated horizontally by the estimated width plus 64. Center shorter rows relative to the widest row. Keep branch outcomes readable and bring them together at a gate or Join where appropriate.
 
 Example for three sequential blocks:
 
 ~~~json
-"view": { "x": 40, "y": 40 }
+{ "view": { "x": 40, "y": 40 } }
 ~~~
 
 ~~~json
-"view": { "x": 40, "y": 204 }
+{ "view": { "x": 40, "y": 204 } }
 ~~~
 
 ~~~json
-"view": { "x": 40, "y": 368 }
+{ "view": { "x": 40, "y": 368 } }
 ~~~
 
 These positions assume an approximate block height of 100 units and a 64-unit vertical gap. Increase the Y spacing for blocks with long titles, sliders, or multi-line summaries.
@@ -1193,7 +1194,7 @@ These positions assume an approximate block height of 100 units and a 64-unit ve
 
 A container includes a title/header region. Start child placement below that region:
 
-- First child: approximately \`x = 40, y = 80\` relative to the container.
+- First child: approximately `x = 40, y = 80` relative to the container.
 - Use the same 64-unit spacing between child blocks.
 - Grow the container to cover the rightmost and bottommost children with at least 40 units of padding.
 - Avoid placing children above the 80-unit top inset.
@@ -1388,7 +1389,7 @@ This example shows the global block array, container child IDs, relative child p
 }
 ~~~
 
-The container's \`blocks\` array establishes the parent relationship. The links 21→22→23→22 form the internal flow. The parent-scope flow 1→20→30 does not connect to the child IDs.
+The container's `blocks` array establishes the parent relationship. The links 21→22→23→22 form the internal flow. The parent-scope flow 1→20→30 does not connect to the child IDs.
 
 ### 6.3 ECU-scoped command responder
 
@@ -1477,7 +1478,7 @@ The ECU container provides the address/protocol context for its children. The ad
 
 ### 6.4 Multiple vehicle-command branches
 
-For multiple configured commands, each command entry selects a linked target using \`targetId\`. Each target can be a separate response block or a larger branch/container.
+For multiple configured commands, each command entry selects a linked target using `targetId`. Each target can be a separate response block or a larger branch/container.
 
 ~~~json
 {
@@ -1550,7 +1551,7 @@ The example payloads are illustrative. Ensure that each command response uses th
 The importer validates and reconstructs the model before replacing the current script. It checks, among other things:
 
 - Exact schema and version.
-- Presence of the \`content\` object.
+- Presence of the `content` object.
 - Unique block IDs.
 - Known block type names.
 - Existing container child IDs.
@@ -1563,18 +1564,18 @@ The importer validates and reconstructs the model before replacing the current s
 Before delivering a generated script, an AI agent should also perform these semantic checks:
 
 1. Parse the output as strict JSON. Do not include comments, trailing commas, or markdown fences in the actual file.
-2. Set \`schema\` and \`version\` exactly as specified.
+2. Set `schema` and `version` exactly as specified.
 3. Give every block a unique integer ID.
 4. Use only supported canonical block types.
 5. Include every referenced flow endpoint and every container child ID.
 6. Keep flow links within the same scope and maintain container membership separately.
 7. Ensure every vehicle command is valid even-length hexadecimal data after interpolation.
-8. Ensure every \`recv_vehicle_commands.commands[].targetId\` identifies an outgoing linked target when more than one command is configured.
+8. Ensure every `recv_vehicle_commands.commands[].targetId` identifies an outgoing linked target when more than one command is configured.
 9. Ensure every ECU's address family matches its protocol list, and use real vehicle-specific addresses.
 10. Ensure every signal source payload is long enough for its bit field, the bit range is valid, and the conversion expression yields an unsigned value that fits.
 11. Ensure multiplexer inputs have compatible response length/type/baseline and non-overlapping masks, or meet the optimized multi-PID restrictions.
 12. Ensure variable names are valid and do not shadow the engine-managed variables.
-13. Give every visible block an explicit, non-overlapping \`view\` position. Use container-relative coordinates for children.
-14. Preserve source metadata in the root \`sources\` array.
+13. Give every visible block an explicit, non-overlapping `view` position. Use container-relative coordinates for children.
+14. Preserve source metadata in the root `sources` array.
 
-If a task depends on an external diagnostic definition, consult its actual vehicle service documentation or another trustworthy source and record it in \`sources\`. Do not guess ECU addresses, command bytes, response encodings, signal scaling, or signal paths.
+If a task depends on an external diagnostic definition, consult its actual vehicle service documentation or another trustworthy source and record it in `sources`. Do not guess ECU addresses, command bytes, response encodings, signal scaling, or signal paths.
