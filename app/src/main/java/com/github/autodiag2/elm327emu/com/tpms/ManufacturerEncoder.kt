@@ -318,13 +318,11 @@ class TeslaTpmsEncoder : TpmsManufacturerEncoder {
             val wheel = encodeLengthDelimited(0xE2, body)
             return encodeLengthDelimited(0x12, wheel)
         }
-        indicationCharacteristic.setLocalValue(response(current))
         return listOf(
             TpmsGattProfileInstance(
                 service = service,
                 updater = { reading ->
                     current = reading
-                    indicationCharacteristic.setLocalValue(response(reading))
                 },
                 requestCharacteristic = writeCharacteristic,
                 indicationCharacteristic = indicationCharacteristic,
