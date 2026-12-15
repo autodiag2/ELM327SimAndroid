@@ -753,8 +753,8 @@ class BLEBridge(
     private fun stopIndependentAdvertisingSets() {
         val callbacks = synchronized(advertisingSetLock) {
             advertisingSetGeneration += 1
-            val active = buildList {
-                elmAdvertisingSetCallback?.let(::add)
+            val active = buildList<AdvertisingSetCallback> {
+                elmAdvertisingSetCallback?.let { add(it) }
                 addAll(tpmsAdvertisingSetCallbacks.values)
             }
             elmAdvertisingSet = null
