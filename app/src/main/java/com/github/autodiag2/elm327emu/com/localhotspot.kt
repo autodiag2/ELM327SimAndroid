@@ -242,7 +242,7 @@ public class LocalHotspotManager(
             val connectivityManager =
                 context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val callbackThread = HandlerThread("HotspotNetworkDiscovery").apply { start() }
-            val candidates = linkedMapOf<String, Pair<String, List<String>>>()
+            val candidates = linkedMapOf<Network, Pair<String, List<String>>>()
             val lock = Any()
             val firstCandidate = CountDownLatch(1)
             val callback = object : ConnectivityManager.NetworkCallback() {
@@ -253,7 +253,7 @@ public class LocalHotspotManager(
                         !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK)
                     ) {
                         synchronized(lock) {
-                            candidates.remove(network.toString())
+                            candidates.remove(network)
                         }
                         return
                     }
@@ -269,9 +269,9 @@ public class LocalHotspotManager(
 
                     synchronized(lock) {
                         if (addresses.isEmpty()) {
-                            candidates.remove(network.toString())
+                            candidates.remove(network)
                         } else {
-                            candidates[network.toString()] = interfaceName to addresses
+                            candidates[network] = interfaceName to addresses
                         }
                     }
                     if (addresses.isNotEmpty()) {
@@ -299,7 +299,7 @@ public class LocalHotspotManager(
 
                 override fun onLost(network: Network) {
                     synchronized(lock) {
-                        candidates.remove(network.toString())
+                        candidates.remove(network)
                     }
                 }
             }
