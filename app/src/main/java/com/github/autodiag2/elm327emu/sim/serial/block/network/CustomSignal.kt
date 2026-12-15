@@ -256,8 +256,11 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             Triple("timeout", context.getString(R.string.sim_custom_serial_script_signal_timeout), configurationInput("timeoutMs", timeoutMs))
         )
         var selectedValue = previousConfig?.let { signalValue } ?: current.min
-        var manualRange = current.valueRangeManual
-        var manualStep = current.valueStepManual
+        var manualRange = current.valueRangeManual ||
+            hasConfigurationVariableReference(fields.getValue("min").text.toString()) ||
+            hasConfigurationVariableReference(fields.getValue("max").text.toString())
+        var manualStep = current.valueStepManual ||
+            hasConfigurationVariableReference(fields.getValue("step").text.toString())
         var expressionRange: Pair<Double, Double>? = null
         var autoRangeActive = false
         var activeConfig: CustomSignalConfig? = null
@@ -441,8 +444,12 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 ?: evaluateSignalValueExpression(expression, input)
 
         fun updateExpressionRange() {
-            val bitLength = fields.getValue("bitLength").text.toString().toIntOrNull()
-                ?.takeIf { it in 1..32 }
+            val bitLengthInput = fields.getValue("bitLength").text.toString()
+            val bitLength = if (hasConfigurationVariableReference(bitLengthInput)) {
+                current.bitLength
+            } else {
+                bitLengthInput.toIntOrNull()
+            }?.takeIf { it in 1..32 }
             if (bitLength == null) {
                 expressionRange = null
                 valueExpressionError.setText(R.string.sim_custom_serial_script_signal_value_expression_manual_range_warning)
