@@ -48,7 +48,7 @@ import com.github.autodiag2.elm327emu.sim.ecu.EcuGuiView
 import com.github.autodiag2.elm327emu.sim.GuiGodot
 import android.widget.Button
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.whenResumed
+import androidx.lifecycle.withResumed
 import android.util.Log
 import android.content.ComponentName
 import android.content.Context
@@ -258,7 +258,7 @@ class MainActivity : AppCompatActivity() {
     private fun show(view: View) {
         if (supportFragmentManager.isStateSaved) {
             lifecycleScope.launch {
-                lifecycle.whenResumed {
+                lifecycle.withResumed {
                     show(view)
                 }
             }
