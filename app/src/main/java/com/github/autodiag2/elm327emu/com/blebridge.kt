@@ -552,6 +552,7 @@ class BLEBridge(
         elmEnabled: Boolean,
         tpmsSensors: List<TpmsSensorAdvertisement>
     ) {
+        stopIndependentAdvertisingSets()
         val generation = synchronized(advertisingSetLock) {
             advertisingSetGeneration += 1
             advertisingSetGeneration
@@ -600,6 +601,8 @@ class BLEBridge(
         scanResponse: AdvertiseData
     ) {
         val label = position ?: "ELM327"
+        // Separate AdvertisingSet instances let the Bluetooth stack assign a private address per advertiser.
+        // Legacy PDUs preserve compatibility with existing ELM327 and TPMS scanners.
         val parameters = AdvertisingSetParameters.Builder()
             .setLegacyMode(true)
             .setConnectable(connectable)
