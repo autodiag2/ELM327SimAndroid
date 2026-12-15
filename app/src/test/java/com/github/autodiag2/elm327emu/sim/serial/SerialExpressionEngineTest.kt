@@ -87,7 +87,7 @@ class SerialExpressionEngineTest {
 
     @Test
     fun rejectsInversionWhenExpressionUsesOtherVariables() {
-        val engine = SerialExpressionEngine(mutableMapOf("offset" to 4), { "\\r\\n" })
+        val engine = SerialExpressionEngine(mutableMapOf("offset" to 4), { "\r\n" })
 
         assertEquals(null, engine.invertInput("\$input * 256 + \$offset", 128.0))
         assertEquals(0.5, engine.invertInput("\${input} * 256", 128.0)!!, 1e-8)
