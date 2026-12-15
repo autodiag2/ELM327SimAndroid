@@ -1278,38 +1278,11 @@ class CustomController(
             return
         }
 
-        try {
-            val json =
-                JSONObject(text)
-
-            fromJson(json)
-
-            Handler(Looper.getMainLooper()).post {
-                Toast.makeText(
-                    service,
-                    getString(
-                        R.string.sim_custom_serial_script_import_clipboard_success
-                    ),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        } catch (e: Exception) {
-            logDebug(
-                "Clipboard import failed: " +
-                    e.message
-            )
-
-            Handler(Looper.getMainLooper()).post {
-                Toast.makeText(
-                    service,
-                    getString(
-                        R.string.sim_custom_serial_script_import_clipboard_error,
-                        e.message ?: ""
-                    ),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
+        importScriptText(
+            text,
+            R.string.sim_custom_serial_script_import_clipboard_success,
+            R.string.sim_custom_serial_script_import_clipboard_error
+        )
     }
 
     public fun onExportClipboard() {
@@ -1341,11 +1314,74 @@ class CustomController(
     }
 
     fun onImportFile() {
-        val activity = view!!.context as MainActivity
-        activity.launchJsonPicker { text ->
-            if ( ! feedbackIfRunning() ) {
-                val json = JSONObject(text)
-                fromJson(json)
+        val activity = view?.context as? MainActivity ?: return
+        activity.launchJsonPicker { result ->
+            result.fold(
+                onSuccess = { text ->
+                    if (!feedbackIfRunning()) {
+                        importScriptText(
+                            text,
+                            R.string.sim_custom_serial_script_import_file_success,
+                            R.string.sim_custom_serial_script_import_file_error
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    Log.e("sim.serial.Custom", "Failed to read custom serial script file", error)
+                    Handler(Looper.getMainLooper()).post {
+                        Toast.makeText(
+                            service,
+                            getString(
+                                R.string.sim_custom_serial_script_import_file_error,
+                                error.message ?: error.javaClass.simpleName
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            )
+        }
+    }
+
+    private fun importScriptText(
+        text: String,
+        successMessage: Int,
+        errorMessage: Int
+    ) {
+        try {
+            val normalizedText = text.removePrefix("\uFEFF").trim()
+            if (normalizedText.isEmpty()) {
+                throw IllegalArgumentException("Script is empty")
+            }
+
+            val json = JSONObject(normalizedText)
+            var parseError: String? = null
+            fromJson(json) { error ->
+                parseError = error
+            }
+
+            if (parseError != null) {
+                throw IllegalArgumentException(parseError)
+            }
+
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(
+                    service,
+                    getString(successMessage),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        } catch (error: Exception) {
+            Log.e("sim.serial.Custom", "Failed to import custom serial script", error)
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(
+                    service,
+                    getString(
+                        errorMessage,
+                        error.message ?: error.javaClass.simpleName
+                    ),
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
