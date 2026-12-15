@@ -121,13 +121,11 @@ internal class LogFastScroller(context: Context) : View(context) {
 
         val visibleCount = (lastPosition - firstPosition + 1).coerceAtLeast(1)
         val maxPosition = (itemCount - visibleCount).coerceAtLeast(1)
-        val firstView = layoutManager.findViewByPosition(firstPosition)
-        val firstViewHeight = firstView?.height ?: 0
-        val firstViewProgress = if (firstViewHeight > 0) {
-            (-firstView.top).coerceIn(0, firstViewHeight).toFloat() / firstViewHeight
-        } else {
-            0f
-        }
+        val firstViewProgress = layoutManager.findViewByPosition(firstPosition)
+            ?.takeIf { it.height > 0 }
+            ?.let {
+                (-it.top).coerceIn(0, it.height).toFloat() / it.height
+            } ?: 0f
         val positionFraction = (
             (firstPosition + firstViewProgress) / maxPosition.toFloat()
         ).coerceIn(0f, 1f)
