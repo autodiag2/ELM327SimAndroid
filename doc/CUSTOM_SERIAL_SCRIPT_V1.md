@@ -131,8 +131,8 @@ Recommended format:
     "type": "Service manual",
     "vehicle": "Example model",
     "description": "Diagnostic request and response reference",
-      "pages": "12-14"
-    }
+    "pages": "12-14"
+  }
   ]
 }
 ~~~
@@ -427,7 +427,7 @@ Example: encode a physical value in tenths (e.g. 12.3 becomes raw 123):
     "text": "62 11 83 00 00",
     "timeoutMs": 0,
     "signalValue": 12.3,
-    "signalValueExpression": "$input * 10",
+    "signalValueExpression": "($input + 100) * 10",
     "customSignal": {
       "name": "Battery current",
       "unit": "A",
@@ -1024,7 +1024,7 @@ Supported configuration keys:
 | `name` | STRING | Any block. |
 | `timeoutMs` | INTEGER | Timed blocks. |
 | `text` | STRING | The `log` block (a TextBlockController). Other text fields such as `send.text` and `vehicle_command.text` use direct interpolation in the field value. |
-| `interpretEscapes` | BOOLEAN | Timed text blocks such as `send` and `recv`. Vehicle-command payloads are hexadecimal and do not use escape decoding. |
+| `interpretEscapes` | BOOLEAN | Timed text blocks such as `send`, `recv`, and `recv_vehicle_commands`. Vehicle-command payloads are hexadecimal and do not use escape decoding. |
 | `signal.value` | DOUBLE | Signal-capable blocks. |
 | `input.min` | DOUBLE | `variable_controller`. |
 | `input.max` | DOUBLE | `variable_controller`. |
