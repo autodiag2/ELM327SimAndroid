@@ -23,7 +23,11 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
 import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
+import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
 import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
@@ -35,6 +39,7 @@ class SignalMultiplexerBlockController(name: String = "Signal multiplexer", time
     var linkValidationError: String? = null
     var linkValidationErrorFromAttempt: Boolean = false
     var optimizeMultipleObdPids: Boolean = false
+    override val hasAdvancedSettings = true
     override fun buildResponsePayload(
         interpolate: (String) -> String,
         signalSources: List<BlockController>,
@@ -73,10 +78,13 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             setText(name)
             hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_name_hint)
         }
+        val timeoutLabel = TextView(context).apply {
+            setText(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
+        }
         val timeoutInput = EditText(context).apply {
             setSingleLine(true)
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(timeoutMs.toString())
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(configurationInput("timeoutMs", timeoutMs))
             hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
         }
         val optimizeMultipleObdPidsInput = CheckBox(context).apply {
@@ -125,10 +133,9 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
         }
         optimizeMultipleObdPidsInput.setOnCheckedChangeListener { _, _ -> refreshPreview() }
         layout.addView(nameInput)
-        layout.addView(TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
-        })
+        layout.addView(timeoutLabel)
         layout.addView(timeoutInput)
+        layout.addAdvancedModeToggle(this, listOf(timeoutLabel, timeoutInput))
         layout.addView(optimizeMultipleObdPidsInput)
         layout.addView(targetsLabel)
         layout.addView(targets)
@@ -143,7 +150,16 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
                 name = nameInput.text.toString().trim().ifBlank {
                     context.getString(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
                 }
-                timeoutMs = timeoutInput.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                val timeoutExpression = timeoutInput.text.toString()
+                if (!setConfigurationExpression(
+                        "timeoutMs",
+                        timeoutExpression,
+                        ConfigurationExpressionType.INTEGER,
+                        timeoutMs
+                    )
+                ) {
+                    timeoutMs = timeoutExpression.toIntOrNull()?.coerceAtLeast(0) ?: DEFAULT_TIMEOUT_MS
+                }
                 optimizeMultipleObdPids = optimizeMultipleObdPidsInput.isChecked
                 linkValidationError = null
                 linkValidationErrorFromAttempt = false
