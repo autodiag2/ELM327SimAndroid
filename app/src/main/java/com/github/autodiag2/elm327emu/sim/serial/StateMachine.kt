@@ -369,7 +369,9 @@ class StateMachine(
         } else if ( blockAny is BlockController ) {
             blockId = blockAny.id
         }
-        return paths.find { it.block.id == blockId }
+        return paths.find {
+            it.state != State.FINISHED && it.block.id == blockId
+        }
     }
     private fun mergePathAt(block: BlockController, incoming: Path): Path {
         val existing = paths.find { it.block.id == block.id }
@@ -481,7 +483,7 @@ class StateMachine(
 
                 val path =
                     paths.find {
-                        it.block == block
+                        it.state != State.FINISHED && it.block == block
                     }
 
                 if (
