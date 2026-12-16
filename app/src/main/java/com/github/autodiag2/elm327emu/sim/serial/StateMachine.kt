@@ -1175,14 +1175,12 @@ class StateMachine(
         }
 
         val generation = synchronized(inputLock) {
-            synchronized(recvLock) {
-                if (!receiveEnabled || recvGeneration != startReceiveGeneration) {
-                    return
-                }
-                activeReceiveGeneration = startReceiveGeneration
-                running = true
-                executionGeneration
+            if (!receiveEnabled || recvGeneration != startReceiveGeneration) {
+                return
             }
+            activeReceiveGeneration = startReceiveGeneration
+            running = true
+            executionGeneration
         }
 
         for (block in initialBlocks) {
