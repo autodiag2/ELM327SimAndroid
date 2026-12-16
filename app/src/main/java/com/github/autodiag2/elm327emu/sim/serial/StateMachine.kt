@@ -1618,23 +1618,17 @@ class StateMachine(
     }
 
     private fun propagateFailureToGates(path: Path) {
-        val origin = path.block
-        val gates = controller.blocks
-            .filter { isGate(it) && failedPathCanReachGate(origin, it) }
+        val failedBlock = path.block
+        val gate = controller.blocks
+            .filter { isGate(it) && failedPathCanReachGate(failedBlock, it) }
+            .minByOrNull { candidate -> shortestPathDistance(failedBlock.id, candidate.id) }
 
-        if (gates.isEmpty()) {
+        if (gate == null) {
             finishPath(path)
             return
         }
 
-        val nextGate = gates.minByOrNull { gate ->
-            shortestPathDistance(origin.id, gate.id)
-        } ?: run {
-            finishPath(path)
-            return
-        }
-
-        path.block = nextGate
+        path.block = gate
         path.state = State.READY
         path.waitingForEcuProtocol = false
         refreshReceiveMatchers()
