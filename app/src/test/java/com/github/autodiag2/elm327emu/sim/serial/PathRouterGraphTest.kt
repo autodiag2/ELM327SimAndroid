@@ -98,8 +98,29 @@ class PathRouterGraphTest {
     }
 
     @Test
-    fun inactiveContainerDimsAllDescendants() {
+    fun startBlocksAndUnlinkedRootsAreActiveInEachReachedScope() {
         val nodes = listOf(
+            PathRouterGraph.Node(1, null, isStart = true),
+            PathRouterGraph.Node(2, null),
+            PathRouterGraph.Node(3, null, isContainer = true),
+            PathRouterGraph.Node(4, 3),
+            PathRouterGraph.Node(5, 3, isStart = true),
+            PathRouterGraph.Node(6, 3)
+        )
+        val edges = listOf(
+            PathRouterGraph.Edge(1, 3),
+            PathRouterGraph.Edge(4, 5),
+            PathRouterGraph.Edge(5, 6)
+        )
+
+        val state = PathRouterGraph.evaluate(nodes, edges)
+
+        assertTrue(state.inactiveBlocks.isEmpty())
+        nodes.forEach { assertFalse(state.isBlockInactive(it.id)) }
+    }
+
+    @Test
+    fun inactiveContainerDimsAllDescendants() {        val nodes = listOf(
             PathRouterGraph.Node(1, null, isStart = true),
             PathRouterGraph.Node(2, null, isContainer = true),
             PathRouterGraph.Node(3, 2, isStart = true),

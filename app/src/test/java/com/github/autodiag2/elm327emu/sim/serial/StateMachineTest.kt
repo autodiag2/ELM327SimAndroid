@@ -340,6 +340,64 @@ class StateMachineTest {
     }
 
     @Test
+    fun containerRootSelectionIncludesUnlinkedBlocksAlongsideStartBlocks() {
+        host = TestHost()
+        val topLevelStart = StartBlockController(id = 1011)
+        val topLevelRoot = LogBlockController(text = "top-level root", id = 1012)
+        val container = ContainerBlockController(children = mutableListOf(1014, 1015, 1016), id = 1013)
+        val nestedRoot = LogBlockController(text = "nested root", parent = container, id = 1014)
+        val nestedStart = StartBlockController(parent = container, id = 1015)
+        val nestedTarget = LogBlockController(text = "nested target", parent = container, id = 1016)
+        host.blocks.addAll(listOf(topLevelStart, topLevelRoot, container, nestedRoot, nestedStart, nestedTarget))
+        host.links.addAll(
+            listOf(
+                LinkController(nestedRoot.id, nestedStart.id),
+                LinkController(nestedStart.id, nestedTarget.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+
+        assertEquals(
+            setOf(topLevelStart, topLevelRoot, container),
+            stateMachine.containerGetRootBlocks().toSet()
+        )
+        assertEquals(
+            setOf(nestedRoot, nestedStart),
+            stateMachine.containerGetRootBlocks(container).toSet()
+        )
+    }
+
+    @Test
+    fun unlinkedContainerChildStartsOnlyAfterItsContainerIsReached() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1021)
+        val delayBlock = DelayBlockController(timeoutMs = 250, id = 1022)
+        val container = ContainerBlockController(children = mutableListOf(1024), id = 1023)
+        val child = LogBlockController(text = "inside root", parent = container, id = 1024)
+        val afterContainer = sendBlock(id = 1025, text = "DONE")
+        host.blocks.addAll(listOf(start, delayBlock, container, child, afterContainer))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, delayBlock.id),
+                LinkController(delayBlock.id, container.id),
+                LinkController(container.id, afterContainer.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { delayBlock.state == BlockController.State.IN_PROGRESS }
+
+        assertTrue(host.unfilteredLogs.none { it.first == "inside root" })
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(1, host.unfilteredLogs.count { it.first == "inside root" })
+        assertEquals(BlockController.State.SUCCESS, container.state)
+    }
+
+    @Test
     fun pathRouterDoesNotExecuteDisabledOutgoingBranch() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 1)
@@ -1322,6 +1380,46 @@ class StateMachineTest {
     }
 
     @Test
+    fun orGateWaitsForEveryIncomingPathBeforeContinuing() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1311)
+        val fastBranch = LogBlockController(text = "fast", id = 1312)
+        val slowDelay = DelayBlockController(timeoutMs = 300, id = 1313)
+        val slowBranch = LogBlockController(text = "slow", id = 1314)
+        val gate = OrBlockController(id = 1315)
+        val send = sendBlock(id = 1316, text = "ALL_INPUTS_REACHED")
+        host.blocks.addAll(listOf(start, fastBranch, slowDelay, slowBranch, gate, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, fastBranch.id),
+                LinkController(start.id, slowDelay.id),
+                LinkController(slowDelay.id, slowBranch.id),
+                LinkController(fastBranch.id, gate.id),
+                LinkController(slowBranch.id, gate.id),
+                LinkController(gate.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            fastBranch.state == BlockController.State.SUCCESS &&
+                slowDelay.state == BlockController.State.IN_PROGRESS &&
+                gate.state == BlockController.State.IN_PROGRESS
+        }
+
+        assertEquals(BlockController.State.IDLE, send.state)
+        assertTrue(stateMachine.isRunning())
+
+        assertEquals("ALL_INPUTS_REACHED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, slowBranch.state)
+        assertEquals(BlockController.State.SUCCESS, gate.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
     fun joinWaitsForEveryIncomingPathAndContinuesOnce() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 901)
@@ -1448,6 +1546,64 @@ class StateMachineTest {
 
         path.state = StateMachine.State.READY
         assertFalse(stateMachine.isCurrentTimeout(path, second.id, 5L))
+    }
+
+    @Test
+    fun oneConnectionEventWakesEveryMatchingConnectedAndDisconnectedBlock() = runBlocking {
+        host = TestHost()
+        val connectedFirst = ClientConnectedBlockController(timeoutMs = 0, id = 981)
+        val connectedSecond = ClientConnectedBlockController(timeoutMs = 0, id = 982)
+        val disconnectedFirst = ClientDisconnectedBlockController(timeoutMs = 0, id = 983)
+        val disconnectedSecond = ClientDisconnectedBlockController(timeoutMs = 0, id = 984)
+        val connectedReplyFirst = sendBlock(id = 985, text = "CONNECTED_1")
+        val connectedReplySecond = sendBlock(id = 986, text = "CONNECTED_2")
+        val disconnectedReplyFirst = sendBlock(id = 987, text = "DISCONNECTED_1")
+        val disconnectedReplySecond = sendBlock(id = 988, text = "DISCONNECTED_2")
+        host.blocks.addAll(
+            listOf(
+                connectedFirst,
+                connectedSecond,
+                disconnectedFirst,
+                disconnectedSecond,
+                connectedReplyFirst,
+                connectedReplySecond,
+                disconnectedReplyFirst,
+                disconnectedReplySecond
+            )
+        )
+        host.links.addAll(
+            listOf(
+                LinkController(connectedFirst.id, connectedReplyFirst.id),
+                LinkController(connectedSecond.id, connectedReplySecond.id),
+                LinkController(disconnectedFirst.id, disconnectedReplyFirst.id),
+                LinkController(disconnectedSecond.id, disconnectedReplySecond.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            connectedFirst.state == BlockController.State.IN_PROGRESS &&
+                connectedSecond.state == BlockController.State.IN_PROGRESS &&
+                disconnectedFirst.state == BlockController.State.IN_PROGRESS &&
+                disconnectedSecond.state == BlockController.State.IN_PROGRESS
+        }
+
+        stateMachine.onClientConnected("client")
+        assertEquals(setOf("CONNECTED_1", "CONNECTED_2"), setOf(receiveReply(), receiveReply()))
+        awaitCondition {
+            disconnectedFirst.state == BlockController.State.IN_PROGRESS &&
+                disconnectedSecond.state == BlockController.State.IN_PROGRESS
+        }
+
+        stateMachine.onClientDisconnected("client")
+        assertEquals(setOf("DISCONNECTED_1", "DISCONNECTED_2"), setOf(receiveReply(), receiveReply()))
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, connectedReplyFirst.state)
+        assertEquals(BlockController.State.SUCCESS, connectedReplySecond.state)
+        assertEquals(BlockController.State.SUCCESS, disconnectedReplyFirst.state)
+        assertEquals(BlockController.State.SUCCESS, disconnectedReplySecond.state)
     }
 
     @Test
@@ -1691,7 +1847,38 @@ class StateMachineTest {
     }
 
     @Test
-    fun containerWaitsForPendingSiblingBeforePropagatingChildFailure() = runBlocking {
+    fun failedChildDoesNotFailItsContainer() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1321)
+        val container = ContainerBlockController(children = mutableListOf(1323), id = 1322)
+        val failingWrite = VariableWriteBlockController(
+            variableName = "value",
+            valueExpression = "(",
+            parent = container,
+            id = 1323
+        )
+        val afterContainer = sendBlock(id = 1324, text = "DONE")
+        host.blocks.addAll(listOf(start, container, failingWrite, afterContainer))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(container.id, afterContainer.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, failingWrite.state)
+        assertEquals(BlockController.State.SUCCESS, container.state)
+        assertEquals(BlockController.State.SUCCESS, afterContainer.state)
+    }
+
+    @Test
+    fun containerWaitsForPendingSiblingThenSucceedsDespiteChildFailure() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 1301)
         val container = ContainerBlockController(children = mutableListOf(1303, 1304), id = 1302)
@@ -1725,13 +1912,12 @@ class StateMachineTest {
         assertEquals(BlockController.State.IDLE, afterContainer.state)
         assertTrue(stateMachine.isRunning())
 
-        awaitCondition {
-            pendingDelay.state == BlockController.State.SUCCESS &&
-                !stateMachine.isRunning()
-        }
+        assertEquals(BlockController.State.SUCCESS, pendingDelay.state)
+        assertEquals("SHOULD_NOT_RUN", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
 
-        assertEquals(BlockController.State.FAILED, container.state)
-        assertEquals(BlockController.State.IDLE, afterContainer.state)
+        assertEquals(BlockController.State.SUCCESS, container.state)
+        assertEquals(BlockController.State.SUCCESS, afterContainer.state)
     }
 
     @Test

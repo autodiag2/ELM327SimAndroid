@@ -374,12 +374,10 @@ class StateMachine(
     ) {
         if (block is ContainerBlockController) {
             val container = block
-            val failedChildren = mutableListOf<BlockController>()
             val result =
                 run {
                     var atLeastOneInProgress = false
-                    var allSuccess = true
-                    var atLeastOneFailed = false
+                    var allCompleted = true
 
                     for (childId in container.children) {
                         val child = resolveBlock(childId)
@@ -396,14 +394,14 @@ class StateMachine(
                             child.state ==
                             BlockController.State.FAILED
                         ) {
-                            atLeastOneFailed = true
-                            failedChildren.add(child)
                         }
 
-                        allSuccess =
-                            allSuccess &&
-                                child.state ==
-                                BlockController.State.SUCCESS
+                        allCompleted =
+                            allCompleted &&
+                                (
+                                    child.state == BlockController.State.SUCCESS ||
+                                        child.state == BlockController.State.FAILED
+                                    )
                     }
 
                     val hasActiveChildSuccessor =
@@ -428,14 +426,11 @@ class StateMachine(
                         }
 
                     when {
-                        allSuccess && !hasActiveChildSuccessor && !hasActiveChildPath ->
+                        allCompleted && !hasActiveChildSuccessor && !hasActiveChildPath ->
                             BlockController.State.SUCCESS
 
                         atLeastOneInProgress || hasActiveChildSuccessor || hasActiveChildPath ->
                             BlockController.State.IN_PROGRESS
-
-                        atLeastOneFailed ->
-                            BlockController.State.FAILED
 
                         else ->
                             null
@@ -1004,30 +999,34 @@ class StateMachine(
 
         while (iterator.hasNext()) {
             val event = iterator.next()
-
-            val path = paths.firstOrNull {
+            val waitingPaths = paths.filter {
                 it.state == State.WAIT &&
                     when (event) {
                         ClientEvent.CONNECTED -> it.block is ClientConnectedBlockController
                         ClientEvent.DISCONNECTED -> it.block is ClientDisconnectedBlockController
                     }
-            } ?: continue
+            }
 
+            if (waitingPaths.isEmpty()) continue
             iterator.remove()
 
-            logDebug(
-                "EXEC $event MATCH " +
-                    "block=${path.block.id} path=${path.id}"
-            )
+            for (path in waitingPaths) {
+                if (path !in paths || path.state != State.WAIT) continue
 
-            path.state = State.READY
+                logDebug(
+                    "EXEC $event MATCH " +
+                        "block=${path.block.id} path=${path.id}"
+                )
 
-            setBlockState(
-                path.block,
-                BlockController.State.SUCCESS
-            )
+                path.state = State.READY
 
-            advance(path)
+                setBlockState(
+                    path.block,
+                    BlockController.State.SUCCESS
+                )
+
+                advance(path)
+            }
         }
 
         paths.removeAll {
@@ -1155,15 +1154,6 @@ class StateMachine(
                     it !is ShadowBlockController
             }
 
-        val startBlocks =
-            scopedBlocks.filter {
-                it is StartBlockController
-            }
-
-        if (startBlocks.isNotEmpty()) {
-            return startBlocks
-        }
-
         val scopedBlockIds =
             scopedBlocks.map {
                 it.id
@@ -1181,7 +1171,7 @@ class StateMachine(
                 .toSet()
 
         return scopedBlocks.filter {
-            it.id !in linkedBlockIds
+            it is StartBlockController || it.id !in linkedBlockIds
         }
     }
 
