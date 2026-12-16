@@ -1756,6 +1756,26 @@ class StateMachineTest {
         assertTrue(not.failureReason.orEmpty().isNotBlank())
     }
 
+    @Test
+    fun exactReceiveBlockMatchesCrlfTerminatedInput() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 1501, text = "PING\\r")
+        val send = sendBlock(id = 1502, text = "OK")
+        host.blocks.addAll(listOf(receive, send))
+        host.links.add(LinkController(receive.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        val input = "PING\\r\\n".toByteArray(Charsets.ISO_8859_1)
+        assertTrue(stateMachine.canHandle(input, input.size))
+        stateMachine.send(input, input.size)
+
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
