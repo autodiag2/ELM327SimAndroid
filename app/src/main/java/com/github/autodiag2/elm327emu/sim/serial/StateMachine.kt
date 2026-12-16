@@ -958,7 +958,9 @@ class StateMachine(
             return
         }
 
-        running = true
+        synchronized(inputLock) {
+            running = true
+        }
 
         for (block in initialBlocks) {
             startedRootIds.add(block.id)
