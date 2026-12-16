@@ -1603,6 +1603,9 @@ class StateMachine(
         path.waitGeneration++
         path.wakeTime = wakeTime
         path.state = State.WAIT
+        if (path.block is ReceiveBlockBaseController) {
+            refreshReceiveMatchers()
+        }
     }
 
     private fun refreshWaitDeadline(path: Path, wakeTime: Long) {
@@ -2890,6 +2893,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         path.block = firstBlock
         path.waitingForEcuProtocol = false
         path.state = State.READY
+        refreshReceiveMatchers()
 
         for (block in eligibleBlocks.drop(1)) {
             if (isGate(block)) {
@@ -2919,6 +2923,7 @@ internal fun extractCanIsoTpSingleFramePayload(
 
     private fun onPathEnded(path: Path) {
         path.state = State.FINISHED
+        refreshReceiveMatchers()
         logDebug("PATH FINISHED ${path.id}")
     }
 
