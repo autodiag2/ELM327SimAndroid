@@ -642,12 +642,7 @@ class StateMachine(
             }
 
             val data = try {
-                synchronized(recvLock) {
-                    if (generation != recvGeneration) {
-                        return 0
-                    }
-                    recvQueue.poll(waitMs, TimeUnit.MILLISECONDS)
-                }
+                recvQueue.poll(waitMs, TimeUnit.MILLISECONDS)
             } catch (error: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw IOException("Receive interrupted", error)
