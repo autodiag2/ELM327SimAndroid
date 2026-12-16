@@ -217,7 +217,7 @@ class StateMachine(
     private var executionGeneration = 0L
 
     fun canHandle(buffer: ByteArray, size: Int): Boolean {
-        if (!running || size <= 0 || size > buffer.size) {
+        if (!running || !receiveEnabled || size <= 0 || size > buffer.size) {
             return false
         }
 
@@ -599,7 +599,7 @@ class StateMachine(
         )
 
         synchronized(inputLock) {
-            if (running) {
+            if (running && receiveEnabled) {
                 sendQueue.trySend(InputPacket(data, null))
             }
         }
@@ -625,7 +625,7 @@ class StateMachine(
         )
 
         synchronized(inputLock) {
-            if (running) {
+            if (running && receiveEnabled) {
                 sendQueue.trySend(InputPacket(data, onOutput))
             }
         }
@@ -928,8 +928,8 @@ class StateMachine(
         stopRunning: Boolean = false
     ): Long = synchronized(recvLock) {
         if (expectedGeneration == null || recvGeneration == expectedGeneration) {
+            receiveEnabled = false
             recvGeneration++
-            receiveEnabled = enabled
             recvQueue.clear()
             recvCurrent = null
             recvCurrentOffset = 0
@@ -938,6 +938,7 @@ class StateMachine(
                     running = false
                 }
             }
+            receiveEnabled = enabled
         }
         recvGeneration
     }
