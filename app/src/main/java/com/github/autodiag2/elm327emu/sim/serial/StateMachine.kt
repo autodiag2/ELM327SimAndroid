@@ -348,11 +348,19 @@ class StateMachine(
                                 }
                         }
 
+                    val hasActiveChildPath =
+                        paths.any { path ->
+                            path.state != State.FINISHED &&
+                                path.block.parent == block &&
+                                path.block.state != BlockController.State.SUCCESS &&
+                                path.block.state != BlockController.State.FAILED
+                        }
+
                     when {
-                        allSuccess && !hasActiveChildSuccessor ->
+                        allSuccess && !hasActiveChildSuccessor && !hasActiveChildPath ->
                             BlockController.State.SUCCESS
 
-                        atLeastOneInProgress || hasActiveChildSuccessor ->
+                        atLeastOneInProgress || hasActiveChildSuccessor || hasActiveChildPath ->
                             BlockController.State.IN_PROGRESS
 
                         atLeastOneFailed ->
