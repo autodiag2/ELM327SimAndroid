@@ -58,12 +58,16 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     public val ecuListView: ViewGroup
     private val ecuAddSelect: Spinner
-    private lateinit var connectedClientsButton: Button
     private lateinit var customSerialScriptSpinner: Spinner
     private lateinit var customSerialScriptAdapter: ArrayAdapter<String>
     private var customSerialExamples = emptyList<CustomSerialExample>()
     private var customSerialScriptsSetup = false
     private var loadedCustomSerialScriptSelector: String? = null
+    var isSimulationRunning = false
+        private set
+    private var connectedClientCount = 0
+    val connectedClientsActionDescription: String
+        get() = getString(R.string.sim_connected_clients_format, connectedClientCount)
     private val ecuAddressPattern = Regex("^[0-9A-Fa-f]{2}$")
     private fun selectedType(): EcuType = EcuType.entries[ecuAddSelect.selectedItemPosition]
     private val activity: MainActivity
@@ -105,6 +109,8 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         ecuAddSelect.adapter = adapter
+        ecuAddSelect.isFocusable = false
+        ecuAddSelect.setOnTouchListener { _, _ -> true }
         ecuIdInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -137,18 +143,14 @@ class SimView(private val context: Context): FrameLayout(context) {
             ecuAddSelect.performClick()
         }
 
-        connectedClientsButton =
-            findViewById(R.id.sim_connected_clients)
-
-        connectedClientsButton.setOnClickListener {
-            onShowConnectedClients.invoke()
+        findViewById<ImageButton>(R.id.custom_serial_script_edit).setOnClickListener {
+            if (::customSerialScriptSpinner.isInitialized) {
+                customSerialScriptSpinner.performClick()
+            }
         }
         updateConnectedClientsButton()
 
         findViewById<Button>(R.id.sim_custom_serial_script_open).setOnClickListener {
-            onScriptOpen.invoke()
-        }
-        findViewById<ImageButton>(R.id.custom_serial_script_configure).setOnClickListener {
             onScriptOpen.invoke()
         }
         findViewById<Button>(
@@ -160,22 +162,6 @@ class SimView(private val context: Context): FrameLayout(context) {
             deleteSelectedCustomSerialScript()
         }
         
-        findViewById<Button>(R.id.sim_state).apply {
-            setOnClickListener {
-                if (activity.isPermissionsGranted()) {
-                    val previousRunState = isRunning.invoke()
-                    val newState = !previousRunState
-                    uiSetRunState(newState)
-                    if (previousRunState) {
-                        onStop.invoke()
-                    } else {
-                        onStart.invoke()
-                    }
-                } else {
-                    activity.requestPermissions()
-                }
-            }
-        }
         findViewById<ImageButton>(
             R.id.sim_custom_serial_script_play_pause
         ).setOnClickListener {
@@ -529,40 +515,28 @@ class SimView(private val context: Context): FrameLayout(context) {
     }
 
     fun uiSetRunState(newState: Boolean) {
-        val button = findViewById<Button>(R.id.sim_state)
-        button.text = if (newState) {
-            getString(R.string.sim_stop_sim_label)
-        } else {
-            getString(R.string.sim_start_sim_label)
+        isSimulationRunning = newState
+        activity.invalidateOptionsMenu()
+    }
+
+    fun toggleSimulation() {
+        if (!activity.isPermissionsGranted()) {
+            activity.requestPermissions()
+            return
         }
-        button.contentDescription = getString(
-            if (newState) R.string.sim_stop_sim else R.string.sim_start_sim
-        )
-        button.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (newState) R.drawable.ic_stop_white else R.drawable.ic_play_white,
-            0,
-            0,
-            0
-        )
+        if (!::isRunning.isInitialized || !::onStart.isInitialized || !::onStop.isInitialized) {
+            return
+        }
 
-        val colorAttr =
-            if (newState) {
-                R.attr.colorAccentSuccess
-            } else {
-                R.attr.colorAccentInProgress
-            }
+        val wasRunning = isRunning.invoke()
+        uiSetRunState(!wasRunning)
+        if (wasRunning) onStop.invoke() else onStart.invoke()
+    }
 
-        val typedValue = android.util.TypedValue()
-        activity.theme.resolveAttribute(
-            colorAttr,
-            typedValue,
-            true
-        )
-
-        button.backgroundTintList =
-            android.content.res.ColorStateList.valueOf(
-                typedValue.data
-            )
+    fun showConnectedClients() {
+        if (::onShowConnectedClients.isInitialized) {
+            onShowConnectedClients.invoke()
+        }
     }
     private fun runOnUi(block: () -> Unit) {
         post { 
@@ -836,26 +810,8 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     public fun updateConnectedClientsButton(clients: List<BridgeOrchestrator.ConnectedClient> = listOf()) {
         post {
-            val nclient = clients.size
-            connectedClientsButton.text = getString(R.string.sim_connected_clients_number, nclient)
-            connectedClientsButton.contentDescription =
-                getString(R.string.sim_connected_clients_format, nclient)
-            val colorAttr =
-                if ( nclient == 1 ) {
-                    R.attr.colorAccentSuccess
-                } else {
-                    R.attr.colorAccentInProgress
-                }
-            val typedValue = android.util.TypedValue()
-            activity.theme.resolveAttribute(
-                colorAttr,
-                typedValue,
-                true
-            )
-            connectedClientsButton.backgroundTintList =
-                android.content.res.ColorStateList.valueOf(
-                    typedValue.data
-                )
+            connectedClientCount = clients.size
+            activity.invalidateOptionsMenu()
         }
     }
 
@@ -932,6 +888,8 @@ class SimView(private val context: Context): FrameLayout(context) {
         )
 
         customSerialScriptSpinner.adapter = customSerialScriptAdapter
+        customSerialScriptSpinner.isFocusable = false
+        customSerialScriptSpinner.setOnTouchListener { _, _ -> true }
         customSerialScriptSpinner.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
 

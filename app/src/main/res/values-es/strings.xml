@@ -132,6 +132,7 @@
     <string name="sim_custom_serial_script">Script serie personalizado</string>
     <string name="sim_custom_serial_script_open">Abrir</string>
     <string name="sim_edit_ecu_type">Editar tipo de ECU</string>
+    <string name="sim_edit_serial_script">Editar script seleccionado</string>
     <string name="sim_custom_serial_script_delete">Eliminar</string>
     <string name="sim_custom_serial_script_delete_confirm_title">¿Eliminar el script?</string>
     <string name="sim_custom_serial_script_delete_confirm_message">Esta acción no se puede deshacer. ¿Quieres eliminar el script seleccionado?</string>

@@ -132,6 +132,7 @@
     <string name="sim_custom_serial_script">カスタムシリアルスクリプト</string>
     <string name="sim_custom_serial_script_open">開く</string>
     <string name="sim_edit_ecu_type">ECU の種類を編集</string>
+    <string name="sim_edit_serial_script">選択したスクリプトを編集</string>
     <string name="sim_custom_serial_script_delete">削除</string>
     <string name="sim_custom_serial_script_delete_confirm_title">スクリプトを削除しますか？</string>
     <string name="sim_custom_serial_script_delete_confirm_message">この操作は元に戻せません。選択したスクリプトを削除しますか？</string>

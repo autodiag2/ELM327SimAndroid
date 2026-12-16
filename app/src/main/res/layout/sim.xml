@@ -12,7 +12,7 @@
         android:clipToPadding="false"
         android:paddingBottom="12dp"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/bottom_bar"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
@@ -190,6 +190,23 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:orientation="vertical" />
+
+                        <ToggleButton
+                            android:id="@+id/ignition_state"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end"
+                            android:layout_marginTop="8dp"
+                            android:backgroundTint="@color/ignition_state_tint"
+                            android:drawableStart="@drawable/ic_power_white"
+                            android:drawablePadding="6dp"
+                            android:gravity="center"
+                            android:minHeight="48dp"
+                            android:text="@string/sim_ignition_state_label"
+                            android:textColor="@color/sol_base3"
+                            android:textOff="@string/sim_ignition_state_label"
+                            android:textOn="@string/sim_ignition_state_label"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
@@ -254,14 +271,11 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <ImageButton
-                                android:id="@+id/custom_serial_script_configure"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
                                 android:layout_marginEnd="8dp"
-                                android:background="@drawable/sim_overview_icon_button"
-                                android:contentDescription="@string/sim_custom_serial_script_open"
-                                android:padding="12dp"
+                                android:contentDescription="@null"
                                 android:src="@drawable/ic_serial_script_page"
                                 app:tint="?attr/colorAccent" />
 
@@ -275,6 +289,17 @@
                                 android:gravity="center_vertical"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp" />
+
+                            <ImageButton
+                                android:id="@+id/custom_serial_script_edit"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/sim_overview_icon_button"
+                                android:contentDescription="@string/sim_edit_serial_script"
+                                android:padding="12dp"
+                                android:src="@drawable/ic_edit"
+                                app:tint="?attr/colorAccent" />
 
                             <ImageButton
                                 android:id="@+id/sim_custom_serial_script_play_pause"
@@ -355,65 +380,4 @@
         </LinearLayout>
     </ScrollView>
 
-    <LinearLayout
-        android:id="@+id/bottom_bar"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:background="@drawable/background_with_border_top"
-        android:orientation="vertical"
-        android:padding="8dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/sim_state"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:backgroundTint="?attr/colorAccentInProgress"
-                android:drawableStart="@drawable/ic_play_white"
-                android:drawablePadding="4dp"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:text="@string/sim_start_sim_label"
-                android:textSize="11sp" />
-
-            <ToggleButton
-                android:id="@+id/ignition_state"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:backgroundTint="@color/ignition_state_tint"
-                android:drawableStart="@drawable/ic_power_white"
-                android:drawablePadding="4dp"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:text="@string/sim_ignition_state_label"
-                android:textColor="@color/sol_base3"
-                android:textOff="@string/sim_ignition_state_label"
-                android:textOn="@string/sim_ignition_state_label"
-                android:textSize="11sp" />
-
-            <Button
-                android:id="@+id/sim_connected_clients"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:drawableStart="@drawable/ic_link_white"
-                android:drawablePadding="4dp"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:text="@string/sim_connected_clients_number"
-                android:textSize="11sp" />
-        </LinearLayout>
-    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

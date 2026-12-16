@@ -46,7 +46,6 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import java.io.File
 import com.github.autodiag2.elm327emu.sim.ecu.EcuGuiView
 import com.github.autodiag2.elm327emu.sim.GuiGodot
-import android.widget.Button
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import android.util.Log
@@ -86,7 +85,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.getBoolean("app_emu_autostart", SETTING_DEFAULT_APP_EMU_AUTOSTART).let { autostart ->
                     if (autostart) {
                         runOnUiThread {
-                            simView.findViewById<Button>(R.id.sim_state).performClick()
+                            simView.toggleSimulation()
                         }
                     }
                 }
@@ -304,6 +303,24 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onPrepareOptionsMenu(menu: android.view.Menu): Boolean {
+
+        val showSimulationActions = activeScreen !is CustomViewContainer
+        menu.findItem(R.id.action_sim_toggle)?.let { item ->
+            item.isVisible = showSimulationActions
+            val isRunning = ::simView.isInitialized && simView.isSimulationRunning
+            item.setIcon(if (isRunning) R.drawable.ic_stop else R.drawable.ic_play)
+            item.title = getString(
+                if (isRunning) R.string.sim_stop_sim else R.string.sim_start_sim
+            )
+        }
+        menu.findItem(R.id.action_show_connected_clients)?.let { item ->
+            item.isVisible = showSimulationActions
+            item.title = if (::simView.isInitialized) {
+                simView.connectedClientsActionDescription
+            } else {
+                getString(R.string.sim_connected_clients_format, 0)
+            }
+        }
 
         menu.setGroupVisible(R.id.action_menu_group_sim, activeScreen == simView)
 
@@ -649,6 +666,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_sim_toggle -> {
+                if (::simView.isInitialized) simView.toggleSimulation()
+                true
+            }
+            R.id.action_show_connected_clients -> {
+                if (::simView.isInitialized) simView.showConnectedClients()
+                true
+            }
             R.id.sim_action_menu_back_add_block -> {
                 navigateActionMenuTo()
                 true

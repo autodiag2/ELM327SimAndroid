@@ -132,6 +132,7 @@
     <string name="sim_custom_serial_script">Benutzerdefiniertes serielles Skript</string>
     <string name="sim_custom_serial_script_open">Öffnen</string>
     <string name="sim_edit_ecu_type">ECU-Typ bearbeiten</string>
+    <string name="sim_edit_serial_script">Ausgewähltes Skript bearbeiten</string>
     <string name="sim_custom_serial_script_delete">Löschen</string>
     <string name="sim_custom_serial_script_delete_confirm_title">Skript löschen?</string>
     <string name="sim_custom_serial_script_delete_confirm_message">Diese Aktion kann nicht rückgängig gemacht werden. Möchten Sie das ausgewählte Skript löschen?</string>

@@ -144,6 +144,7 @@
     <string name="sim_custom_serial_script">Script série personnalisé</string>
     <string name="sim_custom_serial_script_open">Ouvrir</string>
     <string name="sim_edit_ecu_type">Modifier le type de calculateur</string>
+    <string name="sim_edit_serial_script">Modifier le script sélectionné</string>
     <string name="sim_custom_serial_script_delete">Supprimer</string>
     <string name="sim_custom_serial_script_delete_confirm_title">Supprimer le script ?</string>
     <string name="sim_custom_serial_script_delete_confirm_message">Cette action est irréversible. Supprimer le script sélectionné ?</string>

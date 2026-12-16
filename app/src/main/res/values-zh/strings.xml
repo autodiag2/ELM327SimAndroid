@@ -132,6 +132,7 @@
     <string name="sim_custom_serial_script">自定义串行脚本</string>
     <string name="sim_custom_serial_script_open">打开</string>
     <string name="sim_edit_ecu_type">编辑 ECU 类型</string>
+    <string name="sim_edit_serial_script">编辑所选脚本</string>
     <string name="sim_custom_serial_script_delete">删除</string>
     <string name="sim_custom_serial_script_delete_confirm_title">删除脚本？</string>
     <string name="sim_custom_serial_script_delete_confirm_message">此操作无法撤销。确定要删除所选脚本吗？</string>
