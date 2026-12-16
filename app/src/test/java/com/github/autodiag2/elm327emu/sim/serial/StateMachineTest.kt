@@ -2049,6 +2049,67 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, send.state)
     }
 
+    @Test
+    fun queuedReceiveFromPreviousRunIsIgnoredAfterImmediateRestart() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 2401, text = "PING\\r")
+        val send = sendBlock(id = 2402, text = "OK")
+        val holdLog = LogBlockController(text = "hold", id = 2403)
+        host.blocks.addAll(listOf(receive, send, holdLog))
+        host.links.add(LinkController(receive.id, send.id))
+
+        val holdEntered = CountDownLatch(1)
+        val releaseHold = CountDownLatch(1)
+        val blockFirstHold = java.util.concurrent.atomic.AtomicBoolean(true)
+        host.onStatus = { status ->
+            if (status.message == "hold" && blockFirstHold.compareAndSet(true, false)) {
+                holdEntered.countDown()
+                check(releaseHold.await(5, TimeUnit.SECONDS))
+            }
+        }
+
+        val receiveSuccesses = java.util.concurrent.CopyOnWriteArrayList<Int>()
+        val listener = object : StateMachine.Listener {
+            override fun onBlockStateChanged(
+                block: BlockController,
+                state: BlockController.State
+            ) {
+                if (block.id == receive.id && state == BlockController.State.SUCCESS) {
+                    receiveSuccesses.add(block.id)
+                }
+            }
+
+            override fun onRunStateChanged(newState: Boolean) = Unit
+        }
+
+        stateMachine = StateMachine(host, listener)
+        stateMachine.start()
+        assertTrue(holdEntered.await(3, TimeUnit.SECONDS))
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        val staleInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(staleInput, staleInput.size)
+        delay(100)
+        stateMachine.start()
+        releaseHold.countDown()
+
+        awaitCondition {
+            host.executionStarts == 2 &&
+                receive.state == BlockController.State.IN_PROGRESS
+        }
+        delay(100)
+
+        assertTrue(receiveSuccesses.isEmpty())
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        val currentInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(currentInput, currentInput.size)
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(listOf(receive.id), receiveSuccesses.toList())
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
