@@ -998,7 +998,7 @@ class StateMachine(
     }
 
     fun customModelChanged() {
-        events.trySend(Event.ModelChanged(activeReceiveGeneration))
+        events.trySend(Event.ModelChanged(recvGeneration))
     }
 
     private fun processClientConnectionEvents() {
