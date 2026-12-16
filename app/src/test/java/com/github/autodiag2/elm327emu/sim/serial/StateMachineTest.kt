@@ -473,6 +473,43 @@ class StateMachineTest {
         assertTrue(host.unfilteredLogs.none { it.first == "must not execute" })
     }
     @Test
+    fun disabledPathRouterBranchIsExcludedFromJoinInputs() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 3301)
+        val router = PathRouterBlockController(id = 3302).apply {
+            disabledPathTargets.add(3304)
+        }
+        val enabled = LogBlockController(text = "enabled", id = 3303)
+        val disabled = LogBlockController(text = "disabled", id = 3304)
+        val join = JoinBlockController(id = 3305)
+        val send = sendBlock(id = 3306, text = "JOINED")
+
+        host.blocks.addAll(listOf(start, router, enabled, disabled, join, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, router.id),
+                LinkController(router.id, enabled.id),
+                LinkController(router.id, disabled.id),
+                LinkController(enabled.id, join.id),
+                LinkController(disabled.id, join.id),
+                LinkController(join.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("JOINED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, router.state)
+        assertEquals(BlockController.State.SUCCESS, enabled.state)
+        assertEquals(BlockController.State.IDLE, disabled.state)
+        assertEquals(BlockController.State.SUCCESS, join.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
     fun pathRouterDoesNotExecuteDisabledOutgoingBranch() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 1)
