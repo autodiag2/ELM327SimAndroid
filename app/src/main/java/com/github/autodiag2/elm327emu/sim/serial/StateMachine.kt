@@ -1014,7 +1014,9 @@ class StateMachine(
     }
 
     fun customModelChanged() {
-        events.trySend(Event.ModelChanged(recvGeneration))
+        if (receiveEnabled) {
+            events.trySend(Event.ModelChanged(recvGeneration))
+        }
     }
 
     private fun processClientConnectionEvents() {
