@@ -65,6 +65,7 @@ class StateMachine(
         var origin: BlockController,
         var block: BlockController,
         var state: State = State.READY,
+        val receiveGeneration: Long = 0L,
         var waitGeneration: Long = 0L,
         var wakeTime: Long = 0L,
         var outputHandler: ((ByteArray) -> Unit)? = null,
@@ -174,6 +175,9 @@ class StateMachine(
 
     @Volatile
     private var receiveEnabled = false
+
+    @Volatile
+    private var activeReceiveGeneration = 0L
 
     /*
      * Current reply being consumed by recv().
@@ -1127,6 +1131,7 @@ class StateMachine(
                 if (!receiveEnabled || recvGeneration != startReceiveGeneration) {
                     return
                 }
+                activeReceiveGeneration = startReceiveGeneration
                 running = true
                 executionGeneration
             }
@@ -2259,7 +2264,7 @@ class StateMachine(
                 }
 
                 is SendBlockController -> {
-                    executeSend(block, path.outputHandler)
+                    executeSend(block, outputHandlerFor(path))
 
                     setBlockState(
                         block,
@@ -2280,7 +2285,7 @@ class StateMachine(
                     if (!isConsumedByMultiplexer) {
                         executeVehicleCommandSend(
                             block,
-                            path.outputHandler,
+                            outputHandlerFor(path),
                             sourceBlock = block,
                             requestAddressContext = path.requestAddressContext
                         )
@@ -2300,7 +2305,7 @@ class StateMachine(
                             val sources = gateInputs(block)
                             executeVehicleCommandSend(
                                 block,
-                                path.outputHandler,
+                                outputHandlerFor(path),
                                 sources,
                                 sourceBlock = block,
                                 requestAddressContext = path.requestAddressContext,
@@ -2418,6 +2423,34 @@ class StateMachine(
         }
 
         return false
+    }
+
+    private fun sendPathOutput(
+        path: Path,
+        onOutput: ((ByteArray) -> Unit)?,
+        response: ByteArray
+    ) {
+        synchronized(recvLock) {
+            if (!receiveEnabled || path.receiveGeneration != recvGeneration) {
+                logDebug(
+                    "DROP STALE OUTPUT path=${path.id} block=${path.block.id} " +
+                        "pathGeneration=${path.receiveGeneration} currentGeneration=$recvGeneration"
+                )
+                return
+            }
+
+            val data = response.copyOf()
+            if (onOutput != null) {
+                onOutput(data)
+            } else {
+                recvQueue.put(data)
+            }
+        }
+    }
+
+    private fun outputHandlerFor(path: Path): (ByteArray) -> Unit {
+        val onOutput = path.outputHandler
+        return { response -> sendPathOutput(path, onOutput, response) }
     }
 
     private suspend fun executeSend(
@@ -2680,7 +2713,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                     state = State.READY,
                     outputHandler = outputHandler,
                     requestAddressContext = path.requestAddressContext,
-                    vehicleCommandRequests = path.vehicleCommandRequests
+                    vehicleCommandRequests = path.vehicleCommandRequests,
+                    receiveGeneration = path.receiveGeneration
                 ).also(paths::add)
             }
             advance(branch, selectedTargetIds = setOf(targetId))
@@ -2728,11 +2762,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             return { response ->
                 val key = endpoint to response.toList()
                 if (emittedResponses.add(key)) {
-                    if (onOutput != null) {
-                        onOutput(response.copyOf())
-                    } else {
-                        recvQueue.put(response.copyOf())
-                    }
+                    sendPathOutput(path, onOutput, response)
                 } else {
                     logDebug("EXEC RECV SUPPRESS DUPLICATE RESPONSE endpoint=$endpoint")
                 }
@@ -2930,6 +2960,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 origin = path.origin,
                 block = receive,
                 state = State.WAIT,
+                receiveGeneration = path.receiveGeneration,
                 waitGeneration = 1L,
                 wakeTime = wakeTime,
                 outputHandler = path.outputHandler,
@@ -3095,7 +3126,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 origin = block,
                 outputHandler = outputHandler,
                 requestAddressContext = requestAddressContext,
-                vehicleCommandRequests = vehicleCommandRequests
+                vehicleCommandRequests = vehicleCommandRequests,
+                receiveGeneration = activeReceiveGeneration
             )
 
         paths.add(path)
