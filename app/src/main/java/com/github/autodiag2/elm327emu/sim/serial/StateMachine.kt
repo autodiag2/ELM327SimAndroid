@@ -211,7 +211,8 @@ class StateMachine(
                                 matchesConfiguredEcuRequest(matcher, requestContext) &&
                                     matchVehicleCommandReceiveTriggers(matcher, message).triggers.isNotEmpty()
                             else ->
-                                matcher.recvMatches(
+                                receiveMatches(
+                                    matcher,
                                     message,
                                     expressionEngine.interpolate(matcher.text)
                                 )
@@ -225,6 +226,26 @@ class StateMachine(
 
             start = end
             index = end
+        }
+
+        return false
+    }
+
+    private fun receiveMatches(
+        receive: ReceiveBlockBaseController,
+        bytes: ByteArray,
+        expectedText: String
+    ): Boolean {
+        if (receive.recvMatches(bytes, expectedText)) {
+            return true
+        }
+
+        if (
+            bytes.size >= 2 &&
+            bytes[bytes.lastIndex] == '\n'.code.toByte() &&
+            bytes[bytes.lastIndex - 1] == '\r'.code.toByte()
+        ) {
+            return receive.recvMatches(bytes.copyOf(bytes.size - 1), expectedText)
         }
 
         return false
@@ -2628,7 +2649,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 matchedVehicleCommands.orEmpty().isNotEmpty()
             } else {
                 try {
-                    receive.recvMatches(
+                    receiveMatches(
+                        receive,
                         bytes,
                         expressionEngine.interpolate(receive.text)
                     )
