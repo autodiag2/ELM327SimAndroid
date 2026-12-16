@@ -1891,9 +1891,12 @@ class StateMachineTest {
                 delayBlock.state == BlockController.State.IN_PROGRESS
         }
 
+        val receiveStarted = CountDownLatch(1)
         val pendingReceive = async(Dispatchers.IO) {
+            receiveStarted.countDown()
             stateMachine.recv(ByteArray(64), 0)
         }
+        assertTrue(receiveStarted.await(1, TimeUnit.SECONDS))
         delay(50)
         stateMachine.stopAndWait()
 
