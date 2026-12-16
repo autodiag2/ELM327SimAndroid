@@ -4,6 +4,7 @@ import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -1866,6 +1867,42 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
 
         assertEquals(2, host.executionStarts)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
+    fun blockedReceiveReturnsWhenExecutionStopsAndDoesNotStealNextRunOutput() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1901)
+        val delayBlock = DelayBlockController(timeoutMs = 5000, id = 1902)
+        val send = sendBlock(id = 1903, text = "NEXT RUN")
+        host.blocks.addAll(listOf(start, delayBlock, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, delayBlock.id),
+                LinkController(delayBlock.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            stateMachine.isRunning() &&
+                delayBlock.state == BlockController.State.IN_PROGRESS
+        }
+
+        val pendingReceive = async(Dispatchers.IO) {
+            stateMachine.recv(ByteArray(64), 0)
+        }
+        delay(50)
+        stateMachine.stopAndWait()
+
+        assertEquals(0, withTimeout(1000) { pendingReceive.await() })
+
+        delayBlock.timeoutMs = 0
+        stateMachine.start()
+        assertEquals("NEXT RUN", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
         assertEquals(BlockController.State.SUCCESS, send.state)
     }
 
