@@ -1140,9 +1140,9 @@ class StateMachine(
         if (running) {
             startInputReader(generation, startReceiveGeneration)
             startTickJob(generation)
+            listener?.onRunStateChanged(true)
             handleTick()
         }
-        listener?.onRunStateChanged(running)
     }
 
     private suspend fun handleStop(listenerEvent: Boolean = true) {
