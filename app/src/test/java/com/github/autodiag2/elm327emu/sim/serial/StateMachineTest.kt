@@ -1768,7 +1768,8 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        val input = "PING\\r\\n".toByteArray(Charsets.ISO_8859_1)
+        val input = "PING\r\n".toByteArray(Charsets.ISO_8859_1)
+        awaitCondition { stateMachine.canHandle(input, input.size) }
         assertTrue(stateMachine.canHandle(input, input.size))
         stateMachine.send(input, input.size)
 
@@ -1791,7 +1792,8 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        val input = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        val input = "PING\r".toByteArray(Charsets.ISO_8859_1)
+        awaitCondition { stateMachine.canHandle(input, input.size) }
         assertTrue(stateMachine.canHandle(input, input.size))
         stateMachine.send(input, input.size)
 
