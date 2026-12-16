@@ -1383,7 +1383,7 @@ class StateMachineTest {
         stateMachine.send(firstChunk, firstChunk.size)
         delay(50)
 
-        val secondChunk = "NG\\r".toByteArray(Charsets.ISO_8859_1)
+        val secondChunk = "NG\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(secondChunk, secondChunk.size)
 
         assertEquals("OK", receiveReply())
