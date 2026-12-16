@@ -428,14 +428,7 @@ class StateMachine(
                 val previousState = block.state
                 val previousFailureReason = block.failureReason
                 block.state = result
-                block.failureReason = if (result == BlockController.State.FAILED) {
-                    getString(
-                        R.string.sim_custom_serial_script_failure_reason_container_children,
-                        formatFailureBlocks(failedChildren)
-                    )
-                } else {
-                    null
-                }
+                block.failureReason = null
 
                 if (
                     previousState != block.state ||
