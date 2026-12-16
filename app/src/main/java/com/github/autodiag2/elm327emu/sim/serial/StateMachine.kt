@@ -703,8 +703,10 @@ class StateMachine(
                     packet.generation != generation -> {
                         if (packet.generation > generation) {
                             recvQueue.offerFirst(packet)
+                            0
+                        } else {
+                            1
                         }
-                        1
                     }
                     packet.bytes.isEmpty() -> -1
                     else -> {
@@ -2171,7 +2173,11 @@ class StateMachine(
         if (onOutput != null) {
             onOutput(output.copyOf())
         } else {
-            recvQueue.putLast(OutputPacket(activeReceiveGeneration, output.copyOf()))
+            synchronized(recvLock) {
+                if (receiveEnabled && activeReceiveGeneration == recvGeneration) {
+                    recvQueue.offerLast(OutputPacket(activeReceiveGeneration, output.copyOf()))
+                }
+            }
         }
         logDebug("EXEC VEHICLE COMMAND bytes=" + output.toDebugString())
     }
@@ -2527,7 +2533,7 @@ class StateMachine(
             if (onOutput != null) {
                 onOutput(data)
             } else {
-                recvQueue.putLast(OutputPacket(path.receiveGeneration, data))
+                recvQueue.offerLast(OutputPacket(path.receiveGeneration, data))
             }
         }
     }
@@ -2559,7 +2565,11 @@ class StateMachine(
         if (onOutput != null) {
             onOutput(bytes.copyOf())
         } else {
-            recvQueue.putLast(OutputPacket(activeReceiveGeneration, bytes.copyOf()))
+            synchronized(recvLock) {
+                if (receiveEnabled && activeReceiveGeneration == recvGeneration) {
+                    recvQueue.offerLast(OutputPacket(activeReceiveGeneration, bytes.copyOf()))
+                }
+            }
         }
 
         logDebug("EXEC SEND QUEUE -> ")
