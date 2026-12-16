@@ -361,9 +361,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPrepareOptionsMenu(menu: android.view.Menu): Boolean {
 
-        val showStartAction = activeScreen !is CustomViewContainer
         menu.findItem(R.id.action_sim_toggle)?.let { item ->
-            item.isVisible = showStartAction
+            item.isVisible = true
             val isRunning = ::simView.isInitialized && simView.isSimulationRunning
             item.setIcon(if (isRunning) R.drawable.ic_stop else R.drawable.ic_play)
             item.title = getString(
