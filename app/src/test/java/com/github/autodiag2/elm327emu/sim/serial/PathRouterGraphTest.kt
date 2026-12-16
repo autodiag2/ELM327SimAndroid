@@ -73,7 +73,7 @@ class PathRouterGraphTest {
 
         val state = PathRouterGraph.evaluate(nodes, edges)
 
-        assertEquals(setOf(4), state.inactiveBlocks)
+        assertTrue(state.inactiveBlocks.isEmpty())
         assertEquals(setOf(Pair(1, 3)), state.inactiveLinks)
     }
 
@@ -221,8 +221,9 @@ class PathRouterGraphTest {
 
         val state = PathRouterGraph.evaluate(nodes, edges)
 
-        assertEquals(setOf(4), state.inactiveBlocks)
+        assertTrue(state.inactiveBlocks.isEmpty())
         assertFalse(state.isBlockInactive(2))
+        assertFalse(state.isBlockInactive(4))
     }
 
     @Test
