@@ -351,7 +351,7 @@ class StateMachine(
                     Event.ClientConnection(
                         ClientEvent.DISCONNECTED,
                         executionGeneration,
-                        recvGeneration
+                        activeReceiveGeneration
                     )
                 )
             }
@@ -878,12 +878,18 @@ class StateMachine(
     }
 
     fun start() {
+        synchronized(inputLock) {
+            running = false
+        }
         val generation = advanceReceiveGeneration(enabled = true)
         events.trySend(Event.Start(generation))
     }
 
     fun stop() {
         logDebug("STOPPING")
+        synchronized(inputLock) {
+            running = false
+        }
         val receiveGeneration = advanceReceiveGeneration(enabled = false)
 
         events.trySend(
@@ -892,6 +898,9 @@ class StateMachine(
     }
 
     suspend fun stopAndWait() {
+        synchronized(inputLock) {
+            running = false
+        }
         advanceReceiveGeneration(enabled = false)
         val completion = CompletableDeferred<Unit>()
         events.send(Event.StopAndWait(completion))
