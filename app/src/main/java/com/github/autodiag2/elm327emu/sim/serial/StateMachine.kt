@@ -658,7 +658,7 @@ class StateMachine(
         }
     }
 
-    private suspend fun startInputReader(generation: Long) {
+    private suspend fun startInputReader(generation: Long, receiveGeneration: Long) {
         inputJob?.cancelAndJoin()
 
         inputJob =
@@ -758,6 +758,7 @@ class StateMachine(
                         LogLevel.ERROR
                     )
 
+                    advanceReceiveGeneration(receiveGeneration)
                     events.trySend(
                         Event.Stop(generation)
                     )
@@ -811,6 +812,7 @@ class StateMachine(
     }
 
     fun start() {
+        advanceReceiveGeneration()
         events.trySend(
             Event.Start
         )
@@ -818,6 +820,7 @@ class StateMachine(
 
     fun stop() {
         logDebug("STOPPING")
+        advanceReceiveGeneration()
 
         events.trySend(
             Event.Stop()
@@ -825,9 +828,30 @@ class StateMachine(
     }
 
     suspend fun stopAndWait() {
+        advanceReceiveGeneration()
         val completion = CompletableDeferred<Unit>()
         events.send(Event.StopAndWait(completion))
         completion.await()
+    }
+
+    private fun advanceReceiveGeneration(expectedGeneration: Long? = null) {
+        synchronized(recvLock) {
+            if (expectedGeneration != null && recvGeneration != expectedGeneration) {
+                return
+            }
+            recvGeneration++
+            recvQueue.clear()
+            recvCurrent = null
+            recvCurrentOffset = 0
+        }
+    }
+
+    private fun clearReceiveQueue() {
+        synchronized(recvLock) {
+            recvQueue.clear()
+            recvCurrent = null
+            recvCurrentOffset = 0
+        }
     }
 
     private fun clearPendingInput() {
@@ -915,6 +939,7 @@ class StateMachine(
 
     private suspend fun stateLoop() {
         for (event in events) {
+            val receiveGenerationAtEvent = recvGeneration
             try {
                 when (event) {
                     is Event.ClientConnection -> {
@@ -970,6 +995,7 @@ class StateMachine(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                advanceReceiveGeneration(receiveGenerationAtEvent)
                 val message = "State machine event ${event.javaClass.simpleName} failed: ${error.message ?: error.javaClass.simpleName}"
                 runCatching { appendLog(message, LogLevel.ERROR) }
 
@@ -1083,7 +1109,7 @@ class StateMachine(
         }
 
         if (running) {
-            startInputReader(generation)
+            startInputReader(generation, recvGeneration)
             startTickJob(generation)
             handleTick()
         }
@@ -1099,12 +1125,7 @@ class StateMachine(
         clientEventQueue.clear()
         refreshReceiveMatchers()
 
-        synchronized(recvLock) {
-            recvGeneration++
-            recvQueue.clear()
-            recvCurrent = null
-            recvCurrentOffset = 0
-        }
+        clearReceiveQueue()
         synchronized(simulatorStateLock) {
             simulatorVariableNames.clear()
             expressionEngine.clearVariables()
@@ -3120,12 +3141,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         tickJob = null
         tickPendingGeneration.set(-1L)
         sendQueue.close()
-        synchronized(recvLock) {
-            recvGeneration++
-            recvQueue.clear()
-            recvCurrent = null
-            recvCurrentOffset = 0
-        }
+        advanceReceiveGeneration()
 
         stateJob?.cancel()
         stateJob = null
