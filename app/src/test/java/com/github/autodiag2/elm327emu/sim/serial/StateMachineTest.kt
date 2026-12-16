@@ -240,7 +240,9 @@ class StateMachineTest {
 
     @Test
     fun logBlockWritesMessagesRegardlessOfApplicationLogLevel() = runBlocking {
-        host = TestHost()
+        host = TestHost().apply {
+            applicationLogLevel = LogLevel.INFO
+        }
         val start = StartBlockController(id = 200)
         val log = LogBlockController(text = "debug message", logLevel = LogLevel.DEBUG, id = 201)
         host.blocks.addAll(listOf(start, log))
@@ -249,8 +251,13 @@ class StateMachineTest {
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        awaitCondition { !stateMachine.isRunning() }
+        awaitCondition {
+            host.executionStarts == 1 &&
+                log.state == BlockController.State.SUCCESS &&
+                !stateMachine.isRunning()
+        }
 
+        assertTrue(host.logs.none { it == "debug message" })
         assertEquals(listOf("debug message" to LogLevel.DEBUG), host.unfilteredLogs)
         assertTrue(host.statuses.any { it.message == "debug message" && it.level == LogLevel.DEBUG })
     }
@@ -1574,6 +1581,7 @@ class StateMachineTest {
 
         val logs = mutableListOf<String>()
         val unfilteredLogs = java.util.concurrent.CopyOnWriteArrayList<Pair<String, LogLevel>>()
+        var applicationLogLevel = LogLevel.INFO
         data class Status(val title: String, val message: String, val details: String?, val level: LogLevel)
         val statuses = java.util.concurrent.CopyOnWriteArrayList<Status>()
         var noExecutionEntryErrors = 0
@@ -1595,7 +1603,9 @@ class StateMachineTest {
             text: String,
             level: LogLevel
         ) {
-            logs.add(text)
+            if (applicationLogLevel.ordinal >= level.ordinal) {
+                logs.add(text)
+            }
         }
 
         override fun appendLogUnfiltered(text: String, level: LogLevel) {
