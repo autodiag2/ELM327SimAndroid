@@ -1934,6 +1934,41 @@ class StateMachineTest {
         stateMachine.stopAndWait()
     }
 
+    @Test
+    fun modelChangeDoesNotDuplicateAnActivePathThatBecomesARoot() = runBlocking {
+        host = TestHost()
+        val root = LogBlockController(text = "root", id = 2101)
+        val delayBlock = DelayBlockController(timeoutMs = 250, id = 2102)
+        val send = sendBlock(id = 2103, text = "DONE")
+        host.blocks.addAll(listOf(root, delayBlock, send))
+        val rootLink = LinkController(root.id, delayBlock.id)
+        host.links.addAll(
+            listOf(
+                rootLink,
+                LinkController(delayBlock.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { delayBlock.state == BlockController.State.IN_PROGRESS }
+
+        host.links.remove(rootLink)
+        stateMachine.customModelChanged()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        val buffer = ByteArray(64)
+        val extra = withContext(Dispatchers.IO) {
+            stateMachine.recv(buffer, 150)
+        }
+        assertEquals(0, extra)
+        assertEquals(1, host.unfilteredLogs.count { it.first == "root" })
+        assertEquals(BlockController.State.SUCCESS, delayBlock.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
