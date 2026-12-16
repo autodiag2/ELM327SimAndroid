@@ -1456,6 +1456,9 @@ class StateMachine(
 
             is NotBlockController -> {
                 when {
+                    inputs.isEmpty() ->
+                        BlockController.State.FAILED
+
                     successCount > 0 ->
                         BlockController.State.FAILED
 
