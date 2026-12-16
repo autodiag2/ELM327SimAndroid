@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 import com.github.autodiag2.elm327emu.libautodiag
 import org.json.JSONArray
@@ -132,6 +133,7 @@ class StateMachine(
     private var stateJob: Job? = null
     private var inputJob: Job? = null
     private var tickJob: Job? = null
+    private val tickPendingGeneration = AtomicLong(-1L)
 
     private enum class ClientEvent {
         CONNECTED,
@@ -819,6 +821,7 @@ class StateMachine(
         synchronized(inputLock) {
             running = false
             executionGeneration++
+            tickPendingGeneration.set(-1L)
         }
         tickJob?.cancelAndJoin()
         tickJob = null
@@ -837,8 +840,14 @@ class StateMachine(
         tickJob = scope.launch {
             while (isActive && running && generation == executionGeneration) {
                 delay(10L)
-                if (running && generation == executionGeneration) {
-                    events.trySend(Event.Tick(generation))
+                if (
+                    running &&
+                    generation == executionGeneration &&
+                    tickPendingGeneration.compareAndSet(-1L, generation)
+                ) {
+                    if (events.trySend(Event.Tick(generation)).isFailure) {
+                        tickPendingGeneration.compareAndSet(generation, -1L)
+                    }
                 }
             }
         }
@@ -933,6 +942,7 @@ class StateMachine(
                 }
 
                 is Event.Tick -> {
+                    tickPendingGeneration.compareAndSet(event.executionGeneration, -1L)
                     if (running && event.executionGeneration == executionGeneration) {
                         handleTick()
                     }
@@ -3046,6 +3056,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         inputJob = null
         tickJob?.cancel()
         tickJob = null
+        tickPendingGeneration.set(-1L)
         sendQueue.close()
 
         stateJob?.cancel()
