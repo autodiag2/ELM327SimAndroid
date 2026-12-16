@@ -1246,12 +1246,17 @@ class StateMachine(
          */
         for (root in rootBlocks) {
             if (startedRootIds.add(root.id)) {
+                val alreadyActive = paths.any {
+                    it.state != State.FINISHED && it.block.id == root.id
+                }
                 logDebug(
                     "Model change added execution root: " +
-                        "block=${root.id}"
+                        "block=${root.id} alreadyActive=$alreadyActive"
                 )
 
-                createPath(root)
+                if (!alreadyActive) {
+                    createPath(root)
+                }
             }
         }
 
