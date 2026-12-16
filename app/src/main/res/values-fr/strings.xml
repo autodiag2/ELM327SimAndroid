@@ -63,7 +63,6 @@
     <string name="settings_ble_profile_rx_uuid">UUID de la caractéristique RX</string>
     <string name="sim_connected_clients">0 connecté</string>
     <string name="sim_connected_clients_format">%1$d connecté(s)</string>
-    <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">Clients connectés</string>
     <string name="sim_connected_clients_warning">Attention : l’utilisation simultanée de plusieurs clients n’est pas recommandée</string>
     <string name="sim_managed_responses">Réponses gérées</string>
@@ -145,6 +144,8 @@
     <string name="sim_custom_serial_script_open">Ouvrir</string>
     <string name="sim_edit_ecu_type">Modifier le type de calculateur</string>
     <string name="sim_custom_serial_script_delete">Supprimer</string>
+    <string name="sim_custom_serial_script_delete_confirm_title">Supprimer le script ?</string>
+    <string name="sim_custom_serial_script_delete_confirm_message">Cette action est irréversible. Supprimer le script sélectionné ?</string>
     <string name="sim_custom_serial_script_delete_error_title">Impossible de supprimer le script</string>
     <string name="sim_custom_serial_script_delete_system_error">Les scripts intégrés ne peuvent pas être supprimés.</string>
     <string name="sim_custom_serial_script_delete_error">Impossible de supprimer le script sélectionné.</string>
@@ -175,8 +176,6 @@
     <string name="sim_custom_serial_script_container">Conteneur</string>
     <string name="sim_ignition_off">Contact COUPÉ</string>
     <string name="sim_ignition_on">Contact MIS</string>
-    <string name="sim_ignition_off_compact">OFF</string>
-    <string name="sim_ignition_on_compact">ON</string>
     <string name="sim_no_content">Aucun contenu dans la description de la simulation</string>
     <string name="sim_no_ecu_in_content">Aucun calculateur dans le contenu de la simulation</string>
     <string name="sim_unsupported_ecu_schema_version">Version du schéma de simulation non prise en charge : %1$.1f</string>
@@ -244,8 +243,6 @@
     <string name="sim_add_ecu">Ajouter un calculateur</string>
     <string name="sim_start_sim">Démarrer la simulation</string>
     <string name="sim_stop_sim">Arrêter la simulation</string>
-    <string name="sim_start_sim_compact">Démarrer</string>
-    <string name="sim_stop_sim_compact">Arrêter</string>
     <string name="sim_ecu_config_invalid_hex_id">ID hexadécimal invalide</string>
     <string name="sim_list_item_name">Nom du calculateur :</string>
     <string name="sim_list_item_ecu_count">Nombre de calculateurs : %1$d</string>

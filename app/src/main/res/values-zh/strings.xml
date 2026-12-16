@@ -57,7 +57,6 @@
     <string name="settings_ble_profile_rx_uuid">RX 特征 UUID</string>
     <string name="sim_connected_clients">0 个已连接</string>
     <string name="sim_connected_clients_format">%1$d 个已连接</string>
-    <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">已连接的客户端</string>
     <string name="sim_connected_clients_warning">警告：不建议同时连接多个客户端</string>
     <string name="sim_managed_responses">受管理的响应</string>
@@ -133,6 +132,8 @@
     <string name="sim_custom_serial_script_open">打开</string>
     <string name="sim_edit_ecu_type">编辑 ECU 类型</string>
     <string name="sim_custom_serial_script_delete">删除</string>
+    <string name="sim_custom_serial_script_delete_confirm_title">删除脚本？</string>
+    <string name="sim_custom_serial_script_delete_confirm_message">此操作无法撤销。确定要删除所选脚本吗？</string>
     <string name="sim_custom_serial_script_delete_error_title">无法删除脚本</string>
     <string name="sim_custom_serial_script_delete_system_error">内置脚本无法删除。</string>
     <string name="sim_custom_serial_script_delete_error">无法删除所选脚本。</string>
@@ -163,8 +164,6 @@
     <string name="sim_custom_serial_script_container">容器</string>
     <string name="sim_ignition_off">点火开关关闭</string>
     <string name="sim_ignition_on">点火开关开启</string>
-    <string name="sim_ignition_off_compact">OFF</string>
-    <string name="sim_ignition_on_compact">ON</string>
     <string name="sim_no_content">模拟描述中没有内容</string>
     <string name="sim_no_ecu_in_content">模拟内容中没有 ECU</string>
     <string name="sim_unsupported_ecu_schema_version">不支持的模拟架构版本：%1$.1f</string>
@@ -232,8 +231,6 @@
     <string name="sim_add_ecu">添加 ECU</string>
     <string name="sim_start_sim">启动模拟</string>
     <string name="sim_stop_sim">停止模拟</string>
-    <string name="sim_start_sim_compact">启动</string>
-    <string name="sim_stop_sim_compact">停止</string>
     <string name="sim_ecu_config_invalid_hex_id">无效的十六进制 ID</string>
     <string name="sim_list_item_name">ECU 名称：</string>
     <string name="sim_list_item_ecu_count">ECU 数量：%1$d</string>

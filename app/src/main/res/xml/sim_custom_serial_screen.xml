@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -11,15 +12,16 @@
 
     <ImageButton
         android:id="@+id/custom_serial_script_toggle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
         android:layout_gravity="top|start"
         android:layout_margin="8dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/sim_overview_icon_button"
         android:contentDescription="@string/sim_custom_serial_script_start"
-        android:elevation="6dp"
-        android:padding="12dp"
-        android:src="@drawable/ic_play" />
+        android:elevation="1dp"
+        android:padding="14dp"
+        android:src="@drawable/ic_play"
+        app:tint="?attr/colorAccent" />
 
     <LinearLayout
         android:id="@+id/custom_serial_replay_toolbar"

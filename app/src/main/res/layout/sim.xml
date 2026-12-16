@@ -135,6 +135,8 @@
                                 android:maxLength="2"
                                 android:padding="10dp"
                                 android:textSize="20sp"
+                                android:textColor="@color/sol_base3"
+                                android:textColorHint="@color/sol_base2"
                                 android:text="E8" />
 
                             <Spinner
@@ -366,10 +368,9 @@
                 android:backgroundTint="?attr/colorAccentInProgress"
                 android:drawableStart="@drawable/ic_play_white"
                 android:drawablePadding="4dp"
-                android:ellipsize="end"
+                android:gravity="center"
                 android:minHeight="48dp"
-                android:singleLine="true"
-                android:text="@string/sim_start_sim_compact"
+                android:text="@string/sim_start_sim"
                 android:textSize="11sp" />
 
             <ToggleButton
@@ -381,13 +382,12 @@
                 android:backgroundTint="@color/ignition_state_tint"
                 android:drawableStart="@drawable/ic_power_white"
                 android:drawablePadding="4dp"
-                android:ellipsize="end"
+                android:gravity="center"
                 android:minHeight="48dp"
-                android:singleLine="true"
-                android:text="@string/sim_ignition_on_compact"
+                android:text="@string/sim_ignition_on"
                 android:textColor="@color/sol_base3"
-                android:textOff="@string/sim_ignition_off_compact"
-                android:textOn="@string/sim_ignition_on_compact"
+                android:textOff="@string/sim_ignition_off"
+                android:textOn="@string/sim_ignition_on"
                 android:textSize="11sp" />
 
             <Button
@@ -398,9 +398,8 @@
                 android:layout_weight="1"
                 android:drawableStart="@drawable/ic_link_white"
                 android:drawablePadding="4dp"
-                android:ellipsize="end"
+                android:gravity="center"
                 android:minHeight="48dp"
-                android:singleLine="true"
                 android:text="@string/sim_connected_clients"
                 android:textSize="11sp" />
         </LinearLayout>

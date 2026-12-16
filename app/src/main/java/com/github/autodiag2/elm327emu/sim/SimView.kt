@@ -63,6 +63,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private var customSerialExamples = emptyList<CustomSerialExample>()
     private var customSerialScriptsSetup = false
     private var loadedCustomSerialScriptSelector: String? = null
+    private val ecuAddressPattern = Regex("^[0-9A-Fa-f]{2}$")
     private fun selectedType(): EcuType = EcuType.entries[ecuAddSelect.selectedItemPosition]
     private val activity: MainActivity
 
@@ -102,9 +103,23 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         ecuAddSelect.adapter = adapter
+        ecuIdInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                updateEcuAddressAppearance(ecuIdInput)
+            }
+        })
+        updateEcuAddressAppearance(ecuIdInput)
         addEcuBtn.setOnClickListener {
             val type = selectedType()
             val hexStr = ecuIdInput.text.toString().trim()
+
+            if (!isValidEcuAddress(hexStr)) {
+                updateEcuAddressAppearance(ecuIdInput)
+                toast(getString(R.string.sim_ecu_config_invalid_hex_id))
+                return@setOnClickListener
+            }
 
             val address = try {
                 hexStr.toInt(16) and 0xFF
@@ -446,12 +461,26 @@ class SimView(private val context: Context): FrameLayout(context) {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun isValidEcuAddress(value: String): Boolean =
+        ecuAddressPattern.matches(value.trim())
+
+    private fun updateEcuAddressAppearance(input: EditText) {
+        val isValid = isValidEcuAddress(input.text.toString())
+        input.setBackgroundResource(
+            if (isValid) R.drawable.sim_overview_ecu_address
+            else R.drawable.sim_overview_ecu_address_error
+        )
+        val padding = dp(10)
+        input.setPadding(padding, padding, padding, padding)
+    }
+
     fun uiSetRunState(newState: Boolean) {
         val button = findViewById<Button>(R.id.sim_state)
         button.text = if (newState) {
-            getString(R.string.sim_stop_sim_compact)
+            getString(R.string.sim_stop_sim)
         } else {
-            getString(R.string.sim_start_sim_compact)
+            getString(R.string.sim_start_sim)
         }
         button.contentDescription = getString(
             if (newState) R.string.sim_stop_sim else R.string.sim_start_sim
@@ -755,7 +784,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     public fun updateConnectedClientsButton(clients: List<BridgeOrchestrator.ConnectedClient> = listOf()) {
         post {
             val nclient = clients.size
-            connectedClientsButton.text = getString(R.string.sim_connected_clients_number, nclient)
+            connectedClientsButton.text = getString(R.string.sim_connected_clients_format, nclient)
             connectedClientsButton.contentDescription =
                 getString(R.string.sim_connected_clients_format, nclient)
             val colorAttr =
@@ -905,6 +934,17 @@ class SimView(private val context: Context): FrameLayout(context) {
             return
         }
 
+        AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_delete_confirm_title)
+            .setMessage(R.string.sim_custom_serial_script_delete_confirm_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.sim_custom_serial_script_delete) { _, _ ->
+                deleteCustomSerialScript(selectedPosition, file)
+            }
+            .show()
+    }
+
+    private fun deleteCustomSerialScript(selectedPosition: Int, file: File) {
         if (!file.delete()) {
             showCustomSerialScriptDeleteError(
                 R.string.sim_custom_serial_script_delete_error
