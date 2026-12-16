@@ -174,8 +174,13 @@ class StateMachine(
      *
      * StateMachine -> Bridge
      */
+    private data class OutputPacket(
+        val generation: Long,
+        val bytes: ByteArray
+    )
+
     private val recvQueue =
-        LinkedBlockingQueue<ByteArray>()
+        LinkedBlockingDeque<OutputPacket>()
 
     private val recvLock = Any()
 
@@ -676,25 +681,34 @@ class StateMachine(
                 )
             }
 
-            val data = try {
-                recvQueue.poll(waitMs, TimeUnit.MILLISECONDS)
+            val packet = try {
+                recvQueue.pollFirst(waitMs, TimeUnit.MILLISECONDS)
             } catch (error: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw IOException("Receive interrupted", error)
             }
 
-            if (data == null) {
+            if (packet == null) {
                 continue
             }
 
             synchronized(recvLock) {
                 if (generation != recvGeneration) {
+                    if (packet.generation == recvGeneration) {
+                        recvQueue.offerFirst(packet)
+                    }
                     return 0
                 }
-                if (data.isEmpty()) {
+                if (packet.generation != generation) {
+                    if (packet.generation > generation) {
+                        recvQueue.offerFirst(packet)
+                    }
+                    continue
+                }
+                if (packet.bytes.isEmpty()) {
                     return -1
                 }
-                recvCurrent = data
+                recvCurrent = packet.bytes
                 recvCurrentOffset = 0
             }
         }
@@ -2139,7 +2153,7 @@ class StateMachine(
         if (onOutput != null) {
             onOutput(output.copyOf())
         } else {
-            recvQueue.put(output.copyOf())
+            recvQueue.putLast(OutputPacket(activeReceiveGeneration, output.copyOf()))
         }
         logDebug("EXEC VEHICLE COMMAND bytes=" + output.toDebugString())
     }
@@ -2495,7 +2509,7 @@ class StateMachine(
             if (onOutput != null) {
                 onOutput(data)
             } else {
-                recvQueue.put(data)
+                recvQueue.putLast(OutputPacket(path.receiveGeneration, data))
             }
         }
     }
@@ -2527,7 +2541,7 @@ class StateMachine(
         if (onOutput != null) {
             onOutput(bytes.copyOf())
         } else {
-            recvQueue.put(bytes.copyOf())
+            recvQueue.putLast(OutputPacket(activeReceiveGeneration, bytes.copyOf()))
         }
 
         logDebug("EXEC SEND QUEUE -> ")
