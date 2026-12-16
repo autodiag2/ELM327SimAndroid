@@ -1349,7 +1349,7 @@ class StateMachine(
          * the block executes, so no state change is necessary.
          */
         val now =
-            System.currentTimeMillis()
+            System.nanoTime()
 
         for (path in paths.toList()) {
             if (
@@ -1438,7 +1438,7 @@ class StateMachine(
         }
 
         val now =
-            System.currentTimeMillis()
+            System.nanoTime()
 
         for (path in paths.toList()) {
             if (!running) break
@@ -1756,6 +1756,9 @@ class StateMachine(
             finishPath(path)
         }
     }
+
+    private fun deadlineAfter(timeoutMs: Int): Long =
+        System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
 
     private fun enterWait(path: Path, wakeTime: Long = 0L) {
         path.waitGeneration++
@@ -2302,14 +2305,14 @@ class StateMachine(
                     } else {
                         enterWait(
                             path,
-                            System.currentTimeMillis() + block.timeoutMs
+                            deadlineAfter(block.timeoutMs)
                         )
                     }
                 }
                 is DelayBlockController -> {
                     enterWait(
                         path,
-                        System.currentTimeMillis() + block.timeoutMs
+                        deadlineAfter(block.timeoutMs)
                     )
                 }
 
@@ -2384,7 +2387,7 @@ class StateMachine(
                     val wakeTime = if (isRoot) {
                         Long.MAX_VALUE
                     } else {
-                        System.currentTimeMillis() + block.timeoutMs
+                        deadlineAfter(block.timeoutMs)
                     }
                     enterWait(path, wakeTime)
                 }
@@ -2986,7 +2989,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
 
         val wakeTime = if (hasIncomingLink(receive) && receive.timeoutMs > 0) {
-            System.currentTimeMillis() + receive.timeoutMs
+            deadlineAfter(receive.timeoutMs)
         } else {
             Long.MAX_VALUE
         }
