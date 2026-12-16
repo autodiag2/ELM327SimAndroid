@@ -17,7 +17,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import com.github.autodiag2.elm327emu.sim.EmuInterface
@@ -692,24 +692,33 @@ class StateMachine(
                 continue
             }
 
-            synchronized(recvLock) {
-                if (generation != recvGeneration) {
-                    if (packet.generation == recvGeneration) {
-                        recvQueue.offerFirst(packet)
+            val packetResult = synchronized(recvLock) {
+                when {
+                    generation != recvGeneration -> {
+                        if (packet.generation == recvGeneration) {
+                            recvQueue.offerFirst(packet)
+                        }
+                        0
                     }
-                    return 0
-                }
-                if (packet.generation != generation) {
-                    if (packet.generation > generation) {
-                        recvQueue.offerFirst(packet)
+                    packet.generation != generation -> {
+                        if (packet.generation > generation) {
+                            recvQueue.offerFirst(packet)
+                        }
+                        1
                     }
-                    continue
+                    packet.bytes.isEmpty() -> -1
+                    else -> {
+                        recvCurrent = packet.bytes
+                        recvCurrentOffset = 0
+                        2
+                    }
                 }
-                if (packet.bytes.isEmpty()) {
-                    return -1
-                }
-                recvCurrent = packet.bytes
-                recvCurrentOffset = 0
+            }
+
+            when (packetResult) {
+                0 -> return 0
+                1 -> continue
+                -1 -> return -1
             }
         }
     }
