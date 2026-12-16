@@ -573,8 +573,9 @@ class StateMachine(
         }
 
         val generation = recvGeneration
-        val deadline = if (timeoutMs > 0L) {
-            System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        val startedAt = System.nanoTime()
+        val timeoutNanos = if (timeoutMs > 0L) {
+            TimeUnit.MILLISECONDS.toNanos(timeoutMs)
         } else {
             Long.MAX_VALUE
         }
@@ -613,7 +614,7 @@ class StateMachine(
             val waitMs = if (timeoutMs <= 0L) {
                 50L
             } else {
-                val remainingNanos = deadline - System.nanoTime()
+                val remainingNanos = timeoutNanos - (System.nanoTime() - startedAt)
                 if (remainingNanos <= 0L) {
                     return 0
                 }
