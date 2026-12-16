@@ -983,7 +983,6 @@ class StateMachine(
         blockExecutionTimes.clear()
         clientEventQueue.clear()
         refreshReceiveMatchers()
-        nextPathId = 1
 
         recvQueue.clear()
 
