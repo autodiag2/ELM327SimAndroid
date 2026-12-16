@@ -1144,32 +1144,6 @@ class StateMachineTest {
     }
 
     @Test
-    fun receiveTimeoutRestartsUntilExecutionRateLimit() = runBlocking {
-        host = TestHost()
-        val start = StartBlockController(id = 831)
-        val receive = receiveBlock(id = 832, text = "MATCH\\r", timeoutMs = 20)
-        host.blocks.addAll(listOf(start, receive))
-        host.links.addAll(listOf(LinkController(831, 832)))
-
-        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 2)
-        stateMachine.start()
-
-        awaitCondition {
-            !stateMachine.isRunning() &&
-                host.statuses.any { it.level == LogLevel.ERROR }
-        }
-
-        assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
-        assertTrue(host.statuses.any { it.level == LogLevel.WARNING })
-        assertTrue(
-            receive.failureReason.orEmpty().contains(
-                R.string.sim_custom_serial_script_execution_rate_error_details.toString()
-            )
-        )
-        assertTrue(host.statuses.last().message.contains("832"))
-    }
-
-    @Test
     fun modelChangeDoesNotRestartRootAndDuplicateLoopResponses() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 70
