@@ -292,6 +292,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun configureBottomNavigationAppearance() {
+        bottomNavigation.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
+        bottomNavigation.setItemActiveIndicatorEnabled(true)
+        bottomNavigation.setItemActiveIndicatorHeight((40f * resources.displayMetrics.density).toInt())
+        bottomNavigation.setItemActiveIndicatorWidth((72f * resources.displayMetrics.density).toInt())
+        bottomNavigation.setItemActiveIndicatorMarginHorizontal((4f * resources.displayMetrics.density).toInt())
+
+        val primary = android.util.TypedValue()
+        theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, primary, true)
+        val color = if (primary.resourceId != 0) {
+            androidx.core.content.ContextCompat.getColor(this, primary.resourceId)
+        } else {
+            primary.data
+        }
+        bottomNavigation.setItemActiveIndicatorColor(
+            android.content.res.ColorStateList.valueOf(color)
+        )
+    }
+
     private fun show(view: View) {
         if (supportFragmentManager.isStateSaved) {
             lifecycleScope.launch {
@@ -551,6 +570,7 @@ class MainActivity : AppCompatActivity() {
         contentFrame = findViewById(R.id.contentFrame)
         bottomNavigation = findViewById(R.id.bottom_navigation)
         toolbar = findViewById(R.id.toolbar)
+        configureBottomNavigationAppearance()
 
         // ---- Toolbar ----
         setSupportActionBar(toolbar)
