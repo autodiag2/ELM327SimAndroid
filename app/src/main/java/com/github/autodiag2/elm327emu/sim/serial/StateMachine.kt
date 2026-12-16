@@ -1265,8 +1265,7 @@ class StateMachine(
                 BlockController.State.IDLE
             )
 
-            path.state = State.FINISHED
-            logDebug("PATH FINISHED ${path.id}")
+            finishPath(path)
         }
 
         paths.removeAll {
@@ -1754,9 +1753,7 @@ class StateMachine(
             advance(path)
             logDebug("ADVANCE to gate after failed block ${path.block.id} path=${path.id}")
         } else {
-            path.state = State.FINISHED
-            refreshReceiveMatchers()
-            logDebug("PATH FINISHED ${path.id}")
+            finishPath(path)
         }
     }
 
@@ -2434,7 +2431,7 @@ class StateMachine(
                     evaluateGatePath(path)
                 }
                 is ShadowBlockController -> {
-                    path.state = State.FINISHED
+                    finishPath(path)
                 }
             }
         } catch (
@@ -3053,8 +3050,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
 
         if (eligibleBlocks.isEmpty()) {
-            path.state = State.FINISHED
-            refreshReceiveMatchers()
+            finishPath(path)
             logDebug(
                 "PATH FINISHED after failed block $fromId path=${path.id}"
             )
@@ -3076,8 +3072,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                         "BLOCK ${firstBlock.id}"
                 )
 
-                path.state = State.FINISHED
-                refreshReceiveMatchers()
+                finishPath(path)
                 if (firstBlock is SignalMultiplexerBlockController) {
                     evaluateSignalMultiplexerPath(existingPath)
                 } else {
@@ -3118,10 +3113,15 @@ internal fun extractCanIsoTpSingleFramePayload(
         }
     }
 
-    private fun onPathEnded(path: Path) {
+    private fun finishPath(path: Path) {
         path.state = State.FINISHED
         refreshReceiveMatchers()
+        path.block.parent?.let(::setBlockStateBackPropagate)
         logDebug("PATH FINISHED ${path.id}")
+    }
+
+    private fun onPathEnded(path: Path) {
+        finishPath(path)
     }
 
     private fun resolveBlockId(
