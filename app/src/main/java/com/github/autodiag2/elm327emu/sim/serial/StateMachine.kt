@@ -79,7 +79,7 @@ class StateMachine(
     )
 
     private sealed class Event {
-        data object Start : Event()
+        data class Start(val receiveGeneration: Long) : Event()
         data class Stop(val executionGeneration: Long? = null) : Event()
         data class StopAndWait(val completion: CompletableDeferred<Unit>) : Event()
         data object ModelChanged : Event()
@@ -820,10 +820,8 @@ class StateMachine(
     }
 
     fun start() {
-        advanceReceiveGeneration(enabled = true)
-        events.trySend(
-            Event.Start
-        )
+        val generation = advanceReceiveGeneration(enabled = true)
+        events.trySend(Event.Start(generation))
     }
 
     fun stop() {
@@ -845,17 +843,15 @@ class StateMachine(
     private fun advanceReceiveGeneration(
         expectedGeneration: Long? = null,
         enabled: Boolean
-    ) {
-        synchronized(recvLock) {
-            if (expectedGeneration != null && recvGeneration != expectedGeneration) {
-                return
-            }
+    ): Long = synchronized(recvLock) {
+        if (expectedGeneration == null || recvGeneration == expectedGeneration) {
             recvGeneration++
             receiveEnabled = enabled
             recvQueue.clear()
             recvCurrent = null
             recvCurrentOffset = 0
         }
+        recvGeneration
     }
 
     private fun clearReceiveQueue() {
@@ -961,8 +957,8 @@ class StateMachine(
                             handleTick()
                         }
                     }
-                    Event.Start -> {
-                        handleStart()
+                    is Event.Start -> {
+                        handleStart(event.receiveGeneration)
                     }
 
                     is Event.Stop -> {
@@ -1007,7 +1003,12 @@ class StateMachine(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                advanceReceiveGeneration(receiveGenerationAtEvent, enabled = false)
+                val failedGeneration = if (event is Event.Start) {
+                    event.receiveGeneration
+                } else {
+                    receiveGenerationAtEvent
+                }
+                advanceReceiveGeneration(failedGeneration, enabled = false)
                 val message = "State machine event ${event.javaClass.simpleName} failed: ${error.message ?: error.javaClass.simpleName}"
                 runCatching { appendLog(message, LogLevel.ERROR) }
 
@@ -1088,7 +1089,7 @@ class StateMachine(
         }
     }
 
-    private suspend fun handleStart() {
+    private suspend fun handleStart(startReceiveGeneration: Long) {
         handleStop(listenerEvent = false)
         controller.onExecutionStarted()
 
@@ -1106,6 +1107,7 @@ class StateMachine(
 
         if (initialBlocks.isEmpty()) {
             controller.showNoExecutionEntryError()
+            advanceReceiveGeneration(startReceiveGeneration, enabled = false)
             listener?.onRunStateChanged(false)
             return
         }
