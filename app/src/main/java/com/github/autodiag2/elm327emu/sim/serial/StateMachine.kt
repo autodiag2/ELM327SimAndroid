@@ -195,7 +195,10 @@ class StateMachine(
             return false
         }
 
-        refreshEmulatorStateVariables()
+        refreshEmulatorStateVariables(requireRunning = true)
+        if (!running) {
+            return false
+        }
         val matchers = receiveMatchers
         var hasInvalidMatcher = false
         var index = 0
@@ -219,7 +222,7 @@ class StateMachine(
                         when (matcher) {
                             is VehicleCommandsReceiveBlockController ->
                                 matchesConfiguredEcuRequest(matcher, requestContext) &&
-                                    matchVehicleCommandReceiveTriggers(matcher, message).triggers.isNotEmpty()
+                                    matchVehicleCommandReceiveTriggers(matcher, message, requireRunning = true).triggers.isNotEmpty()
                             else ->
                                 receiveMatches(
                                     matcher,
@@ -233,14 +236,14 @@ class StateMachine(
                         false
                     }
                 }) {
-                return true
+                return running
             }
 
             start = end
             index = end
         }
 
-        return hasInvalidMatcher
+        return hasInvalidMatcher && running
     }
 
     private fun receiveMatches(
@@ -2499,9 +2502,10 @@ internal fun extractCanIsoTpSingleFramePayload(
 
     private fun matchVehicleCommandReceiveTriggers(
         block: VehicleCommandsReceiveBlockController,
-        bytes: ByteArray
+        bytes: ByteArray,
+        requireRunning: Boolean = false
     ): VehicleCommandReceiveMatch {
-        refreshEmulatorStateVariables()
+        refreshEmulatorStateVariables(requireRunning)
         val variableSnapshot = getVariablesSnapshot()
         val elm = try {
             JSONObject(variableSnapshot["sim_elm327"] as? String ?: "{}")
