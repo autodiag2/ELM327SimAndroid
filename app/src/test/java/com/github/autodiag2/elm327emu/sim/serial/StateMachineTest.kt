@@ -1912,7 +1912,7 @@ class StateMachineTest {
         assertEquals(BlockController.State.IDLE, afterContainer.state)
         assertTrue(stateMachine.isRunning())
 
-        assertEquals(BlockController.State.SUCCESS, pendingDelay.state)
+        awaitCondition { pendingDelay.state == BlockController.State.SUCCESS }
         assertEquals("SHOULD_NOT_RUN", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
 

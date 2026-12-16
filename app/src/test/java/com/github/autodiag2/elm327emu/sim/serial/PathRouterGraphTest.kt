@@ -120,7 +120,8 @@ class PathRouterGraphTest {
     }
 
     @Test
-    fun inactiveContainerDimsAllDescendants() {        val nodes = listOf(
+    fun inactiveContainerDimsAllDescendants() {
+        val nodes = listOf(
             PathRouterGraph.Node(1, null, isStart = true),
             PathRouterGraph.Node(2, null, isContainer = true),
             PathRouterGraph.Node(3, 2, isStart = true),

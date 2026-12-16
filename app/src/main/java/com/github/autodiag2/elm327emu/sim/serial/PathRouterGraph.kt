@@ -54,7 +54,6 @@ internal object PathRouterGraph {
             val scopeEdges = edges.filter {
                 it.from in scopeIds && it.to in scopeIds
             }
-            val startNodes = scopeNodes.filter { it.isStart }
             val incomingIds = scopeEdges.map { it.to }.toSet()
             val roots = scopeNodes.filter {
                 it.isStart || it.id !in incomingIds

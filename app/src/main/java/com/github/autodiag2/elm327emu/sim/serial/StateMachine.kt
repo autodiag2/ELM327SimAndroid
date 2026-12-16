@@ -390,12 +390,6 @@ class StateMachine(
                             atLeastOneInProgress = true
                         }
 
-                        if (
-                            child.state ==
-                            BlockController.State.FAILED
-                        ) {
-                        }
-
                         allCompleted =
                             allCompleted &&
                                 (
