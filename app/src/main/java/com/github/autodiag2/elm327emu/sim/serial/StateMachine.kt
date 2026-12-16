@@ -1244,7 +1244,8 @@ class StateMachine(
             if (!running) break
             val block = path.block
             val isTimeout =
-                ((block as? TimedBlockController)?.timeoutMs ?: 0) > 0
+                block is DelayBlockController ||
+                    ((block as? TimedBlockController)?.timeoutMs ?: 0) > 0
             when (path.state) {
                 State.READY -> {
                     execute(path)
