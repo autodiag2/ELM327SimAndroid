@@ -942,9 +942,11 @@ class StateMachine(
         }
     }
 
-    private fun stopReceiveAfterDrain() {
+    private fun stopReceiveAfterDrain(expectedGeneration: Long = activeReceiveGeneration) {
         synchronized(recvLock) {
-            receiveEnabled = false
+            if (recvGeneration == expectedGeneration) {
+                receiveEnabled = false
+            }
         }
     }
 
