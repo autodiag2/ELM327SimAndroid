@@ -3207,11 +3207,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             return
         }
 
-        val eligibleBlocks = if (currentBlockFailed && !continueAfterFailure) {
-            nextBlocks.filter { isGate(it) }
-        } else {
-            nextBlocks
-        }
+        val eligibleBlocks = nextBlocks
 
         if (eligibleBlocks.isEmpty()) {
             finishPath(path)
