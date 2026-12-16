@@ -832,7 +832,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     }
 
     public fun showConnectedClients(clients: List<BridgeOrchestrator.ConnectedClient>?) {
-        post {
+        activity.runOnUiThread {
             val clients = clients.orEmpty()
             val view =
                 activity.layoutInflater.inflate(

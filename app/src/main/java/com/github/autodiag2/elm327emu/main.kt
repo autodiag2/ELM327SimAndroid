@@ -10,10 +10,8 @@ import android.text.Spanned
 import android.text.style.ImageSpan
 import kotlinx.coroutines.*
 import android.bluetooth.BluetoothAdapter
-import android.view.Gravity
 import android.widget.FrameLayout
-import androidx.drawerlayout.widget.DrawerLayout
-import com.google.android.material.navigation.NavigationView
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import android.content.Intent
 import androidx.appcompat.widget.Toolbar
 import android.view.View
@@ -29,6 +27,7 @@ import com.github.autodiag2.elm327emu.com.BluetoothBridge
 import com.github.autodiag2.elm327emu.com.Bridge
 import com.github.autodiag2.elm327emu.com.NetworkBridge
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
+import com.github.autodiag2.elm327emu.com.ble.TpmsService
 import com.github.autodiag2.elm327emu.sim.SimSummary
 import com.github.autodiag2.elm327emu.sim.Sim
 import com.github.autodiag2.elm327emu.sim.SimList
@@ -114,8 +113,8 @@ class MainActivity : AppCompatActivity() {
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     lateinit var contentFrame: FrameLayout
-    private lateinit var drawer: DrawerLayout
     lateinit var toolbar: Toolbar
+    private lateinit var bottomNavigation: BottomNavigationView
     private var actionOptionsMenu: android.view.Menu? = null
 
     lateinit var simView: SimView
@@ -137,6 +136,18 @@ class MainActivity : AppCompatActivity() {
     var activeScreen: View? = null
     var pendingExportConfig: SimSummary? = null
     val prefs by lazy { getSharedPreferences("app_prefs", Context.MODE_PRIVATE) }
+    private val serviceTitlePreferenceKeys = setOf(
+        "com_ble_elm_enabled",
+        "com_bt_enabled",
+        "com_nt_enabled",
+        "com_ble_tpms_enabled"
+    )
+    private val serviceTitlePreferenceListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key in serviceTitlePreferenceKeys) {
+                runOnUiThread { if (::toolbar.isInitialized) updateToolbarTitle() }
+            }
+        }
 
     private var pendingWifiHotspotPermCallback: ((Boolean) -> Unit)? = null
     private val nearbyWifiPermissionLauncher =
@@ -202,18 +213,11 @@ class MainActivity : AppCompatActivity() {
     fun onToolbarClicked() {
         if (screenStack.isNotEmpty()) {
             handleBack()
-        } else {
-            if (drawer.isDrawerOpen(Gravity.LEFT)) {
-                drawer.closeDrawer(Gravity.LEFT)
-            } else {
-                drawer.openDrawer(Gravity.LEFT)
-            }
         }
     }
 
-    fun showHamburger() {
-        toolbar.navigationIcon =
-            AppCompatResources.getDrawable(this, R.drawable.baseline_menu_24)
+    private fun showTopLevelToolbar() {
+        toolbar.navigationIcon = null
     }
 
     fun showBackArrow() {
@@ -236,12 +240,11 @@ class MainActivity : AppCompatActivity() {
             }
 
             if (screenStack.isEmpty()) {
-                showHamburger()
+                showTopLevelToolbar()
             } else {
                 showBackArrow()
             }
-        } else {
-            drawer.openDrawer(Gravity.LEFT)
+            updateBottomNavigationForScreen()
         }
     }
 
@@ -251,6 +254,41 @@ class MainActivity : AppCompatActivity() {
         showBackArrow()
         if ( view is NestedScreen ) {
             view.onShow()
+        }
+        updateBottomNavigationForScreen()
+    }
+
+    private fun updateBottomNavigationForScreen() {
+        if (!::bottomNavigation.isInitialized || !::simView.isInitialized) return
+        val itemId = when (activeScreen) {
+            simView -> R.id.bottom_nav_simulation
+            logView -> R.id.bottom_nav_journal
+            statsView -> R.id.bottom_nav_stats
+            null -> R.id.bottom_nav_settings
+            else -> if (screenStack.contains(simView)) R.id.bottom_nav_simulation else null
+        } ?: return
+        bottomNavigation.menu.findItem(itemId)?.isChecked = true
+    }
+
+    private fun selectBottomScreen(view: View, itemId: Int) {
+        screenStack.clear()
+        show(view)
+        showTopLevelToolbar()
+        bottomNavigation.menu.findItem(itemId)?.isChecked = true
+    }
+
+    private fun updateToolbarTitle() {
+        val elm327Enabled =
+            prefs.getBoolean("com_ble_elm_enabled", BLEBridge.DEFAULT_ENABLED) ||
+                prefs.getBoolean("com_bt_enabled", Bridge.DEFAULT_ENABLED) ||
+                prefs.getBoolean("com_nt_enabled", Bridge.DEFAULT_ENABLED)
+        val tpmsEnabled = prefs.getBoolean("com_ble_tpms_enabled", TpmsService.DEFAULT_ENABLED)
+        toolbar.title = getString(R.string.app_title_emulator)
+        toolbar.subtitle = when {
+            elm327Enabled && tpmsEnabled -> getString(R.string.app_title_service_elm327_tpms)
+            elm327Enabled -> getString(R.string.app_title_service_elm327)
+            tpmsEnabled -> getString(R.string.app_title_service_tpms)
+            else -> getString(R.string.app_title_services_none)
         }
     }
 
@@ -304,9 +342,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPrepareOptionsMenu(menu: android.view.Menu): Boolean {
 
-        val showSimulationActions = activeScreen !is CustomViewContainer
+        val showStartAction = activeScreen !is CustomViewContainer
         menu.findItem(R.id.action_sim_toggle)?.let { item ->
-            item.isVisible = showSimulationActions
+            item.isVisible = showStartAction
             val isRunning = ::simView.isInitialized && simView.isSimulationRunning
             item.setIcon(if (isRunning) R.drawable.ic_stop else R.drawable.ic_play)
             item.title = getString(
@@ -314,7 +352,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         menu.findItem(R.id.action_show_connected_clients)?.let { item ->
-            item.isVisible = showSimulationActions
+            item.isVisible = true
             item.title = if (::simView.isInitialized) {
                 simView.connectedClientsActionDescription
             } else {
@@ -510,19 +548,18 @@ class MainActivity : AppCompatActivity() {
         )
 
         // ---- Bind views ----
-        drawer = findViewById(R.id.drawer)
         contentFrame = findViewById(R.id.contentFrame)
-        val navView: NavigationView = findViewById(R.id.navView)
+        bottomNavigation = findViewById(R.id.bottom_navigation)
         toolbar = findViewById(R.id.toolbar)
 
         // ---- Toolbar ----
         setSupportActionBar(toolbar)
-
         toolbar.setNavigationOnClickListener {
             onToolbarClicked()
         }
-
-        showHamburger()
+        showTopLevelToolbar()
+        prefs.registerOnSharedPreferenceChangeListener(serviceTitlePreferenceListener)
+        updateToolbarTitle()
 
         // ---- Views ----
         simView = SimView(this)
@@ -539,24 +576,33 @@ class MainActivity : AppCompatActivity() {
 
         // Default screen
         show(simView)
+        bottomNavigation.menu.findItem(R.id.bottom_nav_simulation)?.isChecked = true
+        bottomNavigation.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.bottom_nav_simulation -> {
+                    selectBottomScreen(simView, R.id.bottom_nav_simulation)
+                    true
+                }
+                R.id.bottom_nav_stats -> {
+                    selectBottomScreen(statsView, R.id.bottom_nav_stats)
+                    true
+                }
+                R.id.bottom_nav_journal -> {
+                    selectBottomScreen(logView, R.id.bottom_nav_journal)
+                    true
+                }
+                R.id.bottom_nav_settings -> {
+                    screenStack.clear()
+                    showSettings()
+                    showTopLevelToolbar()
+                    bottomNavigation.menu.findItem(R.id.bottom_nav_settings)?.isChecked = true
+                    true
+                }
+                else -> false
+            }
+        }
         if (savedInstanceState?.getBoolean(STATE_CUSTOM_SERIAL_SCRIPT_OPEN) == true) {
             showNestedScreen(simView.customViewContainer)
-        }
-
-        // ---- Drawer navigation ----
-        navView.setNavigationItemSelectedListener { item ->
-            screenStack.clear() // reset stack when using drawer
-
-            when (item.itemId) {
-                R.id.nav_sim -> show(simView)
-                R.id.nav_log -> show(logView)
-                R.id.nav_stats -> show(statsView)
-                R.id.nav_settings -> showSettings()
-            }
-
-            showHamburger()
-            drawer.closeDrawer(Gravity.LEFT)
-            true
         }
 
         // ---- Insets ----
@@ -1111,6 +1157,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        prefs.unregisterOnSharedPreferenceChangeListener(serviceTitlePreferenceListener)
         MainActivityRef.activity = null
         EmulatorForegroundService.activity = null
         super.onDestroy()

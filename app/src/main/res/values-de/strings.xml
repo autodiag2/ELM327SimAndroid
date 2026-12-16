@@ -3,6 +3,11 @@
     <string name="open">Öffnen</string>
     <string name="close">Schließen</string>
     <string name="app_title">ELM327-Emulator</string>
+    <string name="app_title_emulator">Emulator</string>
+    <string name="app_title_service_elm327">ELM327</string>
+    <string name="app_title_service_tpms">TPMS</string>
+    <string name="app_title_service_elm327_tpms">ELM327 + TPMS</string>
+    <string name="app_title_services_none">Keine Dienste aktiviert</string>
     <string name="com_bridge_bt_classic">Bluetooth Classic</string>
     <string name="com_bridge_ble">Bluetooth LE</string>
     <string name="com_bridge_nt">Netzwerk</string>
@@ -266,10 +271,10 @@
     <string name="stats_responses">Antworten: %1$d</string>
     <string name="stats_qps">Abfragen/s: %.2f</string>
     <string name="stats_top_requests">Häufigste Anfragen:</string>
-    <string name="main_drawer_sim">Simulation</string>
-    <string name="main_drawer_log">Protokoll</string>
-    <string name="main_drawer_stats">Statistik</string>
-    <string name="main_drawer_settings">Einstellungen</string>
+    <string name="bottom_nav_simulation">Simulation</string>
+    <string name="bottom_nav_stats">Statistik</string>
+    <string name="bottom_nav_journal">Journal</string>
+    <string name="bottom_nav_settings">Einstellungen</string>
     <string name="sim_ecu_row_delete">ECU löschen</string>
     <string name="log_ble_failed_to_send_2">"Senden fehlgeschlagen (2)"</string>
     <string name="log_ble_nothing_received">Keine Daten vom Emulator empfangen</string>

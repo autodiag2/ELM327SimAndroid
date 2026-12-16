@@ -3,6 +3,11 @@
     <string name="open">打开</string>
     <string name="close">关闭</string>
     <string name="app_title">ELM327 模拟器</string>
+    <string name="app_title_emulator">模拟器</string>
+    <string name="app_title_service_elm327">ELM327</string>
+    <string name="app_title_service_tpms">TPMS</string>
+    <string name="app_title_service_elm327_tpms">ELM327 + TPMS</string>
+    <string name="app_title_services_none">没有启用的服务</string>
     <string name="com_bridge_bt_classic">经典蓝牙</string>
     <string name="com_bridge_ble">蓝牙低功耗</string>
     <string name="com_bridge_nt">网络</string>
@@ -266,10 +271,10 @@
     <string name="stats_responses">响应：%1$d</string>
     <string name="stats_qps">查询/秒：%.2f</string>
     <string name="stats_top_requests">主要请求：</string>
-    <string name="main_drawer_sim">模拟</string>
-    <string name="main_drawer_log">日志</string>
-    <string name="main_drawer_stats">统计</string>
-    <string name="main_drawer_settings">设置</string>
+    <string name="bottom_nav_simulation">模拟</string>
+    <string name="bottom_nav_stats">统计</string>
+    <string name="bottom_nav_journal">日志</string>
+    <string name="bottom_nav_settings">设置</string>
     <string name="sim_ecu_row_delete">删除 ECU</string>
     <string name="log_ble_failed_to_send_2">"发送失败 (2)"</string>
     <string name="log_ble_nothing_received">未从模拟器收到任何数据</string>

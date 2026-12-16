@@ -3,6 +3,11 @@
     <string name="open">開く</string>
     <string name="close">閉じる</string>
     <string name="app_title">ELM327 エミュレーター</string>
+    <string name="app_title_emulator">エミュレーター</string>
+    <string name="app_title_service_elm327">ELM327</string>
+    <string name="app_title_service_tpms">TPMS</string>
+    <string name="app_title_service_elm327_tpms">ELM327 + TPMS</string>
+    <string name="app_title_services_none">有効なサービスがありません</string>
     <string name="com_bridge_bt_classic">Bluetooth クラシック</string>
     <string name="com_bridge_ble">Bluetooth LE</string>
     <string name="com_bridge_nt">ネットワーク</string>
@@ -266,10 +271,10 @@
     <string name="stats_responses">レスポンス: %1$d</string>
     <string name="stats_qps">クエリ/秒: %.2f</string>
     <string name="stats_top_requests">上位リクエスト:</string>
-    <string name="main_drawer_sim">シミュレーション</string>
-    <string name="main_drawer_log">ログ</string>
-    <string name="main_drawer_stats">統計</string>
-    <string name="main_drawer_settings">設定</string>
+    <string name="bottom_nav_simulation">シミュレーション</string>
+    <string name="bottom_nav_stats">統計</string>
+    <string name="bottom_nav_journal">ログ</string>
+    <string name="bottom_nav_settings">設定</string>
     <string name="sim_ecu_row_delete">ECU を削除</string>
     <string name="log_ble_failed_to_send_2">"送信に失敗しました (2)"</string>
     <string name="log_ble_nothing_received">エミュレーターから何も受信しませんでした</string>

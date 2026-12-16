@@ -3,6 +3,11 @@
     <string name="open">Abrir</string>
     <string name="close">Cerrar</string>
     <string name="app_title">Emulador ELM327</string>
+    <string name="app_title_emulator">Emulador</string>
+    <string name="app_title_service_elm327">ELM327</string>
+    <string name="app_title_service_tpms">TPMS</string>
+    <string name="app_title_service_elm327_tpms">ELM327 + TPMS</string>
+    <string name="app_title_services_none">Ningún servicio activado</string>
     <string name="com_bridge_bt_classic">Bluetooth clásico</string>
     <string name="com_bridge_ble">Bluetooth LE</string>
     <string name="com_bridge_nt">Red</string>
@@ -266,10 +271,10 @@
     <string name="stats_responses">Respuestas: %1$d</string>
     <string name="stats_qps">Consultas/s: %.2f</string>
     <string name="stats_top_requests">Solicitudes principales:</string>
-    <string name="main_drawer_sim">Simulación</string>
-    <string name="main_drawer_log">Registro</string>
-    <string name="main_drawer_stats">Estadísticas</string>
-    <string name="main_drawer_settings">Ajustes</string>
+    <string name="bottom_nav_simulation">Simulación</string>
+    <string name="bottom_nav_stats">Estadísticas</string>
+    <string name="bottom_nav_journal">Diario</string>
+    <string name="bottom_nav_settings">Configuración</string>
     <string name="sim_ecu_row_delete">Eliminar ECU</string>
     <string name="log_ble_failed_to_send_2">"error al enviar (2)"</string>
     <string name="log_ble_nothing_received">No se ha recibido nada del emulador</string>
