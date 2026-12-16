@@ -132,7 +132,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         ).setOnClickListener {
             showSaveCustomSerialDialog(getJson.invoke())
         }
-        findViewById<Button>(R.id.sim_custom_serial_script_delete).setOnClickListener {
+        findViewById<ImageButton>(R.id.sim_custom_serial_script_delete).setOnClickListener {
             deleteSelectedCustomSerialScript()
         }
         

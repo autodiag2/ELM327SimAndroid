@@ -60,6 +60,8 @@
     <string name="sim_connected_clients_dialog_title">Client connessi</string>
     <string name="sim_connected_clients_warning">Attenzione: l’uso simultaneo di più client non è consigliato</string>
     <string name="sim_managed_responses">Risposte gestite</string>
+    <string name="sim_overview_title">Panoramica della simulazione</string>
+    <string name="sim_overview_subtitle">Configura le ECU e gli script seriali personalizzati</string>
     <string name="custom_serial_toolbar_title">Riproduzione del registro</string>
     <string name="custom_serial_toolbar_arrow_down">▼</string>
     <string name="custom_serial_toolbar_arrow_up">▲</string>
@@ -127,7 +129,7 @@
     <string name="sim_custom_serial_script_play">Riproduci script seriale personalizzato</string>
     <string name="sim_custom_serial_script_pause">Metti in pausa lo script seriale personalizzato</string>
     <string name="sim_custom_serial_script">Script seriale personalizzato</string>
-    <string name="sim_custom_serial_script_open">Apri</string>
+    <string name="sim_custom_serial_script_configure">Configura</string>
     <string name="sim_custom_serial_script_delete">Elimina</string>
     <string name="sim_custom_serial_script_delete_error_title">Impossibile eliminare lo script</string>
     <string name="sim_custom_serial_script_delete_system_error">Gli script integrati non possono essere eliminati.</string>
@@ -223,7 +225,7 @@
     <string name="sim_ecu_type_replay">Riproduzione</string>
     <string name="sim_ecu_type_citroen_c5_x7">Citroën C5 X7</string>
     <string name="sim_ecu_type_bytearray">Script</string>
-    <string name="sim_add_ecu">Aggiungi ECU (+)</string>
+    <string name="sim_add_ecu">Aggiungi ECU</string>
     <string name="sim_start_sim">Avvia simulazione</string>
     <string name="sim_stop_sim">Ferma simulazione</string>
     <string name="sim_ecu_config_invalid_hex_id">ID esadecimale non valido</string>

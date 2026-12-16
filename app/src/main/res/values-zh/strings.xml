@@ -60,6 +60,8 @@
     <string name="sim_connected_clients_dialog_title">已连接的客户端</string>
     <string name="sim_connected_clients_warning">警告：不建议同时连接多个客户端</string>
     <string name="sim_managed_responses">受管理的响应</string>
+    <string name="sim_overview_title">仿真概览</string>
+    <string name="sim_overview_subtitle">配置 ECU 和自定义串行脚本</string>
     <string name="custom_serial_toolbar_title">重放日志</string>
     <string name="custom_serial_toolbar_arrow_down">▼</string>
     <string name="custom_serial_toolbar_arrow_up">▲</string>
@@ -127,7 +129,7 @@
     <string name="sim_custom_serial_script_play">播放自定义串行脚本</string>
     <string name="sim_custom_serial_script_pause">暂停自定义串行脚本</string>
     <string name="sim_custom_serial_script">自定义串行脚本</string>
-    <string name="sim_custom_serial_script_open">打开</string>
+    <string name="sim_custom_serial_script_configure">配置</string>
     <string name="sim_custom_serial_script_delete">删除</string>
     <string name="sim_custom_serial_script_delete_error_title">无法删除脚本</string>
     <string name="sim_custom_serial_script_delete_system_error">内置脚本无法删除。</string>
@@ -223,7 +225,7 @@
     <string name="sim_ecu_type_replay">重放</string>
     <string name="sim_ecu_type_citroen_c5_x7">Citroën C5 X7</string>
     <string name="sim_ecu_type_bytearray">脚本</string>
-    <string name="sim_add_ecu">添加 ECU (+)</string>
+    <string name="sim_add_ecu">添加 ECU</string>
     <string name="sim_start_sim">启动模拟</string>
     <string name="sim_stop_sim">停止模拟</string>
     <string name="sim_ecu_config_invalid_hex_id">无效的十六进制 ID</string>

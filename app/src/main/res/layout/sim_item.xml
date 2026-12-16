@@ -15,10 +15,18 @@
 
     <LinearLayout
         android:orientation="horizontal"
-        android:padding="16dp"
+        android:padding="12dp"
         android:layout_width="match_parent"
-        android:background="@drawable/border"
+        android:background="@drawable/sim_overview_card_border"
         android:layout_height="wrap_content">
+
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_simulation_overview"
+            app:tint="?attr/colorAccent" />
 
         <TextView
             android:id="@+id/ecu_title"
