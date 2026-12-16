@@ -2297,6 +2297,32 @@ class StateMachineTest {
     }
 
     @Test
+    fun containerWithOnlyShadowChildrenCompletesAsEmpty() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 3191)
+        val container = ContainerBlockController(children = mutableListOf(3193), id = 3192)
+        val shadow = ShadowBlockController(targetId = 9999, parent = container, id = 3193)
+        val send = sendBlock(id = 3194, text = "DONE")
+        host.blocks.addAll(listOf(start, container, shadow, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(container.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, container.state)
+        assertEquals(BlockController.State.IDLE, shadow.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
     fun emptyContainerExecutesItsSuccessorExactlyOnce() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 3201)

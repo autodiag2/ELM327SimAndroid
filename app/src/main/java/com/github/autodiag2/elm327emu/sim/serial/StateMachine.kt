@@ -377,11 +377,13 @@ class StateMachine(
             val result =
                 run {
                     var atLeastOneInProgress = false
-                    var hasCompletedChild = container.children.isEmpty()
+                    var hasExecutableChild = false
+                    var hasCompletedChild = false
 
                     for (childId in container.children) {
                         val child = resolveBlock(childId)
                         if (child is ShadowBlockController) continue
+                        hasExecutableChild = true
 
                         if (
                             child.state ==
@@ -420,7 +422,9 @@ class StateMachine(
                         }
 
                     when {
-                        hasCompletedChild && !hasActiveChildSuccessor && !hasActiveChildPath ->
+                        (!hasExecutableChild || hasCompletedChild) &&
+                            !hasActiveChildSuccessor &&
+                            !hasActiveChildPath ->
                             BlockController.State.SUCCESS
 
                         atLeastOneInProgress || hasActiveChildSuccessor || hasActiveChildPath ->
