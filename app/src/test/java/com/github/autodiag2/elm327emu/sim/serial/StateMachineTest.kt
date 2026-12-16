@@ -1541,12 +1541,12 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { firstReceive.state == BlockController.State.IN_PROGRESS }
 
-        val firstChunk = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        val firstChunk = "PING\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(firstChunk, firstChunk.size)
         assertEquals("ONE", receiveReply())
         awaitCondition { secondReceive.state == BlockController.State.IN_PROGRESS }
 
-        val secondChunk = "\\nNEXT\\r".toByteArray(Charsets.ISO_8859_1)
+        val secondChunk = "\nNEXT\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(secondChunk, secondChunk.size)
         assertEquals("TWO", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
@@ -1577,7 +1577,7 @@ class StateMachineTest {
 
         stateMachine.stop()
         stateMachine.start()
-        val staleInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        val staleInput = "PING\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(staleInput, staleInput.size)
         delay(100)
         releaseLog.countDown()
@@ -1591,7 +1591,7 @@ class StateMachineTest {
         assertEquals(BlockController.State.IN_PROGRESS, receive.state)
         assertEquals(BlockController.State.IDLE, send.state)
 
-        val currentInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        val currentInput = "PING\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(currentInput, currentInput.size)
         assertEquals("OK", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
