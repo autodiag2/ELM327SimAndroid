@@ -1927,7 +1927,7 @@ class StateMachineTest {
         simulatorState.set(
             """{"schema":"autodiag/sim/any","version":1,"content":{"ignition":true,"elm327":{"protocol":6,"spaces":false,"headers":false}}}"""
         )
-        val unmatched = "OTHER\\r".toByteArray(Charsets.ISO_8859_1)
+        val unmatched = "OTHER\r".toByteArray(Charsets.ISO_8859_1)
         assertFalse(stateMachine.canHandle(unmatched, unmatched.size))
 
         assertFalse(stateMachine.getVariablesSnapshot().containsKey("sim_transient"))
