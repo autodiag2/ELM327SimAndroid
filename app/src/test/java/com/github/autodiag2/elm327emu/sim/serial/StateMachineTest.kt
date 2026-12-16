@@ -2110,6 +2110,29 @@ class StateMachineTest {
         assertEquals(listOf(receive.id), receiveSuccesses.toList())
     }
 
+    @Test
+    fun exactReceiveBlockMatchesCrlfPatternWhenLfArrivesInNextChunk() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 2501, text = "PING\\r\\n")
+        val send = sendBlock(id = 2502, text = "OK")
+        host.blocks.addAll(listOf(receive, send))
+        host.links.add(LinkController(receive.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        val firstChunk = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        awaitCondition { stateMachine.canHandle(firstChunk, firstChunk.size) }
+        stateMachine.send(firstChunk, firstChunk.size)
+
+        val secondChunk = "\\n".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(secondChunk, secondChunk.size)
+
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
