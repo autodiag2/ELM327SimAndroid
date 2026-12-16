@@ -1181,6 +1181,17 @@ class StateMachine(
                                 }
                             )
                         }
+                        is EcuContainerBlockController -> {
+                            if (path.waitingForEcuProtocol) {
+                                path.state = State.READY
+                                path.waitingForEcuProtocol = false
+                                path.wakeTime = 0L
+                                setBlockState(block, BlockController.State.IDLE)
+                            }
+                        }
+                        is ContainerBlockController -> {
+                            // Keep the parent waiting while its child paths continue.
+                        }
                         else -> {
                             path.state = State.READY
                             path.wakeTime = 0L
