@@ -2111,6 +2111,72 @@ class StateMachineTest {
     }
 
     @Test
+    fun emptyContainerExecutesItsSuccessorExactlyOnce() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 3201)
+        val emptyContainer = ContainerBlockController(children = mutableListOf(), id = 3202)
+        val successorLog = LogBlockController(text = "after empty container", id = 3203)
+        val send = sendBlock(id = 3204, text = "DONE")
+        host.blocks.addAll(listOf(start, emptyContainer, successorLog, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, emptyContainer.id),
+                LinkController(emptyContainer.id, successorLog.id),
+                LinkController(successorLog.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(1, host.unfilteredLogs.count { it.first == "after empty container" })
+        assertEquals(BlockController.State.SUCCESS, emptyContainer.state)
+        assertEquals(BlockController.State.SUCCESS, successorLog.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
+    fun emptyNestedContainerExecutesItsSuccessorAndCompletesParent() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 3211)
+        val parentContainer = ContainerBlockController(children = mutableListOf(3213, 3214), id = 3212)
+        val emptyContainer = ContainerBlockController(
+            children = mutableListOf(),
+            parent = parentContainer,
+            id = 3213
+        )
+        val successorLog = LogBlockController(
+            text = "after nested empty container",
+            parent = parentContainer,
+            id = 3214
+        )
+        val send = sendBlock(id = 3215, text = "DONE")
+        host.blocks.addAll(listOf(start, parentContainer, emptyContainer, successorLog, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, parentContainer.id),
+                LinkController(parentContainer.id, send.id),
+                LinkController(emptyContainer.id, successorLog.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(1, host.unfilteredLogs.count { it.first == "after nested empty container" })
+        assertEquals(BlockController.State.SUCCESS, emptyContainer.state)
+        assertEquals(BlockController.State.SUCCESS, successorLog.state)
+        assertEquals(BlockController.State.SUCCESS, parentContainer.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
     fun failedContainerChildWithOnlyNonGateSuccessorFailsItsContainer() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 2601)

@@ -2500,8 +2500,6 @@ class StateMachine(
                                 block,
                                 BlockController.State.SUCCESS
                             )
-
-                            advance(path)
                         }
                         childRoots.isEmpty() -> {
                             controller.showNoExecutionEntryError()
