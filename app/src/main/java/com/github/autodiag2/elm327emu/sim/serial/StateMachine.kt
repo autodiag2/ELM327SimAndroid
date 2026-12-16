@@ -168,6 +168,7 @@ class StateMachine(
     private var recvCurrent: ByteArray? = null
     private var recvCurrentOffset = 0
 
+    // Keep path IDs unique across runs so queued events cannot target a new path.
     private var nextPathId = 1
 
     @Volatile
