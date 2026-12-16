@@ -1674,6 +1674,29 @@ class StateMachineTest {
         assertEquals(1, host.unfilteredLogs.count { it.first == "once" })
     }
 
+    @Test
+    fun zeroDurationDelayCompletesWithoutWaiting() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1201)
+        val delayBlock = DelayBlockController(timeoutMs = 0, id = 1202)
+        val send = sendBlock(id = 1203, text = "DONE")
+        host.blocks.addAll(listOf(start, delayBlock, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, delayBlock.id),
+                LinkController(delayBlock.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, delayBlock.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
