@@ -310,32 +310,28 @@ class StateMachine(
 
     fun onClientConnected(clientIdentifier: String) {
         synchronized(inputLock) {
-            synchronized(recvLock) {
-                if (running && receiveEnabled) {
-                    events.trySend(
-                        Event.ClientConnection(
-                            ClientEvent.CONNECTED,
-                            executionGeneration,
-                            recvGeneration
-                        )
+            if (running && receiveEnabled) {
+                events.trySend(
+                    Event.ClientConnection(
+                        ClientEvent.CONNECTED,
+                        executionGeneration,
+                        recvGeneration
                     )
-                }
+                )
             }
         }
     }
 
     fun onClientDisconnected(clientIdentifier: String) {
         synchronized(inputLock) {
-            synchronized(recvLock) {
-                if (running && receiveEnabled) {
-                    events.trySend(
-                        Event.ClientConnection(
-                            ClientEvent.DISCONNECTED,
-                            executionGeneration,
-                            recvGeneration
-                        )
+            if (running && receiveEnabled) {
+                events.trySend(
+                    Event.ClientConnection(
+                        ClientEvent.DISCONNECTED,
+                        executionGeneration,
+                        recvGeneration
                     )
-                }
+                )
             }
         }
     }
