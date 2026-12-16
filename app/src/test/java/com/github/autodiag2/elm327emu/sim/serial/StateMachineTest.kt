@@ -1969,6 +1969,20 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, send.state)
     }
 
+    @Test
+    fun startWithoutExecutionRootsDoesNotLeaveBridgeReceiveBlocked() = runBlocking {
+        host = TestHost()
+        stateMachine = StateMachine(host)
+
+        stateMachine.start()
+        awaitCondition { host.noExecutionEntryErrors == 1 }
+
+        val pendingReceive = async(Dispatchers.IO) {
+            stateMachine.recv(ByteArray(64), 0)
+        }
+        assertEquals(0, withTimeout(500) { pendingReceive.await() })
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
