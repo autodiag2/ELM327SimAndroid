@@ -85,7 +85,10 @@ class StateMachine(
             val executionGeneration: Long? = null,
             val receiveGeneration: Long? = null
         ) : Event()
-        data class StopAndWait(val completion: CompletableDeferred<Unit>) : Event()
+        data class StopAndWait(
+            val completion: CompletableDeferred<Unit>,
+            val receiveGeneration: Long
+        ) : Event()
         data class ModelChanged(val receiveGeneration: Long) : Event()
         data class Receive(
             val bytes: ByteArray,
@@ -903,9 +906,9 @@ class StateMachine(
         synchronized(inputLock) {
             running = false
         }
-        advanceReceiveGeneration(enabled = false)
+        val receiveGeneration = advanceReceiveGeneration(enabled = false)
         val completion = CompletableDeferred<Unit>()
-        events.send(Event.StopAndWait(completion))
+        events.send(Event.StopAndWait(completion, receiveGeneration))
         completion.await()
     }
 
@@ -1055,7 +1058,9 @@ class StateMachine(
                     }
 
                     is Event.StopAndWait -> {
-                        handleStop()
+                        if (event.receiveGeneration == recvGeneration || !receiveEnabled) {
+                            handleStop()
+                        }
                         event.completion.complete(Unit)
                     }
 
