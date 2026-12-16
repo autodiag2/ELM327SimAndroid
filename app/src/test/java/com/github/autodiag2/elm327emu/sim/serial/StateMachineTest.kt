@@ -2169,6 +2169,44 @@ class StateMachineTest {
         assertEquals(BlockController.State.IDLE, afterContainer.state)
     }
 
+    @Test
+    fun modelChangesStartNewRootsInsideAnActiveContainer() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2701)
+        val container = ContainerBlockController(children = mutableListOf(2703), id = 2702)
+        val firstDelay = DelayBlockController(timeoutMs = 350, parent = container, id = 2703)
+        val send = sendBlock(id = 2705, text = "DONE")
+        host.blocks.addAll(listOf(start, container, firstDelay, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(container.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            container.state == BlockController.State.IN_PROGRESS &&
+                firstDelay.state == BlockController.State.IN_PROGRESS
+        }
+
+        val addedLog = LogBlockController(text = "added child", parent = container, id = 2704)
+        container.children.add(addedLog.id)
+        host.blocks.add(addedLog)
+        stateMachine.customModelChanged()
+
+        awaitCondition { addedLog.state == BlockController.State.SUCCESS }
+        assertEquals(BlockController.State.IN_PROGRESS, container.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(1, host.unfilteredLogs.count { it.first == "added child" })
+        assertEquals(BlockController.State.SUCCESS, container.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
