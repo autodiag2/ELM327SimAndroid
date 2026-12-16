@@ -172,6 +172,9 @@ class StateMachine(
     @Volatile
     private var recvGeneration = 0L
 
+    @Volatile
+    private var receiveEnabled = false
+
     /*
      * Current reply being consumed by recv().
      *
@@ -577,7 +580,12 @@ class StateMachine(
             return 0
         }
 
-        val generation = recvGeneration
+        val generation = synchronized(recvLock) {
+            if (!receiveEnabled) {
+                return 0
+            }
+            recvGeneration
+        }
         val startedAt = System.nanoTime()
         val timeoutNanos = if (timeoutMs > 0L) {
             TimeUnit.MILLISECONDS.toNanos(timeoutMs)
@@ -758,7 +766,7 @@ class StateMachine(
                         LogLevel.ERROR
                     )
 
-                    advanceReceiveGeneration(receiveGeneration)
+                    advanceReceiveGeneration(receiveGeneration, enabled = false)
                     events.trySend(
                         Event.Stop(generation)
                     )
@@ -812,7 +820,7 @@ class StateMachine(
     }
 
     fun start() {
-        advanceReceiveGeneration()
+        advanceReceiveGeneration(enabled = true)
         events.trySend(
             Event.Start
         )
@@ -820,7 +828,7 @@ class StateMachine(
 
     fun stop() {
         logDebug("STOPPING")
-        advanceReceiveGeneration()
+        advanceReceiveGeneration(enabled = false)
 
         events.trySend(
             Event.Stop()
@@ -828,18 +836,22 @@ class StateMachine(
     }
 
     suspend fun stopAndWait() {
-        advanceReceiveGeneration()
+        advanceReceiveGeneration(enabled = false)
         val completion = CompletableDeferred<Unit>()
         events.send(Event.StopAndWait(completion))
         completion.await()
     }
 
-    private fun advanceReceiveGeneration(expectedGeneration: Long? = null) {
+    private fun advanceReceiveGeneration(
+        expectedGeneration: Long? = null,
+        enabled: Boolean
+    ) {
         synchronized(recvLock) {
             if (expectedGeneration != null && recvGeneration != expectedGeneration) {
                 return
             }
             recvGeneration++
+            receiveEnabled = enabled
             recvQueue.clear()
             recvCurrent = null
             recvCurrentOffset = 0
@@ -995,7 +1007,7 @@ class StateMachine(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                advanceReceiveGeneration(receiveGenerationAtEvent)
+                advanceReceiveGeneration(receiveGenerationAtEvent, enabled = false)
                 val message = "State machine event ${event.javaClass.simpleName} failed: ${error.message ?: error.javaClass.simpleName}"
                 runCatching { appendLog(message, LogLevel.ERROR) }
 
@@ -3141,7 +3153,7 @@ internal fun extractCanIsoTpSingleFramePayload(
         tickJob = null
         tickPendingGeneration.set(-1L)
         sendQueue.close()
-        advanceReceiveGeneration()
+        advanceReceiveGeneration(enabled = false)
 
         stateJob?.cancel()
         stateJob = null
