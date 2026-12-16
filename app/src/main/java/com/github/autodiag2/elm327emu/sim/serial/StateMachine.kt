@@ -377,7 +377,7 @@ class StateMachine(
             val result =
                 run {
                     var atLeastOneInProgress = false
-                    var allCompleted = true
+                    var hasCompletedChild = container.children.isEmpty()
 
                     for (childId in container.children) {
                         val child = resolveBlock(childId)
@@ -390,12 +390,12 @@ class StateMachine(
                             atLeastOneInProgress = true
                         }
 
-                        allCompleted =
-                            allCompleted &&
-                                (
-                                    child.state == BlockController.State.SUCCESS ||
-                                        child.state == BlockController.State.FAILED
-                                    )
+                        if (
+                            child.state == BlockController.State.SUCCESS ||
+                            child.state == BlockController.State.FAILED
+                        ) {
+                            hasCompletedChild = true
+                        }
                     }
 
                     val hasActiveChildSuccessor =
@@ -420,7 +420,7 @@ class StateMachine(
                         }
 
                     when {
-                        allCompleted && !hasActiveChildSuccessor && !hasActiveChildPath ->
+                        hasCompletedChild && !hasActiveChildSuccessor && !hasActiveChildPath ->
                             BlockController.State.SUCCESS
 
                         atLeastOneInProgress || hasActiveChildSuccessor || hasActiveChildPath ->
