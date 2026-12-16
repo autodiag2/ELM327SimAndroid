@@ -1060,8 +1060,9 @@ class StateMachine(
                     }
 
                     is Event.StopAndWait -> {
-                        if (event.receiveGeneration == recvGeneration || !receiveEnabled) {
-                            handleStop()
+                        when {
+                            event.receiveGeneration == recvGeneration -> handleStop()
+                            !receiveEnabled -> handleStop(listenerEvent = false)
                         }
                         event.completion.complete(Unit)
                     }
