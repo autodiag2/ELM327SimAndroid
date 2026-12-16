@@ -630,9 +630,6 @@ class StateMachine(
         }
 
         val generation = synchronized(recvLock) {
-            if (!receiveEnabled) {
-                return 0
-            }
             recvGeneration
         }
         val startedAt = System.nanoTime()
@@ -661,8 +658,12 @@ class StateMachine(
                 } else {
                     recvCurrent = null
                     recvCurrentOffset = 0
-                    0
+                    if (!receiveEnabled && recvQueue.isEmpty()) -1 else 0
                 }
+            }
+
+            if (count == -1) {
+                return 0
             }
 
             if (count > 0) {
@@ -938,6 +939,12 @@ class StateMachine(
             recvQueue.clear()
             recvCurrent = null
             recvCurrentOffset = 0
+        }
+    }
+
+    private fun stopReceiveAfterDrain() {
+        synchronized(recvLock) {
+            receiveEnabled = false
         }
     }
 
@@ -1489,6 +1496,7 @@ class StateMachine(
             )
 
             stopExecutionWorkers()
+            stopReceiveAfterDrain()
             listener?.onRunStateChanged(running)
 
             return
@@ -1576,6 +1584,7 @@ class StateMachine(
 
         if (paths.isEmpty()) {
             stopExecutionWorkers()
+            stopReceiveAfterDrain()
             refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
 
@@ -1885,6 +1894,7 @@ class StateMachine(
         )
         setBlockFailed(block, details)
         stopExecutionWorkers()
+        stopReceiveAfterDrain()
         paths.clear()
         refreshReceiveMatchers()
         block.parent?.let(::setBlockStateBackPropagate)
@@ -2995,6 +3005,7 @@ internal fun extractCanIsoTpSingleFramePayload(
 
         if (paths.isEmpty()) {
             stopExecutionWorkers()
+            stopReceiveAfterDrain()
             refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
             return
@@ -3058,6 +3069,7 @@ internal fun extractCanIsoTpSingleFramePayload(
 
         if (paths.isEmpty()) {
             stopExecutionWorkers()
+            stopReceiveAfterDrain()
             refreshReceiveMatchers()
             listener?.onRunStateChanged(running)
         }
