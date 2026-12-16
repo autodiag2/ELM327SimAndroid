@@ -1160,6 +1160,12 @@ class StateMachineTest {
         }
 
         assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
+        assertTrue(host.statuses.any { it.level == LogLevel.WARNING })
+        assertTrue(
+            receive.failureReason.orEmpty().contains(
+                R.string.sim_custom_serial_script_execution_rate_error_details.toString()
+            )
+        )
         assertTrue(host.statuses.last().message.contains("832"))
     }
 
