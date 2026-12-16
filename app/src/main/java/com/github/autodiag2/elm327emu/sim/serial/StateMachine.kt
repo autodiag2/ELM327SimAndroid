@@ -329,7 +329,7 @@ class StateMachine(
                     Event.ClientConnection(
                         ClientEvent.CONNECTED,
                         executionGeneration,
-                        recvGeneration
+                        activeReceiveGeneration
                     )
                 )
             }
@@ -947,8 +947,7 @@ class StateMachine(
     }
 
     fun customModelChanged() {
-        val receiveGeneration = synchronized(recvLock) { recvGeneration }
-        events.trySend(Event.ModelChanged(receiveGeneration))
+        events.trySend(Event.ModelChanged(activeReceiveGeneration))
     }
 
     private fun processClientConnectionEvents() {
