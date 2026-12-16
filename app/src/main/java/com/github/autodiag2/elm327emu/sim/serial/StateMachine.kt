@@ -848,7 +848,7 @@ class StateMachine(
                         LogLevel.ERROR
                     )
 
-                    advanceReceiveGeneration(receiveGeneration, enabled = false)
+                    advanceReceiveGeneration(receiveGeneration, enabled = false, stopRunning = true)
                     events.trySend(
                         Event.Stop(generation)
                     )
@@ -902,19 +902,13 @@ class StateMachine(
     }
 
     fun start() {
-        synchronized(inputLock) {
-            running = false
-        }
-        val generation = advanceReceiveGeneration(enabled = true)
+        val generation = advanceReceiveGeneration(enabled = true, stopRunning = true)
         events.trySend(Event.Start(generation))
     }
 
     fun stop() {
         logDebug("STOPPING")
-        synchronized(inputLock) {
-            running = false
-        }
-        val receiveGeneration = advanceReceiveGeneration(enabled = false)
+        val receiveGeneration = advanceReceiveGeneration(enabled = false, stopRunning = true)
 
         events.trySend(
             Event.Stop(receiveGeneration = receiveGeneration)
@@ -922,10 +916,7 @@ class StateMachine(
     }
 
     suspend fun stopAndWait() {
-        synchronized(inputLock) {
-            running = false
-        }
-        val receiveGeneration = advanceReceiveGeneration(enabled = false)
+        val receiveGeneration = advanceReceiveGeneration(enabled = false, stopRunning = true)
         val completion = CompletableDeferred<Unit>()
         events.send(Event.StopAndWait(completion, receiveGeneration))
         completion.await()
@@ -933,7 +924,8 @@ class StateMachine(
 
     private fun advanceReceiveGeneration(
         expectedGeneration: Long? = null,
-        enabled: Boolean
+        enabled: Boolean,
+        stopRunning: Boolean = false
     ): Long = synchronized(recvLock) {
         if (expectedGeneration == null || recvGeneration == expectedGeneration) {
             recvGeneration++
@@ -941,6 +933,11 @@ class StateMachine(
             recvQueue.clear()
             recvCurrent = null
             recvCurrentOffset = 0
+            if (stopRunning) {
+                synchronized(inputLock) {
+                    running = false
+                }
+            }
         }
         recvGeneration
     }
@@ -1142,7 +1139,7 @@ class StateMachine(
                 } else {
                     receiveGenerationAtEvent
                 }
-                advanceReceiveGeneration(failedGeneration, enabled = false)
+                advanceReceiveGeneration(failedGeneration, enabled = false, stopRunning = true)
                 val message = "State machine event ${event.javaClass.simpleName} failed: ${error.message ?: error.javaClass.simpleName}"
                 runCatching { appendLog(message, LogLevel.ERROR) }
 
@@ -3371,9 +3368,7 @@ internal fun extractCanIsoTpSingleFramePayload(
     }
 
     fun destroy() {
-        synchronized(inputLock) {
-            running = false
-        }
+        advanceReceiveGeneration(enabled = false, stopRunning = true)
         listener?.onRunStateChanged(running)
 
         inputJob?.cancel()
@@ -3382,8 +3377,6 @@ internal fun extractCanIsoTpSingleFramePayload(
         tickJob = null
         tickPendingGeneration.set(-1L)
         sendQueue.close()
-        advanceReceiveGeneration(enabled = false)
-
         stateJob?.cancel()
         stateJob = null
 
