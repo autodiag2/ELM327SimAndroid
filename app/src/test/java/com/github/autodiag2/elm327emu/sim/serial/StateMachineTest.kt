@@ -2010,6 +2010,45 @@ class StateMachineTest {
         assertEquals(0, withTimeout(500) { pendingReceive.await() })
     }
 
+    @Test
+    fun outputFromSupersededExecutionIsDiscarded() = runBlocking {
+        host = TestHost().apply {
+            currentEol = "\r"
+        }
+        val eolEntered = CountDownLatch(1)
+        val releaseEol = CountDownLatch(1)
+        val blockFirstEol = java.util.concurrent.atomic.AtomicBoolean(true)
+        host.onGetEol = {
+            if (blockFirstEol.compareAndSet(true, false)) {
+                eolEntered.countDown()
+                check(releaseEol.await(5, TimeUnit.SECONDS))
+            }
+        }
+
+        val start = StartBlockController(id = 2301)
+        val send = sendBlock(id = 2302, text = "OLD\$eol")
+        host.blocks.addAll(listOf(start, send))
+        host.links.add(LinkController(start.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        assertTrue(eolEntered.await(3, TimeUnit.SECONDS))
+
+        stateMachine.start()
+        send.text = "NEW\$eol"
+        val response = async(Dispatchers.IO) {
+            val buffer = ByteArray(64)
+            val size = stateMachine.recv(buffer, 3000)
+            if (size > 0) String(buffer, 0, size, Charsets.ISO_8859_1) else ""
+        }
+
+        releaseEol.countDown()
+
+        assertEquals("NEW\r", withTimeout(4000) { response.await() })
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
@@ -2080,8 +2119,12 @@ class StateMachineTest {
         var executionStarts = 0
         var resetBlockStatesFailure: RuntimeException? = null
         var currentEol = "\r\n"
+        var onGetEol: (() -> Unit)? = null
 
-        override fun getEol(): String = currentEol
+        override fun getEol(): String {
+            onGetEol?.invoke()
+            return currentEol
+        }
 
         override fun onExecutionStarted() {
             executionStarts++
