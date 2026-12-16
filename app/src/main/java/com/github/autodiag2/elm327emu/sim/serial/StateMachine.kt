@@ -294,7 +294,7 @@ class StateMachine(
             val alternateExpected = when {
                 receive.interpretEscapes && expectedText.endsWith("\\r\\n") ->
                     expectedText.dropLast(2)
-                !receive.interpretEscapes && expectedText.endsWith("\r\n") ->
+                expectedText.endsWith("\r\n") ->
                     expectedText.dropLast(1)
                 else -> null
             }
