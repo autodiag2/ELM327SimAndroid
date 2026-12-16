@@ -1750,7 +1750,10 @@ class StateMachineTest {
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        awaitCondition { !stateMachine.isRunning() }
+        awaitCondition {
+            not.state == BlockController.State.FAILED &&
+                !stateMachine.isRunning()
+        }
 
         assertEquals(BlockController.State.FAILED, not.state)
         assertTrue(not.failureReason.orEmpty().isNotBlank())
