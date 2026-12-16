@@ -460,6 +460,8 @@ class StateMachine(
                 }
 
             if (result != null) {
+                val previousState = block.state
+                val previousFailureReason = block.failureReason
                 block.state = result
                 block.failureReason = if (result == BlockController.State.FAILED) {
                     getString(
@@ -468,6 +470,13 @@ class StateMachine(
                     )
                 } else {
                     null
+                }
+
+                if (
+                    previousState != block.state ||
+                    previousFailureReason != block.failureReason
+                ) {
+                    listener?.onBlockStateChanged(block, block.state)
                 }
 
                 val path =
@@ -486,8 +495,13 @@ class StateMachine(
                     }
                 }
             } else {
+                val stateChanged = block.state != BlockController.State.IN_PROGRESS ||
+                    block.failureReason != null
                 block.state = BlockController.State.IN_PROGRESS
                 block.failureReason = null
+                if (stateChanged) {
+                    listener?.onBlockStateChanged(block, block.state)
+                }
             }
         }
 
