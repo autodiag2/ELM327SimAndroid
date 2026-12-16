@@ -165,6 +165,11 @@ class StateMachine(
     private val recvQueue =
         LinkedBlockingQueue<ByteArray>()
 
+    private val recvLock = Any()
+
+    @Volatile
+    private var recvGeneration = 0L
+
     /*
      * Current reply being consumed by recv().
      *
@@ -558,85 +563,92 @@ class StateMachine(
      *
      * StateMachine -> Bridge.
      */
+    @Synchronized
     override fun recv(
         buffer: ByteArray,
         timeoutMs: Long
     ): Int {
-
         if (buffer.isEmpty()) {
             return 0
         }
 
+        val generation = recvGeneration
+        val deadline = if (timeoutMs > 0L) {
+            System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        } else {
+            Long.MAX_VALUE
+        }
+
         while (true) {
-
-            val current =
-                recvCurrent
-
-            if (
-                current != null &&
-                recvCurrentOffset < current.size
-            ) {
-
-                val count =
-                    minOf(
-                        buffer.size,
-                        current.size - recvCurrentOffset
-                    )
-
-                System.arraycopy(
-                    current,
-                    recvCurrentOffset,
-                    buffer,
-                    0,
-                    count
-                )
-
-                recvCurrentOffset += count
-
-                if (
-                    recvCurrentOffset >=
-                    current.size
-                ) {
-                    recvCurrent = null
-                    recvCurrentOffset = 0
+            val count = synchronized(recvLock) {
+                if (generation != recvGeneration) {
+                    return 0
                 }
 
+                val current = recvCurrent
+                if (current != null && recvCurrentOffset < current.size) {
+                    val size = minOf(buffer.size, current.size - recvCurrentOffset)
+                    System.arraycopy(current, recvCurrentOffset, buffer, 0, size)
+                    recvCurrentOffset += size
+                    if (recvCurrentOffset >= current.size) {
+                        recvCurrent = null
+                        recvCurrentOffset = 0
+                    }
+                    size
+                } else {
+                    recvCurrent = null
+                    recvCurrentOffset = 0
+                    0
+                }
+            }
+
+            if (count > 0) {
                 logDebug(
                     "recv $count bytes: " +
                         buffer.copyOf(count).toDebugString()
                 )
-
                 return count
             }
 
-            recvCurrent = null
-            recvCurrentOffset = 0
-
-            val data =
-                try {
-                    if (timeoutMs <= 0L) {
-                        recvQueue.take()
-                    } else {
-                        recvQueue.poll(
-                            timeoutMs,
-                            TimeUnit.MILLISECONDS
-                        ) ?: return 0
-                    }
-                } catch (e: InterruptedException) {
-                    Thread.currentThread().interrupt()
-
-                    throw IOException(
-                        "Receive interrupted",
-                        e
-                    )
+            val waitMs = if (timeoutMs <= 0L) {
+                50L
+            } else {
+                val remainingNanos = deadline - System.nanoTime()
+                if (remainingNanos <= 0L) {
+                    return 0
                 }
-
-            if (data.isEmpty()) {
-                return -1
+                minOf(
+                    50L,
+                    TimeUnit.NANOSECONDS.toMillis(remainingNanos).coerceAtLeast(1L)
+                )
             }
 
-            recvCurrent = data
-            recvCurrentOffset = 0
+            val data = try {
+                synchronized(recvLock) {
+                    if (generation != recvGeneration) {
+                        return 0
+                    }
+                    recvQueue.poll(waitMs, TimeUnit.MILLISECONDS)
+                }
+            } catch (error: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw IOException("Receive interrupted", error)
+            }
+
+            if (data == null) {
+                continue
+            }
+
+            synchronized(recvLock) {
+                if (generation != recvGeneration) {
+                    return 0
+                }
+                if (data.isEmpty()) {
+                    return -1
+                }
+                recvCurrent = data
+                recvCurrentOffset = 0
+            }
         }
     }
 
@@ -1081,10 +1093,12 @@ class StateMachine(
         clientEventQueue.clear()
         refreshReceiveMatchers()
 
-        recvQueue.clear()
-
-        recvCurrent = null
-        recvCurrentOffset = 0
+        synchronized(recvLock) {
+            recvGeneration++
+            recvQueue.clear()
+            recvCurrent = null
+            recvCurrentOffset = 0
+        }
         expressionEngine.clearVariables()
 
         logDebug("STOPPED")
@@ -3087,6 +3101,12 @@ internal fun extractCanIsoTpSingleFramePayload(
         tickJob = null
         tickPendingGeneration.set(-1L)
         sendQueue.close()
+        synchronized(recvLock) {
+            recvGeneration++
+            recvQueue.clear()
+            recvCurrent = null
+            recvCurrentOffset = 0
+        }
 
         stateJob?.cancel()
         stateJob = null
