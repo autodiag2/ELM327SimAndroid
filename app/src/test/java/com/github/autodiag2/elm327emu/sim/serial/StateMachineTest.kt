@@ -2087,10 +2087,10 @@ class StateMachineTest {
         assertTrue(holdEntered.await(3, TimeUnit.SECONDS))
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        val staleInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.start()
+        val staleInput = "PING\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(staleInput, staleInput.size)
         delay(100)
-        stateMachine.start()
         releaseHold.countDown()
 
         awaitCondition {
@@ -2102,7 +2102,7 @@ class StateMachineTest {
         assertTrue(receiveSuccesses.isEmpty())
         assertEquals(BlockController.State.IDLE, send.state)
 
-        val currentInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        val currentInput = "PING\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(currentInput, currentInput.size)
         assertEquals("OK", receiveReply())
         awaitCondition { !stateMachine.isRunning() }
@@ -2122,11 +2122,11 @@ class StateMachineTest {
         stateMachine.start()
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        val firstChunk = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        val firstChunk = "PING\r".toByteArray(Charsets.ISO_8859_1)
         awaitCondition { stateMachine.canHandle(firstChunk, firstChunk.size) }
         stateMachine.send(firstChunk, firstChunk.size)
 
-        val secondChunk = "\\n".toByteArray(Charsets.ISO_8859_1)
+        val secondChunk = "\n".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(secondChunk, secondChunk.size)
 
         assertEquals("OK", receiveReply())
@@ -2246,12 +2246,14 @@ class StateMachineTest {
     fun executionRateFailurePropagatesToParentContainerAfterPathsAreCleared() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 2901)
-        val container = ContainerBlockController(children = mutableListOf(2903), id = 2902)
-        val loop = LogBlockController(name = "Loop", text = "loop", parent = container, id = 2903)
-        host.blocks.addAll(listOf(start, container, loop))
+        val container = ContainerBlockController(children = mutableListOf(2903, 2904), id = 2902)
+        val childStart = StartBlockController(parent = container, id = 2903)
+        val loop = LogBlockController(name = "Loop", text = "loop", parent = container, id = 2904)
+        host.blocks.addAll(listOf(start, container, childStart, loop))
         host.links.addAll(
             listOf(
                 LinkController(start.id, container.id),
+                LinkController(childStart.id, loop.id),
                 LinkController(loop.id, loop.id)
             )
         )
