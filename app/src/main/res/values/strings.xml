@@ -255,6 +255,7 @@
     <string name="sim_custom_serial_script_block_name_join">Join</string>
     <string name="sim_custom_serial_script_add_start">Start</string>
     <string name="sim_custom_serial_script_add_container">Container</string>
+    <string name="sim_custom_serial_script_add_controls">Controls</string>
     <string name="sim_custom_serial_script_clear">Clear</string>
     <string name="sim_custom_serial_script_delay">Delay</string>
     <string name="sim_custom_serial_script_receive">Receive</string>

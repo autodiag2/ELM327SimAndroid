@@ -1622,6 +1622,10 @@ class CustomController(
         )
     }
 
+    public fun onAddControls() {
+        addBlock(BlockController.Type.CONTROLS)
+    }
+
     public fun onAddEcu() {
         addBlock(BlockController.Type.ECU)
     }

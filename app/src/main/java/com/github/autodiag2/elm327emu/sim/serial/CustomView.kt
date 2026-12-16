@@ -135,6 +135,7 @@ class CustomView(
 
     private var draggingBlock: BlockView? = null
     private var draggingBlocks: List<BlockView> = emptyList()
+    private var invalidControlsDropNotified = false
     private var autoScrollPointerX = 0f
     private var autoScrollPointerY = 0f
     private var autoScrollLastFrameTime = 0L
@@ -403,7 +404,10 @@ class CustomView(
 
         if (target != null) {
             if (target.model is ControlsContainerBlockController && block.model !is ShadowBlockController) {
-                model?.onBlockIncluded(target, block)
+                if (!invalidControlsDropNotified) {
+                    model?.onBlockIncluded(target, block)
+                    invalidControlsDropNotified = true
+                }
                 return
             }
             val blockWorldPos = block.getWorldCoords()
@@ -1784,6 +1788,7 @@ class CustomView(
                 lastX = event.x
                 lastY = event.y
                 movedDuringGesture = false
+                invalidControlsDropNotified = false
 
                 val block =
                     findBlock(

@@ -852,6 +852,10 @@ class MainActivity : AppCompatActivity() {
                 service!!.sim.customSerialScreen.onAddContainer()
                 true
             }
+            R.id.sim_custom_serial_script_add_controls -> {
+                service!!.sim.customSerialScreen.onAddControls()
+                true
+            }
             R.id.sim_custom_serial_script_add_and -> {
                 service!!.sim.customSerialScreen.onAddAnd()
                 true

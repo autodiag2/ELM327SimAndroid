@@ -163,6 +163,9 @@
                             android:id="@+id/sim_custom_serial_script_add_container"
                             android:title="@string/sim_custom_serial_script_add_container" />
                         <item
+                            android:id="@+id/sim_custom_serial_script_add_controls"
+                            android:title="@string/sim_custom_serial_script_add_controls" />
+                        <item
                             android:id="@+id/sim_custom_serial_script_add_log"
                             android:title="@string/sim_custom_serial_script_add_log" />
                     </menu>
