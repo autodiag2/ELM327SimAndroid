@@ -14,6 +14,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.GridLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -90,6 +91,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         ecuListView = findViewById(R.id.ecu_list)
         val addEcuBtn = findViewById<Button>(R.id.add_ecu)
         val ecuIdInput = findViewById<EditText>(R.id.ecu_id_input)
+        val ecuAddressError = findViewById<TextView>(R.id.ecu_address_error)
         ecuAddSelect = findViewById(R.id.ecu_type_spinner)
 
         val types = EcuType.entries
@@ -107,24 +109,25 @@ class SimView(private val context: Context): FrameLayout(context) {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
-                updateEcuAddressAppearance(ecuIdInput)
+                updateEcuAddressAppearance(ecuIdInput, ecuAddressError)
             }
         })
-        updateEcuAddressAppearance(ecuIdInput)
+        updateEcuAddressAppearance(ecuIdInput, ecuAddressError)
         addEcuBtn.setOnClickListener {
             val type = selectedType()
             val hexStr = ecuIdInput.text.toString().trim()
 
             if (!isValidEcuAddress(hexStr)) {
-                updateEcuAddressAppearance(ecuIdInput)
-                toast(getString(R.string.sim_ecu_config_invalid_hex_id))
+                updateEcuAddressAppearance(ecuIdInput, ecuAddressError)
+                ecuIdInput.requestFocus()
                 return@setOnClickListener
             }
 
             val address = try {
-                hexStr.toInt(16) and 0xFF
+                if (hexStr.isEmpty()) Ecu.DEFAULT_ADDRESS.toInt() and 0xFF
+                else hexStr.toInt(16) and 0xFF
             } catch (e: Exception) {
-                toast(getString(R.string.sim_ecu_config_invalid_hex_id))
+                updateEcuAddressAppearance(ecuIdInput, ecuAddressError)
                 return@setOnClickListener
             }
 
@@ -143,6 +146,9 @@ class SimView(private val context: Context): FrameLayout(context) {
         updateConnectedClientsButton()
 
         findViewById<Button>(R.id.sim_custom_serial_script_open).setOnClickListener {
+            onScriptOpen.invoke()
+        }
+        findViewById<ImageButton>(R.id.custom_serial_script_configure).setOnClickListener {
             onScriptOpen.invoke()
         }
         findViewById<Button>(
@@ -418,69 +424,116 @@ class SimView(private val context: Context): FrameLayout(context) {
         routerActive: Boolean,
         targets: List<BlockController>
     ) {
-        val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
-            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        ) 2 else 1
-        targets.chunked(columns).forEachIndexed { rowIndex, rowTargets ->
-            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            rowTargets.forEachIndexed { columnIndex, target ->
-                val index = rowIndex * columns + columnIndex
-                val label = router.view?.getPathRouterButtonLabel(index)
-                    ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
-                val routeEnabled = target.id !in router.disabledPathTargets
-                val button = ToggleButton(context).apply {
-                    textOn = label
-                    textOff = label
-                    isChecked = routeEnabled
-                    isEnabled = routerActive
-                    alpha = if (!routerActive) 0.45f else if (routeEnabled) 1f else 0.65f
-                    contentDescription = label
-                }
-                button.setOnCheckedChangeListener { _, _ ->
-                    if (!onPathRouterTargetToggle(router, target.id)) {
-                        button.isChecked = routeEnabled
-                    }
-                }
-                row.addView(button, LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f
-                ).apply {
-                    setMargins(dp(4), dp(4), dp(4), dp(4))
-                })
+        val screenWidthDp = resources.configuration.screenWidthDp
+        val columns = when {
+            screenWidthDp >= 720 -> 3
+            screenWidthDp >= 320 -> 2
+            else -> 1
+        }
+        val grid = GridLayout(context).apply {
+            columnCount = columns
+            rowCount = (targets.size + columns - 1) / columns
+            useDefaultMargins = false
+        }
+
+        targets.forEachIndexed { index, target ->
+            val label = router.view?.getPathRouterButtonLabel(index)
+                ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
+            var acceptedState = target.id !in router.disabledPathTargets
+            val button = ToggleButton(context).apply {
+                textOn = label
+                textOff = label
+                isSingleLine = false
+                gravity = android.view.Gravity.CENTER
+                minWidth = 0
+                minHeight = dp(48)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                textSize = 14f
+                isChecked = acceptedState
+                isEnabled = routerActive
+                contentDescription = label
             }
-            if (rowTargets.size < columns) {
-                row.addView(View(context), LinearLayout.LayoutParams(
-                    0,
-                    1,
-                    (columns - rowTargets.size).toFloat()
-                ))
+            updatePathRouterButtonStyle(button, acceptedState, routerActive)
+
+            lateinit var listener: android.widget.CompoundButton.OnCheckedChangeListener
+            listener = android.widget.CompoundButton.OnCheckedChangeListener { _, checked ->
+                if (onPathRouterTargetToggle(router, target.id)) {
+                    acceptedState = checked
+                    updatePathRouterButtonStyle(button, acceptedState, routerActive)
+                } else {
+                    button.setOnCheckedChangeListener(null)
+                    button.isChecked = acceptedState
+                    updatePathRouterButtonStyle(button, acceptedState, routerActive)
+                    button.setOnCheckedChangeListener(listener)
+                }
             }
-            content.addView(row)
+            button.setOnCheckedChangeListener(listener)
+
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / columns),
+                GridLayout.spec(index % columns, 1, 1f)
+            ).apply {
+                width = 0
+                height = LinearLayout.LayoutParams.WRAP_CONTENT
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            }
+            grid.addView(button, params)
+        }
+        content.addView(grid, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+    }
+
+    private fun updatePathRouterButtonStyle(
+        button: ToggleButton,
+        checked: Boolean,
+        routerActive: Boolean
+    ) {
+        val isEnabledRoute = checked && routerActive
+        val backgroundColor = if (isEnabledRoute) {
+            ContextCompat.getColor(context, R.color.sol_blue)
+        } else {
+            resolveThemeColor(androidx.appcompat.R.attr.colorPrimary, R.color.sol_base2)
+        }
+        val foregroundColor = if (isEnabledRoute) {
+            ContextCompat.getColor(context, R.color.sol_base3)
+        } else {
+            resolveThemeColor(com.google.android.material.R.attr.colorOnPrimary, R.color.sol_base00)
+        }
+        button.backgroundTintList = ColorStateList.valueOf(backgroundColor)
+        button.setTextColor(ColorStateList.valueOf(foregroundColor))
+    }
+
+    private fun resolveThemeColor(attribute: Int, fallbackColor: Int): Int {
+        val value = android.util.TypedValue()
+        if (!activity.theme.resolveAttribute(attribute, value, true)) {
+            return ContextCompat.getColor(context, fallbackColor)
+        }
+        return if (value.resourceId != 0) {
+            ContextCompat.getColor(context, value.resourceId)
+        } else {
+            value.data
         }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun isValidEcuAddress(value: String): Boolean =
-        ecuAddressPattern.matches(value.trim())
+    private fun isValidEcuAddress(value: String): Boolean {
+        val address = value.trim()
+        return address.isEmpty() || ecuAddressPattern.matches(address)
+    }
 
-    private fun updateEcuAddressAppearance(input: EditText) {
-        val isValid = isValidEcuAddress(input.text.toString())
-        input.setBackgroundResource(
-            if (isValid) R.drawable.sim_overview_ecu_address
-            else R.drawable.sim_overview_ecu_address_error
-        )
-        val padding = dp(10)
-        input.setPadding(padding, padding, padding, padding)
+    private fun updateEcuAddressAppearance(input: EditText, error: TextView) {
+        error.visibility = if (isValidEcuAddress(input.text.toString())) View.GONE else View.VISIBLE
     }
 
     fun uiSetRunState(newState: Boolean) {
         val button = findViewById<Button>(R.id.sim_state)
         button.text = if (newState) {
-            getString(R.string.sim_stop_sim)
+            getString(R.string.sim_stop_sim_label)
         } else {
-            getString(R.string.sim_start_sim)
+            getString(R.string.sim_start_sim_label)
         }
         button.contentDescription = getString(
             if (newState) R.string.sim_stop_sim else R.string.sim_start_sim
@@ -784,7 +837,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     public fun updateConnectedClientsButton(clients: List<BridgeOrchestrator.ConnectedClient> = listOf()) {
         post {
             val nclient = clients.size
-            connectedClientsButton.text = getString(R.string.sim_connected_clients_format, nclient)
+            connectedClientsButton.text = getString(R.string.sim_connected_clients_number, nclient)
             connectedClientsButton.contentDescription =
                 getString(R.string.sim_connected_clients_format, nclient)
             val colorAttr =

@@ -15,6 +15,7 @@
     <color name="sol_magenta">#d33682</color>
     <color name="sol_violet">#6c71c4</color>
     <color name="sol_blue">#268bd2</color>
+    <color name="sol_blue_dark">#1b5f8a</color>
     <color name="sol_cyan">#2aa198</color>
     <color name="sol_green">#859900</color>
     <color name="ic_launcher_background">@color/sol_base3</color>

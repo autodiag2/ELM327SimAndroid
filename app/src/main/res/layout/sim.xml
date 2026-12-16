@@ -162,6 +162,17 @@
                                 app:tint="?attr/colorAccent" />
                         </LinearLayout>
 
+                        <TextView
+                            android:id="@+id/ecu_address_error"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/sim_ecu_config_invalid_hex_id_detail"
+                            android:textColor="?attr/colorAccentFailed"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
                         <Button
                             android:id="@+id/add_ecu"
                             android:layout_width="wrap_content"
@@ -243,11 +254,14 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                            <ImageButton
+                                android:id="@+id/custom_serial_script_configure"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
                                 android:layout_marginEnd="8dp"
-                                android:contentDescription="@null"
+                                android:background="@drawable/sim_overview_icon_button"
+                                android:contentDescription="@string/sim_custom_serial_script_open"
+                                android:padding="12dp"
                                 android:src="@drawable/ic_serial_script_page"
                                 app:tint="?attr/colorAccent" />
 
@@ -288,7 +302,6 @@
                                 android:layout_marginBottom="4dp"
                                 android:drawableStart="@drawable/ic_settings"
                                 android:drawablePadding="6dp"
-                                android:ellipsize="end"
                                 android:minHeight="48dp"
                                 android:singleLine="true"
                                 android:text="@string/sim_custom_serial_script_open"
@@ -302,7 +315,6 @@
                                 android:layout_marginBottom="4dp"
                                 android:drawableStart="@drawable/ic_save"
                                 android:drawablePadding="6dp"
-                                android:ellipsize="end"
                                 android:minHeight="48dp"
                                 android:singleLine="true"
                                 android:text="@string/sim_custom_serial_script_save"
@@ -370,7 +382,7 @@
                 android:drawablePadding="4dp"
                 android:gravity="center"
                 android:minHeight="48dp"
-                android:text="@string/sim_start_sim"
+                android:text="@string/sim_start_sim_label"
                 android:textSize="11sp" />
 
             <ToggleButton
@@ -384,10 +396,10 @@
                 android:drawablePadding="4dp"
                 android:gravity="center"
                 android:minHeight="48dp"
-                android:text="@string/sim_ignition_on"
+                android:text="@string/sim_ignition_state_label"
                 android:textColor="@color/sol_base3"
-                android:textOff="@string/sim_ignition_off"
-                android:textOn="@string/sim_ignition_on"
+                android:textOff="@string/sim_ignition_state_label"
+                android:textOn="@string/sim_ignition_state_label"
                 android:textSize="11sp" />
 
             <Button
@@ -400,7 +412,7 @@
                 android:drawablePadding="4dp"
                 android:gravity="center"
                 android:minHeight="48dp"
-                android:text="@string/sim_connected_clients"
+                android:text="@string/sim_connected_clients_number"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>

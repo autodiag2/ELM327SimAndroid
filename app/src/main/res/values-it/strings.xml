@@ -57,6 +57,7 @@
     <string name="settings_ble_profile_rx_uuid">UUID della caratteristica RX</string>
     <string name="sim_connected_clients">0 connessi</string>
     <string name="sim_connected_clients_format">%1$d connessi</string>
+    <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">Client connessi</string>
     <string name="sim_connected_clients_warning">Attenzione: l’uso simultaneo di più client non è consigliato</string>
     <string name="sim_managed_responses">Risposte gestite</string>
@@ -164,6 +165,7 @@
     <string name="sim_custom_serial_script_container">Contenitore</string>
     <string name="sim_ignition_off">Accensione OFF</string>
     <string name="sim_ignition_on">Accensione ON</string>
+    <string name="sim_ignition_state_label">Accensione</string>
     <string name="sim_no_content">Nessun contenuto nella descrizione della simulazione</string>
     <string name="sim_no_ecu_in_content">Nessuna ECU nel contenuto della simulazione</string>
     <string name="sim_unsupported_ecu_schema_version">Versione dello schema della simulazione non supportata: %1$.1f</string>
@@ -231,7 +233,10 @@
     <string name="sim_add_ecu">Aggiungi ECU</string>
     <string name="sim_start_sim">Avvia simulazione</string>
     <string name="sim_stop_sim">Ferma simulazione</string>
+    <string name="sim_start_sim_label">Avvia</string>
+    <string name="sim_stop_sim_label">Ferma</string>
     <string name="sim_ecu_config_invalid_hex_id">ID esadecimale non valido</string>
+    <string name="sim_ecu_config_invalid_hex_id_detail">Inserisci due cifre esadecimali oppure lascia vuoto per usare E8.</string>
     <string name="sim_list_item_name">Nome ECU:</string>
     <string name="sim_list_item_ecu_count">Numero di ECU: %1$d</string>
     <string name="sim_menu_clear">Cancella</string>

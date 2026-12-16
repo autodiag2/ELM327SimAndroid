@@ -85,6 +85,7 @@
     <string name="settings_tpms_sensor_configure">Configure TPMS sensors</string>
     <string name="sim_connected_clients">0 connected</string>
     <string name="sim_connected_clients_format">%1$d connected</string>
+    <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">Connected clients</string>
     <string name="sim_connected_clients_warning">Warning: multiple clients simultaneously is not recommended</string>
     <string name="sim_managed_responses">Managed responses</string>
@@ -268,6 +269,7 @@
     <string name="sim_custom_serial_script_container">Container</string>
     <string name="sim_ignition_off">Ignition OFF</string>
     <string name="sim_ignition_on">Ignition ON</string>
+    <string name="sim_ignition_state_label">Ignition</string>
     <string name="sim_no_content">No content in sim desc</string>
     <string name="sim_no_ecu_in_content">No ecu in sim content</string>
     <string name="sim_unsupported_ecu_schema_version">Unsupported sim schema version: %1$.1f</string>
@@ -335,7 +337,10 @@
     <string name="sim_add_ecu">Add ECU</string>
     <string name="sim_start_sim">Start Sim</string>
     <string name="sim_stop_sim">Stop Sim</string>
+    <string name="sim_start_sim_label">Start</string>
+    <string name="sim_stop_sim_label">Stop</string>
     <string name="sim_ecu_config_invalid_hex_id">Invalid hex ID</string>
+    <string name="sim_ecu_config_invalid_hex_id_detail">Enter two hexadecimal digits, or leave empty to use E8.</string>
     <string name="sim_list_item_name">ECU name:</string>
     <string name="sim_list_item_ecu_count">ECU Count: %1$d</string>
     <string name="sim_menu_clear">Clear</string>
