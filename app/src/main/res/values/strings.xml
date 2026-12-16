@@ -556,6 +556,21 @@
     <string name="sim_custom_serial_script_add_path_router">Path router</string>
     <string name="sim_custom_serial_script_block_name_path_router">Path router</string>
     <string name="sim_custom_serial_script_shadow_copy">Shadow copy</string>
+    <string name="sim_custom_serial_script_convert">Convert</string>
+    <string name="sim_custom_serial_script_convert_to_ecu">to ECU</string>
+    <string name="sim_custom_serial_script_convert_to_controls">to Controls</string>
+    <string name="sim_custom_serial_script_convert_to_and">to AND</string>
+    <string name="sim_custom_serial_script_convert_to_or">to OR</string>
+    <string name="sim_custom_serial_script_convert_to_xor">to XOR</string>
+    <string name="sim_custom_serial_script_convert_to_not">to NOT</string>
+    <string name="sim_custom_serial_script_block_name_controls">Controls</string>
+    <string name="sim_custom_serial_controls_title">Controls</string>
+    <string name="sim_custom_serial_controls_empty">This script has no controls ...</string>
+    <string name="sim_custom_serial_script_convert_controls_error_title">Cannot convert to Controls</string>
+    <string name="sim_custom_serial_script_convert_controls_error_message">Controls can contain only shadow copies. “%1$s” is not a shadow copy.</string>
+    <string name="sim_custom_serial_script_controls_child_error_title">Controls accept shadow copies only</string>
+    <string name="sim_custom_serial_script_controls_child_error_message">A Controls block can contain only shadow copies of other blocks.</string>
+    <string name="sim_custom_serial_script_import_controls_link">Controls blocks cannot be connected</string>
 
     <string name="sim_custom_serial_script_menu_back">Back</string>
     <string name="sim_custom_serial_script_add_variable_controller">Variable controller</string>

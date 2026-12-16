@@ -12,6 +12,7 @@ typealias VariableControllerBlockController = com.github.autodiag2.elm327emu.sim
 typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
 typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
 typealias EcuContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+typealias ControlsContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
 typealias LogBlockController = com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
 typealias ClientConnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBlockController
 typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockController

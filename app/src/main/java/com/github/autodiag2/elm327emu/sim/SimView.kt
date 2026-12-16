@@ -21,6 +21,8 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ToggleButton
+import android.widget.SeekBar
+import android.widget.Switch
 import androidx.cardview.widget.CardView
 import java.io.File
 import com.github.autodiag2.elm327emu.log.LogLevel
@@ -37,6 +39,9 @@ import android.widget.FrameLayout
 import com.github.autodiag2.elm327emu.com.Bridge
 import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
 import com.github.autodiag2.elm327emu.sim.serial.CustomView
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.ControlsContainerBlockController
 import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
 import java.util.Locale
@@ -72,6 +77,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     public lateinit var onStart: (() -> Unit)
     public lateinit var onEcuRemoveByAddress: ((address: EcuAddress) -> Unit)
     public lateinit var onShowConnectedClients: (() -> Unit)
+    public var onControlValueChanged: ((block: BlockController, value: Double, committed: Boolean) -> Unit) = { _, _, _ -> }
     // -- End Controller events --
 
     init {
@@ -184,7 +190,144 @@ class SimView(private val context: Context): FrameLayout(context) {
             }
         }
         customViewContainer = CustomViewContainer(context)
+        refreshScriptControls(emptyList())
     }
+
+    fun refreshScriptControls(blocks: List<BlockController>) {
+        val controlsArea = findViewById<LinearLayout>(R.id.custom_serial_controls)
+        controlsArea.removeAllViews()
+        val controls = blocks.filterIsInstance<ControlsContainerBlockController>()
+        if (controls.isEmpty()) {
+            controlsArea.addView(TextView(context).apply {
+                setText(R.string.sim_custom_serial_controls_empty)
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+            })
+            return
+        }
+
+        val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) 2 else 1
+        controls.forEach { container ->
+            val group = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            group.addView(TextView(context).apply {
+                text = container.name.ifBlank { getString(R.string.sim_custom_serial_controls_title) }
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(dp(8), dp(8), dp(8), dp(4))
+            })
+
+            val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            val shadows = container.children.mapNotNull { childId ->
+                blocks.find { it.id == childId } as? ShadowBlockController
+            }
+            shadows.chunked(columns).forEach { rowShadows ->
+                val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+                rowShadows.forEach { shadow ->
+                    row.addView(createControlCard(shadow), LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1f
+                    ).apply {
+                        setMargins(dp(4), dp(4), dp(4), dp(4))
+                    })
+                }
+                if (rowShadows.size < columns) {
+                    row.addView(View(context), LinearLayout.LayoutParams(
+                        0,
+                        1,
+                        (columns - rowShadows.size).toFloat()
+                    ))
+                }
+                grid.addView(row, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+            }
+            group.addView(grid)
+            controlsArea.addView(group, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(12)
+            })
+        }
+    }
+
+    private fun createControlCard(shadow: ShadowBlockController): View {
+        val target = shadow.resolveShadowTarget()
+        val shadowView = shadow.view
+        val card = CardView(context).apply {
+            radius = dp(8).toFloat()
+            cardElevation = 0f
+            useCompatPadding = false
+            preventCornerOverlap = false
+            setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(12))
+            setBackgroundResource(R.drawable.border)
+        }
+        content.addView(TextView(context).apply {
+            text = shadowView?.controlsDisplayTitle()
+                ?: target?.name.orEmpty()
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        val details = TextView(context).apply {
+            text = shadowView?.controlsDisplaySummary().orEmpty()
+            textSize = 13f
+        }
+        if (details.text.isNotBlank()) content.addView(details)
+
+        if (target != null && target.hasSignalSlider()) {
+            val minimum = target.getSignalMin()
+            val maximum = target.getSignalMax()
+            val slider = target as? com.github.autodiag2.elm327emu.sim.serial.SignalSliderController
+            if (minimum != null && maximum != null && slider != null && maximum >= minimum) {
+                if (shadowView?.hasBinaryControlsWidget() == true) {
+                    val toggle = Switch(context).apply {
+                        contentDescription = shadowView.controlsDisplayTitle()
+                        isChecked = slider.signalValue >= 0.5
+                    }
+                    toggle.setOnCheckedChangeListener { _, checked ->
+                        onControlValueChanged(target, if (checked) 1.0 else 0.0, true)
+                        details.text = shadowView?.controlsDisplaySummary().orEmpty()
+                    }
+                    content.addView(toggle)
+                } else {
+                    val seekBar = SeekBar(context).apply {
+                        max = 1000
+                        isEnabled = maximum > minimum
+                        progress = if (maximum == minimum) 0 else
+                            (((slider.signalValue - minimum) / (maximum - minimum)) * max).toInt().coerceIn(0, max)
+                    }
+                    seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                            if (!fromUser || maximum == minimum) return
+                            val value = minimum + (maximum - minimum) * progress.toDouble() / bar.max
+                            onControlValueChanged(target, value, false)
+                            details.text = shadowView?.controlsDisplaySummary().orEmpty()
+                        }
+
+                        override fun onStartTrackingTouch(bar: SeekBar) {}
+
+                        override fun onStopTrackingTouch(bar: SeekBar) {
+                            onControlValueChanged(target, slider.signalValue, true)
+                        }
+                    })
+                    content.addView(seekBar)
+                }
+            }
+        }
+        card.addView(content)
+        return card
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     fun uiSetRunState(newState: Boolean) {
         val button = findViewById<Button>(R.id.sim_state)
         button.text = if (newState) {

@@ -64,6 +64,7 @@ class CustomController(
 
     interface Listener {
         abstract fun customSerialOnRunStateChange(newState: Boolean)
+        fun customSerialOnScriptChanged() {}
     }
 
     public var view: CustomView? = null
@@ -229,6 +230,7 @@ class CustomController(
         stateMachine.customModelChanged()
         view?.refreshLayoutBounds()
         view?.refresh()
+        listener?.customSerialOnScriptChanged()
         invalidateActionMenu()
         persistDraft()
     }
@@ -343,6 +345,8 @@ class CustomController(
         val from_model = from.model ?: return
         if (from_model is ShadowBlockController ||
             to_model is ShadowBlockController ||
+            from_model is ControlsContainerBlockController ||
+            to_model is ControlsContainerBlockController ||
             !to_model.hasIncomingPort()
         ) return
         val existingLink = links.find {
@@ -426,6 +430,11 @@ class CustomController(
         assert(parent != child)
 
         val parentModel = parent.model as? ContainerBlockController ?: return
+        val childModel = child.model ?: return
+        if (parentModel is ControlsContainerBlockController && childModel !is ShadowBlockController) {
+            showControlsChildError()
+            return
+        }
         if (!parentModel.children.contains(child.model!!.id)) {
             parentModel.children.add(child.model!!.id)
         }
@@ -1145,6 +1154,8 @@ class CustomController(
                         getString(
                             R.string.sim_custom_serial_script_block_name_ecu
                         )
+                    BlockController.Type.CONTROLS ->
+                        getString(R.string.sim_custom_serial_script_block_name_controls)
                     BlockController.Type.CONTAINER ->
                         getString(
                             R.string.sim_custom_serial_script_block_name_container
@@ -1914,6 +1925,157 @@ class CustomController(
         (view?.context as? MainActivity)?.invalidateOptionsMenu()
     }
 
+    fun canConvertSelectedContainer(): Boolean {
+        if (selectedBlocks.size != 1 || selectedLinks.isNotEmpty()) return false
+        return blocks.find { it.id == selectedBlocks.first() } is ContainerBlockController
+    }
+
+    fun canConvertSelectedGate(): Boolean {
+        if (selectedBlocks.size != 1 || selectedLinks.isNotEmpty()) return false
+        return blocks.find { it.id == selectedBlocks.first() } is GateBlockController
+    }
+
+    fun onConvertSelectedGateTo(type: BlockController.Type) {
+        if (feedbackIfRunning() || !canConvertSelectedGate()) return
+        if (type !in setOf(
+                BlockController.Type.AND,
+                BlockController.Type.OR,
+                BlockController.Type.XOR,
+                BlockController.Type.NOT
+            )
+        ) return
+
+        val gate = blocks.find { it.id == selectedBlocks.first() } as? GateBlockController ?: return
+        if (gate.type == type) return
+
+        val context = view?.context
+        val oldDefaultName = context?.getString(gateNameResource(gate.type))
+        val oldDefaultNames = setOfNotNull(oldDefaultName, gate.type.name)
+        val newDefaultName = context?.getString(gateNameResource(type)) ?: when (type) {
+            BlockController.Type.AND -> "AND"
+            BlockController.Type.OR -> "OR"
+            BlockController.Type.XOR -> "XOR"
+            BlockController.Type.NOT -> "NOT"
+            else -> gate.name
+        }
+        val name = if (gate.name in oldDefaultNames) {
+            newDefaultName
+        } else {
+            gate.name
+        }
+        val replacement = when (type) {
+            BlockController.Type.AND -> AndBlockController(name, gate.view, gate.parent, gate.id)
+            BlockController.Type.OR -> OrBlockController(name, gate.view, gate.parent, gate.id)
+            BlockController.Type.XOR -> XorBlockController(name, gate.view, gate.parent, gate.id)
+            BlockController.Type.NOT -> NotBlockController(name, gate.view, gate.parent, gate.id)
+            else -> return
+        }
+        val index = blocks.indexOf(gate)
+        if (index < 0) return
+        blocks[index] = replacement
+        replacement.view?.modelLink(replacement)
+        gate.detachView()
+        onDataChanged()
+    }
+
+    private fun gateNameResource(type: BlockController.Type): Int = when (type) {
+        BlockController.Type.AND -> R.string.sim_custom_serial_script_block_name_and
+        BlockController.Type.OR -> R.string.sim_custom_serial_script_block_name_or
+        BlockController.Type.XOR -> R.string.sim_custom_serial_script_block_name_xor
+        BlockController.Type.NOT -> R.string.sim_custom_serial_script_block_name_not
+        else -> 0
+    }
+
+    fun onConvertSelectedContainerToEcu() {
+        if (feedbackIfRunning() || !canConvertSelectedContainer()) return
+        val container = blocks.find { it.id == selectedBlocks.first() } as? ContainerBlockController ?: return
+        if (container is EcuContainerBlockController) return
+        replaceContainer(container) { name, children, view, parent, id ->
+            EcuContainerBlockController(
+                name = name,
+                children = children,
+                view = view,
+                parent = parent,
+                id = id
+            )
+        }
+    }
+
+    fun onConvertSelectedContainerToControls() {
+        if (feedbackIfRunning() || !canConvertSelectedContainer()) return
+        val container = blocks.find { it.id == selectedBlocks.first() } as? ContainerBlockController ?: return
+        if (container is ControlsContainerBlockController) return
+        val nonShadowChild = container.children
+            .mapNotNull { childId -> blocks.find { it.id == childId } }
+            .firstOrNull { it !is ShadowBlockController }
+        if (nonShadowChild != null) {
+            val context = view?.context ?: return
+            AlertDialog.Builder(context)
+                .setTitle(R.string.sim_custom_serial_script_convert_controls_error_title)
+                .setMessage(context.getString(
+                    R.string.sim_custom_serial_script_convert_controls_error_message,
+                    nonShadowChild.name.ifBlank { nonShadowChild.type.name }
+                ))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        replaceContainer(container) { name, children, view, parent, id ->
+            ControlsContainerBlockController(
+                name = name,
+                children = children,
+                view = view,
+                parent = parent,
+                id = id
+            )
+        }
+    }
+
+    private fun replaceContainer(
+        oldContainer: ContainerBlockController,
+        createReplacement: (
+            String,
+            MutableList<Int>,
+            BlockView?,
+            BlockController?,
+            Int
+        ) -> ContainerBlockController
+    ) {
+        val replacement = createReplacement(
+            oldContainer.name,
+            oldContainer.children.toMutableList(),
+            oldContainer.view,
+            oldContainer.parent,
+            oldContainer.id
+        )
+        val index = blocks.indexOf(oldContainer)
+        if (index < 0) return
+        blocks[index] = replacement
+        replacement.view?.modelLink(replacement)
+        oldContainer.children.forEach { childId ->
+            blocks.find { it.id == childId }?.parent = replacement
+        }
+        oldContainer.detachView()
+        if (replacement is ControlsContainerBlockController) {
+            links.filter { it.from == replacement.id || it.to == replacement.id }
+                .toList()
+                .forEach { link ->
+                    selectedLinks.remove(link.from to link.to)
+                    links.remove(link)
+                }
+        }
+        onDataChanged()
+    }
+
+    private fun showControlsChildError() {
+        val context = view?.context ?: return
+        AlertDialog.Builder(context)
+            .setTitle(R.string.sim_custom_serial_script_controls_child_error_title)
+            .setMessage(R.string.sim_custom_serial_script_controls_child_error_message)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
     public fun onDelete() {
         val blocksToDelete =
             selectedBlocks
@@ -2153,6 +2315,13 @@ class CustomController(
                     return
                 }
 
+                if (parent is ControlsContainerBlockController && child !is ShadowBlockController) {
+                    parseErrorHandler?.invoke(
+                        getString(R.string.sim_custom_serial_script_controls_child_error_message)
+                    )
+                    return
+                }
+
                 if (
                     child.parent != null &&
                     child.parent !== parent
@@ -2194,6 +2363,13 @@ class CustomController(
             if (source is ShadowBlockController || destination is ShadowBlockController) {
                 parseErrorHandler?.invoke(
                     getString(R.string.sim_custom_serial_script_import_shadow_link)
+                )
+                continue
+            }
+
+            if (source is ControlsContainerBlockController || destination is ControlsContainerBlockController) {
+                parseErrorHandler?.invoke(
+                    getString(R.string.sim_custom_serial_script_import_controls_link)
                 )
                 continue
             }

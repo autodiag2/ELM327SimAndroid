@@ -331,6 +331,11 @@ class MainActivity : AppCompatActivity() {
         var simCustomSerialScreenCanShadowCopy = false
         var simCustomSerialScreenCanAlignBlocks = false
         var simCustomSerialScreenCanExplainFailure = false
+        var simCustomSerialScreenCanConvertContainer = false
+        var simCustomSerialScreenCanConvertGate = false
+        var selectedGateType: com.github.autodiag2.elm327emu.sim.serial.BlockController.Type? = null
+        var selectedContainerIsEcu = false
+        var selectedContainerIsControls = false
         if ( activeScreen is CustomViewContainer ) {
             val simCustomSerialScreenContainer = activeScreen as CustomViewContainer
             val simCustomSerialScreen = simCustomSerialScreenContainer.customView
@@ -345,6 +350,16 @@ class MainActivity : AppCompatActivity() {
                     customController.selectedLinks.isEmpty()
             simCustomSerialScreenCanAlignBlocks = customController.canAlignSelectedBlocks()
             simCustomSerialScreenCanExplainFailure = customController.canExplainFailureForSelectedBlock()
+            simCustomSerialScreenCanConvertContainer = customController.canConvertSelectedContainer()
+            simCustomSerialScreenCanConvertGate = customController.canConvertSelectedGate()
+            selectedGateType = selectedBlock
+                ?.takeIf { it is com.github.autodiag2.elm327emu.sim.serial.GateBlockController }
+                ?.type
+            val selectedContainer = customController.selectedBlocks.singleOrNull()?.let { id ->
+                customController.blocks.find { it.id == id } as? com.github.autodiag2.elm327emu.sim.serial.ContainerBlockController
+            }
+            selectedContainerIsEcu = selectedContainer is com.github.autodiag2.elm327emu.sim.serial.EcuContainerBlockController
+            selectedContainerIsControls = selectedContainer is com.github.autodiag2.elm327emu.sim.serial.ControlsContainerBlockController
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenIsSomeSelection
@@ -352,6 +367,22 @@ class MainActivity : AppCompatActivity() {
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_block_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenCanShadowCopy
         )
+        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_convertible_selected,
+            activeScreen is CustomViewContainer &&
+                (simCustomSerialScreenCanConvertContainer || simCustomSerialScreenCanConvertGate)
+        )
+        menu.findItem(R.id.sim_custom_serial_script_convert_to_ecu)?.isVisible =
+            simCustomSerialScreenCanConvertContainer && !selectedContainerIsEcu
+        menu.findItem(R.id.sim_custom_serial_script_convert_to_controls)?.isVisible =
+            simCustomSerialScreenCanConvertContainer && !selectedContainerIsControls
+        menu.findItem(R.id.sim_custom_serial_script_convert_to_and)?.isVisible =
+            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.AND
+        menu.findItem(R.id.sim_custom_serial_script_convert_to_or)?.isVisible =
+            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.OR
+        menu.findItem(R.id.sim_custom_serial_script_convert_to_xor)?.isVisible =
+            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.XOR
+        menu.findItem(R.id.sim_custom_serial_script_convert_to_not)?.isVisible =
+            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.NOT
         menu.findItem(R.id.sim_custom_serial_script_align_horizontally)?.isVisible =
             activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
         menu.findItem(R.id.sim_custom_serial_script_align_vertically)?.isVisible =
@@ -867,6 +898,38 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_shadow_copy -> {
                 service!!.sim.customSerialScreen.onShadowCopy()
+                true
+            }
+            R.id.sim_custom_serial_script_convert_to_ecu -> {
+                service!!.sim.customSerialScreen.onConvertSelectedContainerToEcu()
+                true
+            }
+            R.id.sim_custom_serial_script_convert_to_controls -> {
+                service!!.sim.customSerialScreen.onConvertSelectedContainerToControls()
+                true
+            }
+            R.id.sim_custom_serial_script_convert_to_and -> {
+                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.AND
+                )
+                true
+            }
+            R.id.sim_custom_serial_script_convert_to_or -> {
+                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.OR
+                )
+                true
+            }
+            R.id.sim_custom_serial_script_convert_to_xor -> {
+                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.XOR
+                )
+                true
+            }
+            R.id.sim_custom_serial_script_convert_to_not -> {
+                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.NOT
+                )
                 true
             }
             R.id.sim_custom_serial_script_explain_failure -> {

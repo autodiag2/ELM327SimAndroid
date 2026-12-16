@@ -446,6 +446,7 @@ open class BlockView(
         canvas: Canvas,
         nodeWorldPos: Coordinates
     ) {
+        if (model is ShadowBlockController || model is ControlsContainerBlockController) return
         val state = contentModel().state
         if (state == BlockController.State.IDLE) {
             return
@@ -1147,7 +1148,7 @@ open class BlockView(
         nodeWorldPos: Coordinates
     ) {
         val model = this.model ?: return
-        if (model is ShadowBlockController) return
+        if (model is ShadowBlockController || model is ControlsContainerBlockController) return
         val selected = isSelected()
         val colorAccent = getThemeColor(
             androidx.appcompat.R.attr.colorAccent
@@ -1180,6 +1181,13 @@ open class BlockView(
             portPaint
         )
     }
+
+    fun controlsDisplayTitle(): String = getBlockTitle()
+
+    fun controlsDisplaySummary(): String = getSummary().joinToString("\n")
+
+    fun hasBinaryControlsWidget(): Boolean =
+        model?.contentBlock()?.let(::isBinarySignalSlider) == true
 
     private fun containerGetUsableArea(
         container: BlockView

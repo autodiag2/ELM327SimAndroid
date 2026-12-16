@@ -14,6 +14,7 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.NotBloc
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.XorBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockBehavior
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBlockBehavior
@@ -54,6 +55,7 @@ internal object BlockControllerFactory {
         BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockBehavior
         BlockController.Type.VARIABLE_CONTROLLER -> VariableControllerBlockBehavior
         BlockController.Type.ECU -> EcuContainerBlockBehavior
+        BlockController.Type.CONTROLS -> ControlsContainerBlockBehavior
         BlockController.Type.CONTAINER -> ContainerBlockBehavior
         BlockController.Type.AND -> AndBlockBehavior
         BlockController.Type.OR -> OrBlockBehavior
@@ -80,6 +82,7 @@ internal object BlockControllerFactory {
         is VariableControllerBlockController -> VariableControllerBlockBehavior
         is VariableWriteBlockController -> VariableWriteBlockBehavior
         is EcuContainerBlockController -> EcuContainerBlockBehavior
+        is ControlsContainerBlockController -> ControlsContainerBlockBehavior
         is ContainerBlockController -> ContainerBlockBehavior
         is AndBlockController -> AndBlockBehavior
         is OrBlockController -> OrBlockBehavior
@@ -105,6 +108,7 @@ internal object BlockControllerFactory {
             "custom_signal", "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
             "signal_multiplexer" -> BlockController.Type.SIGNAL_MULTIPLEXER
             "ecu" -> BlockController.Type.ECU
+            "controls" -> BlockController.Type.CONTROLS
             "container" -> BlockController.Type.CONTAINER
             "and" -> BlockController.Type.AND
             "or" -> BlockController.Type.OR
@@ -152,6 +156,7 @@ internal object BlockControllerFactory {
                 BlockController.Type.VARIABLE_CONTROLLER -> R.string.sim_custom_serial_script_block_name_variable_controller
                 BlockController.Type.ECU -> R.string.sim_custom_serial_script_block_name_ecu
                 BlockController.Type.CONTAINER -> R.string.sim_custom_serial_script_block_name_container
+                BlockController.Type.CONTROLS -> R.string.sim_custom_serial_script_block_name_controls
                 BlockController.Type.AND -> R.string.sim_custom_serial_script_block_name_and
                 BlockController.Type.OR -> R.string.sim_custom_serial_script_block_name_or
                 BlockController.Type.XOR -> R.string.sim_custom_serial_script_block_name_xor
@@ -202,6 +207,7 @@ internal object BlockControllerFactory {
         BlockController.Type.VARIABLE_WRITE -> VariableWriteBlockController(name = name.ifBlank { "Write variable" })
         BlockController.Type.VARIABLE_CONTROLLER -> VariableControllerBlockController(name = name.ifBlank { "Variable controller" })
         BlockController.Type.ECU -> EcuContainerBlockController(name = name)
+        BlockController.Type.CONTROLS -> ControlsContainerBlockController(name = name.ifBlank { "Controls" })
         BlockController.Type.CONTAINER -> ContainerBlockController(name = name)
         BlockController.Type.AND -> AndBlockController(name = name.ifBlank { "AND" })
         BlockController.Type.OR -> OrBlockController(name = name.ifBlank { "OR" })

@@ -85,3 +85,33 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
     
     } }
 }
+
+class ControlsContainerBlockController(
+    name: String = "Controls",
+    children: MutableList<Int> = mutableListOf(),
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null
+) : ContainerBlockController(name, children, view, parent, id)
+
+internal object ControlsContainerBlockBehavior : BlockControllerBehavior {
+    override val typeName = "controls"
+    override fun toJsonContent(block: BlockController): JSONObject = JSONObject().apply {
+        put("name", block.name)
+        put("blocks", JSONArray().apply {
+            (block as ControlsContainerBlockController).children.forEach(::put)
+        })
+    }
+
+    override fun fromJson(content: JSONObject, id: Int): BlockController {
+        val children = mutableListOf<Int>()
+        content.optJSONArray("blocks")?.let { array ->
+            for (index in 0 until array.length()) children.add(array.getInt(index))
+        }
+        return ControlsContainerBlockController(
+            content.optString("name", "Controls"),
+            children,
+            id = id
+        )
+    }
+}

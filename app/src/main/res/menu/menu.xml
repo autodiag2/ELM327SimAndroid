@@ -328,6 +328,33 @@
             android:title="@string/sim_custom_serial_script_shadow_copy" />
     </group>
 
+    <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_convertible_selected">
+        <item
+            android:id="@+id/sim_custom_serial_script_convert"
+            android:title="@string/sim_custom_serial_script_convert">
+            <menu>
+                <item
+                    android:id="@+id/sim_custom_serial_script_convert_to_ecu"
+                    android:title="@string/sim_custom_serial_script_convert_to_ecu" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_convert_to_controls"
+                    android:title="@string/sim_custom_serial_script_convert_to_controls" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_convert_to_and"
+                    android:title="@string/sim_custom_serial_script_convert_to_and" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_convert_to_or"
+                    android:title="@string/sim_custom_serial_script_convert_to_or" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_convert_to_xor"
+                    android:title="@string/sim_custom_serial_script_convert_to_xor" />
+                <item
+                    android:id="@+id/sim_custom_serial_script_convert_to_not"
+                    android:title="@string/sim_custom_serial_script_convert_to_not" />
+            </menu>
+        </item>
+    </group>
+
     <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_failed_block_selected">
         <item
             android:id="@+id/sim_custom_serial_script_explain_failure"

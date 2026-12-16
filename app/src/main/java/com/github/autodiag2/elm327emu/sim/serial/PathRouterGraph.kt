@@ -6,7 +6,8 @@ internal object PathRouterGraph {
         val parentId: Int?,
         val isStart: Boolean = false,
         val isContainer: Boolean = false,
-        val isShadow: Boolean = false
+        val isShadow: Boolean = false,
+        val isControls: Boolean = false
     )
 
     data class Edge(
@@ -30,7 +31,7 @@ internal object PathRouterGraph {
         nodes: List<Node>,
         edges: List<Edge>
     ): State {
-        val executionNodes = nodes.filterNot { it.isShadow }
+        val executionNodes = nodes.filterNot { it.isShadow || it.isControls }
         val executionIds = executionNodes.map { it.id }.toSet()
         val executionEdges = edges.filter {
             it.from in executionIds && it.to in executionIds

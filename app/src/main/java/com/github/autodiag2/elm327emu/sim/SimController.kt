@@ -115,6 +115,13 @@ class Sim(
             view.onEcuRemoveByAddress = ::ecuRemoveByAddress
             view.onShowConnectedClients = ::onShowConnectedClients
             view.onScriptOpen = ::onScriptOpen
+            view.onControlValueChanged = { block, value, committed ->
+                block.updateSignalValue(value)
+                if (block is com.github.autodiag2.elm327emu.sim.serial.VariableControllerBlockController) {
+                    customSerialScreen.updateVariableControllerValue(block)
+                }
+                if (committed) customSerialScreen.onDataChanged()
+            }
             view.getJson = {
                 customSerialScreen
                     .toJson()
@@ -127,6 +134,7 @@ class Sim(
                     view.addEcuRow(ecu)
                 }
                 view.uiSetRunState(isRunning())
+                view.refreshScriptControls(customSerialScreen.blocks)
                 view.setupCustomSerialScripts()
             }
             view.customViewContainer.customView.model = customSerialScreen
@@ -446,6 +454,12 @@ class Sim(
         val view = this.view
         if ( view != null ) {
             view.onRunStateChanged(newState)
+        }
+    }
+
+    override fun customSerialOnScriptChanged() {
+        view?.post {
+            view?.refreshScriptControls(customSerialScreen.blocks)
         }
     }
 }

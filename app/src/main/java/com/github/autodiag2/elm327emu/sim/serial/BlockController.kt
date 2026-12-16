@@ -85,6 +85,7 @@ abstract class BlockController(
         SEND,
         CONTAINER,
         ECU,
+        CONTROLS,
         AND,
         OR,
         XOR,
@@ -116,6 +117,7 @@ abstract class BlockController(
             is VariableControllerBlockController -> Type.VARIABLE_CONTROLLER
             is VariableWriteBlockController -> Type.VARIABLE_WRITE
             is EcuContainerBlockController -> Type.ECU
+            is ControlsContainerBlockController -> Type.CONTROLS
             is ContainerBlockController -> Type.CONTAINER
             is PathRouterBlockController -> Type.PATH_ROUTER
             is JoinBlockController -> Type.JOIN
@@ -282,6 +284,7 @@ abstract class BlockController(
 
     public fun edit() {
         if (this is ShadowBlockController) {
+            if (parent is ControlsContainerBlockController) return
             resolveShadowTarget()?.edit()
             return
         }
@@ -311,7 +314,7 @@ abstract class BlockController(
 }
 
 internal fun BlockController.hasIncomingPort(): Boolean =
-    this !is StartBlockController
+    this !is StartBlockController && this !is ControlsContainerBlockController
 
 typealias TimedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
 typealias TextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TextBlockController
@@ -333,6 +336,7 @@ typealias VehicleCommandReceiveTrigger = com.github.autodiag2.elm327emu.sim.seri
 typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SendBlockController
 typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ContainerBlockController
 typealias EcuContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.EcuContainerBlockController
+typealias ControlsContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ControlsContainerBlockController
 typealias VariableWriteBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableWriteBlockController
 typealias VariableControllerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableControllerBlockController
 typealias GateBlockController = com.github.autodiag2.elm327emu.sim.serial.block.GateBlockController

@@ -402,6 +402,10 @@ class CustomView(
         }
 
         if (target != null) {
+            if (target.model is ControlsContainerBlockController && block.model !is ShadowBlockController) {
+                model?.onBlockIncluded(target, block)
+                return
+            }
             val blockWorldPos = block.getWorldCoords()
 
             if (currentContainer != null) {
@@ -991,6 +995,7 @@ class CustomView(
 
     fun isBlockInactive(block: BlockController): Boolean {
         if (block is ShadowBlockController) {
+            if (block.parent is ControlsContainerBlockController) return false
             val target = model?.blocks?.find {
                 it.id == block.shadowTargetId && it !is ShadowBlockController
             } ?: return true
@@ -1008,7 +1013,8 @@ class CustomView(
                 parentId = block.parent?.id,
                 isStart = block is StartBlockController,
                 isContainer = block is ContainerBlockController,
-                isShadow = block is ShadowBlockController
+                isShadow = block is ShadowBlockController,
+                isControls = block is ControlsContainerBlockController
             )
         }
         val edges = currentModel.links.map { link ->
@@ -1298,6 +1304,7 @@ class CustomView(
 
         for (block in model!!.blocks) {
             if (isBlockHidden(block) || block is ShadowBlockController) continue
+            if (block is ControlsContainerBlockController) continue
             val blockView = block.view!!
             val blockWorldPos = blockView.getWorldCoords()
 
@@ -1338,6 +1345,7 @@ class CustomView(
         for (block in model!!.blocks) {
             if (isBlockHidden(block) ||
                 block is ShadowBlockController ||
+                block is ControlsContainerBlockController ||
                 !block.hasIncomingPort()
             ) continue
             val blockView = block.view!!
