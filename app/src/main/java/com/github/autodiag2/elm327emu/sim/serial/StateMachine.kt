@@ -79,7 +79,7 @@ class StateMachine(
 
     private sealed class Event {
         data object Start : Event()
-        data object Stop : Event()
+        data class Stop(val executionGeneration: Long? = null) : Event()
         data class StopAndWait(val completion: CompletableDeferred<Unit>) : Event()
         data object ModelChanged : Event()
         data class Receive(
@@ -707,7 +707,7 @@ class StateMachine(
                     )
 
                     events.trySend(
-                        Event.Stop
+                        Event.Stop(generation)
                     )
                 }
             }
@@ -768,7 +768,7 @@ class StateMachine(
         logDebug("STOPPING")
 
         events.trySend(
-            Event.Stop
+            Event.Stop()
         )
     }
 
@@ -868,8 +868,10 @@ class StateMachine(
                     handleStart()
                 }
 
-                Event.Stop -> {
-                    handleStop()
+                is Event.Stop -> {
+                    if (event.executionGeneration == null || event.executionGeneration == executionGeneration) {
+                        handleStop()
+                    }
                 }
 
                 is Event.StopAndWait -> {
