@@ -2133,6 +2133,42 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
     }
 
+    @Test
+    fun failedContainerChildWithOnlyNonGateSuccessorFailsItsContainer() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2601)
+        val container = ContainerBlockController(children = mutableListOf(2603, 2604), id = 2602)
+        val failingWrite = VariableWriteBlockController(
+            variableName = "value",
+            valueExpression = "(",
+            parent = container,
+            id = 2603
+        )
+        val unreachableChild = sendBlock(id = 2604, parent = container, text = "CHILD")
+        val afterContainer = sendBlock(id = 2605, text = "PARENT")
+
+        host.blocks.addAll(listOf(start, container, failingWrite, unreachableChild, afterContainer))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(failingWrite.id, unreachableChild.id),
+                LinkController(container.id, afterContainer.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition {
+            failingWrite.state == BlockController.State.FAILED &&
+                container.state == BlockController.State.FAILED &&
+                !stateMachine.isRunning()
+        }
+
+        assertEquals(BlockController.State.IDLE, unreachableChild.state)
+        assertEquals(BlockController.State.IDLE, afterContainer.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
