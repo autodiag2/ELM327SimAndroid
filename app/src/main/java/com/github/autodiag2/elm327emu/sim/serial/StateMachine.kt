@@ -1830,12 +1830,13 @@ class StateMachine(
     }
 
     private fun currentAtshAddressContext(): EcuRequestAddressContext {
+        val variableSnapshot = getVariablesSnapshot()
         val state = try {
-            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+            JSONObject(variableSnapshot["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
             JSONObject()
         }
-        val selectedProtocol = state.optInt("protocol", (variables["proto"] as? Number)?.toInt() ?: 6)
+        val selectedProtocol = state.optInt("protocol", (variableSnapshot["proto"] as? Number)?.toInt() ?: 6)
         val effectiveProtocol = if (selectedProtocol == 0) {
             state.optInt("defaultProtocol", 6).takeIf { it > 0 } ?: 6
         } else {
@@ -1869,10 +1870,11 @@ class StateMachine(
 
     private fun currentDiagnosticProtocol(): Int {
         refreshEmulatorStateVariables()
-        val selected = (variables["proto"] as? Number)?.toInt() ?: 6
+        val variableSnapshot = getVariablesSnapshot()
+        val selected = (variableSnapshot["proto"] as? Number)?.toInt() ?: 6
         if (selected != 0) return selected
         val state = try {
-            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+            JSONObject(variableSnapshot["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
             JSONObject()
         }
@@ -1888,18 +1890,19 @@ class StateMachine(
         requestedObdCommands: List<String>? = null
     ) {
         refreshEmulatorStateVariables()
+        val variableSnapshot = getVariablesSnapshot()
         val payload = block.buildResponsePayload(
             expressionEngine::interpolate,
             signalSources,
             expressionEngine::evaluateDoubleWithInput,
             requestedObdCommands
         )
-        val protocol = (variables["proto"] as? Number)?.toInt() ?: 6
-        val spaces = variables["spaces"] as? Boolean ?: true
-        val headers = variables["headers"] as? Boolean ?: false
+        val protocol = (variableSnapshot["proto"] as? Number)?.toInt() ?: 6
+        val spaces = variableSnapshot["spaces"] as? Boolean ?: true
+        val headers = variableSnapshot["headers"] as? Boolean ?: false
         val eol = expressionEngine.getEol().ifEmpty { "\r\n" }
         val state = try {
-            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+            JSONObject(variableSnapshot["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
             JSONObject()
         }
@@ -2491,12 +2494,13 @@ internal fun extractCanIsoTpSingleFramePayload(
         bytes: ByteArray
     ): VehicleCommandReceiveMatch {
         refreshEmulatorStateVariables()
+        val variableSnapshot = getVariablesSnapshot()
         val elm = try {
-            JSONObject(variables["sim_elm327"] as? String ?: "{}")
+            JSONObject(variableSnapshot["sim_elm327"] as? String ?: "{}")
         } catch (_: Exception) {
             JSONObject()
         }
-        val spaces = elm.optBoolean("spaces", variables["spaces"] as? Boolean ?: true)
+        val spaces = elm.optBoolean("spaces", variableSnapshot["spaces"] as? Boolean ?: true)
         val lineEnding = expressionEngine.getEol()
         val rawInput = bytes.toString(Charsets.ISO_8859_1).trim()
         val protocol = elm.optInt("protocol", -1).takeIf { it >= 0 } ?: currentDiagnosticProtocol()
