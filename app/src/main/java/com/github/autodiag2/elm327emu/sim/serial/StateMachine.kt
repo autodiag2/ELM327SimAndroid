@@ -3067,7 +3067,6 @@ internal fun extractCanIsoTpSingleFramePayload(
         synchronized(variables) {
             block.evaluateDrives(expressionEngine, advanceDiscreteDrives = false)
         }
-        refreshReceiveMatchers()
     }
 
     fun formatVariableValue(value: Any?): String {
