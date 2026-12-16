@@ -125,6 +125,8 @@ class StateMachine(
     private val blockExecutionTimes = mutableMapOf<Int, ArrayDeque<Long>>()
 
     private val variables = mutableMapOf<String, Any?>()
+    private val simulatorStateLock = Any()
+    private val simulatorVariableNames = mutableSetOf<String>()
     private val expressionEngine = SerialExpressionEngine(variables, controller::getEol)
 
     @Volatile
@@ -1100,7 +1102,10 @@ class StateMachine(
             recvCurrent = null
             recvCurrentOffset = 0
         }
-        expressionEngine.clearVariables()
+        synchronized(simulatorStateLock) {
+            simulatorVariableNames.clear()
+            expressionEngine.clearVariables()
+        }
 
         logDebug("STOPPED")
         if ( listenerEvent ) {
@@ -1698,7 +1703,11 @@ class StateMachine(
         logDebug("Execution rate exceeded for block ${block.id}: $observed/$maxBlockExecutionsPerSecond per second")
     }
 
-    private fun storeJsonVariables(prefix: String, value: JSONObject) {
+    private fun storeJsonVariables(
+        prefix: String,
+        value: JSONObject,
+        destination: MutableMap<String, Any?>
+    ) {
         val keys = value.keys()
         while (keys.hasNext()) {
             val key = keys.next()
@@ -1706,82 +1715,81 @@ class StateMachine(
                 .replace(Regex("[^A-Za-z0-9_]"), "_")
             when (val item = value.opt(key)) {
                 is JSONObject -> {
-                    synchronized(variables) {
-                        variables[variable] = item.toString()
-                    }
-                    storeJsonVariables(variable, item)
+                    destination[variable] = item.toString()
+                    storeJsonVariables(variable, item, destination)
                 }
                 is JSONArray -> {
-                    synchronized(variables) {
-                        variables[variable] = item.toString()
-                    }
+                    destination[variable] = item.toString()
                     for (index in 0 until item.length()) {
                         when (val entry = item.opt(index)) {
-                            is JSONObject -> storeJsonVariables("${variable}_${index}", entry)
-                            is JSONArray -> synchronized(variables) {
-                                variables["${variable}_${index}"] = entry.toString()
-                            }
-                            JSONObject.NULL -> synchronized(variables) {
-                                variables["${variable}_${index}"] = null
-                            }
-                            else -> synchronized(variables) {
-                                variables["${variable}_${index}"] = entry
-                            }
+                            is JSONObject -> storeJsonVariables("${variable}_${index}", entry, destination)
+                            is JSONArray -> destination["${variable}_${index}"] = entry.toString()
+                            JSONObject.NULL -> destination["${variable}_${index}"] = null
+                            else -> destination["${variable}_${index}"] = entry
                         }
                     }
                 }
-                JSONObject.NULL -> synchronized(variables) {
-                    variables[variable] = null
-                }
-                else -> synchronized(variables) {
-                    variables[variable] = item
-                }
+                JSONObject.NULL -> destination[variable] = null
+                else -> destination[variable] = item
             }
         }
     }
 
-    private fun refreshEmulatorStateVariables() {
-        val snapshot = try {
-            simulatorStateProvider()?.let { JSONObject(it) }
-        } catch (_: Throwable) {
-            null
-        }
-        val content = snapshot?.optJSONObject("content")
-        val elm = content?.optJSONObject("elm327")
-        val protocol = elm?.optInt("protocol", -1)?.takeIf { it >= 0 } ?: run {
-            try {
-                libautodiag.getProtocol().takeIf { it >= 0 } ?: 6
+    private fun refreshEmulatorStateVariables(requireRunning: Boolean = false) {
+        synchronized(simulatorStateLock) {
+            if (requireRunning && !running) {
+                return
+            }
+
+            val snapshot = try {
+                simulatorStateProvider()?.let { JSONObject(it) }
             } catch (_: Throwable) {
-                6
+                null
             }
-        }
-        val spaces = elm?.optBoolean("spaces", true) ?: true
-        val headers = elm?.optBoolean("headers", false) ?: false
-        val protocolName = try {
-            libautodiag.getProtocolString(protocol)?.takeIf { it.isNotBlank() }
-                ?: elm?.optString("protocolName", "")
-                ?: ""
-        } catch (_: Throwable) {
-            elm?.optString("protocolName", "") ?: ""
-        }
+            val content = snapshot?.optJSONObject("content")
+            val elm = content?.optJSONObject("elm327")
+            val protocol = elm?.optInt("protocol", -1)?.takeIf { it >= 0 } ?: run {
+                try {
+                    libautodiag.getProtocol().takeIf { it >= 0 } ?: 6
+                } catch (_: Throwable) {
+                    6
+                }
+            }
+            val spaces = elm?.optBoolean("spaces", true) ?: true
+            val headers = elm?.optBoolean("headers", false) ?: false
+            val protocolName = try {
+                libautodiag.getProtocolString(protocol)?.takeIf { it.isNotBlank() }
+                    ?: elm?.optString("protocolName", "")
+                    ?: ""
+            } catch (_: Throwable) {
+                elm?.optString("protocolName", "") ?: ""
+            }
 
-        synchronized(variables) {
-            variables["sim"] = snapshot?.toString() ?: "{}"
-            variables["sim_json"] = snapshot?.toString() ?: "{}"
-            variables["sim_schema"] = snapshot?.optString("schema", "autodiag/sim/any") ?: "autodiag/sim/any"
-            variables["sim_version"] = snapshot?.optDouble("version", 1.0) ?: 1.0
-            variables["sim_ignition"] = content?.optBoolean("ignition", false) ?: false
-            variables["sim_elm327"] = elm?.toString() ?: "{}"
-        }
-        expressionEngine.setManagedVariable("proto", protocol)
-        expressionEngine.setManagedVariable("spaces", spaces)
-        expressionEngine.setManagedVariable("headers", headers)
-        expressionEngine.setManagedVariable("protostr", protocolName)
-        if (content != null) {
-            storeJsonVariables("sim", content)
+            val nextVariables = mutableMapOf<String, Any?>(
+                "sim" to (snapshot?.toString() ?: "{}"),
+                "sim_json" to (snapshot?.toString() ?: "{}"),
+                "sim_schema" to (snapshot?.optString("schema", "autodiag/sim/any") ?: "autodiag/sim/any"),
+                "sim_version" to (snapshot?.optDouble("version", 1.0) ?: 1.0),
+                "sim_ignition" to (content?.optBoolean("ignition", false) ?: false),
+                "sim_elm327" to (elm?.toString() ?: "{}")
+            )
+            if (content != null) {
+                storeJsonVariables("sim", content, nextVariables)
+            }
+
+            synchronized(variables) {
+                simulatorVariableNames.forEach(variables::remove)
+                variables.putAll(nextVariables)
+                simulatorVariableNames.clear()
+                simulatorVariableNames.addAll(nextVariables.keys)
+            }
+
+            expressionEngine.setManagedVariable("proto", protocol)
+            expressionEngine.setManagedVariable("spaces", spaces)
+            expressionEngine.setManagedVariable("headers", headers)
+            expressionEngine.setManagedVariable("protostr", protocolName)
         }
     }
-
     private fun ByteArray.toHexString(spaces: Boolean): String {
         val separator = if (spaces) " " else ""
         return joinToString(separator) { "%02X".format(it.toInt() and 0xFF) }
