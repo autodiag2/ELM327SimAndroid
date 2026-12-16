@@ -1435,10 +1435,13 @@ class StateMachineTest {
         assertFalse(stateMachine.isCurrentTimeout(path, second.id, 4L))
 
         path.block = second
+        path.state = StateMachine.State.READY
         assertFalse(stateMachine.isCurrentTimeout(path, first.id, 4L))
         assertFalse(stateMachine.isCurrentTimeout(path, second.id, 4L))
 
         path.waitGeneration = 5L
+        path.state = StateMachine.State.WAIT
+        assertFalse(stateMachine.isCurrentTimeout(path, second.id, 4L))
         assertTrue(stateMachine.isCurrentTimeout(path, second.id, 5L))
 
         path.state = StateMachine.State.READY
