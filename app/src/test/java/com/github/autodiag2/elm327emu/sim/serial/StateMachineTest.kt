@@ -1776,6 +1776,31 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
     }
 
+    @Test
+    fun invalidReceiveRegexIsReportedByStateMachineInsteadOfFallingBack() = runBlocking {
+        host = TestHost()
+        val receive = ReceiveBlockController(
+            timeoutMs = 0,
+            match = "regex",
+            text = "(",
+            id = 1601
+        )
+        host.blocks.add(receive)
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        val input = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        assertTrue(stateMachine.canHandle(input, input.size))
+        stateMachine.send(input, input.size)
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, receive.state)
+        assertTrue(receive.failureReason.orEmpty().isNotBlank())
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
