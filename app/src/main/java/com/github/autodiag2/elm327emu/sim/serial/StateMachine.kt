@@ -1576,14 +1576,95 @@ class StateMachine(
     private fun isGate(block: BlockController): Boolean =
         block is GateBlockController || block is SignalMultiplexerBlockController
 
-    private fun gateInputs(gate: BlockController): List<BlockController> {
-        return controller.links
+        private fun gateInputs(gate: BlockController): List<BlockController> {
+        val inputs = controller.links
             .filter { it.to == gate.id && it.from != gate.id }
             .mapNotNull { link ->
                 controller.blocks.find {
                     it.id == link.from && it !is ShadowBlockController
                 }
             }
+
+        return inputs.filterNot { input ->
+            controller.blocks.filterIsInstance<PathRouterBlockController>().any { router ->
+                val isRouterTarget = controller.links.any { it.from == router.id && it.to == input.id }
+                isRouterTarget && input.id in router.disabledPathTargets
+            }
+        }
+    }
+
+    private fun failedPathCanReachGate(block: BlockController, gate: BlockController): Boolean {
+        val visited = mutableSetOf<Int>()
+        val pending = ArrayDeque<Int>()
+        pending.add(block.id)
+
+        while (pending.isNotEmpty()) {
+            val currentId = pending.removeFirst()
+            if (currentId == gate.id) return true
+            if (!visited.add(currentId)) continue
+
+            val current = controller.blocks.find { it.id == currentId } ?: continue
+            controller.links
+                .filter { it.from == currentId }
+                .filterNot { link ->
+                    (current as? PathRouterBlockController)
+                        ?.disabledPathTargets
+                        ?.contains(link.to) == true
+                }
+                .forEach { pending.add(it.to) }
+        }
+
+        return false
+    }
+
+    private fun propagateFailureToGates(path: Path) {
+        val origin = path.block
+        val gates = controller.blocks
+            .filter { isGate(it) && failedPathCanReachGate(origin, it) }
+
+        if (gates.isEmpty()) {
+            finishPath(path)
+            return
+        }
+
+        val nextGate = gates.minByOrNull { gate ->
+            shortestPathDistance(origin.id, gate.id)
+        } ?: run {
+            finishPath(path)
+            return
+        }
+
+        path.block = nextGate
+        path.state = State.READY
+        path.waitingForEcuProtocol = false
+        refreshReceiveMatchers()
+    }
+
+    private fun shortestPathDistance(fromId: Int, targetId: Int): Int {
+        val distances = mutableMapOf(fromId to 0)
+        val pending = ArrayDeque<Int>()
+        pending.add(fromId)
+
+        while (pending.isNotEmpty()) {
+            val currentId = pending.removeFirst()
+            if (currentId == targetId) return distances.getValue(currentId)
+            val current = controller.blocks.find { it.id == currentId } ?: continue
+            controller.links
+                .filter { it.from == currentId }
+                .filterNot { link ->
+                    (current as? PathRouterBlockController)
+                        ?.disabledPathTargets
+                        ?.contains(link.to) == true
+                }
+                .forEach { link ->
+                    if (link.to !in distances) {
+                        distances[link.to] = distances.getValue(currentId) + 1
+                        pending.add(link.to)
+                    }
+                }
+        }
+
+        return Int.MAX_VALUE
     }
 
     private fun evaluateSignalMultiplexerPath(path: Path) {
@@ -1806,13 +1887,15 @@ class StateMachine(
             .any { isGate(it) }
 
     private fun failBlock(path: Path, reason: String) {
-        setBlockFailed(path.block, reason)
+        val failedBlock = path.block
+        setBlockFailed(failedBlock, reason)
 
-        if (hasGateAfter(path.block)) {
+        if (hasGateAfter(failedBlock)) {
             advance(path)
-            logDebug("ADVANCE to gate after failed block ${path.block.id} path=${path.id}")
+            logDebug("ADVANCE to gate after failed block ${failedBlock.id} path=${path.id}")
         } else {
-            finishPath(path)
+            propagateFailureToGates(path)
+            logDebug("PROPAGATE FAILURE from block ${failedBlock.id} toward gate path=${path.id}")
         }
     }
 
