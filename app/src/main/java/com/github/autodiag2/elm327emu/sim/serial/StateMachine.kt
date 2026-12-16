@@ -222,7 +222,7 @@ class StateMachine(
         }
 
         refreshEmulatorStateVariables(requireRunning = true)
-        if (!running) {
+        if (!running || !receiveEnabled) {
             return false
         }
         val matchers = receiveMatchers
@@ -761,7 +761,8 @@ class StateMachine(
 
                     while (
                         isActive &&
-                        running
+                        running &&
+                        isCurrentReceiveGenerationEnabled(receiveGeneration)
                     ) {
 
                         val chunk = sendQueue.receiveCatching().getOrNull() ?: break
