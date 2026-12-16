@@ -83,21 +83,27 @@ class StateMachine(
         data class Start(val receiveGeneration: Long) : Event()
         data class Stop(val executionGeneration: Long? = null) : Event()
         data class StopAndWait(val completion: CompletableDeferred<Unit>) : Event()
-        data object ModelChanged : Event()
+        data class ModelChanged(val receiveGeneration: Long) : Event()
         data class Receive(
             val bytes: ByteArray,
             val onOutput: ((ByteArray) -> Unit)?,
-            val executionGeneration: Long
+            val executionGeneration: Long,
+            val receiveGeneration: Long
         ) : Event()
         data class Timeout(
             val pathId: Int,
             val blockId: Int,
-            val waitGeneration: Long
+            val waitGeneration: Long,
+            val receiveGeneration: Long
         ) : Event()
-        data class Tick(val executionGeneration: Long) : Event()
+        data class Tick(
+            val executionGeneration: Long,
+            val receiveGeneration: Long
+        ) : Event()
         data class ClientConnection(
             val event: ClientEvent,
-            val executionGeneration: Long
+            val executionGeneration: Long,
+            val receiveGeneration: Long
         ) : Event()
     }
 
@@ -304,16 +310,32 @@ class StateMachine(
 
     fun onClientConnected(clientIdentifier: String) {
         synchronized(inputLock) {
-            if (running) {
-                events.trySend(Event.ClientConnection(ClientEvent.CONNECTED, executionGeneration))
+            synchronized(recvLock) {
+                if (running && receiveEnabled) {
+                    events.trySend(
+                        Event.ClientConnection(
+                            ClientEvent.CONNECTED,
+                            executionGeneration,
+                            recvGeneration
+                        )
+                    )
+                }
             }
         }
     }
 
     fun onClientDisconnected(clientIdentifier: String) {
         synchronized(inputLock) {
-            if (running) {
-                events.trySend(Event.ClientConnection(ClientEvent.DISCONNECTED, executionGeneration))
+            synchronized(recvLock) {
+                if (running && receiveEnabled) {
+                    events.trySend(
+                        Event.ClientConnection(
+                            ClientEvent.DISCONNECTED,
+                            executionGeneration,
+                            recvGeneration
+                        )
+                    )
+                }
             }
         }
     }
@@ -736,7 +758,8 @@ class StateMachine(
                                 Event.Receive(
                                     message,
                                     pendingOutput,
-                                    generation
+                                    generation,
+                                    receiveGeneration
                                 )
                             )
 
@@ -886,20 +909,26 @@ class StateMachine(
         }
     }
 
-    private fun startTickJob(generation: Long) {
+    private fun startTickJob(generation: Long, receiveGeneration: Long) {
         if (tickJob?.isActive == true) {
             return
         }
 
         tickJob = scope.launch {
-            while (isActive && running && generation == executionGeneration) {
+            while (
+                isActive &&
+                running &&
+                generation == executionGeneration &&
+                isCurrentReceiveGenerationEnabled(receiveGeneration)
+            ) {
                 delay(10L)
                 if (
                     running &&
                     generation == executionGeneration &&
+                    isCurrentReceiveGenerationEnabled(receiveGeneration) &&
                     tickPendingGeneration.compareAndSet(-1L, generation)
                 ) {
-                    if (events.trySend(Event.Tick(generation)).isFailure) {
+                    if (events.trySend(Event.Tick(generation, receiveGeneration)).isFailure) {
                         tickPendingGeneration.compareAndSet(generation, -1L)
                     }
                 }
@@ -908,9 +937,8 @@ class StateMachine(
     }
 
     fun customModelChanged() {
-        events.trySend(
-            Event.ModelChanged
-        )
+        val receiveGeneration = synchronized(recvLock) { recvGeneration }
+        events.trySend(Event.ModelChanged(receiveGeneration))
     }
 
     private fun processClientConnectionEvents() {
@@ -955,7 +983,11 @@ class StateMachine(
             try {
                 when (event) {
                     is Event.ClientConnection -> {
-                        if (running && event.executionGeneration == executionGeneration) {
+                        if (
+                            running &&
+                            event.executionGeneration == executionGeneration &&
+                            event.receiveGeneration == recvGeneration
+                        ) {
                             clientEventQueue.addLast(event.event)
                             processClientConnectionEvents()
                             handleTick()
@@ -978,12 +1010,18 @@ class StateMachine(
                         event.completion.complete(Unit)
                     }
 
-                    Event.ModelChanged -> {
-                        handleModelChanged()
+                    is Event.ModelChanged -> {
+                        if (running && event.receiveGeneration == recvGeneration) {
+                            handleModelChanged()
+                        }
                     }
 
                     is Event.Receive -> {
-                        if (running && event.executionGeneration == executionGeneration) {
+                        if (
+                            running &&
+                            event.executionGeneration == executionGeneration &&
+                            event.receiveGeneration == recvGeneration
+                        ) {
                             handleReceive(
                                 event.bytes,
                                 event.onOutput
@@ -992,16 +1030,22 @@ class StateMachine(
                     }
 
                     is Event.Timeout -> {
-                        handleTimeout(
-                            event.pathId,
-                            event.blockId,
-                            event.waitGeneration
-                        )
+                        if (running && event.receiveGeneration == recvGeneration) {
+                            handleTimeout(
+                                event.pathId,
+                                event.blockId,
+                                event.waitGeneration
+                            )
+                        }
                     }
 
                     is Event.Tick -> {
                         tickPendingGeneration.compareAndSet(event.executionGeneration, -1L)
-                        if (running && event.executionGeneration == executionGeneration) {
+                        if (
+                            running &&
+                            event.executionGeneration == executionGeneration &&
+                            event.receiveGeneration == recvGeneration
+                        ) {
                             handleTick()
                         }
                     }
@@ -1139,7 +1183,7 @@ class StateMachine(
 
         if (running) {
             startInputReader(generation, startReceiveGeneration)
-            startTickJob(generation)
+            startTickJob(generation, startReceiveGeneration)
             listener?.onRunStateChanged(true)
             handleTick()
         }
@@ -1424,7 +1468,8 @@ class StateMachine(
                                     Event.Timeout(
                                         path.id,
                                         block.id,
-                                        path.waitGeneration
+                                        path.waitGeneration,
+                                        path.receiveGeneration
                                     )
                                 )
                             }
