@@ -1294,8 +1294,7 @@ class StateMachine(
                     "block=${path.block.id}"
             )
 
-            path.state = State.FINISHED
-            logDebug("PATH FINISHED ${path.id}")
+            finishPath(path)
         }
 
         paths.removeAll {
