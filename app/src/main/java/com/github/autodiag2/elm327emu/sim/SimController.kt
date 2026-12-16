@@ -122,6 +122,10 @@ class Sim(
                 }
                 if (committed) customSerialScreen.onDataChanged()
             }
+            view.onPathRouterTargetToggle = { router, targetId ->
+                customSerialScreen.togglePathRouterPath(router, targetId)
+            }
+            view.isScriptBlockInactive = customSerialScreen::isBlockInactive
             view.getJson = {
                 customSerialScreen
                     .toJson()

@@ -998,6 +998,10 @@ class CustomView(
     }
 
     fun isBlockInactive(block: BlockController): Boolean {
+        if (pathRouterStateDirty) {
+            pathRouterState = calculatePathRouterGraphState()
+            pathRouterStateDirty = false
+        }
         if (block is ShadowBlockController) {
             if (block.parent is ControlsContainerBlockController) return false
             val target = model?.blocks?.find {

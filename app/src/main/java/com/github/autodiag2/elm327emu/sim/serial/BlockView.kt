@@ -794,6 +794,11 @@ open class BlockView(
         return router.pathButtonLabels[target.id] ?: (index + 1).toString()
     }
 
+    fun getPathRouterButtonLabel(index: Int): String {
+        val target = getPathRouterTargets().getOrNull(index) ?: return ""
+        return pathRouterButtonLabel(target, index)
+    }
+
     private fun pathRouterLabelPaint(): TextPaint = TextPaint(textPaint).apply {
         textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
     }

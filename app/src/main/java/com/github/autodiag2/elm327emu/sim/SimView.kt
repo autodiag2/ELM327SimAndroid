@@ -42,6 +42,7 @@ import com.github.autodiag2.elm327emu.sim.serial.CustomView
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.serial.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.PathRouterBlockController
 import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
 import java.util.Locale
@@ -78,6 +79,8 @@ class SimView(private val context: Context): FrameLayout(context) {
     public lateinit var onEcuRemoveByAddress: ((address: EcuAddress) -> Unit)
     public lateinit var onShowConnectedClients: (() -> Unit)
     public var onControlValueChanged: ((block: BlockController, value: Double, committed: Boolean) -> Unit) = { _, _, _ -> }
+    public var onPathRouterTargetToggle: ((router: PathRouterBlockController, targetId: Int) -> Boolean) = { _, _ -> false }
+    public var isScriptBlockInactive: ((block: BlockController) -> Boolean) = { false }
     // -- End Controller events --
 
     init {
@@ -202,31 +205,115 @@ class SimView(private val context: Context): FrameLayout(context) {
                 setText(R.string.sim_custom_serial_controls_empty)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             })
-            return
+        } else {
+            val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
+                resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            ) 2 else 1
+            controls.forEach { container ->
+                val group = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                group.addView(TextView(context).apply {
+                    text = container.name.ifBlank { getString(R.string.sim_custom_serial_controls_title) }
+                    textSize = 16f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setPadding(dp(8), dp(8), dp(8), dp(4))
+                })
+
+                val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+                val shadows = container.children.mapNotNull { childId ->
+                    blocks.find { it.id == childId } as? ShadowBlockController
+                }
+                shadows.chunked(columns).forEach { rowShadows ->
+                    val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+                    rowShadows.forEach { shadow ->
+                        row.addView(createControlCard(shadow), LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1f
+                        ).apply {
+                            setMargins(dp(4), dp(4), dp(4), dp(4))
+                        })
+                    }
+                    if (rowShadows.size < columns) {
+                        row.addView(View(context), LinearLayout.LayoutParams(
+                            0,
+                            1,
+                            (columns - rowShadows.size).toFloat()
+                        ))
+                    }
+                    grid.addView(row, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ))
+                }
+                group.addView(grid)
+                controlsArea.addView(group, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(12)
+                })
+            }
         }
+        refreshPathRouters(blocks)
+    }
 
-        val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
-            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        ) 2 else 1
-        controls.forEach { container ->
-            val group = LinearLayout(context).apply {
+    private fun refreshPathRouters(blocks: List<BlockController>) {
+        val title = findViewById<TextView>(R.id.custom_serial_path_routers_title)
+        val routerArea = findViewById<LinearLayout>(R.id.custom_serial_path_routers)
+        routerArea.removeAllViews()
+        val routers = blocks.filterIsInstance<PathRouterBlockController>().mapNotNull { router ->
+            val targets = router.view?.getPathRouterTargets().orEmpty()
+            router.takeIf { targets.isNotEmpty() }?.let { it to targets }
+        }
+        val visible = routers.isNotEmpty()
+        title.visibility = if (visible) View.VISIBLE else View.GONE
+        routerArea.visibility = if (visible) View.VISIBLE else View.GONE
+        routers.forEach { (router, targets) ->
+            val routerActive = !isScriptBlockInactive(router)
+            val card = CardView(context).apply {
+                radius = dp(8).toFloat()
+                cardElevation = 0f
+                useCompatPadding = false
+                preventCornerOverlap = false
+                alpha = if (routerActive) 1f else 0.45f
+                setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+            }
+            val content = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(8), dp(12), dp(12))
+                setBackgroundResource(R.drawable.border)
             }
-            group.addView(TextView(context).apply {
-                text = container.name.ifBlank { getString(R.string.sim_custom_serial_controls_title) }
-                textSize = 16f
+            content.addView(TextView(context).apply {
+                text = router.name
+                textSize = 15f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(dp(8), dp(8), dp(8), dp(4))
             })
-
-            val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            val shadows = container.children.mapNotNull { childId ->
-                blocks.find { it.id == childId } as? ShadowBlockController
-            }
-            shadows.chunked(columns).forEach { rowShadows ->
+            val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
+                resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            ) 2 else 1
+            targets.chunked(columns).forEachIndexed { rowIndex, rowTargets ->
                 val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-                rowShadows.forEach { shadow ->
-                    row.addView(createControlCard(shadow), LinearLayout.LayoutParams(
+                rowTargets.forEachIndexed { columnIndex, target ->
+                    val index = rowIndex * columns + columnIndex
+                    val label = router.view?.getPathRouterButtonLabel(index)
+                        ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
+                    val routeEnabled = target.id !in router.disabledPathTargets
+                    val button = ToggleButton(context).apply {
+                        textOn = label
+                        textOff = label
+                        isChecked = routeEnabled
+                        isEnabled = routerActive
+                        alpha = if (!routerActive) 0.45f else if (routeEnabled) 1f else 0.65f
+                        contentDescription = label
+                    }
+                    button.setOnCheckedChangeListener { _, _ ->
+                        if (!onPathRouterTargetToggle(router, target.id)) {
+                            button.isChecked = routeEnabled
+                        }
+                    }
+                    row.addView(button, LinearLayout.LayoutParams(
                         0,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         1f
@@ -234,24 +321,21 @@ class SimView(private val context: Context): FrameLayout(context) {
                         setMargins(dp(4), dp(4), dp(4), dp(4))
                     })
                 }
-                if (rowShadows.size < columns) {
+                if (rowTargets.size < columns) {
                     row.addView(View(context), LinearLayout.LayoutParams(
                         0,
                         1,
-                        (columns - rowShadows.size).toFloat()
+                        (columns - rowTargets.size).toFloat()
                     ))
                 }
-                grid.addView(row, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ))
+                content.addView(row)
             }
-            group.addView(grid)
-            controlsArea.addView(group, LinearLayout.LayoutParams(
+            card.addView(content)
+            routerArea.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = dp(12)
+                bottomMargin = dp(8)
             })
         }
     }
@@ -259,11 +343,13 @@ class SimView(private val context: Context): FrameLayout(context) {
     private fun createControlCard(shadow: ShadowBlockController): View {
         val target = shadow.resolveShadowTarget()
         val shadowView = shadow.view
+        val controlActive = target != null && !isScriptBlockInactive(target)
         val card = CardView(context).apply {
             radius = dp(8).toFloat()
             cardElevation = 0f
             useCompatPadding = false
             preventCornerOverlap = false
+            alpha = if (controlActive) 1f else 0.45f
             setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
         val content = LinearLayout(context).apply {
@@ -291,6 +377,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 if (shadowView?.hasBinaryControlsWidget() == true) {
                     val toggle = Switch(context).apply {
                         contentDescription = shadowView.controlsDisplayTitle()
+                        isEnabled = controlActive
                         isChecked = slider.signalValue >= 0.5
                     }
                     toggle.setOnCheckedChangeListener { _, checked ->
@@ -301,7 +388,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 } else {
                     val seekBar = SeekBar(context).apply {
                         max = 1000
-                        isEnabled = maximum > minimum
+                        isEnabled = controlActive && maximum > minimum
                         progress = if (maximum == minimum) 0 else
                             (((slider.signalValue - minimum) / (maximum - minimum)) * max).toInt().coerceIn(0, max)
                     }

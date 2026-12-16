@@ -1548,21 +1548,25 @@ class CustomController(
     fun togglePathRouterPath(
         router: BlockController,
         targetId: Int
-    ) {
-        if (feedbackIfRunning()) return
-        val pathRouter = router as? PathRouterBlockController ?: return
+    ): Boolean {
+        if (feedbackIfRunning()) return false
+        val pathRouter = router as? PathRouterBlockController ?: return false
         if (
             blocks.none { it === pathRouter } ||
             links.none { it.from == pathRouter.id && it.to == targetId }
         ) {
-            return
+            return false
         }
 
         if (!pathRouter.disabledPathTargets.add(targetId)) {
             pathRouter.disabledPathTargets.remove(targetId)
         }
         onDataChanged()
+        return true
     }
+
+    fun isBlockInactive(block: BlockController): Boolean =
+        view?.isBlockInactive(block) ?: false
 
     public fun onAddDelay() {
         addBlock(

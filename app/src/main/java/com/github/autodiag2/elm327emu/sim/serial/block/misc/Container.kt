@@ -46,44 +46,10 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
         content.optJSONArray("blocks")?.let { array -> for (i in 0 until array.length()) children.add(array.getInt(i)) }
         return ContainerBlockController(content.optString("name", ""), children, id = id)
     }
-    override fun edit(block: BlockController) { with(block as ContainerBlockController) {
-
-        val layout =
-            android.view.LayoutInflater
-                .from(view!!.context)
-                .inflate(
-                    R.layout.sim_customserial_edit_container,
-                    null
-                )
-
-        val input =
-            layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_container_name
-            )
-
-        input.setText(configurationInput("name", name))
-
-        android.app.AlertDialog.Builder(
-            view!!.context
-        )
-            .setTitle(
-                R.string.sim_custom_serial_script_container
-            )
-            .setView(layout)
-            .setPositiveButton(
-                android.R.string.ok
-            ) { _, _ ->
-                saveNameConfiguration(input)
-
-                onDataChanged()
-            }
-            .setNegativeButton(
-                android.R.string.cancel,
-                null
-            )
-            .show()
-    
-    } }
+    override fun edit(block: BlockController) = editContainerName(
+        block as ContainerBlockController,
+        R.string.sim_custom_serial_script_container
+    )
 }
 
 class ControlsContainerBlockController(
@@ -114,4 +80,28 @@ internal object ControlsContainerBlockBehavior : BlockControllerBehavior {
             id = id
         )
     }
+
+    override fun edit(block: BlockController) = editContainerName(
+        block as ControlsContainerBlockController,
+        R.string.sim_custom_serial_script_block_name_controls
+    )
+}
+
+private fun editContainerName(block: ContainerBlockController, titleResource: Int) {
+    val blockView = block.view ?: return
+    val context = blockView.context
+    val layout = android.view.LayoutInflater.from(context)
+        .inflate(R.layout.sim_customserial_edit_container, null)
+    val input = layout.findViewById<EditText>(R.id.sim_customserial_edit_container_name)
+    input.setText(block.configurationInput("name", block.name))
+
+    android.app.AlertDialog.Builder(context)
+        .setTitle(titleResource)
+        .setView(layout)
+        .setPositiveButton(android.R.string.ok) { _, _ ->
+            block.saveNameConfiguration(input)
+            block.onDataChanged()
+        }
+        .setNegativeButton(android.R.string.cancel, null)
+        .show()
 }
