@@ -854,6 +854,11 @@ class StateMachine(
         recvGeneration
     }
 
+    private fun isCurrentReceiveGenerationEnabled(generation: Long): Boolean =
+        synchronized(recvLock) {
+            receiveEnabled && recvGeneration == generation
+        }
+
     private fun clearReceiveQueue() {
         synchronized(recvLock) {
             recvQueue.clear()
@@ -958,7 +963,9 @@ class StateMachine(
                         }
                     }
                     is Event.Start -> {
-                        handleStart(event.receiveGeneration)
+                        if (isCurrentReceiveGenerationEnabled(event.receiveGeneration)) {
+                            handleStart(event.receiveGeneration)
+                        }
                     }
 
                     is Event.Stop -> {
@@ -1090,6 +1097,9 @@ class StateMachine(
     }
 
     private suspend fun handleStart(startReceiveGeneration: Long) {
+        if (!isCurrentReceiveGenerationEnabled(startReceiveGeneration)) {
+            return
+        }
         handleStop(listenerEvent = false)
         controller.onExecutionStarted()
 
@@ -1113,8 +1123,13 @@ class StateMachine(
         }
 
         val generation = synchronized(inputLock) {
-            running = true
-            executionGeneration
+            synchronized(recvLock) {
+                if (!receiveEnabled || recvGeneration != startReceiveGeneration) {
+                    return
+                }
+                running = true
+                executionGeneration
+            }
         }
 
         for (block in initialBlocks) {
@@ -1123,7 +1138,7 @@ class StateMachine(
         }
 
         if (running) {
-            startInputReader(generation, recvGeneration)
+            startInputReader(generation, startReceiveGeneration)
             startTickJob(generation)
             handleTick()
         }
