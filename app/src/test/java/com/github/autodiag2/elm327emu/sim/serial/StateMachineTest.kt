@@ -1741,6 +1741,21 @@ class StateMachineTest {
         assertEquals(BlockController.State.IDLE, afterContainer.state)
     }
 
+    @Test
+    fun notGateWithoutInputsFailsInsteadOfWaitingForever() = runBlocking {
+        host = TestHost()
+        val not = NotBlockController(id = 1401)
+        host.blocks.add(not)
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, not.state)
+        assertTrue(not.failureReason.orEmpty().isNotBlank())
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
