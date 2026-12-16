@@ -2860,13 +2860,15 @@ internal fun extractCanIsoTpSingleFramePayload(
             return
         }
 
+        val receiveBlock = path.block as? ReceiveBlockController
+        val restartOnTimeout = receiveBlock?.restartOnUnmatch == true
         appendLog(
             getString(
                 R.string.log_sim_custom_serial_script_timeout,
                 path.block.type,
                 path.block.id
             ),
-            LogLevel.ERROR
+            if (restartOnTimeout) LogLevel.WARNING else LogLevel.ERROR
         )
 
         logDebug(
@@ -2876,13 +2878,22 @@ internal fun extractCanIsoTpSingleFramePayload(
                 "timeout=${(path.block as? TimedBlockController)?.timeoutMs ?: 0}ms"
         )
 
-        failBlock(
-            path,
-            getString(
-                R.string.sim_custom_serial_script_failure_reason_timeout,
-                (path.block as? TimedBlockController)?.timeoutMs ?: 0
-            )
+        val timeoutReason = getString(
+            R.string.sim_custom_serial_script_failure_reason_timeout,
+            (path.block as? TimedBlockController)?.timeoutMs ?: 0
         )
+        if (restartOnTimeout && restartReceivePath(path)) {
+            if (hasGateAfter(receiveBlock)) {
+                failBlock(path, timeoutReason)
+            } else {
+                path.state = State.FINISHED
+                setBlockState(receiveBlock, BlockController.State.IN_PROGRESS)
+            }
+        } else if (!running) {
+            return
+        } else {
+            failBlock(path, timeoutReason)
+        }
 
         paths.removeAll {
             it.state == State.FINISHED
