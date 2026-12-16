@@ -13,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class StateMachineTest {
 
@@ -1519,6 +1521,124 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
     }
 
+    @Test
+    fun receiveBlockMatchesCrlfSplitAcrossInputChunks() = runBlocking {
+        host = TestHost()
+        val firstReceive = receiveBlock(id = 981, text = "PING\\r")
+        val firstSend = sendBlock(id = 982, text = "ONE")
+        val secondReceive = receiveBlock(id = 983, text = "NEXT\\r")
+        val secondSend = sendBlock(id = 984, text = "TWO")
+        host.blocks.addAll(listOf(firstReceive, firstSend, secondReceive, secondSend))
+        host.links.addAll(
+            listOf(
+                LinkController(firstReceive.id, firstSend.id),
+                LinkController(firstSend.id, secondReceive.id),
+                LinkController(secondReceive.id, secondSend.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { firstReceive.state == BlockController.State.IN_PROGRESS }
+
+        val firstChunk = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(firstChunk, firstChunk.size)
+        assertEquals("ONE", receiveReply())
+        awaitCondition { secondReceive.state == BlockController.State.IN_PROGRESS }
+
+        val secondChunk = "\\nNEXT\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(secondChunk, secondChunk.size)
+        assertEquals("TWO", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
+    @Test
+    fun staleReceiveEventFromPreviousRunIsIgnoredAfterImmediateRestart() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 991, text = "PING\\r")
+        val send = sendBlock(id = 992, text = "OK")
+        val holdLog = LogBlockController(text = "hold", id = 993)
+        host.blocks.addAll(listOf(receive, send, holdLog))
+        host.links.add(LinkController(receive.id, send.id))
+
+        val logEntered = CountDownLatch(1)
+        val releaseLog = CountDownLatch(1)
+        host.onStatus = { status ->
+            if (status.message == "hold" && logEntered.count > 0) {
+                logEntered.countDown()
+                check(releaseLog.await(5, TimeUnit.SECONDS))
+            }
+        }
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        assertTrue(logEntered.await(3, TimeUnit.SECONDS))
+        assertEquals(BlockController.State.IN_PROGRESS, receive.state)
+
+        stateMachine.stop()
+        stateMachine.start()
+        val staleInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(staleInput, staleInput.size)
+        delay(100)
+        releaseLog.countDown()
+
+        awaitCondition {
+            host.executionStarts == 2 &&
+                receive.state == BlockController.State.IN_PROGRESS
+        }
+        delay(100)
+
+        assertEquals(BlockController.State.IN_PROGRESS, receive.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        val currentInput = "PING\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(currentInput, currentInput.size)
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
+    @Test
+    fun staleClientConnectionEventFromPreviousRunIsIgnoredAfterImmediateRestart() = runBlocking {
+        host = TestHost()
+        val connected = ClientConnectedBlockController(timeoutMs = 0, id = 1001)
+        val send = sendBlock(id = 1002, text = "CONNECTED")
+        val holdLog = LogBlockController(text = "hold", id = 1003)
+        host.blocks.addAll(listOf(connected, send, holdLog))
+        host.links.add(LinkController(connected.id, send.id))
+
+        val logEntered = CountDownLatch(1)
+        val releaseLog = CountDownLatch(1)
+        host.onStatus = { status ->
+            if (status.message == "hold" && logEntered.count > 0) {
+                logEntered.countDown()
+                check(releaseLog.await(5, TimeUnit.SECONDS))
+            }
+        }
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        assertTrue(logEntered.await(3, TimeUnit.SECONDS))
+        assertEquals(BlockController.State.IN_PROGRESS, connected.state)
+
+        stateMachine.stop()
+        stateMachine.start()
+        stateMachine.onClientConnected("previous-run")
+        releaseLog.countDown()
+
+        awaitCondition {
+            host.executionStarts == 2 &&
+                connected.state == BlockController.State.IN_PROGRESS
+        }
+        delay(100)
+
+        assertEquals(BlockController.State.IN_PROGRESS, connected.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        stateMachine.onClientConnected("current-run")
+        assertEquals("CONNECTED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
@@ -1584,6 +1704,7 @@ class StateMachineTest {
         var applicationLogLevel = LogLevel.INFO
         data class Status(val title: String, val message: String, val details: String?, val level: LogLevel)
         val statuses = java.util.concurrent.CopyOnWriteArrayList<Status>()
+        var onStatus: ((Status) -> Unit)? = null
         var noExecutionEntryErrors = 0
         var executionStarts = 0
         var currentEol = "\r\n"
@@ -1624,7 +1745,9 @@ class StateMachineTest {
             details: String?,
             level: LogLevel
         ) {
-            statuses.add(Status(title, message, details, level))
+            val status = Status(title, message, details, level)
+            statuses.add(status)
+            onStatus?.invoke(status)
         }
 
         override fun resetBlockStates() {
