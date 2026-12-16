@@ -2207,6 +2207,41 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, container.state)
     }
 
+    @Test
+    fun unrelatedModelChangeDoesNotRestartAnActiveDelay() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2801)
+        val delayBlock = DelayBlockController(timeoutMs = 700, id = 2802)
+        val send = sendBlock(id = 2803, text = "DONE")
+        host.blocks.addAll(listOf(start, delayBlock, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, delayBlock.id),
+                LinkController(delayBlock.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { delayBlock.state == BlockController.State.IN_PROGRESS }
+
+        delay(350)
+        val changeTime = System.nanoTime()
+        stateMachine.customModelChanged()
+        delay(100)
+
+        assertEquals(BlockController.State.IN_PROGRESS, delayBlock.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        assertEquals("DONE", receiveReply())
+        val elapsedAfterChangeMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - changeTime)
+        assertTrue(
+            "An unrelated model change restarted the delay: ${elapsedAfterChangeMs}ms",
+            elapsedAfterChangeMs < 550
+        )
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
