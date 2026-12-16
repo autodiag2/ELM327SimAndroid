@@ -2557,6 +2557,8 @@ class StateMachine(
                     blockId
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logDebug("EXEC $blockType($blockId) EXCEPTION(${e.message})")
             val reason = (e as? SignalMergeException)?.issue?.let {
