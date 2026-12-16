@@ -1909,6 +1909,31 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, send.state)
     }
 
+    @Test
+    fun removedSimulatorJsonFieldsDoNotRemainAsStaleVariables() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 2001, text = "MATCH\\r")
+        host.blocks.add(receive)
+
+        val simulatorState = java.util.concurrent.atomic.AtomicReference(
+            """{"schema":"autodiag/sim/any","version":1,"content":{"ignition":true,"transient":123,"elm327":{"protocol":6,"spaces":false,"headers":false}}}"""
+        )
+        stateMachine = StateMachine(host, simulatorStateProvider = { simulatorState.get() })
+        stateMachine.start()
+        awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
+
+        assertEquals(123, stateMachine.getVariablesSnapshot()["sim_transient"])
+
+        simulatorState.set(
+            """{"schema":"autodiag/sim/any","version":1,"content":{"ignition":true,"elm327":{"protocol":6,"spaces":false,"headers":false}}}"""
+        )
+        val unmatched = "OTHER\\r".toByteArray(Charsets.ISO_8859_1)
+        assertFalse(stateMachine.canHandle(unmatched, unmatched.size))
+
+        assertFalse(stateMachine.getVariablesSnapshot().containsKey("sim_transient"))
+        stateMachine.stopAndWait()
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
