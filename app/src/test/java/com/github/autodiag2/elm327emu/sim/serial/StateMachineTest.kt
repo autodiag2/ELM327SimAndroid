@@ -1883,7 +1883,7 @@ class StateMachineTest {
     }
 
     @Test
-    fun blockedReceiveReturnsWhenExecutionStopsAndDoesNotStealNextRunOutput() = runBlocking {
+    fun blockedReceiveReturnsWhenExecutionStops() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 1901)
         val delayBlock = DelayBlockController(timeoutMs = 5000, id = 1902)
@@ -1912,13 +1912,48 @@ class StateMachineTest {
         delay(50)
         stateMachine.stopAndWait()
 
+        val result = withTimeout(1000) { pendingReceive.await() }
+        assertEquals("A stopped execution must wake a blocking receive", 0, result)
+    }
+
+    @Test
+    fun blockedReceiveFromPreviousRunDoesNotConsumeRestartOutput() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1911)
+        val delayBlock = DelayBlockController(timeoutMs = 5000, id = 1912)
+        val send = sendBlock(id = 1913, text = "NEXT RUN")
+        host.blocks.addAll(listOf(start, delayBlock, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, delayBlock.id),
+                LinkController(delayBlock.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition { delayBlock.state == BlockController.State.IN_PROGRESS }
+
+        val receiveStarted = CountDownLatch(1)
+        val pendingReceive = async(Dispatchers.IO) {
+            receiveStarted.countDown()
+            stateMachine.recv(ByteArray(64), 0)
+        }
+        assertTrue(receiveStarted.await(1, TimeUnit.SECONDS))
+        delay(50)
+        stateMachine.stopAndWait()
         assertEquals(0, withTimeout(1000) { pendingReceive.await() })
 
         delayBlock.timeoutMs = 0
         stateMachine.start()
-        assertEquals("NEXT RUN", receiveReply())
-        awaitCondition { !stateMachine.isRunning() }
-        assertEquals(BlockController.State.SUCCESS, send.state)
+        awaitCondition { send.state == BlockController.State.SUCCESS && !stateMachine.isRunning() }
+
+        val buffer = ByteArray(64)
+        val size = withContext(Dispatchers.IO) {
+            stateMachine.recv(buffer, 1000)
+        }
+        assertTrue("Expected a reply from the new execution", size > 0)
+        assertEquals("NEXT RUN", String(buffer, 0, size, Charsets.ISO_8859_1))
     }
 
     @Test
