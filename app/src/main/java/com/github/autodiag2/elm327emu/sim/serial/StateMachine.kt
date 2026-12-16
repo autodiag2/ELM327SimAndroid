@@ -2882,15 +2882,17 @@ internal fun extractCanIsoTpSingleFramePayload(
             R.string.sim_custom_serial_script_failure_reason_timeout,
             (path.block as? TimedBlockController)?.timeoutMs ?: 0
         )
-        if (restartOnTimeout && restartReceivePath(path)) {
-            if (hasGateAfter(receiveBlock)) {
+        if (restartOnTimeout && receiveBlock != null) {
+            if (restartReceivePath(path)) {
+                if (hasGateAfter(receiveBlock)) {
+                    failBlock(path, timeoutReason)
+                } else {
+                    path.state = State.FINISHED
+                    setBlockState(receiveBlock, BlockController.State.IN_PROGRESS)
+                }
+            } else if (running) {
                 failBlock(path, timeoutReason)
-            } else {
-                path.state = State.FINISHED
-                setBlockState(receiveBlock, BlockController.State.IN_PROGRESS)
             }
-        } else if (!running) {
-            return
         } else {
             failBlock(path, timeoutReason)
         }
