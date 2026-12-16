@@ -281,29 +281,10 @@ class StateMachine(
             return true
         }
 
-        if (
-            bytes.size >= 2 &&
+        return bytes.size >= 2 &&
             bytes[bytes.lastIndex] == '\n'.code.toByte() &&
             bytes[bytes.lastIndex - 1] == '\r'.code.toByte() &&
             receive.recvMatches(bytes.copyOf(bytes.size - 1), expectedText)
-        ) {
-            return true
-        }
-
-        if (receive.match.equals("exact", ignoreCase = true)) {
-            val alternateExpected = when {
-                receive.interpretEscapes && expectedText.endsWith("\\r\\n") ->
-                    expectedText.dropLast(2)
-                expectedText.endsWith("\r\n") ->
-                    expectedText.dropLast(1)
-                else -> null
-            }
-            if (alternateExpected != null) {
-                return receive.recvMatches(bytes, alternateExpected)
-            }
-        }
-
-        return false
     }
 
     private fun refreshReceiveMatchers() {
