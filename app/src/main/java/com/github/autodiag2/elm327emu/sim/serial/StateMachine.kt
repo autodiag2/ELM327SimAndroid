@@ -1642,6 +1642,7 @@ class StateMachine(
             logDebug("ADVANCE to gate after failed block ${path.block.id} path=${path.id}")
         } else {
             path.state = State.FINISHED
+            refreshReceiveMatchers()
             logDebug("PATH FINISHED ${path.id}")
         }
     }
@@ -2914,6 +2915,7 @@ internal fun extractCanIsoTpSingleFramePayload(
 
         if (eligibleBlocks.isEmpty()) {
             path.state = State.FINISHED
+            refreshReceiveMatchers()
             logDebug(
                 "PATH FINISHED after failed block $fromId path=${path.id}"
             )
@@ -2936,6 +2938,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                 )
 
                 path.state = State.FINISHED
+                refreshReceiveMatchers()
                 if (firstBlock is SignalMultiplexerBlockController) {
                     evaluateSignalMultiplexerPath(existingPath)
                 } else {
