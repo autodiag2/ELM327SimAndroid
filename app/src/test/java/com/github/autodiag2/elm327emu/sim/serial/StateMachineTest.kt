@@ -2296,6 +2296,45 @@ class StateMachineTest {
         )
     }
 
+    @Test
+    fun parentContainerStateChangesAreReportedAfterChildCompletion() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 3101)
+        val container = ContainerBlockController(children = mutableListOf(3103), id = 3102)
+        val child = LogBlockController(text = "child", parent = container, id = 3103)
+        val afterContainer = sendBlock(id = 3104, text = "DONE")
+        host.blocks.addAll(listOf(start, container, child, afterContainer))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(container.id, afterContainer.id)
+            )
+        )
+
+        val containerStates = java.util.concurrent.CopyOnWriteArrayList<BlockController.State>()
+        val listener = object : StateMachine.Listener {
+            override fun onBlockStateChanged(
+                block: BlockController,
+                state: BlockController.State
+            ) {
+                if (block.id == container.id) {
+                    containerStates.add(state)
+                }
+            }
+
+            override fun onRunStateChanged(newState: Boolean) = Unit
+        }
+
+        stateMachine = StateMachine(host, listener)
+        stateMachine.start()
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertTrue(containerStates.contains(BlockController.State.IN_PROGRESS))
+        assertTrue(containerStates.contains(BlockController.State.SUCCESS))
+        assertEquals(BlockController.State.SUCCESS, container.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
