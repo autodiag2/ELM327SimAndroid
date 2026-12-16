@@ -3,6 +3,9 @@ package com.github.autodiag2.elm327emu.sim.serial
 import com.github.autodiag2.elm327emu.log.LogLevel
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -16,6 +19,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SerialExpressionEngineAdditionalTest {
+
+    @Test
+    fun evaluateDoubleWithInputDoesNotLeakInputAcrossConcurrentEvaluations() {
+        val engine = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+        val workers = Executors.newFixedThreadPool(4)
+        val start = CountDownLatch(1)
+        try {
+            val results = (0 until 4).map { worker ->
+                workers.submit<Boolean> {
+                    assertTrue(start.await(2, TimeUnit.SECONDS))
+                    repeat(10000) { iteration ->
+                        val input = worker * 10000.0 + iteration
+                        val result = engine.evaluateDoubleWithInput("\$input", input)
+                        if (result != input) {
+                            return@submit false
+                        }
+                    }
+                    true
+                }
+            }
+
+            start.countDown()
+            results.forEach {
+                assertTrue(it.get(10, TimeUnit.SECONDS))
+            }
+        } finally {
+            workers.shutdownNow()
+        }
+    }
 
     @Test
     fun appliesArithmeticPrecedenceAndRightAssociativeExponentiation() {
