@@ -71,7 +71,9 @@ class StateMachine(
         var outputHandler: ((ByteArray) -> Unit)? = null,
         var requestAddressContext: EcuRequestAddressContext? = null,
         var waitingForEcuProtocol: Boolean = false,
-        var vehicleCommandRequests: List<String>? = null
+        var vehicleCommandRequests: List<String>? = null,
+        var waitTimeoutMs: Int? = null,
+        var waitHasIncomingLink: Boolean? = null
     )
 
     private data class VehicleCommandReceiveMatch(
@@ -1427,17 +1429,25 @@ class StateMachine(
                 State.WAIT -> {
                     when (block) {
                         is DelayBlockController -> {
-                            refreshWaitDeadline(path, now + block.timeoutMs)
+                            if (path.waitTimeoutMs != block.timeoutMs) {
+                                refreshWaitDeadline(path, deadlineAfter(block.timeoutMs))
+                            }
                         }
                         is ReceiveBlockBaseController -> {
-                            refreshWaitDeadline(
-                                path,
-                                if (hasIncomingLink(block)) {
-                                    now + block.timeoutMs
-                                } else {
-                                    Long.MAX_VALUE
-                                }
-                            )
+                            val hasIncoming = hasIncomingLink(block)
+                            if (
+                                path.waitTimeoutMs != block.timeoutMs ||
+                                path.waitHasIncomingLink != hasIncoming
+                            ) {
+                                refreshWaitDeadline(
+                                    path,
+                                    if (hasIncoming) {
+                                        deadlineAfter(block.timeoutMs)
+                                    } else {
+                                        Long.MAX_VALUE
+                                    }
+                                )
+                            }
                         }
                         is EcuContainerBlockController -> {
                             if (path.waitingForEcuProtocol) {
@@ -1822,6 +1832,8 @@ class StateMachine(
         path.waitGeneration++
         path.wakeTime = wakeTime
         path.state = State.WAIT
+        path.waitTimeoutMs = (path.block as? TimedBlockController)?.timeoutMs
+        path.waitHasIncomingLink = (path.block as? ReceiveBlockBaseController)?.let(::hasIncomingLink)
         if (path.block is ReceiveBlockBaseController) {
             refreshReceiveMatchers()
         }
@@ -1830,6 +1842,8 @@ class StateMachine(
     private fun refreshWaitDeadline(path: Path, wakeTime: Long) {
         path.waitGeneration++
         path.wakeTime = wakeTime
+        path.waitTimeoutMs = (path.block as? TimedBlockController)?.timeoutMs
+        path.waitHasIncomingLink = (path.block as? ReceiveBlockBaseController)?.let(::hasIncomingLink)
     }
 
     fun appendLogToPanel(text: String, level: LogLevel) {
@@ -3071,7 +3085,9 @@ internal fun extractCanIsoTpSingleFramePayload(
                 waitGeneration = 1L,
                 wakeTime = wakeTime,
                 outputHandler = path.outputHandler,
-                requestAddressContext = null
+                requestAddressContext = null,
+                waitTimeoutMs = receive.timeoutMs,
+                waitHasIncomingLink = hasIncomingLink(receive)
             )
         )
         logDebug("RESTART RECV ${receive.id} after unmatch/timeout")
