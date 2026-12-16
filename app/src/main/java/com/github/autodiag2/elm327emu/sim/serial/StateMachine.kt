@@ -188,6 +188,7 @@ class StateMachine(
 
         refreshEmulatorStateVariables()
         val matchers = receiveMatchers
+        var hasInvalidMatcher = false
         var index = 0
         var start = 0
 
@@ -217,7 +218,9 @@ class StateMachine(
                                     expressionEngine.interpolate(matcher.text)
                                 )
                         }
-                    } catch (_: Exception) {
+                    } catch (error: Exception) {
+                        logDebug("Cannot evaluate receive matcher ${matcher.id}: ${error.message}")
+                        hasInvalidMatcher = true
                         false
                     }
                 }) {
@@ -228,7 +231,7 @@ class StateMachine(
             index = end
         }
 
-        return false
+        return hasInvalidMatcher
     }
 
     private fun receiveMatches(
