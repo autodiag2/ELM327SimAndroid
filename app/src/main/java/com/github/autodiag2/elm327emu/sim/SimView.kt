@@ -200,12 +200,17 @@ class SimView(private val context: Context): FrameLayout(context) {
         val controlsArea = findViewById<LinearLayout>(R.id.custom_serial_controls)
         controlsArea.removeAllViews()
         val controls = blocks.filterIsInstance<ControlsContainerBlockController>()
-        if (controls.isEmpty()) {
+        val hasConfiguredPathRouters = blocks.filterIsInstance<PathRouterBlockController>()
+            .any { it.view?.getPathRouterTargets()?.isNotEmpty() == true }
+        if (controls.isEmpty() && !hasConfiguredPathRouters) {
             controlsArea.addView(TextView(context).apply {
                 setText(R.string.sim_custom_serial_controls_empty)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             })
-        } else {
+            return
+        }
+
+        if (controls.isNotEmpty()) {
             val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
                 resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             ) 2 else 1
@@ -256,20 +261,21 @@ class SimView(private val context: Context): FrameLayout(context) {
                 })
             }
         }
-        refreshPathRouters(blocks)
+        refreshPathRouters(blocks, controlsArea)
     }
 
-    private fun refreshPathRouters(blocks: List<BlockController>) {
-        val title = findViewById<TextView>(R.id.custom_serial_path_routers_title)
-        val routerArea = findViewById<LinearLayout>(R.id.custom_serial_path_routers)
-        routerArea.removeAllViews()
+    private fun refreshPathRouters(blocks: List<BlockController>, controlsArea: LinearLayout) {
+        val controlsRouterIds = blocks.filterIsInstance<ControlsContainerBlockController>()
+            .flatMap { container -> container.children }
+            .mapNotNull { childId ->
+                (blocks.find { it.id == childId } as? ShadowBlockController)
+                    ?.resolveShadowTarget()?.id
+            }
+            .toSet()
         val routers = blocks.filterIsInstance<PathRouterBlockController>().mapNotNull { router ->
             val targets = router.view?.getPathRouterTargets().orEmpty()
-            router.takeIf { targets.isNotEmpty() }?.let { it to targets }
+            router.takeIf { targets.isNotEmpty() && it.id !in controlsRouterIds }?.let { it to targets }
         }
-        val visible = routers.isNotEmpty()
-        title.visibility = if (visible) View.VISIBLE else View.GONE
-        routerArea.visibility = if (visible) View.VISIBLE else View.GONE
         routers.forEach { (router, targets) ->
             val routerActive = !isScriptBlockInactive(router)
             val card = CardView(context).apply {
@@ -290,48 +296,9 @@ class SimView(private val context: Context): FrameLayout(context) {
                 textSize = 15f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             })
-            val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
-                resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            ) 2 else 1
-            targets.chunked(columns).forEachIndexed { rowIndex, rowTargets ->
-                val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-                rowTargets.forEachIndexed { columnIndex, target ->
-                    val index = rowIndex * columns + columnIndex
-                    val label = router.view?.getPathRouterButtonLabel(index)
-                        ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
-                    val routeEnabled = target.id !in router.disabledPathTargets
-                    val button = ToggleButton(context).apply {
-                        textOn = label
-                        textOff = label
-                        isChecked = routeEnabled
-                        isEnabled = routerActive
-                        alpha = if (!routerActive) 0.45f else if (routeEnabled) 1f else 0.65f
-                        contentDescription = label
-                    }
-                    button.setOnCheckedChangeListener { _, _ ->
-                        if (!onPathRouterTargetToggle(router, target.id)) {
-                            button.isChecked = routeEnabled
-                        }
-                    }
-                    row.addView(button, LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1f
-                    ).apply {
-                        setMargins(dp(4), dp(4), dp(4), dp(4))
-                    })
-                }
-                if (rowTargets.size < columns) {
-                    row.addView(View(context), LinearLayout.LayoutParams(
-                        0,
-                        1,
-                        (columns - rowTargets.size).toFloat()
-                    ))
-                }
-                content.addView(row)
-            }
+            appendPathRouterControls(content, router, routerActive, targets)
             card.addView(content)
-            routerArea.addView(card, LinearLayout.LayoutParams(
+            controlsArea.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
@@ -369,7 +336,14 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
         if (details.text.isNotBlank()) content.addView(details)
 
-        if (target != null && target.hasSignalSlider()) {
+        if (target is PathRouterBlockController) {
+            appendPathRouterControls(
+                content,
+                target,
+                controlActive,
+                target.view?.getPathRouterTargets().orEmpty()
+            )
+        } else if (target != null && target.hasSignalSlider()) {
             val minimum = target.getSignalMin()
             val maximum = target.getSignalMax()
             val slider = target as? com.github.autodiag2.elm327emu.sim.serial.SignalSliderController
@@ -412,6 +386,54 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
         card.addView(content)
         return card
+    }
+
+    private fun appendPathRouterControls(
+        content: LinearLayout,
+        router: PathRouterBlockController,
+        routerActive: Boolean,
+        targets: List<BlockController>
+    ) {
+        val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) 2 else 1
+        targets.chunked(columns).forEachIndexed { rowIndex, rowTargets ->
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            rowTargets.forEachIndexed { columnIndex, target ->
+                val index = rowIndex * columns + columnIndex
+                val label = router.view?.getPathRouterButtonLabel(index)
+                    ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
+                val routeEnabled = target.id !in router.disabledPathTargets
+                val button = ToggleButton(context).apply {
+                    textOn = label
+                    textOff = label
+                    isChecked = routeEnabled
+                    isEnabled = routerActive
+                    alpha = if (!routerActive) 0.45f else if (routeEnabled) 1f else 0.65f
+                    contentDescription = label
+                }
+                button.setOnCheckedChangeListener { _, _ ->
+                    if (!onPathRouterTargetToggle(router, target.id)) {
+                        button.isChecked = routeEnabled
+                    }
+                }
+                row.addView(button, LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                })
+            }
+            if (rowTargets.size < columns) {
+                row.addView(View(context), LinearLayout.LayoutParams(
+                    0,
+                    1,
+                    (columns - rowTargets.size).toFloat()
+                ))
+            }
+            content.addView(row)
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
