@@ -1357,6 +1357,158 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, join.state)
     }
 
+    @Test
+    fun inputReaderDoesNotRetainCancelledWorkerAcrossRestart() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 931, text = "PING\\r")
+        val send = sendBlock(id = 932, text = "OK")
+        host.blocks.addAll(listOf(receive, send))
+        host.links.add(LinkController(receive.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            host.executionStarts == 1 &&
+                receive.state == BlockController.State.IN_PROGRESS
+        }
+
+        stateMachine.stopAndWait()
+        stateMachine.start()
+        awaitCondition {
+            host.executionStarts == 2 &&
+                receive.state == BlockController.State.IN_PROGRESS
+        }
+
+        val firstChunk = "PI".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(firstChunk, firstChunk.size)
+        delay(50)
+
+        val secondChunk = "NG\\r".toByteArray(Charsets.ISO_8859_1)
+        stateMachine.send(secondChunk, secondChunk.size)
+
+        assertEquals("OK", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
+    @Test
+    fun repeatedModelChangesDoNotCreateAdditionalTickLoops() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 941)
+        val loop = LogBlockController(name = "Loop", text = "loop", id = 942)
+        host.blocks.addAll(listOf(start, loop))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, loop.id),
+                LinkController(loop.id, loop.id)
+            )
+        )
+
+        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 200)
+        stateMachine.start()
+        repeat(8) {
+            stateMachine.customModelChanged()
+        }
+
+        delay(450)
+
+        assertTrue(stateMachine.isRunning())
+        assertEquals(0, host.statuses.count { it.level == LogLevel.ERROR })
+    }
+
+    @Test
+    fun staleTimeoutMustMatchBlockAndWaitGeneration() {
+        host = TestHost()
+        val first = receiveBlock(id = 951, text = "FIRST\\r")
+        val second = receiveBlock(id = 952, text = "SECOND\\r")
+        host.blocks.addAll(listOf(first, second))
+        stateMachine = StateMachine(host)
+
+        val path = StateMachine.Path(
+            id = 1,
+            origin = first,
+            block = first,
+            state = StateMachine.State.WAIT,
+            waitGeneration = 4L
+        )
+
+        assertTrue(stateMachine.isCurrentTimeout(path, first.id, 4L))
+        assertFalse(stateMachine.isCurrentTimeout(path, second.id, 4L))
+
+        path.block = second
+        assertFalse(stateMachine.isCurrentTimeout(path, first.id, 4L))
+        assertFalse(stateMachine.isCurrentTimeout(path, second.id, 4L))
+
+        path.waitGeneration = 5L
+        assertTrue(stateMachine.isCurrentTimeout(path, second.id, 5L))
+
+        path.state = StateMachine.State.READY
+        assertFalse(stateMachine.isCurrentTimeout(path, second.id, 5L))
+    }
+
+    @Test
+    fun connectionEventsReceivedWhileStoppedAreIgnored() = runBlocking {
+        host = TestHost()
+        val connected = ClientConnectedBlockController(timeoutMs = 0, id = 961)
+        val send = sendBlock(id = 962, text = "CONNECTED")
+        host.blocks.addAll(listOf(connected, send))
+        host.links.add(LinkController(connected.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.onClientConnected("inactive")
+        stateMachine.start()
+
+        awaitCondition {
+            connected.state == BlockController.State.IN_PROGRESS ||
+                connected.state == BlockController.State.SUCCESS
+        }
+        assertEquals(BlockController.State.IN_PROGRESS, connected.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        stateMachine.onClientConnected("active")
+        assertEquals("CONNECTED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
+    @Test
+    fun pendingConnectionEventsAreClearedWhenExecutionStops() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 971)
+        val delayBlock = DelayBlockController(timeoutMs = 100, id = 972)
+        val connected = ClientConnectedBlockController(timeoutMs = 0, id = 973)
+        val send = sendBlock(id = 974, text = "CONNECTED")
+        host.blocks.addAll(listOf(start, delayBlock, connected, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, delayBlock.id),
+                LinkController(delayBlock.id, connected.id),
+                LinkController(connected.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            host.executionStarts == 1 &&
+                delayBlock.state == BlockController.State.IN_PROGRESS
+        }
+        stateMachine.onClientConnected("pending")
+        stateMachine.stopAndWait()
+
+        stateMachine.start()
+        awaitCondition { host.executionStarts == 2 }
+        awaitCondition {
+            connected.state == BlockController.State.IN_PROGRESS ||
+                connected.state == BlockController.State.SUCCESS
+        }
+
+        assertEquals(BlockController.State.IN_PROGRESS, connected.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+
+        stateMachine.onClientConnected("current")
+        assertEquals("CONNECTED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
