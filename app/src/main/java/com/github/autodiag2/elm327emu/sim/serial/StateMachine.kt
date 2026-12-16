@@ -1756,6 +1756,7 @@ class StateMachine(
         stopExecutionWorkers()
         paths.clear()
         refreshReceiveMatchers()
+        listener?.onRunStateChanged(running)
         controller.appendLog(message, LogLevel.ERROR)
         controller.onExecutionStatus(title, message, details, LogLevel.ERROR)
         listener?.onExecutionFailure(block)
