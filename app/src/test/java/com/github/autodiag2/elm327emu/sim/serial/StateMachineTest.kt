@@ -1801,6 +1801,40 @@ class StateMachineTest {
         assertTrue(receive.failureReason.orEmpty().isNotBlank())
     }
 
+    @Test
+    fun delayedStateLoopDoesNotAccumulateTickEvents() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1701)
+        val loop = LogBlockController(text = "loop", id = 1702)
+        host.blocks.addAll(listOf(start, loop))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, loop.id),
+                LinkController(loop.id, loop.id)
+            )
+        )
+
+        val logEntered = CountDownLatch(1)
+        val releaseLog = CountDownLatch(1)
+        host.onStatus = { status ->
+            if (status.message == "loop" && logEntered.count > 0) {
+                logEntered.countDown()
+                check(releaseLog.await(5, TimeUnit.SECONDS))
+            }
+        }
+
+        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 150)
+        stateMachine.start()
+        assertTrue(logEntered.await(3, TimeUnit.SECONDS))
+
+        delay(2200)
+        releaseLog.countDown()
+        delay(250)
+
+        assertTrue(stateMachine.isRunning())
+        assertEquals(0, host.statuses.count { it.level == LogLevel.ERROR })
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
