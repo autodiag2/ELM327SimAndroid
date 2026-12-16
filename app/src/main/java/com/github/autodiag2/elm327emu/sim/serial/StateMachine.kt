@@ -84,15 +84,19 @@ class StateMachine(
         data object ModelChanged : Event()
         data class Receive(
             val bytes: ByteArray,
-            val onOutput: ((ByteArray) -> Unit)?
+            val onOutput: ((ByteArray) -> Unit)?,
+            val executionGeneration: Long
         ) : Event()
         data class Timeout(
             val pathId: Int,
             val blockId: Int,
             val waitGeneration: Long
         ) : Event()
-        data object Tick : Event()
-        data class ClientConnection(val event: ClientEvent) : Event()
+        data class Tick(val executionGeneration: Long) : Event()
+        data class ClientConnection(
+            val event: ClientEvent,
+            val executionGeneration: Long
+        ) : Event()
     }
 
     interface Listener {
@@ -174,6 +178,9 @@ class StateMachine(
     @Volatile
     private var running = false
 
+    @Volatile
+    private var executionGeneration = 0L
+
     fun canHandle(buffer: ByteArray, size: Int): Boolean {
         if (!running || size <= 0 || size > buffer.size) {
             return false
@@ -253,14 +260,18 @@ class StateMachine(
     }
 
     fun onClientConnected(clientIdentifier: String) {
-        if (running) {
-            events.trySend(Event.ClientConnection(ClientEvent.CONNECTED))
+        synchronized(inputLock) {
+            if (running) {
+                events.trySend(Event.ClientConnection(ClientEvent.CONNECTED, executionGeneration))
+            }
         }
     }
 
     fun onClientDisconnected(clientIdentifier: String) {
-        if (running) {
-            events.trySend(Event.ClientConnection(ClientEvent.DISCONNECTED))
+        synchronized(inputLock) {
+            if (running) {
+                events.trySend(Event.ClientConnection(ClientEvent.DISCONNECTED, executionGeneration))
+            }
         }
     }
     private fun findPath(blockAny: Any): Path? {
@@ -595,7 +606,7 @@ class StateMachine(
         }
     }
 
-    private suspend fun startInputReader() {
+    private suspend fun startInputReader(generation: Long) {
         inputJob?.cancelAndJoin()
 
         inputJob =
@@ -605,6 +616,7 @@ class StateMachine(
                         ByteArrayOutputStream()
 
                     var pendingOutput: ((ByteArray) -> Unit)? = null
+                    var skipLeadingLineFeed = false
 
                     while (
                         isActive &&
@@ -614,20 +626,28 @@ class StateMachine(
                         val chunk = sendQueue.receiveCatching().getOrNull() ?: break
                         if (!running) break
 
-                        if (chunk.bytes.isEmpty()) {
+                        var chunkBytes = chunk.bytes
+                        if (skipLeadingLineFeed) {
+                            skipLeadingLineFeed = false
+                            if (chunkBytes.firstOrNull() == '\n'.code.toByte()) {
+                                chunkBytes = chunkBytes.copyOfRange(1, chunkBytes.size)
+                            }
+                        }
+
+                        if (chunkBytes.isEmpty()) {
                             continue
                         }
 
                         logDebug(
-                            "received ${chunk.bytes.size} bytes: " +
-                                chunk.bytes.toDebugString()
+                            "received ${chunkBytes.size} bytes: " +
+                                chunkBytes.toDebugString()
                         )
 
                         if (pending.size() == 0) {
                             pendingOutput = chunk.onOutput
                         }
 
-                        pending.write(chunk.bytes)
+                        pending.write(chunkBytes)
 
                         while (true) {
                             val data =
@@ -656,7 +676,8 @@ class StateMachine(
                             events.send(
                                 Event.Receive(
                                     message,
-                                    pendingOutput
+                                    pendingOutput,
+                                    generation
                                 )
                             )
 
@@ -671,6 +692,8 @@ class StateMachine(
                                 pendingOutput = chunk.onOutput
                             } else {
                                 pendingOutput = null
+                                skipLeadingLineFeed =
+                                    data[end - 1] == '\r'.code.toByte()
                             }
                         }
                     }
@@ -689,7 +712,6 @@ class StateMachine(
                 }
             }
     }
-
     private fun findReceiveDelimiter(
         data: ByteArray
     ): Int {
@@ -764,6 +786,7 @@ class StateMachine(
     private suspend fun stopExecutionWorkers() {
         synchronized(inputLock) {
             running = false
+            executionGeneration++
         }
         tickJob?.cancelAndJoin()
         tickJob = null
@@ -774,16 +797,16 @@ class StateMachine(
         }
     }
 
-    private fun startTickJob() {
+    private fun startTickJob(generation: Long) {
         if (tickJob?.isActive == true) {
             return
         }
 
         tickJob = scope.launch {
-            while (isActive && running) {
+            while (isActive && running && generation == executionGeneration) {
                 delay(10L)
-                if (running) {
-                    events.trySend(Event.Tick)
+                if (running && generation == executionGeneration) {
+                    events.trySend(Event.Tick(generation))
                 }
             }
         }
@@ -835,7 +858,7 @@ class StateMachine(
         for (event in events) {
             when (event) {
                 is Event.ClientConnection -> {
-                    if (running) {
+                    if (running && event.executionGeneration == executionGeneration) {
                         clientEventQueue.addLast(event.event)
                         processClientConnectionEvents()
                         handleTick()
@@ -859,10 +882,12 @@ class StateMachine(
                 }
 
                 is Event.Receive -> {
-                    handleReceive(
-                        event.bytes,
-                        event.onOutput
-                    )
+                    if (running && event.executionGeneration == executionGeneration) {
+                        handleReceive(
+                            event.bytes,
+                            event.onOutput
+                        )
+                    }
                 }
 
                 is Event.Timeout -> {
@@ -873,8 +898,10 @@ class StateMachine(
                     )
                 }
 
-                Event.Tick -> {
-                    handleTick()
+                is Event.Tick -> {
+                    if (running && event.executionGeneration == executionGeneration) {
+                        handleTick()
+                    }
                 }
             }
         }
@@ -959,8 +986,9 @@ class StateMachine(
             return
         }
 
-        synchronized(inputLock) {
+        val generation = synchronized(inputLock) {
             running = true
+            executionGeneration
         }
 
         for (block in initialBlocks) {
@@ -969,8 +997,8 @@ class StateMachine(
         }
 
         if (running) {
-            startInputReader()
-            startTickJob()
+            startInputReader(generation)
+            startTickJob(generation)
             handleTick()
         }
         listener?.onRunStateChanged(running)
