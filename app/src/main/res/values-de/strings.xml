@@ -57,6 +57,7 @@
     <string name="settings_ble_profile_rx_uuid">RX-Characteristic-UUID</string>
     <string name="sim_connected_clients">0 verbunden</string>
     <string name="sim_connected_clients_format">%1$d verbunden</string>
+    <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">Verbundene Clients</string>
     <string name="sim_connected_clients_warning">Warnung: Mehrere gleichzeitig verbundene Clients werden nicht empfohlen</string>
     <string name="sim_managed_responses">Verwaltete Antworten</string>
@@ -129,7 +130,8 @@
     <string name="sim_custom_serial_script_play">Benutzerdefiniertes serielles Skript abspielen</string>
     <string name="sim_custom_serial_script_pause">Benutzerdefiniertes serielles Skript pausieren</string>
     <string name="sim_custom_serial_script">Benutzerdefiniertes serielles Skript</string>
-    <string name="sim_custom_serial_script_configure">Konfigurieren</string>
+    <string name="sim_custom_serial_script_open">Öffnen</string>
+    <string name="sim_edit_ecu_type">ECU-Typ bearbeiten</string>
     <string name="sim_custom_serial_script_delete">Löschen</string>
     <string name="sim_custom_serial_script_delete_error_title">Skript kann nicht gelöscht werden</string>
     <string name="sim_custom_serial_script_delete_system_error">Integrierte Skripte können nicht gelöscht werden.</string>
@@ -161,6 +163,8 @@
     <string name="sim_custom_serial_script_container">Container</string>
     <string name="sim_ignition_off">Zündung AUS</string>
     <string name="sim_ignition_on">Zündung EIN</string>
+    <string name="sim_ignition_off_compact">AUS</string>
+    <string name="sim_ignition_on_compact">EIN</string>
     <string name="sim_no_content">Kein Inhalt in der Sim-Beschreibung</string>
     <string name="sim_no_ecu_in_content">Keine ECU im Sim-Inhalt</string>
     <string name="sim_unsupported_ecu_schema_version">Nicht unterstützte Sim-Schema-Version: %1$.1f</string>
@@ -228,6 +232,8 @@
     <string name="sim_add_ecu">ECU hinzufügen</string>
     <string name="sim_start_sim">Simulation starten</string>
     <string name="sim_stop_sim">Simulation stoppen</string>
+    <string name="sim_start_sim_compact">Start</string>
+    <string name="sim_stop_sim_compact">Stopp</string>
     <string name="sim_ecu_config_invalid_hex_id">Ungültige Hex-ID</string>
     <string name="sim_list_item_name">ECU-Name:</string>
     <string name="sim_list_item_ecu_count">ECU-Anzahl: %1$d</string>

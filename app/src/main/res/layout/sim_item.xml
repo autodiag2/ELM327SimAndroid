@@ -3,6 +3,7 @@
     android:layout_margin="8dp"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:minHeight="88dp"
     android:radius="8dp"
     android:clickable="true"
     android:focusable="true"
@@ -15,14 +16,19 @@
 
     <LinearLayout
         android:orientation="horizontal"
-        android:padding="12dp"
+        android:gravity="center_vertical"
+        android:minHeight="88dp"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
         android:layout_width="match_parent"
         android:background="@drawable/sim_overview_card_border"
         android:layout_height="wrap_content">
 
         <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginEnd="12dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_simulation_overview"
@@ -34,14 +40,22 @@
             android:layout_weight="1"
             android:text="@string/sim_ecu_row_title"
             android:textSize="16sp"
+            android:gravity="center_vertical"
+            android:includeFontPadding="true"
+            android:lineSpacingExtra="2dp"
+            android:minHeight="64dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
             android:layout_height="wrap_content" />
 
-        <TextView
+        <ImageView
             android:id="@+id/ecu_open"
-            android:text="@string/sim_ecu_row_open"
-            android:textSize="18sp"
-            android:layout_height="wrap_content"
-            android:layout_width="wrap_content" />
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_arrow_forward"
+            app:tint="?attr/colorAccent" />
 
     </LinearLayout>
 

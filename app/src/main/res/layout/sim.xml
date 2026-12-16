@@ -125,15 +125,16 @@
 
                             <EditText
                                 android:id="@+id/ecu_id_input"
-                                android:layout_width="64dp"
-                                android:layout_height="52dp"
-                                android:background="@drawable/sim_overview_input_border"
+                                android:layout_width="72dp"
+                                android:layout_height="72dp"
+                                android:background="@drawable/sim_overview_ecu_address"
                                 android:ems="2"
                                 android:gravity="center"
                                 android:hint="E8"
                                 android:inputType="textCapCharacters|textNoSuggestions"
                                 android:maxLength="2"
-                                android:padding="8dp"
+                                android:padding="10dp"
+                                android:textSize="20sp"
                                 android:text="E8" />
 
                             <Spinner
@@ -141,11 +142,22 @@
                                 android:layout_width="0dp"
                                 android:layout_height="52dp"
                                 android:layout_marginStart="10dp"
+                                android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/sim_overview_input_border"
                                 android:gravity="center_vertical"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp" />
+
+                            <ImageButton
+                                android:id="@+id/ecu_type_edit"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/sim_overview_icon_button"
+                                android:contentDescription="@string/sim_edit_ecu_type"
+                                android:padding="12dp"
+                                android:src="@drawable/ic_edit"
+                                app:tint="?attr/colorAccent" />
                         </LinearLayout>
 
                         <Button
@@ -229,6 +241,14 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:layout_marginEnd="8dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_serial_script_page"
+                                app:tint="?attr/colorAccent" />
+
                             <Spinner
                                 android:id="@+id/custom_serial_script_spinner"
                                 android:layout_width="0dp"
@@ -251,47 +271,53 @@
                                 app:tint="?attr/colorAccent" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <com.github.autodiag2.elm327emu.sim.WrappingFlowLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:clipChildren="false"
+                            android:clipToPadding="false">
 
                             <Button
                                 android:id="@+id/sim_custom_serial_script_open"
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="6dp"
-                                android:layout_weight="1"
+                                android:layout_marginEnd="8dp"
+                                android:layout_marginBottom="4dp"
                                 android:drawableStart="@drawable/ic_settings"
                                 android:drawablePadding="6dp"
+                                android:ellipsize="end"
                                 android:minHeight="48dp"
-                                android:text="@string/sim_custom_serial_script_configure" />
+                                android:singleLine="true"
+                                android:text="@string/sim_custom_serial_script_open"
+                                android:textSize="12sp" />
 
                             <Button
                                 android:id="@+id/sim_custom_serial_script_save"
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:layout_marginEnd="6dp"
-                                android:layout_weight="1"
+                                android:layout_marginEnd="8dp"
+                                android:layout_marginBottom="4dp"
                                 android:drawableStart="@drawable/ic_save"
                                 android:drawablePadding="6dp"
+                                android:ellipsize="end"
                                 android:minHeight="48dp"
-                                android:text="@string/sim_custom_serial_script_save" />
+                                android:singleLine="true"
+                                android:text="@string/sim_custom_serial_script_save"
+                                android:textSize="12sp" />
 
                             <ImageButton
                                 android:id="@+id/sim_custom_serial_script_delete"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_marginBottom="4dp"
                                 android:background="?attr/selectableItemBackgroundBorderless"
                                 android:contentDescription="@string/sim_custom_serial_script_delete"
                                 android:padding="12dp"
                                 android:src="@drawable/ic_delete"
                                 app:tint="@color/sol_red" />
-                        </LinearLayout>
+                        </com.github.autodiag2.elm327emu.sim.WrappingFlowLayout>
 
                         <TextView
                             android:layout_width="match_parent"
@@ -338,8 +364,13 @@
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:backgroundTint="?attr/colorAccentInProgress"
+                android:drawableStart="@drawable/ic_play_white"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
                 android:minHeight="48dp"
-                android:text="@string/sim_start_sim" />
+                android:singleLine="true"
+                android:text="@string/sim_start_sim_compact"
+                android:textSize="11sp" />
 
             <ToggleButton
                 android:id="@+id/ignition_state"
@@ -348,11 +379,16 @@
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:backgroundTint="@color/ignition_state_tint"
+                android:drawableStart="@drawable/ic_power_white"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
                 android:minHeight="48dp"
-                android:text="@string/sim_ignition_on"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textOff="@string/sim_ignition_off"
-                android:textOn="@string/sim_ignition_on" />
+                android:singleLine="true"
+                android:text="@string/sim_ignition_on_compact"
+                android:textColor="@color/sol_base3"
+                android:textOff="@string/sim_ignition_off_compact"
+                android:textOn="@string/sim_ignition_on_compact"
+                android:textSize="11sp" />
 
             <Button
                 android:id="@+id/sim_connected_clients"
@@ -360,8 +396,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
+                android:drawableStart="@drawable/ic_link_white"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
                 android:minHeight="48dp"
-                android:text="@string/sim_connected_clients" />
+                android:singleLine="true"
+                android:text="@string/sim_connected_clients"
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

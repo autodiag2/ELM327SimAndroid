@@ -115,6 +115,9 @@ class SimView(private val context: Context): FrameLayout(context) {
 
             onAddEcu.invoke(address.toByte(), getString(R.string.sim_ecu_config_ecu_name, getString(type.label_id)), type)
         }
+        findViewById<ImageButton>(R.id.ecu_type_edit).setOnClickListener {
+            ecuAddSelect.performClick()
+        }
 
         connectedClientsButton =
             findViewById(R.id.sim_connected_clients)
@@ -185,8 +188,14 @@ class SimView(private val context: Context): FrameLayout(context) {
             )
 
             isChecked = libautodiag.getIgnitionStateAs() == IgnitionState.ON
+            contentDescription = getString(
+                if (isChecked) R.string.sim_ignition_on else R.string.sim_ignition_off
+            )
 
             setOnCheckedChangeListener { _, isChecked ->
+                contentDescription = getString(
+                    if (isChecked) R.string.sim_ignition_on else R.string.sim_ignition_off
+                )
                 libautodiag.setIgnitionState(
                     if (isChecked) IgnitionState.ON else IgnitionState.OFF
                 )
@@ -289,7 +298,7 @@ class SimView(private val context: Context): FrameLayout(context) {
             val content = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(8), dp(12), dp(12))
-                setBackgroundResource(R.drawable.border)
+                setBackgroundResource(R.drawable.sim_overview_control_border)
             }
             content.addView(TextView(context).apply {
                 text = router.name
@@ -322,7 +331,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(12))
-            setBackgroundResource(R.drawable.border)
+            setBackgroundResource(R.drawable.sim_overview_control_border)
         }
         content.addView(TextView(context).apply {
             text = shadowView?.controlsDisplayTitle()
@@ -440,10 +449,19 @@ class SimView(private val context: Context): FrameLayout(context) {
     fun uiSetRunState(newState: Boolean) {
         val button = findViewById<Button>(R.id.sim_state)
         button.text = if (newState) {
-            getString(R.string.sim_stop_sim)
+            getString(R.string.sim_stop_sim_compact)
         } else {
-            getString(R.string.sim_start_sim)
+            getString(R.string.sim_start_sim_compact)
         }
+        button.contentDescription = getString(
+            if (newState) R.string.sim_stop_sim else R.string.sim_start_sim
+        )
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (newState) R.drawable.ic_stop_white else R.drawable.ic_play_white,
+            0,
+            0,
+            0
+        )
 
         val colorAttr =
             if (newState) {
@@ -737,7 +755,9 @@ class SimView(private val context: Context): FrameLayout(context) {
     public fun updateConnectedClientsButton(clients: List<BridgeOrchestrator.ConnectedClient> = listOf()) {
         post {
             val nclient = clients.size
-            connectedClientsButton.text = getString(R.string.sim_connected_clients_format, nclient)
+            connectedClientsButton.text = getString(R.string.sim_connected_clients_number, nclient)
+            connectedClientsButton.contentDescription =
+                getString(R.string.sim_connected_clients_format, nclient)
             val colorAttr =
                 if ( nclient == 1 ) {
                     R.attr.colorAccentSuccess

@@ -1,0 +1,21 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <solid android:color="?android:attr/colorBackground" />
+            <stroke android:width="1.5dp" android:color="?attr/colorAccent" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <item android:left="16dp" android:top="0dp" android:right="52dp" android:bottom="65dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="34dp" android:top="0dp" android:right="34dp" android:bottom="65dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="52dp" android:top="0dp" android:right="16dp" android:bottom="65dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="16dp" android:top="65dp" android:right="52dp" android:bottom="0dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="34dp" android:top="65dp" android:right="34dp" android:bottom="0dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="52dp" android:top="65dp" android:right="16dp" android:bottom="0dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="0dp" android:top="16dp" android:right="65dp" android:bottom="52dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="0dp" android:top="34dp" android:right="65dp" android:bottom="34dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="0dp" android:top="52dp" android:right="65dp" android:bottom="16dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="65dp" android:top="16dp" android:right="0dp" android:bottom="52dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="65dp" android:top="34dp" android:right="0dp" android:bottom="34dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+    <item android:left="65dp" android:top="52dp" android:right="0dp" android:bottom="16dp" android:drawable="@drawable/sim_overview_ecu_pin" />
+</layer-list>
