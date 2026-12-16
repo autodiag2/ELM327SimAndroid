@@ -2087,10 +2087,10 @@ class StateMachineTest {
         assertTrue(holdEntered.await(3, TimeUnit.SECONDS))
         awaitCondition { receive.state == BlockController.State.IN_PROGRESS }
 
-        stateMachine.start()
         val staleInput = "PING\r".toByteArray(Charsets.ISO_8859_1)
         stateMachine.send(staleInput, staleInput.size)
         delay(100)
+        stateMachine.start()
         releaseHold.countDown()
 
         awaitCondition {
