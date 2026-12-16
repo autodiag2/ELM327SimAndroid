@@ -1371,6 +1371,26 @@ class StateMachine(
             }
         }
 
+        for (containerPath in paths.toList()) {
+            val container = containerPath.block as? ContainerBlockController ?: continue
+            if (containerPath.state != State.WAIT) continue
+
+            for (childRoot in containerGetRootBlocks(container)) {
+                if (startedRootIds.add(childRoot.id)) {
+                    logDebug(
+                        "Model change added container execution root: " +
+                            "container=${container.id} block=${childRoot.id}"
+                    )
+                    createPath(
+                        childRoot,
+                        containerPath.outputHandler,
+                        containerPath.requestAddressContext,
+                        containerPath.vehicleCommandRequests
+                    )
+                }
+            }
+        }
+
         /*
          * Update paths whose current block changed while the
          * model was being edited.
@@ -2466,6 +2486,7 @@ class StateMachine(
                         }
                         else -> {
                             for (child in childRoots) {
+                                startedRootIds.add(child.id)
                                 createPath(child, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
                             }
                             enterWait(path)
