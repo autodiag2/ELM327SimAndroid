@@ -2269,6 +2269,31 @@ class StateMachineTest {
         assertEquals(BlockController.State.FAILED, loop.state)
     }
 
+    @Test
+    fun blockingBridgeReceiveReturnsAfterFinalOutputIsDrained() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 3001)
+        val send = sendBlock(id = 3002, text = "DONE")
+        host.blocks.addAll(listOf(start, send))
+        host.links.add(LinkController(start.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        val buffer = ByteArray(64)
+        val pendingReceive = async(Dispatchers.IO) {
+            stateMachine.recv(buffer, 0)
+        }
+        assertEquals(
+            "A completed script must not leave the bridge blocked waiting for another response",
+            0,
+            withTimeout(1000) { pendingReceive.await() }
+        )
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
