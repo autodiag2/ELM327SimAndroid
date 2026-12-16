@@ -1837,6 +1837,35 @@ class StateMachineTest {
         assertEquals(0, host.statuses.count { it.level == LogLevel.ERROR })
     }
 
+    @Test
+    fun stateLoopSurvivesUnexpectedEventHandlerException() = runBlocking {
+        host = TestHost().apply {
+            resetBlockStatesFailure = IllegalStateException("reset failure")
+        }
+        val start = StartBlockController(id = 1801)
+        val send = sendBlock(id = 1802, text = "RECOVERED")
+        host.blocks.addAll(listOf(start, send))
+        host.links.add(LinkController(start.id, send.id))
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition {
+            host.statuses.any {
+                it.level == LogLevel.ERROR &&
+                    it.message.contains("State machine event Start failed")
+            }
+        }
+        assertFalse(stateMachine.isRunning())
+
+        stateMachine.start()
+        assertEquals("RECOVERED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(2, host.executionStarts)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
@@ -1905,6 +1934,7 @@ class StateMachineTest {
         var onStatus: ((Status) -> Unit)? = null
         var noExecutionEntryErrors = 0
         var executionStarts = 0
+        var resetBlockStatesFailure: RuntimeException? = null
         var currentEol = "\r\n"
 
         override fun getEol(): String = currentEol
@@ -1949,6 +1979,10 @@ class StateMachineTest {
         }
 
         override fun resetBlockStates() {
+            resetBlockStatesFailure?.let {
+                resetBlockStatesFailure = null
+                throw it
+            }
             blocks.forEach {
                 it.resetState()
             }
