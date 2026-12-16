@@ -2363,7 +2363,7 @@ class StateMachineTest {
     }
 
     @Test
-    fun failedContainerChildWithOnlyNonGateSuccessorFailsItsContainer() = runBlocking {
+    fun failedContainerChildWithOnlyNonGateSuccessorDoesNotFailItsContainer() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 2601)
         val container = ContainerBlockController(children = mutableListOf(2603, 2604), id = 2602)
@@ -2388,14 +2388,13 @@ class StateMachineTest {
         stateMachine = StateMachine(host)
         stateMachine.start()
 
-        awaitCondition {
-            failingWrite.state == BlockController.State.FAILED &&
-                container.state == BlockController.State.FAILED &&
-                !stateMachine.isRunning()
-        }
+        assertEquals("PARENT", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
 
+        assertEquals(BlockController.State.FAILED, failingWrite.state)
         assertEquals(BlockController.State.IDLE, unreachableChild.state)
-        assertEquals(BlockController.State.IDLE, afterContainer.state)
+        assertEquals(BlockController.State.SUCCESS, container.state)
+        assertEquals(BlockController.State.SUCCESS, afterContainer.state)
     }
 
     @Test
@@ -2472,7 +2471,7 @@ class StateMachineTest {
     }
 
     @Test
-    fun executionRateFailurePropagatesToParentContainerAfterPathsAreCleared() = runBlocking {
+    fun executionRateFailureDoesNotFailParentContainerAfterPathsAreCleared() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 2901)
         val container = ContainerBlockController(children = mutableListOf(2903, 2904), id = 2902)
@@ -2492,11 +2491,11 @@ class StateMachineTest {
 
         awaitCondition {
             loop.state == BlockController.State.FAILED &&
-                container.state == BlockController.State.FAILED &&
+                container.state == BlockController.State.SUCCESS &&
                 !stateMachine.isRunning()
         }
 
-        assertTrue(container.failureReason.orEmpty().isNotBlank())
+        assertEquals(BlockController.State.SUCCESS, container.state)
         assertEquals(BlockController.State.FAILED, loop.state)
     }
 
