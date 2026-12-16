@@ -472,6 +472,7 @@ class StateMachineTest {
         assertEquals(BlockController.State.IDLE, send.state)
         assertTrue(host.unfilteredLogs.none { it.first == "must not execute" })
     }
+
     @Test
     fun disabledPathRouterBranchIsExcludedFromJoinInputs() = runBlocking {
         host = TestHost()
