@@ -2113,7 +2113,7 @@ class StateMachineTest {
     @Test
     fun exactReceiveBlockMatchesCrlfPatternWhenLfArrivesInNextChunk() = runBlocking {
         host = TestHost()
-        val receive = receiveBlock(id = 2501, text = "PING\\r\\n")
+        val receive = receiveBlock(id = 2501, text = "PING\r\n")
         val send = sendBlock(id = 2502, text = "OK")
         host.blocks.addAll(listOf(receive, send))
         host.links.add(LinkController(receive.id, send.id))
