@@ -286,12 +286,23 @@ class StateMachineTest {
     @Test
     fun selfLoopingBlockStopsAtItsPerSecondExecutionLimit() = runBlocking {
         host = TestHost()
+        val runStates = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+        val listener = object : StateMachine.Listener {
+            override fun onBlockStateChanged(
+                block: BlockController,
+                state: BlockController.State
+            ) = Unit
+
+            override fun onRunStateChanged(newState: Boolean) {
+                runStates.add(newState)
+            }
+        }
         val start = StartBlockController(id = 201)
         val loop = LogBlockController(name = "Loop", text = "loop", id = 202)
         host.blocks.addAll(listOf(start, loop))
         host.links.addAll(listOf(LinkController(start.id, loop.id), LinkController(loop.id, loop.id)))
 
-        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 4)
+        stateMachine = StateMachine(host, listener, maxBlockExecutionsPerSecond = 4)
         stateMachine.start()
 
         awaitCondition {
@@ -300,6 +311,7 @@ class StateMachineTest {
         }
 
         assertFalse(stateMachine.isRunning())
+        assertEquals(listOf(true, false), runStates.toList())
         assertEquals(BlockController.State.FAILED, loop.state)
         assertEquals(1, host.statuses.count { it.level == LogLevel.ERROR })
         val status = host.statuses.last()
