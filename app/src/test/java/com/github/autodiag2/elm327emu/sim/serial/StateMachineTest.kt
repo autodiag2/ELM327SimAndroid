@@ -510,6 +510,81 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, send.state)
     }
 
+
+    @Test
+    fun pathRouterDisabledBranchDoesNotBlockJoin() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2801)
+        val router = PathRouterBlockController(id = 2802).apply {
+            disabledPathTargets.add(2804)
+        }
+        val enabled = LogBlockController(text = "enabled", id = 2803)
+        val disabled = LogBlockController(text = "disabled", id = 2804)
+        val join = JoinBlockController(id = 2805)
+        val send = sendBlock(id = 2806, text = "JOINED")
+
+        host.blocks.addAll(listOf(start, router, enabled, disabled, join, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, router.id),
+                LinkController(router.id, enabled.id),
+                LinkController(router.id, disabled.id),
+                LinkController(enabled.id, join.id),
+                LinkController(disabled.id, join.id),
+                LinkController(join.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        assertEquals("JOINED", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.SUCCESS, enabled.state)
+        assertEquals(BlockController.State.IDLE, disabled.state)
+        assertEquals(BlockController.State.SUCCESS, join.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
+    fun failurePropagatesAcrossIntermediateBlocksToAndGate() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2811)
+        val failing = VariableWriteBlockController(
+            variableName = "value",
+            valueExpression = "(",
+            id = 2812
+        )
+        val intermediate = LogBlockController(text = "must not execute", id = 2813)
+        val successful = LogBlockController(text = "success", id = 2814)
+        val gate = AndBlockController(id = 2815)
+        val send = sendBlock(id = 2816, text = "MUST_NOT_SEND")
+
+        host.blocks.addAll(listOf(start, failing, intermediate, successful, gate, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, failing.id),
+                LinkController(start.id, successful.id),
+                LinkController(failing.id, intermediate.id),
+                LinkController(intermediate.id, gate.id),
+                LinkController(successful.id, gate.id),
+                LinkController(gate.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition { !stateMachine.isRunning() }
+
+        assertEquals(BlockController.State.FAILED, failing.state)
+        assertEquals(BlockController.State.IDLE, intermediate.state)
+        assertEquals(BlockController.State.SUCCESS, successful.state)
+        assertEquals(BlockController.State.FAILED, gate.state)
+        assertEquals(BlockController.State.IDLE, send.state)
+        assertTrue(host.unfilteredLogs.none { it.first == "must not execute" })
+    }
     @Test
     fun pathRouterDoesNotExecuteDisabledOutgoingBranch() = runBlocking {
         host = TestHost()
