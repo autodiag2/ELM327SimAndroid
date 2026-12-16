@@ -1639,6 +1639,41 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
     }
 
+    @Test
+    fun modelChangesDoNotRestartCompletedContainerChildren() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1101)
+        val container = ContainerBlockController(children = mutableListOf(1103, 1104), id = 1102)
+        val log = LogBlockController(text = "once", parent = container, id = 1103)
+        val delayBlock = DelayBlockController(timeoutMs = 250, parent = container, id = 1104)
+        val send = sendBlock(id = 1105, text = "DONE")
+        host.blocks.addAll(listOf(start, container, log, delayBlock, send))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(container.id, send.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+        awaitCondition {
+            log.state == BlockController.State.SUCCESS &&
+                delayBlock.state == BlockController.State.IN_PROGRESS &&
+                container.state == BlockController.State.IN_PROGRESS
+        }
+
+        stateMachine.customModelChanged()
+        delay(100)
+
+        assertEquals(BlockController.State.IN_PROGRESS, container.state)
+        assertEquals(1, host.unfilteredLogs.count { it.first == "once" })
+
+        assertEquals("DONE", receiveReply())
+        awaitCondition { !stateMachine.isRunning() }
+        assertEquals(1, host.unfilteredLogs.count { it.first == "once" })
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
