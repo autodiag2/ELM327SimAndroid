@@ -897,55 +897,79 @@ class StateMachine(
 
     private suspend fun stateLoop() {
         for (event in events) {
-            when (event) {
-                is Event.ClientConnection -> {
-                    if (running && event.executionGeneration == executionGeneration) {
-                        clientEventQueue.addLast(event.event)
-                        processClientConnectionEvents()
-                        handleTick()
+            try {
+                when (event) {
+                    is Event.ClientConnection -> {
+                        if (running && event.executionGeneration == executionGeneration) {
+                            clientEventQueue.addLast(event.event)
+                            processClientConnectionEvents()
+                            handleTick()
+                        }
                     }
-                }
-                Event.Start -> {
-                    handleStart()
-                }
+                    Event.Start -> {
+                        handleStart()
+                    }
 
-                is Event.Stop -> {
-                    if (event.executionGeneration == null || event.executionGeneration == executionGeneration) {
+                    is Event.Stop -> {
+                        if (event.executionGeneration == null || event.executionGeneration == executionGeneration) {
+                            handleStop()
+                        }
+                    }
+
+                    is Event.StopAndWait -> {
                         handleStop()
+                        event.completion.complete(Unit)
+                    }
+
+                    Event.ModelChanged -> {
+                        handleModelChanged()
+                    }
+
+                    is Event.Receive -> {
+                        if (running && event.executionGeneration == executionGeneration) {
+                            handleReceive(
+                                event.bytes,
+                                event.onOutput
+                            )
+                        }
+                    }
+
+                    is Event.Timeout -> {
+                        handleTimeout(
+                            event.pathId,
+                            event.blockId,
+                            event.waitGeneration
+                        )
+                    }
+
+                    is Event.Tick -> {
+                        tickPendingGeneration.compareAndSet(event.executionGeneration, -1L)
+                        if (running && event.executionGeneration == executionGeneration) {
+                            handleTick()
+                        }
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = "State machine event ${event.javaClass.simpleName} failed: ${error.message ?: error.javaClass.simpleName}"
+                runCatching { appendLog(message, LogLevel.ERROR) }
 
-                is Event.StopAndWait -> {
+                try {
                     handleStop()
-                    event.completion.complete(Unit)
-                }
-
-                Event.ModelChanged -> {
-                    handleModelChanged()
-                }
-
-                is Event.Receive -> {
-                    if (running && event.executionGeneration == executionGeneration) {
-                        handleReceive(
-                            event.bytes,
-                            event.onOutput
+                } catch (stopError: CancellationException) {
+                    throw stopError
+                } catch (stopError: Exception) {
+                    runCatching {
+                        appendLog(
+                            "State machine cleanup failed: ${stopError.message ?: stopError.javaClass.simpleName}",
+                            LogLevel.ERROR
                         )
                     }
                 }
 
-                is Event.Timeout -> {
-                    handleTimeout(
-                        event.pathId,
-                        event.blockId,
-                        event.waitGeneration
-                    )
-                }
-
-                is Event.Tick -> {
-                    tickPendingGeneration.compareAndSet(event.executionGeneration, -1L)
-                    if (running && event.executionGeneration == executionGeneration) {
-                        handleTick()
-                    }
+                if (event is Event.StopAndWait) {
+                    event.completion.completeExceptionally(error)
                 }
             }
         }
