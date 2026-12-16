@@ -1697,6 +1697,50 @@ class StateMachineTest {
         assertEquals(BlockController.State.SUCCESS, send.state)
     }
 
+    @Test
+    fun containerWaitsForPendingSiblingBeforePropagatingChildFailure() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1301)
+        val container = ContainerBlockController(children = mutableListOf(1303, 1304), id = 1302)
+        val failingWrite = VariableWriteBlockController(
+            variableName = "value",
+            valueExpression = "(",
+            parent = container,
+            id = 1303
+        )
+        val pendingDelay = DelayBlockController(timeoutMs = 350, parent = container, id = 1304)
+        val afterContainer = sendBlock(id = 1305, text = "SHOULD_NOT_RUN")
+
+        host.blocks.addAll(listOf(start, container, failingWrite, pendingDelay, afterContainer))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(container.id, afterContainer.id)
+            )
+        )
+
+        stateMachine = StateMachine(host)
+        stateMachine.start()
+
+        awaitCondition {
+            failingWrite.state == BlockController.State.FAILED &&
+                pendingDelay.state == BlockController.State.IN_PROGRESS
+        }
+        delay(100)
+
+        assertEquals(BlockController.State.IN_PROGRESS, container.state)
+        assertEquals(BlockController.State.IDLE, afterContainer.state)
+        assertTrue(stateMachine.isRunning())
+
+        awaitCondition {
+            pendingDelay.state == BlockController.State.SUCCESS &&
+                !stateMachine.isRunning()
+        }
+
+        assertEquals(BlockController.State.FAILED, container.state)
+        assertEquals(BlockController.State.IDLE, afterContainer.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
