@@ -2242,6 +2242,33 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
     }
 
+    @Test
+    fun executionRateFailurePropagatesToParentContainerAfterPathsAreCleared() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2901)
+        val container = ContainerBlockController(children = mutableListOf(2903), id = 2902)
+        val loop = LogBlockController(name = "Loop", text = "loop", parent = container, id = 2903)
+        host.blocks.addAll(listOf(start, container, loop))
+        host.links.addAll(
+            listOf(
+                LinkController(start.id, container.id),
+                LinkController(loop.id, loop.id)
+            )
+        )
+
+        stateMachine = StateMachine(host, maxBlockExecutionsPerSecond = 4)
+        stateMachine.start()
+
+        awaitCondition {
+            loop.state == BlockController.State.FAILED &&
+                container.state == BlockController.State.FAILED &&
+                !stateMachine.isRunning()
+        }
+
+        assertTrue(container.failureReason.orEmpty().isNotBlank())
+        assertEquals(BlockController.State.FAILED, loop.state)
+    }
+
     private fun receiveBlock(
         id: Int,
         parent: BlockController? = null,
