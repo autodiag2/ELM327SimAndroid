@@ -145,6 +145,7 @@ class StatsView(context: Context) : FrameLayout(context) {
     private val emptyLogText: TextView
     private val logRangeCaption: TextView
     private val recentLogAdapter = LogAdapter(context)
+    private var recentLogOwnsVerticalScroll = false
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var pendingSnapshot: StatsSnapshot? = null
     private var currentSnapshot: StatsSnapshot? = null
@@ -216,6 +217,26 @@ class StatsView(context: Context) : FrameLayout(context) {
         recentLogView.layoutManager = LinearLayoutManager(context)
         recentLogView.adapter = recentLogAdapter
         recentLogView.itemAnimator = null
+        recentLogView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateRecentLogScrollMode()
+        }
+        recentLogView.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN,
+                android.view.MotionEvent.ACTION_MOVE,
+                android.view.MotionEvent.ACTION_POINTER_DOWN,
+                android.view.MotionEvent.ACTION_POINTER_UP -> {
+                    if (recentLogOwnsVerticalScroll) {
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            false
+        }
         logRangeCaption.text = context.getString(R.string.stats_log_range_count, 0)
 
         findViewById<View>(R.id.stats_entropy_info).setOnClickListener {
@@ -338,6 +359,7 @@ class StatsView(context: Context) : FrameLayout(context) {
         val end = selectedRangeEndMs ?: Long.MAX_VALUE
         visibleLogEntries = allLogEntries.filter { it.ts in start..end }
         recentLogAdapter.replace(visibleLogEntries)
+        recentLogView.postOnAnimation(::updateRecentLogScrollMode)
         recentLogView.isVisible = visibleLogEntries.isNotEmpty()
         emptyLogText.isVisible = visibleLogEntries.isEmpty()
         logRangeCaption.text = context.getString(R.string.stats_log_range_count, visibleLogEntries.size)
@@ -362,6 +384,16 @@ class StatsView(context: Context) : FrameLayout(context) {
                     if (preservingAnchor) previousFirstVisibleOffset else 0
                 )
             }
+        }
+    }
+
+    private fun updateRecentLogScrollMode() {
+        if (recentLogView.height <= 0) return
+        val hasOverflow = recentLogView.computeVerticalScrollRange() > recentLogView.height + 1
+        recentLogOwnsVerticalScroll = hasOverflow
+        val nestedScrollingEnabled = !hasOverflow
+        if (recentLogView.isNestedScrollingEnabled != nestedScrollingEnabled) {
+            recentLogView.isNestedScrollingEnabled = nestedScrollingEnabled
         }
     }
 
