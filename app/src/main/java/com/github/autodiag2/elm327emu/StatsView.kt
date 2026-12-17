@@ -425,7 +425,7 @@ class StatsView(context: Context) : FrameLayout(context) {
             setTextColor(themeColor(android.R.attr.textColorPrimary))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(ContextCompat.getColor(context, R.color.sol_base2))
+                setColor(themeColor(androidx.appcompat.R.attr.colorPrimary))
             }
         }
         row.addView(rankText, LinearLayout.LayoutParams(dp(26), dp(26)))
@@ -440,8 +440,8 @@ class StatsView(context: Context) : FrameLayout(context) {
             setTextColor(themeColor(android.R.attr.textColorPrimary))
             background = GradientDrawable().apply {
                 cornerRadius = dp(7).toFloat()
-                setColor(ContextCompat.getColor(context, R.color.sol_base2))
-                setStroke(dp(1), ContextCompat.getColor(context, R.color.sol_base1))
+                setColor(themeColor(androidx.appcompat.R.attr.colorPrimary))
+                setStroke(dp(1), themeColor(androidx.appcompat.R.attr.colorControlNormal))
             }
         }
         row.addView(codeText, LinearLayout.LayoutParams(dp(70), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -538,12 +538,12 @@ class StatsView(context: Context) : FrameLayout(context) {
             (button.background as? GradientDrawable)?.apply {
                 setColor(
                     if (selected) themeColor(androidx.appcompat.R.attr.colorAccent)
-                    else ContextCompat.getColor(context, R.color.sol_base3)
+                    else themeColor(android.R.attr.colorBackground)
                 )
                 setStroke(
                     dp(1),
                     if (selected) themeColor(androidx.appcompat.R.attr.colorAccent)
-                    else ContextCompat.getColor(context, R.color.sol_base1)
+                    else themeColor(androidx.appcompat.R.attr.colorControlNormal)
                 )
             }
             button.setTextColor(

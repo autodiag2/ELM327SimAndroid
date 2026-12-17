@@ -326,10 +326,8 @@ class SimView(private val context: Context): FrameLayout(context) {
                 else R.string.sim_managed_responses_edit_mode
             )
             backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    context,
-                    if (managedResponsesEditMode) R.color.sol_blue else R.color.sol_base2
-                )
+                if (managedResponsesEditMode) ContextCompat.getColor(context, R.color.sol_blue)
+                else resolveThemeColor(androidx.appcompat.R.attr.colorPrimary, R.color.sol_base2)
             )
             imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(
@@ -380,10 +378,8 @@ class SimView(private val context: Context): FrameLayout(context) {
                 else R.string.sim_custom_serial_script_edit_mode
             )
             backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    context,
-                    if (customSerialScriptEditMode) R.color.sol_blue else R.color.sol_base2
-                )
+                if (customSerialScriptEditMode) ContextCompat.getColor(context, R.color.sol_blue)
+                else resolveThemeColor(androidx.appcompat.R.attr.colorPrimary, R.color.sol_base2)
             )
             imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(
