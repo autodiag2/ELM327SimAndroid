@@ -54,6 +54,11 @@ class StatsController {
     private val requestStats = mutableMapOf<String, Int>()
     private val requestHistory = ArrayDeque<StatsRequestPoint>()
 
+    companion object {
+        const val PREF_ENTROPY_HISTORY_MINUTES = "stats_entropy_history_minutes"
+        const val DEFAULT_ENTROPY_HISTORY_MINUTES = 3
+    }
+
     fun attachView(view: StatsView?) {
         synchronized(lock) {
             this.view = view
@@ -153,7 +158,10 @@ class StatsView(context: Context) : FrameLayout(context) {
     private var allRequestsExpanded = false
     private var selectedEntropyFilter = EntropyFilter.ALL
     private var allLogEntries: List<LogEntry> = emptyList()
+    private var retainedLogEntries: List<LogEntry> = emptyList()
     private var visibleLogEntries: List<LogEntry> = emptyList()
+    private var baseFullEntropySeries: List<StatsEntropyPoint> = emptyList()
+    private var baseFilteredEntropySeries: List<StatsEntropyPoint> = emptyList()
     private var fullEntropySeries: List<StatsEntropyPoint> = emptyList()
     private var selectedRangeStartMs: Long? = null
     private var selectedRangeEndMs: Long? = null
@@ -161,6 +169,9 @@ class StatsView(context: Context) : FrameLayout(context) {
     private var hasReceivedLogSnapshot = false
     private var logController: LogController? = null
     private var isObservingLog = false
+    private var appliedHistoryWindowMs = -1L
+    private var retainedLogStartMs: Long? = null
+    private var retainedLogCount = -1
     var onOpenJournal: (() -> Unit)? = null
 
     private val logObserver: (List<LogEntry>) -> Unit = ::updateLogEntries
@@ -174,6 +185,12 @@ class StatsView(context: Context) : FrameLayout(context) {
         override fun run() {
             renderSessionDuration()
             if (isAttachedToWindow) mainHandler.postDelayed(this, 1000L)
+        }
+    }
+    private val entropyTick = object : Runnable {
+        override fun run() {
+            renderEntropy(currentSnapshot, rebuildSeries = false)
+            if (isAttachedToWindow) mainHandler.postDelayed(this, ENTROPY_TICK_INTERVAL_MS)
         }
     }
 
@@ -209,7 +226,7 @@ class StatsView(context: Context) : FrameLayout(context) {
             hasUserSelectedRange = true
             updateLogEntriesForRange(scrollToStart = true)
             updateRangeCaption()
-            renderEntropy(currentSnapshot)
+            renderEntropy(currentSnapshot, rebuildSeries = false)
         }
         recentLogView = findViewById(R.id.stats_recent_log)
         emptyLogText = findViewById(R.id.stats_log_empty)
@@ -262,6 +279,9 @@ class StatsView(context: Context) : FrameLayout(context) {
         super.onAttachedToWindow()
         mainHandler.removeCallbacks(sessionTick)
         mainHandler.post(sessionTick)
+        mainHandler.removeCallbacks(entropyTick)
+        mainHandler.post(entropyTick)
+        renderEntropy(currentSnapshot, rebuildSeries = currentSnapshot != null, refreshLog = true)
         observeLogController()
     }
 
@@ -274,6 +294,7 @@ class StatsView(context: Context) : FrameLayout(context) {
 
     override fun onDetachedFromWindow() {
         mainHandler.removeCallbacks(sessionTick)
+        mainHandler.removeCallbacks(entropyTick)
         mainHandler.removeCallbacks(updateUiRunnable)
         stopObservingLogController()
         super.onDetachedFromWindow()
@@ -312,32 +333,13 @@ class StatsView(context: Context) : FrameLayout(context) {
         allLogEntries = entries
             .filter { it.type == LogEntryType.RECV || it.type == LogEntryType.SENT }
             .sortedBy { it.ts }
-        if (allLogEntries.isEmpty()) {
-            selectedRangeStartMs = null
-            selectedRangeEndMs = null
-            hasUserSelectedRange = false
-            recentLogAdapter.clearSelection()
-        } else {
-            val first = allLogEntries.first().ts
-            val last = allLogEntries.last().ts
-            if (!hasUserSelectedRange || selectedRangeStartMs == null || selectedRangeEndMs == null) {
-                selectedRangeStartMs = first
-                selectedRangeEndMs = last
-            } else {
-                selectedRangeStartMs = selectedRangeStartMs!!.coerceIn(first, last)
-                selectedRangeEndMs = selectedRangeEndMs!!.coerceIn(first, last)
-                if (selectedRangeStartMs!! > selectedRangeEndMs!!) {
-                    selectedRangeStartMs = first
-                    selectedRangeEndMs = last
-                    hasUserSelectedRange = false
-                }
-            }
-        }
         hasReceivedLogSnapshot = true
-        updateTimelineView()
-        updateRangeCaption()
-        updateLogEntriesForRange(scrollToLatest = isFirstSnapshot)
-        renderEntropy(currentSnapshot)
+        renderEntropy(
+            currentSnapshot,
+            rebuildSeries = false,
+            refreshLog = true,
+            scrollToLatest = isFirstSnapshot
+        )
     }
 
     private fun updateLogEntriesForRange(
@@ -357,7 +359,7 @@ class StatsView(context: Context) : FrameLayout(context) {
             (layout?.findLastVisibleItemPosition() ?: -1) >= recentLogAdapter.itemCount - 1
         val start = selectedRangeStartMs ?: Long.MIN_VALUE
         val end = selectedRangeEndMs ?: Long.MAX_VALUE
-        visibleLogEntries = allLogEntries.filter { it.ts in start..end }
+        visibleLogEntries = retainedLogEntries.filter { it.ts in start..end }
         recentLogAdapter.replace(visibleLogEntries)
         recentLogView.postOnAnimation(::updateRecentLogScrollMode)
         recentLogView.isVisible = visibleLogEntries.isNotEmpty()
@@ -597,27 +599,188 @@ class StatsView(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun renderEntropy(snapshot: StatsSnapshot?) {
-        val history = snapshot?.requestHistory.orEmpty()
+    private fun renderEntropy(
+        snapshot: StatsSnapshot?,
+        rebuildSeries: Boolean = snapshot != null,
+        refreshLog: Boolean = false,
+        scrollToLatest: Boolean = false
+    ) {
         val startedAtMs = snapshot?.startedAtMs ?: sessionStartedAtMs
-        fullEntropySeries = buildEntropySeries(history, startedAtMs) { true }
-        val filteredSeries = when (selectedEntropyFilter) {
-            EntropyFilter.ALL -> fullEntropySeries
-            EntropyFilter.ELM -> buildEntropySeries(history, startedAtMs) {
-                it.startsWith("AT", ignoreCase = true)
+        if (rebuildSeries) {
+            val history = snapshot?.requestHistory.orEmpty()
+            baseFullEntropySeries = buildEntropySeries(history, startedAtMs) { true }
+            baseFilteredEntropySeries = when (selectedEntropyFilter) {
+                EntropyFilter.ALL -> baseFullEntropySeries
+                EntropyFilter.ELM -> buildEntropySeries(history, startedAtMs) {
+                    it.startsWith("AT", ignoreCase = true)
+                }
+                EntropyFilter.VEHICLE -> buildEntropySeries(history, startedAtMs, ::isVehicleCommand)
             }
-            EntropyFilter.VEHICLE -> buildEntropySeries(history, startedAtMs, ::isVehicleCommand)
         }
+
+        val nowMs = System.currentTimeMillis()
+        val historyWindowMs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getInt(
+                StatsController.PREF_ENTROPY_HISTORY_MINUTES,
+                StatsController.DEFAULT_ENTROPY_HISTORY_MINUTES
+            ).coerceIn(MIN_ENTROPY_HISTORY_MINUTES, MAX_ENTROPY_HISTORY_MINUTES) * 60_000L
+        val cutoffMs = nowMs - historyWindowMs
+        val oldestLogMs = allLogEntries.firstOrNull()?.ts
+        val oldestRequestMs = baseFullEntropySeries.firstOrNull()?.timestampMs
+        val firstExchangeMs = listOfNotNull(oldestLogMs, oldestRequestMs).minOrNull()
+            ?: startedAtMs
+        val retainedStartMs = maxOf(firstExchangeMs, cutoffMs)
+        val newestExchangeMs = maxOf(
+            allLogEntries.lastOrNull()?.ts ?: nowMs,
+            baseFullEntropySeries.lastOrNull()?.timestampMs ?: nowMs
+        )
+        val domainEndMs = maxOf(nowMs, newestExchangeMs, retainedStartMs + 1L)
+        val logStartIndex = lowerBoundLog(allLogEntries, retainedStartMs)
+        val logEndIndex = upperBoundLog(allLogEntries, domainEndMs)
+        val retainedCount = (logEndIndex - logStartIndex).coerceAtLeast(0)
+        val firstRetainedLogMs = allLogEntries.getOrNull(logStartIndex)?.ts
+        val retentionChanged = historyWindowMs != appliedHistoryWindowMs ||
+            retainedCount != retainedLogCount ||
+            firstRetainedLogMs != retainedLogStartMs
+        appliedHistoryWindowMs = historyWindowMs
+        retainedLogCount = retainedCount
+        retainedLogStartMs = firstRetainedLogMs
+        if (refreshLog || retentionChanged) {
+            retainedLogEntries = allLogEntries.subList(logStartIndex, logEndIndex).toList()
+        }
+
+        val fullSeriesStartIndex = lowerBoundPoint(baseFullEntropySeries, retainedStartMs)
+        val fullSeriesEndIndex = upperBoundPoint(baseFullEntropySeries, domainEndMs)
+        val retainedFullSeries = baseFullEntropySeries.subList(fullSeriesStartIndex, fullSeriesEndIndex)
+        val filteredSeriesStartIndex = lowerBoundPoint(baseFilteredEntropySeries, retainedStartMs)
+        val filteredSeriesEndIndex = upperBoundPoint(baseFilteredEntropySeries, domainEndMs)
+        val retainedFilteredSeries = baseFilteredEntropySeries.subList(
+            filteredSeriesStartIndex,
+            filteredSeriesEndIndex
+        )
+        fullEntropySeries = appendIdleDecay(retainedFullSeries, nowMs)
+        val filteredSeries = appendIdleDecay(retainedFilteredSeries, nowMs)
+
+        val rangeStartBeforeClamp = selectedRangeStartMs
+        val rangeEndBeforeClamp = selectedRangeEndMs
+        if (!hasUserSelectedRange || selectedRangeStartMs == null || selectedRangeEndMs == null) {
+            selectedRangeStartMs = retainedStartMs
+            selectedRangeEndMs = domainEndMs
+        } else {
+            val start = selectedRangeStartMs!!
+            val end = selectedRangeEndMs!!
+            when {
+                end < retainedStartMs -> {
+                    selectedRangeStartMs = retainedStartMs
+                    selectedRangeEndMs = retainedStartMs
+                }
+                start > domainEndMs -> {
+                    selectedRangeStartMs = domainEndMs
+                    selectedRangeEndMs = domainEndMs
+                }
+                else -> {
+                    selectedRangeStartMs = start.coerceIn(retainedStartMs, domainEndMs)
+                    selectedRangeEndMs = end.coerceIn(retainedStartMs, domainEndMs)
+                    if (selectedRangeStartMs!! > selectedRangeEndMs!!) {
+                        selectedRangeStartMs = retainedStartMs
+                        selectedRangeEndMs = retainedStartMs
+                    }
+                }
+            }
+        }
+        val rangeWasClamped = rangeStartBeforeClamp != selectedRangeStartMs ||
+            rangeEndBeforeClamp != selectedRangeEndMs
+
+        val elapsedMs = (nowMs - firstExchangeMs).coerceAtLeast(0L)
+        val steppedSpanMs = ((elapsedMs + INITIAL_CHART_SPAN_MS - 1L) / INITIAL_CHART_SPAN_MS)
+            .coerceAtLeast(1L) * INITIAL_CHART_SPAN_MS
+        val chartIsRolling = elapsedMs >= historyWindowMs
+        val chartStartMs = if (chartIsRolling) cutoffMs else firstExchangeMs
+        val chartEndMs = if (chartIsRolling) nowMs else firstExchangeMs + minOf(steppedSpanMs, historyWindowMs)
         entropyChart.setData(
             filteredSeries,
-            fullEntropySeries.lastOrNull()?.timestampMs,
+            chartStartMs,
+            maxOf(chartEndMs, chartStartMs + 1L),
             startedAtMs,
             selectedRangeStartMs,
             selectedRangeEndMs,
             getString(R.string.stats_no_entropy_data)
         )
-        updateTimelineView()
+        timelineSelector.setData(
+            fullEntropySeries,
+            retainedStartMs,
+            domainEndMs,
+            selectedRangeStartMs,
+            selectedRangeEndMs
+        )
         updateRangeCaption()
+        if (refreshLog || retentionChanged || rangeWasClamped) {
+            updateLogEntriesForRange(scrollToLatest = scrollToLatest)
+        }
+    }
+
+    private fun appendIdleDecay(points: List<StatsEntropyPoint>, nowMs: Long): List<StatsEntropyPoint> {
+        val last = points.lastOrNull() ?: return emptyList()
+        if (nowMs <= last.timestampMs) return points
+        val result = ArrayList<StatsEntropyPoint>(points.size + IDLE_DECAY_MAX_SAMPLES)
+        result.addAll(points)
+        val decayEndMs = minOf(nowMs, last.timestampMs + IDLE_DECAY_MAX_MS)
+        var timestampMs = last.timestampMs + ENTROPY_SAMPLE_INTERVAL_MS
+        while (timestampMs < decayEndMs) {
+            val ageMs = timestampMs - last.timestampMs
+            val value = (last.value * kotlin.math.exp(-ageMs / ENTROPY_DECAY_TIME_CONSTANT_MS)).toFloat()
+            result.add(StatsEntropyPoint(timestampMs, value))
+            timestampMs += ENTROPY_SAMPLE_INTERVAL_MS
+        }
+        if (nowMs > decayEndMs) {
+            result.add(StatsEntropyPoint(decayEndMs, 0f))
+            result.add(StatsEntropyPoint(nowMs, 0f))
+        } else if (result.last().timestampMs < nowMs) {
+            val ageMs = nowMs - last.timestampMs
+            val value = (last.value * kotlin.math.exp(-ageMs / ENTROPY_DECAY_TIME_CONSTANT_MS)).toFloat()
+            result.add(StatsEntropyPoint(nowMs, value))
+        }
+        return result
+    }
+
+    private fun lowerBoundLog(entries: List<LogEntry>, timestampMs: Long): Int {
+        var low = 0
+        var high = entries.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (entries[middle].ts < timestampMs) low = middle + 1 else high = middle
+        }
+        return low
+    }
+
+    private fun upperBoundLog(entries: List<LogEntry>, timestampMs: Long): Int {
+        var low = 0
+        var high = entries.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (entries[middle].ts <= timestampMs) low = middle + 1 else high = middle
+        }
+        return low
+    }
+
+    private fun lowerBoundPoint(points: List<StatsEntropyPoint>, timestampMs: Long): Int {
+        var low = 0
+        var high = points.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (points[middle].timestampMs < timestampMs) low = middle + 1 else high = middle
+        }
+        return low
+    }
+
+    private fun upperBoundPoint(points: List<StatsEntropyPoint>, timestampMs: Long): Int {
+        var low = 0
+        var high = points.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (points[middle].timestampMs <= timestampMs) low = middle + 1 else high = middle
+        }
+        return low
     }
 
     private fun buildEntropySeries(
@@ -650,15 +813,6 @@ class StatsView(context: Context) : FrameLayout(context) {
                 }
             )
         }
-    }
-
-    private fun updateTimelineView() {
-        timelineSelector.setData(
-            fullEntropySeries,
-            allLogEntries,
-            selectedRangeStartMs,
-            selectedRangeEndMs
-        )
     }
 
     private fun updateRangeCaption() {
@@ -722,9 +876,16 @@ class StatsView(context: Context) : FrameLayout(context) {
 
     companion object {
         private const val UI_UPDATE_INTERVAL_MS = 140L
+        private const val ENTROPY_TICK_INTERVAL_MS = 100L
         private const val TOP_REQUESTS_LIMIT = 5
         private const val ENTROPY_WINDOW_SIZE = 32
         private const val ENTROPY_SAMPLE_INTERVAL_MS = 100L
+        private const val ENTROPY_DECAY_TIME_CONSTANT_MS = 5_000.0
+        private const val IDLE_DECAY_MAX_MS = 30_000L
+        private const val IDLE_DECAY_MAX_SAMPLES = 300
+        private const val INITIAL_CHART_SPAN_MS = 30_000L
+        private const val MIN_ENTROPY_HISTORY_MINUTES = 1
+        private const val MAX_ENTROPY_HISTORY_MINUTES = 60
         private const val FOUR_COLUMN_MIN_WIDTH_DP = 400f
     }
 }
@@ -748,7 +909,8 @@ private class StatsEntropyChartView(context: Context) : View(context) {
     private val fillPath = Path()
     private var linePoints: List<StatsEntropyPoint> = emptyList()
     private var sessionStartedAtMs = 0L
-    private var domainEndMs: Long? = null
+    private var domainStartMs: Long = 0L
+    private var domainEndMs: Long = 1L
     private var selectedRangeStartMs: Long? = null
     private var selectedRangeEndMs: Long? = null
     private var emptyText = ""
@@ -761,26 +923,17 @@ private class StatsEntropyChartView(context: Context) : View(context) {
 
     fun setData(
         linePoints: List<StatsEntropyPoint>,
-        latestPointTimestampMs: Long?,
+        domainStartMs: Long,
+        domainEndMs: Long,
         sessionStartedAtMs: Long,
         rangeStartMs: Long?,
         rangeEndMs: Long?,
         emptyText: String
     ) {
-        if (this.sessionStartedAtMs != sessionStartedAtMs || domainEndMs == null) {
-            this.sessionStartedAtMs = sessionStartedAtMs
-            domainEndMs = sessionStartedAtMs + INITIAL_CHART_SPAN_MS
-        }
         this.linePoints = linePoints
-        latestPointTimestampMs?.let { latest ->
-            val currentEnd = domainEndMs ?: (sessionStartedAtMs + INITIAL_CHART_SPAN_MS)
-            if (latest > currentEnd) {
-                val elapsed = latest - sessionStartedAtMs
-                val spanCount = ((elapsed + INITIAL_CHART_SPAN_MS - 1L) / INITIAL_CHART_SPAN_MS)
-                    .coerceAtLeast(1L)
-                domainEndMs = sessionStartedAtMs + spanCount * INITIAL_CHART_SPAN_MS
-            }
-        }
+        this.domainStartMs = domainStartMs
+        this.domainEndMs = maxOf(domainEndMs, domainStartMs + 1L)
+        this.sessionStartedAtMs = sessionStartedAtMs
         selectedRangeStartMs = rangeStartMs
         selectedRangeEndMs = rangeEndMs
         this.emptyText = emptyText
@@ -874,7 +1027,7 @@ private class StatsEntropyChartView(context: Context) : View(context) {
     }
 
     private fun timeDomain(): Pair<Long, Long> {
-        return sessionStartedAtMs to (domainEndMs ?: (sessionStartedAtMs + INITIAL_CHART_SPAN_MS))
+        return domainStartMs to domainEndMs
     }
 
     private fun timeToX(time: Long, left: Float, right: Float, start: Long, end: Long): Float {
@@ -906,9 +1059,6 @@ private class StatsEntropyChartView(context: Context) : View(context) {
         resources.displayMetrics
     )
 
-    private companion object {
-        const val INITIAL_CHART_SPAN_MS = 30_000L
-    }
 }
 
 private class StatsTimelineRangeView(context: Context) : View(context) {
@@ -941,17 +1091,16 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
 
     fun setData(
         points: List<StatsEntropyPoint>,
-        entries: List<LogEntry>,
+        domainStartMs: Long,
+        domainEndMs: Long,
         selectedStartMs: Long?,
         selectedEndMs: Long?
     ) {
         this.points = points
-        val first = entries.firstOrNull()?.ts ?: points.firstOrNull()?.timestampMs
-        val last = entries.lastOrNull()?.ts ?: points.lastOrNull()?.timestampMs
-        domainStartMs = first
-        domainEndMs = last
-        this.selectedStartMs = selectedStartMs ?: first
-        this.selectedEndMs = selectedEndMs ?: last
+        this.domainStartMs = domainStartMs
+        this.domainEndMs = maxOf(domainEndMs, domainStartMs + 1L)
+        this.selectedStartMs = selectedStartMs ?: domainStartMs
+        this.selectedEndMs = selectedEndMs ?: domainEndMs
         invalidate()
     }
 

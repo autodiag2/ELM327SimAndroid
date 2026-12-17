@@ -31,6 +31,10 @@
     <string name="logview_saved_as">Enregistré sous %1$s</string>
     <string name="settings_autostart">Démarrer automatiquement l’émulateur au lancement de l’application</string>
     <string name="settings_section_general">Paramètres généraux</string>
+    <string name="settings_section_stats">Statistiques</string>
+    <string name="settings_stats_entropy_history_title">Durée maximale du graphique d’entropie</string>
+    <string name="settings_stats_entropy_history_summary">%1$d minutes d’historique ; les points et échanges les plus anciens disparaissent</string>
+    <string name="settings_stats_entropy_history_hint">Saisissez une durée de 1 à 60 minutes. Le graphique et la chronologie des échanges conservent uniquement cette période récente.</string>
     <string name="settings_section_bluetooth">Paramètres Bluetooth</string>
     <string name="settings_section_ble">Paramètres Bluetooth LE</string>
     <string name="settings_section_wifi">Paramètres Wi-Fi</string>
@@ -306,7 +310,7 @@
     <string name="stats_entropy_description">Variété des requêtes récentes par rapport au maximum observé</string>
     <string name="stats_entropy_info_action">Expliquer l’entropie des échanges</string>
     <string name="stats_entropy_info_title">À propos de l’entropie des échanges</string>
-    <string name="stats_entropy_info_message">L’entropie mesure la variété des requêtes récentes à l’aide d’une fenêtre glissante de 32 requêtes au maximum. Les valeurs sont moyennées par intervalles de 100 ms et mises à l’échelle par rapport à l’entropie maximale observée pour le filtre sélectionné pendant cette session.\n\nUne valeur proche de 0 signifie que les mêmes requêtes se répètent. Une valeur proche de 1 indique une variété proche du niveau maximal observé pendant cette session. Cela peut révéler un changement dans les commandes ou des motifs répétitifs.\n\nL’entropie décrit uniquement la variété des commandes ; elle n’indique pas si une réponse est correcte ni si un véhicule est en bon état.</string>
+    <string name="stats_entropy_info_message">L’entropie mesure la variété des requêtes récentes à l’aide d’une fenêtre glissante de 32 requêtes au maximum. Les valeurs sont moyennées par intervalles de 100 ms et mises à l’échelle par rapport à l’entropie maximale observée pour le filtre sélectionné pendant cette session. En l’absence de requête, la courbe diminue progressivement pour indiquer l’arrêt de l’activité.\n\nUne valeur proche de 0 signifie que les mêmes requêtes se répètent. Une valeur proche de 1 indique une variété proche du niveau maximal observé pendant cette session. Cela peut révéler un changement dans les commandes ou des motifs répétitifs.\n\nL’entropie décrit uniquement la variété des commandes ; elle n’indique pas si une réponse est correcte ni si un véhicule est en bon état.</string>
     <string name="stats_reset_data">Réinitialiser les données</string>
     <string name="stats_filter_all">Toutes</string>
     <string name="stats_filter_elm">Config. ELM (AT)</string>

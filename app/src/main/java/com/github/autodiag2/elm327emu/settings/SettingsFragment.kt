@@ -32,6 +32,7 @@ import com.github.autodiag2.elm327emu.log.LogRepository
 import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.libautodiag
+import com.github.autodiag2.elm327emu.StatsController
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -189,6 +190,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         prefs = activityMain.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         setupLog()
+        setupStats()
         setupNetwork()
         setupElm()
         setupBluetooth()
@@ -634,6 +636,49 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 )
                 .apply()
 
+            true
+        }
+    }
+
+    private fun setupStats() {
+        val history = findPreference<Preference>(StatsController.PREF_ENTROPY_HISTORY_MINUTES) ?: return
+
+        fun updateSummary() {
+            val minutes = prefs.getInt(
+                StatsController.PREF_ENTROPY_HISTORY_MINUTES,
+                StatsController.DEFAULT_ENTROPY_HISTORY_MINUTES
+            ).coerceIn(1, 60)
+            history.summary = getString(R.string.settings_stats_entropy_history_summary, minutes)
+        }
+
+        updateSummary()
+        history.setOnPreferenceClickListener {
+            val editText = EditText(requireContext()).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setText(
+                    prefs.getInt(
+                        StatsController.PREF_ENTROPY_HISTORY_MINUTES,
+                        StatsController.DEFAULT_ENTROPY_HISTORY_MINUTES
+                    ).toString()
+                )
+                setSelection(text.length)
+            }
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.settings_stats_entropy_history_title)
+                .setMessage(R.string.settings_stats_entropy_history_hint)
+                .setView(editText)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    val minutes = editText.text.toString()
+                        .toIntOrNull()
+                        ?.coerceIn(1, 60)
+                        ?: StatsController.DEFAULT_ENTROPY_HISTORY_MINUTES
+                    prefs.edit()
+                        .putInt(StatsController.PREF_ENTROPY_HISTORY_MINUTES, minutes)
+                        .apply()
+                    updateSummary()
+                }
+                .show()
             true
         }
     }

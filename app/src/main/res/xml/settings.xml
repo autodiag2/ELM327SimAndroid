@@ -44,6 +44,16 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:title="@string/settings_section_stats">
+
+        <Preference
+            android:key="stats_entropy_history_minutes"
+            android:title="@string/settings_stats_entropy_history_title"
+            android:summary="@string/settings_stats_entropy_history_summary" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/settings_elmTitle">
 
         <ListPreference

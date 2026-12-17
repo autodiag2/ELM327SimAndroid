@@ -39,6 +39,10 @@
     <string name="settings_title_tpms_profile_title">TPMS type</string>
     <string name="settings_tpms_tesla_position">Tesla sensor position</string>
     <string name="settings_section_general">General Settings</string>
+    <string name="settings_section_stats">Statistics</string>
+    <string name="settings_stats_entropy_history_title">Maximum entropy chart history</string>
+    <string name="settings_stats_entropy_history_summary">%1$d minutes of chart history; older points and exchanges scroll out</string>
+    <string name="settings_stats_entropy_history_hint">Enter a duration from 1 to 60 minutes. The chart and exchange timeline keep only this recent window.</string>
     <string name="settings_section_bluetooth">Bluetooth Settings</string>
     <string name="settings_section_ble">Bluetooth LE Settings</string>
     <string name="settings_section_wifi">Wi-Fi Settings</string>
@@ -406,7 +410,7 @@
     <string name="stats_entropy_description">Variety of recent requests relative to the highest value observed</string>
     <string name="stats_entropy_info_action">Explain exchange entropy</string>
     <string name="stats_entropy_info_title">About exchange entropy</string>
-    <string name="stats_entropy_info_message">Entropy measures how varied recent requests are using a moving window of up to 32 requests. Values are averaged in 100 ms intervals and scaled relative to the highest entropy observed for the selected filter during this session.\n\nA value near 0 means the same few requests are repeating. A value near 1 means the request variety is close to the highest level observed in this session. This can help reveal changes in command mix or repeated patterns.\n\nEntropy describes command variety only; it does not indicate whether a response is correct or whether a vehicle is healthy.</string>
+    <string name="stats_entropy_info_message">Entropy measures how varied recent requests are using a moving window of up to 32 requests. Values are averaged in 100 ms intervals and scaled relative to the highest entropy observed for the selected filter during this session. When no requests arrive, the curve gradually falls to show that activity has stopped.\n\nA value near 0 means the same few requests are repeating. A value near 1 means the request variety is close to the highest level observed in this session. This can help reveal changes in command mix or repeated patterns.\n\nEntropy describes command variety only; it does not indicate whether a response is correct or whether a vehicle is healthy.</string>
     <string name="stats_reset_data">Reset data</string>
     <string name="stats_filter_all">All</string>
     <string name="stats_filter_elm">ELM config (AT)</string>
