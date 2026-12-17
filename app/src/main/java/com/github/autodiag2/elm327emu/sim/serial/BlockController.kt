@@ -78,31 +78,37 @@ abstract class BlockController(
         FAILED
     }
 
-    enum class Type {
-        DELAY,
-        RECV,
-        VEHICLE_COMMANDS_RECEIVE,
+    enum class Category {
         SEND,
-        CONTAINER,
-        ECU,
-        CONTROLS,
-        AND,
-        OR,
-        XOR,
-        LOG,
-        NOT,
-        CLIENT_CONNECTED,
-        CLIENT_DISCONNECTED,
-        START,
-        PATH_ROUTER,
-        JOIN,
-        SHADOW,
-        VARIABLE_WRITE,
-        VARIABLE_CONTROLLER,
-        VEHICLE_COMMAND_SEND,
-        SEND_SIGNAL,
-        CUSTOM_SIGNAL,
-        SIGNAL_MULTIPLEXER
+        RECEIVE,
+        MISC
+    }
+
+    enum class Type(val category: Category) {
+        DELAY(Category.MISC),
+        RECV(Category.RECEIVE),
+        VEHICLE_COMMANDS_RECEIVE(Category.RECEIVE),
+        SEND(Category.SEND),
+        CONTAINER(Category.MISC),
+        ECU(Category.MISC),
+        CONTROLS(Category.MISC),
+        AND(Category.MISC),
+        OR(Category.MISC),
+        XOR(Category.MISC),
+        LOG(Category.MISC),
+        NOT(Category.MISC),
+        CLIENT_CONNECTED(Category.MISC),
+        CLIENT_DISCONNECTED(Category.MISC),
+        START(Category.MISC),
+        PATH_ROUTER(Category.MISC),
+        JOIN(Category.MISC),
+        SHADOW(Category.MISC),
+        VARIABLE_WRITE(Category.MISC),
+        VARIABLE_CONTROLLER(Category.MISC),
+        VEHICLE_COMMAND_SEND(Category.SEND),
+        SEND_SIGNAL(Category.SEND),
+        CUSTOM_SIGNAL(Category.MISC),
+        SIGNAL_MULTIPLEXER(Category.MISC)
     }
 
     val type: Type
@@ -133,6 +139,9 @@ abstract class BlockController(
             is NotBlockController -> Type.NOT
             else -> throw IllegalStateException("Unknown block controller: ${javaClass.name}")
         }
+
+    val category: Category
+        get() = type.category
 
     companion object {
         fun parseEscapedBytes(text: String): ByteArray {

@@ -48,11 +48,16 @@ open class BlockView(
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val containerTitleHeight = 40f
         private val blockStandardContentPadding: Float = 40f
+        private const val blockCategoryIconSize = 32f
+        private const val blockCategoryIconGap = 12f
+        private const val blockCategoryIconSlot = blockCategoryIconSize + blockCategoryIconGap
         public val blockBorderWidthSelected: Float = 10f
         public val blockBorderWidth: Float = 3f
         private val portRadius = 20f
         private val rect = RectF()
         private val portPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val categoryIconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val categoryIconPath = Path()
         private val executionIndicatorRadius = 7f
         private val executionIndicatorPadding = 10f
         private val executionIndicatorFlashPeriod = 500L
@@ -115,6 +120,57 @@ open class BlockView(
         }
     }
 
+    private fun drawCategoryIcon(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        category: BlockController.Category,
+        color: Int
+    ) {
+        val centerX = left + blockCategoryIconSize / 2f
+        val iconBottom = top + blockCategoryIconSize
+        categoryIconPaint.color = color
+        categoryIconPaint.style = Paint.Style.STROKE
+        categoryIconPaint.strokeWidth = 3.5f
+        categoryIconPaint.strokeCap = Paint.Cap.ROUND
+        categoryIconPaint.strokeJoin = Paint.Join.ROUND
+        categoryIconPath.rewind()
+
+        when (category) {
+            BlockController.Category.SEND -> {
+                categoryIconPath.moveTo(centerX, top + 22f)
+                categoryIconPath.lineTo(centerX, top + 7f)
+                categoryIconPath.moveTo(centerX - 7f, top + 14f)
+                categoryIconPath.lineTo(centerX, top + 7f)
+                categoryIconPath.lineTo(centerX + 7f, top + 14f)
+                canvas.drawPath(categoryIconPath, categoryIconPaint)
+                canvas.drawLine(left + 5f, iconBottom - 5f, left + 27f, iconBottom - 5f, categoryIconPaint)
+                canvas.drawLine(left + 5f, iconBottom - 5f, left + 5f, iconBottom - 11f, categoryIconPaint)
+                canvas.drawLine(left + 27f, iconBottom - 5f, left + 27f, iconBottom - 11f, categoryIconPaint)
+            }
+            BlockController.Category.RECEIVE -> {
+                categoryIconPath.moveTo(centerX, top + 6f)
+                categoryIconPath.lineTo(centerX, top + 22f)
+                categoryIconPath.moveTo(centerX - 7f, top + 15f)
+                categoryIconPath.lineTo(centerX, top + 22f)
+                categoryIconPath.lineTo(centerX + 7f, top + 15f)
+                canvas.drawPath(categoryIconPath, categoryIconPaint)
+                canvas.drawLine(left + 5f, iconBottom - 5f, left + 27f, iconBottom - 5f, categoryIconPaint)
+                canvas.drawLine(left + 5f, iconBottom - 5f, left + 5f, iconBottom - 11f, categoryIconPaint)
+                canvas.drawLine(left + 27f, iconBottom - 5f, left + 27f, iconBottom - 11f, categoryIconPaint)
+            }
+            BlockController.Category.MISC -> {
+                for ((index, y) in listOf(top + 7f, top + 16f, top + 25f).withIndex()) {
+                    canvas.drawLine(left + 4f, y, left + 28f, y, categoryIconPaint)
+                    categoryIconPaint.style = Paint.Style.FILL
+                    val knobX = left + if (index == 1) 12f else 21f
+                    canvas.drawCircle(knobX, y, 3f, categoryIconPaint)
+                    categoryIconPaint.style = Paint.Style.STROKE
+                }
+            }
+        }
+    }
+
     // ----- Temp region -----
 
     private fun getTextSize(): Float {
@@ -158,8 +214,12 @@ open class BlockView(
 
         val title = getDisplayTitle()
         val titleWidth = getTextWidth(title)
-        val titleRequiredWidth = minOf(maxBlockWidth, titleWidth + blockStandardContentPadding * 2f + 48f)
-        val titleTextWidth = titleRequiredWidth - blockStandardContentPadding * 2f - 48f
+        val titleRequiredWidth = minOf(
+            maxBlockWidth,
+            titleWidth + blockStandardContentPadding * 2f + 48f + blockCategoryIconSlot
+        )
+        val titleTextWidth = titleRequiredWidth -
+            blockStandardContentPadding * 2f - 48f - blockCategoryIconSlot
         containerTitlePaint.set(textPaint)
         containerTitlePaint.color = getThemeColor(android.R.attr.textColor)
         cachedContainerTitleLayout = createWrappedTextLayout(
@@ -385,12 +445,13 @@ open class BlockView(
             cachedTitleLayout = createWrappedTextLayout(
                 content.name,
                 titleTextPaint,
-                width - blockStandardContentPadding * 2f
+                width - blockStandardContentPadding * 2f - blockCategoryIconSlot
             )
             cachedSummaryLayout = null
             height = max(
                 164f,
-                (cachedTitleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels)
+                max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize) +
+                    72f + getButtonGridContentHeight(labels)
             )
             return
         }
@@ -400,12 +461,13 @@ open class BlockView(
             cachedTitleLayout = createWrappedTextLayout(
                 content.name,
                 titleTextPaint,
-                width - blockStandardContentPadding * 2f
+                width - blockStandardContentPadding * 2f - blockCategoryIconSlot
             )
             cachedSummaryLayout = null
             height = max(
                 164f,
-                (cachedTitleLayout?.height?.toFloat() ?: 0f) + 72f + getButtonGridContentHeight(labels)
+                max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize) +
+                    72f + getButtonGridContentHeight(labels)
             )
             return
         }
@@ -419,10 +481,13 @@ open class BlockView(
         )
         width = max(
             if (content.hasSignalSlider()) 300f else 260f,
-            minOf(maxBlockWidth, naturalTextWidth + blockStandardContentPadding * 2f)
+            minOf(
+                maxBlockWidth,
+                naturalTextWidth + blockStandardContentPadding * 2f + blockCategoryIconSlot
+            )
         )
 
-        val contentWidth = width - blockStandardContentPadding * 2f
+        val contentWidth = width - blockStandardContentPadding * 2f - blockCategoryIconSlot
         cachedTitleLayout = createWrappedTextLayout(title, titleTextPaint, contentWidth)
         cachedSummaryLayout = createWrappedTextLayout(summary, summaryTextPaint, contentWidth)
         val signalSliderHeight = if (content.hasSignalSlider()) 64f * SIGNAL_SLIDER_SCALE else 0f
@@ -623,9 +688,21 @@ open class BlockView(
              * Containers have their title near the top.
              */
             val titleLayout = cachedContainerTitleLayout
+            val titleHeight = titleLayout?.height?.toFloat() ?: blockCategoryIconSize
+            drawCategoryIcon(
+                canvas,
+                nodeWorldPos.x + blockStandardContentPadding,
+                nodeWorldPos.y + blockStandardContentPadding / 2f +
+                    (titleHeight - blockCategoryIconSize) / 2f,
+                contentModel().category,
+                accentColor
+            )
             if (titleLayout != null) {
                 canvas.save()
-                canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + blockStandardContentPadding / 2f)
+                canvas.translate(
+                    nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot,
+                    nodeWorldPos.y + blockStandardContentPadding / 2f
+                )
                 titleLayout.draw(canvas)
                 canvas.restore()
             }
@@ -673,7 +750,7 @@ open class BlockView(
                     content.name
                 }
                 val contentLeft =
-                nodeWorldPos.x + blockStandardContentPadding
+                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot
 
             val contentRight =
                 nodeWorldPos.x +
@@ -707,6 +784,17 @@ open class BlockView(
                 (if (summaryLayout == null) 0 else 4 + summaryLayout.height)
             var currentTop = contentTop + max(0f, (contentHeight - totalHeight) / 2f)
 
+            drawCategoryIcon(
+                canvas,
+                nodeWorldPos.x + blockStandardContentPadding,
+                if (titleLayout == null) {
+                    contentTop + max(0f, (contentHeight - blockCategoryIconSize) / 2f)
+                } else {
+                    currentTop + (titleLayout.height - blockCategoryIconSize) / 2f
+                },
+                content.category,
+                accentColor
+            )
             if (titleLayout != null) {
                 canvas.save()
                 canvas.translate(contentLeft, currentTop)
@@ -837,7 +925,7 @@ open class BlockView(
         val desiredButtonWidth = labels.maxOf { (paint.measureText(it) + 24f) * PATH_ROUTER_BUTTON_SCALE }
         val buttonsWidth = desiredButtonWidth * columns +
             PATH_ROUTER_BUTTON_GAP * (columns - 1)
-        val titleWidth = getTextWidth(title) + blockStandardContentPadding * 2f
+        val titleWidth = getTextWidth(title) + blockStandardContentPadding * 2f + blockCategoryIconSlot
         return max(
             260f,
             minOf(maxBlockWidth, max(titleWidth, buttonsWidth + blockStandardContentPadding * 2f))
@@ -894,8 +982,8 @@ open class BlockView(
         val labels = vehicleCommandsReceiveButtonLabels(receive)
         if (labels.size <= 1) return null
         val nodeWorldPos = getWorldCoords()
-        val top = nodeWorldPos.y + 24f +
-            (cachedTitleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
+        val titleHeight = max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
+        val top = nodeWorldPos.y + 24f + titleHeight + PATH_ROUTER_TITLE_BUTTON_GAP
         return getButtonGridButtonBounds(index, labels, top)
     }
 
@@ -903,8 +991,8 @@ open class BlockView(
         if (model?.contentBlock() !is PathRouterBlockController) return null
         val labels = getPathRouterButtonLabels()
         val nodeWorldPos = getWorldCoords()
-        val top = nodeWorldPos.y + 24f +
-            (cachedTitleLayout?.height?.toFloat() ?: 0f) + PATH_ROUTER_TITLE_BUTTON_GAP
+        val titleHeight = max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
+        val top = nodeWorldPos.y + 24f + titleHeight + PATH_ROUTER_TITLE_BUTTON_GAP
         return getButtonGridButtonBounds(index, labels, top)
     }
 
@@ -949,9 +1037,20 @@ open class BlockView(
             textSize = getTextSize()
         }
         val titleLayout = cachedTitleLayout
+        val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
+        drawCategoryIcon(
+            canvas,
+            nodeWorldPos.x + blockStandardContentPadding,
+            nodeWorldPos.y + 24f + (titleHeight - blockCategoryIconSize) / 2f,
+            receive.category,
+            getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        )
         if (titleLayout != null) {
             canvas.save()
-            canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
+            canvas.translate(
+                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot,
+                nodeWorldPos.y + 24f
+            )
             titleLayout.draw(canvas)
             canvas.restore()
         }
@@ -997,9 +1096,20 @@ open class BlockView(
             textSize = getTextSize()
         }
         val titleLayout = cachedTitleLayout
+        val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
+        drawCategoryIcon(
+            canvas,
+            nodeWorldPos.x + blockStandardContentPadding,
+            nodeWorldPos.y + 24f + (titleHeight - blockCategoryIconSize) / 2f,
+            router.category,
+            getThemeColor(androidx.appcompat.R.attr.colorAccent)
+        )
         if (titleLayout != null) {
             canvas.save()
-            canvas.translate(nodeWorldPos.x + blockStandardContentPadding, nodeWorldPos.y + 24f)
+            canvas.translate(
+                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot,
+                nodeWorldPos.y + 24f
+            )
             titleLayout.draw(canvas)
             canvas.restore()
         }
