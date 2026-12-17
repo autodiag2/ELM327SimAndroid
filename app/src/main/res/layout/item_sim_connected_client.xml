@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/sol_base03"
+            android:textColor="@color/solarized_title"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -44,7 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/sol_base01"
+            android:textColor="?android:attr/textColor"
             android:textSize="14sp" />
 
         <TextView
@@ -59,7 +59,7 @@
             android:paddingTop="4dp"
             android:paddingEnd="10dp"
             android:paddingBottom="4dp"
-            android:textColor="@color/sol_base03"
+            android:textColor="@color/solarized_title"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>
