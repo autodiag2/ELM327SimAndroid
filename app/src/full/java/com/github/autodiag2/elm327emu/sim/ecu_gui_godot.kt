@@ -140,4 +140,6 @@ class GuiGodot(
     fun isVisible(): Boolean {
         return isShowing
     }
+
+    fun isScreen(view: View): Boolean = view === fragmentContainer
 }

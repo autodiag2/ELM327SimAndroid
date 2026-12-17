@@ -468,6 +468,7 @@ class MainActivity : AppCompatActivity() {
         contentFrame.addView(view)
 
         activeScreen = view
+        bottomNavigation.visibility = if (godotGui?.isScreen(view) == true) View.GONE else View.VISIBLE
 
         invalidateOptionsMenu()
     }
@@ -484,6 +485,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         activeScreen = null
+        bottomNavigation.visibility = View.VISIBLE
         invalidateOptionsMenu()
     }
 

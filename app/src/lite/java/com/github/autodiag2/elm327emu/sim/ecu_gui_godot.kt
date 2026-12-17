@@ -3,6 +3,7 @@ package com.github.autodiag2.elm327emu.sim
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.URLSpan
@@ -82,4 +83,6 @@ class GuiGodot(
     }
 
     fun isVisible(): Boolean = false
+
+    fun isScreen(@Suppress("UNUSED_PARAMETER") view: View): Boolean = false
 }
