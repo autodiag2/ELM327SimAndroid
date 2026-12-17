@@ -31,6 +31,7 @@ import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.log.LogEntry
 import com.github.autodiag2.elm327emu.sim.EmuInterface
+import com.github.autodiag2.elm327emu.sim.SELECTED_SCRIPT_KEY
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
@@ -89,6 +90,8 @@ class CustomController(
     private val scriptDraftFile = File(service.filesDir, "custom_serial_script_autosave.json")
     private val scriptDraft = AtomicFile(scriptDraftFile)
     private var autosaveRestored = false
+    var hasInitializedScript = false
+        private set
     private var overlayPreferences: SharedPreferences? = null
     private val overlayPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == PREF_CUSTOM_SERIAL_OVERLAY) {
@@ -198,6 +201,10 @@ class CustomController(
         desc: JSONObject,
         parseErrorHandler: ((String) -> Unit)? = null
     ) {
+        if (Looper.myLooper() == Looper.getMainLooper() && !stateMachine.isRunning()) {
+            fromJson(desc, parseErrorHandler)
+            return
+        }
         scope.launch {
             if (stateMachine.isRunning()) {
                 stopAndWait()
@@ -282,6 +289,7 @@ class CustomController(
     }
 
     public fun onDataChanged() {
+        hasInitializedScript = true
         validateSignalMultiplexers()
         validateEcuContainerNesting()
         stateMachine.customModelChanged()
@@ -299,6 +307,7 @@ class CustomController(
     }
 
     fun persistDraft() {
+        if (!hasInitializedScript) return
         synchronized(scriptDraft) {
             val output = try {
                 scriptDraft.startWrite()
@@ -329,6 +338,10 @@ class CustomController(
                 val json = scriptDraft.openRead().bufferedReader(Charsets.UTF_8).use {
                     JSONObject(it.readText())
                 }
+                val preferences = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                val blockCount = json.optJSONObject("content")?.optJSONArray("block")?.length()
+                // Older versions could autosave an uninitialized editor on app exit.
+                if (blockCount == 0 && !preferences.contains(SELECTED_SCRIPT_KEY)) return
                 fromJson(json) { error ->
                     Log.e("sim.serial.Custom", "Failed to restore custom serial script: $error")
                 }

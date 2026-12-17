@@ -66,6 +66,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private lateinit var customSerialScriptAdapter: ArrayAdapter<String>
     private var customSerialExamples = emptyList<CustomSerialExample>()
     private var customSerialScriptsSetup = false
+    private var initializingCustomSerialScripts = false
     private var loadedCustomSerialScriptSelector: String? = null
     private var managedResponseEcus: List<Ecu> = emptyList()
     private var managedResponsesEditMode =
@@ -1067,9 +1068,10 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
     }
 
-    public fun setupCustomSerialScripts() {
+    public fun setupCustomSerialScripts(keepCurrentScript: Boolean = false) {
         if (customSerialScriptsSetup) return
         customSerialScriptsSetup = true
+        initializingCustomSerialScripts = true
 
         customSerialScriptSpinner =
             findViewById(
@@ -1099,6 +1101,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                     position: Int,
                     id: Long
                 ) {
+                    if (initializingCustomSerialScripts) return
                     val example =
                         customSerialExamples.getOrNull(position)
                             ?: return
@@ -1112,9 +1115,16 @@ class SimView(private val context: Context): FrameLayout(context) {
                 }
             }
 
-        refreshCustomSerialScripts(
+        val selected = refreshCustomSerialScripts(
             preferredExample = getCustomSerialScriptByPathOrName(prefs.getString(SELECTED_SCRIPT_KEY, SELECTED_SCRIPT_NAME) ?: SELECTED_SCRIPT_NAME)
         )
+        initializingCustomSerialScripts = false
+        selected?.let {
+            if (keepCurrentScript) {
+                loadedCustomSerialScriptSelector = it.file?.absolutePath ?: it.name
+            }
+            loadCustomSerialScript(it)
+        }
     }
 
     private fun loadCustomSerialScript(example: CustomSerialExample) {
@@ -1165,9 +1175,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         val nextExample = customSerialExamples.getOrNull(selectedPosition + 1)
             ?: customSerialExamples.getOrNull(selectedPosition - 1)
-        refreshCustomSerialScripts(nextExample)
-        customSerialExamples.getOrNull(customSerialScriptSpinner.selectedItemPosition)
-            ?.let(::loadCustomSerialScript)
+        refreshCustomSerialScripts(nextExample)?.let(::loadCustomSerialScript)
     }
 
     private fun getCustomSerialScriptByPathOrName(selector: String): CustomSerialExample? {
@@ -1185,7 +1193,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     private fun refreshCustomSerialScripts(
         preferredExample: CustomSerialExample?
-    ) {
+    ): CustomSerialExample? {
         customSerialExamples = getCustomSerialExamples.invoke()
 
         customSerialScriptAdapter.clear()
@@ -1198,18 +1206,17 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         customSerialScriptAdapter.notifyDataSetChanged()
 
-        val selectedIndex =
+        val preferredIndex =
             if (preferredExample != null) {
                 customSerialExamples.indexOfFirst {
                     it.resourceId == preferredExample.resourceId &&
                         it.file?.absolutePath ==
                         preferredExample.file?.absolutePath
                 }
-            } else {
-                customSerialExamples.indexOfFirst {
-                    it.name == SELECTED_SCRIPT_NAME
-                }
-            }
+            } else -1
+        val selectedIndex = preferredIndex.takeIf { it >= 0 }
+            ?: customSerialExamples.indexOfFirst { it.name == SELECTED_SCRIPT_NAME }.takeIf { it >= 0 }
+            ?: if (customSerialExamples.isNotEmpty()) 0 else -1
 
         if (selectedIndex >= 0) {
             customSerialScriptSpinner.setSelection(
@@ -1217,6 +1224,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 false
             )
         }
+        return customSerialExamples.getOrNull(selectedIndex)
     }
 
     fun addEcuRow(ecu: Ecu) {

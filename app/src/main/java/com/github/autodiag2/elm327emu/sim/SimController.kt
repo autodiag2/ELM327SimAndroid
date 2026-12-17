@@ -140,7 +140,7 @@ class Sim(
                 view.setManagedResponseEcus(ecus)
                 view.uiSetRunState(isRunning())
                 view.refreshScriptControls(customSerialScreen.blocks)
-                view.setupCustomSerialScripts()
+                view.setupCustomSerialScripts(keepCurrentScript = customSerialScreen.hasInitializedScript)
             }
             view.customViewContainer.customView.model = customSerialScreen
             customSerialScreen.attachView(view.customViewContainer.customView)
