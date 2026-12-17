@@ -18,5 +18,6 @@
     <color name="sol_blue_dark">#1b5f8a</color>
     <color name="sol_cyan">#2aa198</color>
     <color name="sol_green">#859900</color>
+    <color name="solarized_title">#DE000000</color>
     <color name="ic_launcher_background">@color/sol_base3</color>
 </resources>

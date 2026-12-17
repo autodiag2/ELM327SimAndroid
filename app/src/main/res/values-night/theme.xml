@@ -53,6 +53,7 @@
 
     <style name="Solarized.Dialog.Dark"
         parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowTitleStyle">@style/Solarized.DialogTitle</item>
         <item name="android:windowBackground">@drawable/solarized_dialog_surface_dark</item>
         <item name="android:colorBackground">@color/sol_base02</item>
         <item name="android:textColor">@color/sol_base0</item>
@@ -77,6 +78,7 @@
 
     <style name="Solarized.TextView.AlertDialog.Dark"
         parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowTitleStyle">@style/Solarized.DialogTitle</item>
         <item name="android:windowBackground">@drawable/solarized_dialog_surface_dark</item>
         <item name="android:colorBackground">@color/sol_base02</item>
         <item name="android:textColor">@color/sol_base0</item>

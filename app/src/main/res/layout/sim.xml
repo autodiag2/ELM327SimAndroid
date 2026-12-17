@@ -410,15 +410,10 @@
 
                             <ImageButton
                                 android:id="@+id/sim_custom_serial_script_delete"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                style="@style/Widget.Solarized.TrashButton"
                                 android:layout_marginEnd="8dp"
                                 android:layout_marginBottom="4dp"
-                                android:background="@drawable/sim_overview_control_border"
-                                android:contentDescription="@string/sim_custom_serial_script_delete"
-                                android:padding="12dp"
-                                android:src="@drawable/ic_delete"
-                                app:tint="@color/sol_red" />
+                                android:contentDescription="@string/sim_custom_serial_script_delete" />
                         </com.github.autodiag2.elm327emu.sim.WrappingFlowLayout>
 
                         <TextView

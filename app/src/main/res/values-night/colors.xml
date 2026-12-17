@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="solarized_title">@android:color/white</color>
     <color name="ic_launcher_background">@color/sol_base03</color>
 </resources>
