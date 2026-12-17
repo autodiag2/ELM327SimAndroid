@@ -671,8 +671,11 @@ class StatsView(context: Context) : FrameLayout(context) {
             val end = selectedRangeEndMs!!
             when {
                 end < retainedStartMs -> {
+                    // The selected history has completely rolled out. Return the selector to
+                    // the live range so it cannot remain collapsed at the moving left edge.
+                    hasUserSelectedRange = false
                     selectedRangeStartMs = retainedStartMs
-                    selectedRangeEndMs = retainedStartMs
+                    selectedRangeEndMs = domainEndMs
                 }
                 start > domainEndMs -> {
                     selectedRangeStartMs = domainEndMs
@@ -1167,8 +1170,8 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
         val domainStart = domainStartMs ?: return false
         val domainEnd = domainEndMs ?: return false
         if (domainEnd <= domainStart) return true
-        val start = selectedStartMs ?: domainStart
-        val end = selectedEndMs ?: domainEnd
+        val start = (selectedStartMs ?: domainStart).coerceIn(domainStart, domainEnd)
+        val end = (selectedEndMs ?: domainEnd).coerceIn(start, domainEnd)
         val (left, right) = horizontalBounds()
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
@@ -1188,18 +1191,23 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
             android.view.MotionEvent.ACTION_MOVE -> {
                 val span = (domainEnd - domainStart).coerceAtLeast(1L)
                 val delta = ((event.x - lastX) / (right - left) * span).toLong()
-                val minimumSpan = (span * MIN_RANGE_FRACTION).toLong().coerceAtLeast(1L)
+                val selectionWidth = (end - start).coerceAtLeast(1L)
+                val minimumSpan = (span * MIN_RANGE_FRACTION).toLong()
+                    .coerceAtLeast(1L)
+                    .coerceAtMost(selectionWidth)
                 val updated = when (dragMode) {
                     DragMode.START -> {
-                        val newStart = (start + delta).coerceIn(domainStart, end - minimumSpan)
+                        val latestAllowedStart = (end - minimumSpan).coerceAtLeast(domainStart)
+                        val newStart = (start + delta).coerceIn(domainStart, latestAllowedStart)
                         newStart to end
                     }
                     DragMode.END -> {
-                        val newEnd = (end + delta).coerceIn(start + minimumSpan, domainEnd)
+                        val earliestAllowedEnd = (start + minimumSpan).coerceAtMost(domainEnd)
+                        val newEnd = (end + delta).coerceIn(earliestAllowedEnd, domainEnd)
                         start to newEnd
                     }
                     DragMode.WINDOW -> {
-                        val width = (end - start).coerceAtLeast(minimumSpan)
+                        val width = (end - start).coerceIn(1L, span)
                         val newStart = (start + delta).coerceIn(domainStart, domainEnd - width)
                         newStart to (newStart + width)
                     }
