@@ -235,6 +235,7 @@ class StatsView(context: Context) : FrameLayout(context) {
         recentLogView.adapter = recentLogAdapter
         recentLogView.itemAnimator = null
         recentLogView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateRecentLogLayoutMetrics()
             updateRecentLogScrollMode()
         }
         recentLogView.setOnTouchListener { view, event ->
@@ -396,6 +397,26 @@ class StatsView(context: Context) : FrameLayout(context) {
         val nestedScrollingEnabled = !hasOverflow
         if (recentLogView.isNestedScrollingEnabled != nestedScrollingEnabled) {
             recentLogView.isNestedScrollingEnabled = nestedScrollingEnabled
+        }
+    }
+
+    private fun updateRecentLogLayoutMetrics() {
+        if (recentLogView.width <= 0) return
+        val measurementView = recentLogAdapter.testTextView(context).apply {
+            textSize = RECENT_LOG_TEXT_SIZE_SP
+        }
+        val characterWidth = measurementView.paint.measureText("M")
+        if (characterWidth <= 0f) return
+
+        // LogAdapter rows reserve 36dp for the card margins and horizontal padding.
+        val availableWidthPx = recentLogView.width - recentLogView.paddingLeft -
+            recentLogView.paddingRight - dp(RECENT_LOG_HORIZONTAL_INSETS_DP)
+        if (availableWidthPx <= 0) return
+        val charsPerLine = (availableWidthPx / characterWidth)
+            .toInt()
+            .coerceAtLeast(MIN_LOG_CHARS_PER_LINE)
+        if (charsPerLine != recentLogAdapter.charsPerLine) {
+            recentLogAdapter.charsPerLine = charsPerLine
         }
     }
 
@@ -890,6 +911,9 @@ class StatsView(context: Context) : FrameLayout(context) {
         private const val MIN_ENTROPY_HISTORY_MINUTES = 1
         private const val MAX_ENTROPY_HISTORY_MINUTES = 60
         private const val FOUR_COLUMN_MIN_WIDTH_DP = 400f
+        private const val RECENT_LOG_TEXT_SIZE_SP = 12f
+        private const val RECENT_LOG_HORIZONTAL_INSETS_DP = 36
+        private const val MIN_LOG_CHARS_PER_LINE = 20
     }
 }
 
