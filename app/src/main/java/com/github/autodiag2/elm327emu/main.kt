@@ -44,6 +44,7 @@ import com.github.autodiag2.elm327emu.log.LogView
 import com.github.autodiag2.elm327emu.log.LogLevel
 import java.io.File
 import com.github.autodiag2.elm327emu.sim.ecu.EcuGuiView
+import com.github.autodiag2.elm327emu.sim.ecu.EcuView
 import com.github.autodiag2.elm327emu.sim.GuiGodot
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
@@ -56,8 +57,14 @@ import android.view.ViewGroup
 
 private const val REQUEST_CODE = 1
 private const val STATE_CUSTOM_SERIAL_SCRIPT_OPEN = "custom_serial_script_open"
+private const val STATE_SIM_NAVIGATION_PATH = "sim_overview_navigation_path"
+private const val STATE_BOTTOM_NAVIGATION_TAB = "main_bottom_navigation_tab"
+private const val PREF_SIM_NAVIGATION_PATH = "sim_overview_navigation_path"
+private const val PREF_BOTTOM_NAVIGATION_TAB = "main_bottom_navigation_tab"
 
 class MainActivity : AppCompatActivity() {
+
+    private data class TabNavigationState(val active: View?, val stack: List<View?>)
 
     public var emulatorService: EmulatorForegroundService? = null
     var service: EmulatorForegroundService?
@@ -78,6 +85,16 @@ class MainActivity : AppCompatActivity() {
             connectedService.sim.attachView(simView)
             connectedService.stats.attachView(statsView)
             connectedService.refreshClientsConnected()
+            simView.post {
+                val resolvedNavigation = resolveSimulationNavigation(pendingSimNavigationPath)
+                if (selectedBottomNavigationItem == R.id.bottom_nav_simulation &&
+                    ((activeScreen === simView && screenStack.isEmpty()) || isStaleEcuScreen(activeScreen))
+                ) {
+                    resolvedNavigation?.let(::restoreSimulationNavigation)
+                } else if (suspendedSimulationNavigation?.active?.let(::isStaleEcuScreen) == true) {
+                    suspendedSimulationNavigation = resolvedNavigation
+                }
+            }
 
             // autostart
             if ( ! connectedService.sim.isRunning() ) {
@@ -134,6 +151,9 @@ class MainActivity : AppCompatActivity() {
 
     val screenStack = ArrayDeque<View?>()
     var activeScreen: View? = null
+    private var suspendedSimulationNavigation: TabNavigationState? = null
+    private var selectedBottomNavigationItem = R.id.bottom_nav_simulation
+    private var pendingSimNavigationPath: List<String> = listOf("overview")
     var pendingExportConfig: SimSummary? = null
     val prefs by lazy { getSharedPreferences("app_prefs", Context.MODE_PRIVATE) }
     private val serviceTitlePreferenceKeys = setOf(
@@ -238,6 +258,7 @@ class MainActivity : AppCompatActivity() {
             if (previousScreen != null) {
                 show(previousScreen)
             }
+            restoreSimulationOverviewContent(previousScreen)
 
             if (screenStack.isEmpty()) {
                 showTopLevelToolbar()
@@ -245,6 +266,7 @@ class MainActivity : AppCompatActivity() {
                 showBackArrow()
             }
             updateBottomNavigationForScreen()
+            persistSimulationNavigation()
         }
     }
 
@@ -256,6 +278,7 @@ class MainActivity : AppCompatActivity() {
             view.onShow()
         }
         updateBottomNavigationForScreen()
+        persistSimulationNavigation()
     }
 
     private fun updateBottomNavigationForScreen() {
@@ -271,10 +294,118 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectBottomScreen(view: View, itemId: Int) {
-        screenStack.clear()
-        show(view)
-        showTopLevelToolbar()
+        if (isCurrentScreenInSimulation()) {
+            suspendedSimulationNavigation = TabNavigationState(activeScreen, screenStack.toList())
+            persistSimulationNavigation()
+        }
+
+        selectedBottomNavigationItem = itemId
+        prefs.edit().putInt(PREF_BOTTOM_NAVIGATION_TAB, itemId).apply()
+        if (itemId == R.id.bottom_nav_simulation) {
+            val savedNavigation = suspendedSimulationNavigation
+            if (savedNavigation != null && !isStaleEcuScreen(savedNavigation.active)) {
+                restoreSimulationNavigation(savedNavigation)
+            } else {
+                restoreSimulationNavigation(pendingSimNavigationPath)
+            }
+        } else {
+            screenStack.clear()
+            show(view)
+            showTopLevelToolbar()
+        }
         bottomNavigation.menu.findItem(itemId)?.isChecked = true
+    }
+
+    private fun selectSettingsScreen() {
+        if (isCurrentScreenInSimulation()) {
+            suspendedSimulationNavigation = TabNavigationState(activeScreen, screenStack.toList())
+            persistSimulationNavigation()
+        }
+        selectedBottomNavigationItem = R.id.bottom_nav_settings
+        prefs.edit().putInt(PREF_BOTTOM_NAVIGATION_TAB, R.id.bottom_nav_settings).apply()
+        screenStack.clear()
+        showSettings()
+        showTopLevelToolbar()
+        bottomNavigation.menu.findItem(R.id.bottom_nav_settings)?.isChecked = true
+    }
+
+    private fun isCurrentScreenInSimulation(): Boolean =
+        ::simView.isInitialized && (activeScreen === simView || screenStack.contains(simView))
+
+    private fun simulationScreenKey(screen: View?): String? {
+        return when {
+            screen === simView -> "overview"
+            screen === simView.customViewContainer -> "custom-script"
+            screen === simListView -> "vehicle-config-list"
+            screen is EcuView -> {
+                val ecu = service?.sim?.ecus?.firstOrNull { it.view === screen } ?: return null
+                "ecu:${ecu.address.toUByte().toString(16).uppercase().padStart(2, '0')}"
+            }
+            else -> null
+        }
+    }
+
+    private fun persistSimulationNavigation() {
+        if (!isCurrentScreenInSimulation()) return
+        val keys = (screenStack.toList() + activeScreen).map { simulationScreenKey(it) ?: return }
+        if (keys.firstOrNull() != "overview") return
+        pendingSimNavigationPath = keys
+        prefs.edit().putString(PREF_SIM_NAVIGATION_PATH, keys.joinToString("|")).apply()
+    }
+
+    private fun resolveSimulationScreen(key: String): View? {
+        return when {
+            key == "overview" -> simView
+            key == "custom-script" -> simView.customViewContainer
+            key == "vehicle-config-list" -> simListView
+            key.startsWith("ecu:") -> {
+                val address = key.substringAfter(':').toIntOrNull(16)?.toByte() ?: return null
+                service?.sim?.ecus?.firstOrNull { it.address == address }?.view?.also { view ->
+                    (view as? EcuGuiView)?.setEmbeddedOverviewMode(false)
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun restoreSimulationOverviewContent(screen: View?) {
+        if (screen === simView) {
+            service?.sim?.view?.setManagedResponseEcus(service?.sim?.ecus.orEmpty())
+        }
+    }
+
+    private fun isStaleEcuScreen(screen: View?): Boolean =
+        screen is EcuView && service?.sim?.ecus?.none { it.view === screen } != false
+
+    private fun resolveSimulationNavigation(path: List<String>): TabNavigationState? {
+        if (!::simView.isInitialized) return null
+        val resolved = mutableListOf<View>(simView)
+        for (key in path.drop(1)) {
+            val screen = resolveSimulationScreen(key) ?: break
+            resolved.add(screen)
+        }
+        return TabNavigationState(resolved.last(), resolved.dropLast(1))
+    }
+
+    private fun restoreSimulationNavigation(path: List<String>) {
+        val navigation = resolveSimulationNavigation(path) ?: return
+        restoreSimulationNavigation(navigation)
+        if (navigation.stack.size + 1 == path.size) {
+            pendingSimNavigationPath = path
+            persistSimulationNavigation()
+        }
+    }
+
+    private fun restoreSimulationNavigation(navigation: TabNavigationState) {
+        val active = navigation.active ?: simView
+        screenStack.clear()
+        navigation.stack.forEach(screenStack::addLast)
+        show(active)
+        if (active === simView && screenStack.isEmpty()) showTopLevelToolbar() else showBackArrow()
+        if (active is NestedScreen) active.onShow()
+        restoreSimulationOverviewContent(active)
+        updateBottomNavigationForScreen()
+        suspendedSimulationNavigation = TabNavigationState(active, screenStack.toList())
     }
 
     private fun updateToolbarTitle() {
@@ -518,6 +649,20 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingSimNavigationPath = savedInstanceState
+            ?.getStringArrayList(STATE_SIM_NAVIGATION_PATH)
+            ?: prefs.getString(PREF_SIM_NAVIGATION_PATH, "overview")
+                ?.split('|')
+                ?.filter { it.isNotBlank() }
+                ?.ifEmpty { listOf("overview") }
+                ?: listOf("overview")
+        selectedBottomNavigationItem = savedInstanceState?.getInt(STATE_BOTTOM_NAVIGATION_TAB)
+            ?: prefs.getInt(PREF_BOTTOM_NAVIGATION_TAB, R.id.bottom_nav_simulation)
+        if (savedInstanceState?.getStringArrayList(STATE_SIM_NAVIGATION_PATH) == null &&
+            savedInstanceState?.getBoolean(STATE_CUSTOM_SERIAL_SCRIPT_OPEN) == true
+        ) {
+            pendingSimNavigationPath = listOf("overview", "custom-script")
+        }
         EmulatorForegroundService.activity = this
         MainActivityRef.activity = this
         setContentView(R.layout.activity_main)
@@ -611,17 +756,35 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.bottom_nav_settings -> {
-                    screenStack.clear()
-                    showSettings()
-                    showTopLevelToolbar()
-                    bottomNavigation.menu.findItem(R.id.bottom_nav_settings)?.isChecked = true
+                    selectSettingsScreen()
                     true
                 }
                 else -> false
             }
         }
-        if (savedInstanceState?.getBoolean(STATE_CUSTOM_SERIAL_SCRIPT_OPEN) == true) {
-            showNestedScreen(simView.customViewContainer)
+        when (selectedBottomNavigationItem) {
+            R.id.bottom_nav_stats -> {
+                screenStack.clear()
+                show(statsView)
+                bottomNavigation.menu.findItem(R.id.bottom_nav_stats)?.isChecked = true
+                showTopLevelToolbar()
+            }
+            R.id.bottom_nav_journal -> {
+                screenStack.clear()
+                show(logView)
+                bottomNavigation.menu.findItem(R.id.bottom_nav_journal)?.isChecked = true
+                showTopLevelToolbar()
+            }
+            R.id.bottom_nav_settings -> {
+                screenStack.clear()
+                showSettings()
+                bottomNavigation.menu.findItem(R.id.bottom_nav_settings)?.isChecked = true
+                showTopLevelToolbar()
+            }
+            else -> {
+                selectedBottomNavigationItem = R.id.bottom_nav_simulation
+                bottomNavigation.menu.findItem(R.id.bottom_nav_simulation)?.isChecked = true
+            }
         }
 
         // ---- Insets ----
@@ -654,6 +817,11 @@ class MainActivity : AppCompatActivity() {
             ::simView.isInitialized &&
                 activeScreen === simView.customViewContainer
         )
+        outState.putStringArrayList(
+            STATE_SIM_NAVIGATION_PATH,
+            pendingSimNavigationPath.toCollection(ArrayList())
+        )
+        outState.putInt(STATE_BOTTOM_NAVIGATION_TAB, selectedBottomNavigationItem)
         super.onSaveInstanceState(outState)
     }
 

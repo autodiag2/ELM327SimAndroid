@@ -11,6 +11,9 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ScrollView
+import androidx.constraintlayout.widget.ConstraintLayout
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -49,6 +52,9 @@ fun getSignalInitialValue(address: EcuAddress, signal: SimSignal): Double {
     return signal.min
 }
 class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(context) {
+    private val settingsRoot: ConstraintLayout
+    private val settingsScroll: ScrollView
+    private var embeddedOverviewMode = false
     public val dynamicSignalsContainer: LinearLayout
     public val dtcContainer: LinearLayout
     public val dtcClearedCheck: CheckBox
@@ -70,6 +76,8 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
 
     init {
         LayoutInflater.from(context).inflate(R.layout.sim_ecu_gui, this, true)
+        settingsRoot = findViewById(R.id.frameLayout)
+        settingsScroll = findViewById(R.id.sim_settings)
         dynamicSignalsContainer = findViewById(R.id.signal_container)
         dtcContainer = findViewById(R.id.dtc_list)
         ecuName = findViewById(R.id.ecu_name)
@@ -134,6 +142,41 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
                 }
             }
         }
+    }
+
+    fun setEmbeddedOverviewMode(enabled: Boolean) {
+        if (embeddedOverviewMode == enabled) return
+        embeddedOverviewMode = enabled
+        val scrollParams = settingsScroll.layoutParams as ConstraintLayout.LayoutParams
+        if (enabled) {
+            scrollParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            scrollParams.bottomToBottom = -1
+            settingsScroll.isFillViewport = false
+            settingsScroll.isVerticalScrollBarEnabled = false
+            settingsScroll.overScrollMode = View.OVER_SCROLL_NEVER
+            settingsRoot.layoutParams = settingsRoot.layoutParams.apply {
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        } else {
+            scrollParams.height = 0
+            scrollParams.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+            settingsScroll.isFillViewport = true
+            settingsScroll.isVerticalScrollBarEnabled = true
+            settingsScroll.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            settingsRoot.layoutParams = settingsRoot.layoutParams.apply {
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        settingsScroll.layoutParams = scrollParams
+        requestLayout()
     }
     fun addSignal(signal: SimSignal) {
         val signalFound = displayedSignals.find { signal.path == it }

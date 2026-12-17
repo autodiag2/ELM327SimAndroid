@@ -80,6 +80,7 @@ open class BlockView(
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val titleTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val summaryTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val summaryBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val containerTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private var cachedTitleLayout: StaticLayout? = null
     private var cachedSummaryLayout: StaticLayout? = null
@@ -388,6 +389,12 @@ open class BlockView(
         return minimum == 0.0 && maximum == 1.0 && step >= maximum - minimum
     }
 
+    private fun usesCommandSummaryStyle(content: BlockController): Boolean =
+        content is SendBlockController ||
+            content is VehicleCommandSendBlockController ||
+            content is ReceiveBlockController ||
+            content is VehicleCommandsReceiveBlockController
+
     private fun getSummary(): List<String> {
         val content = contentModel()
         val summary = when (content) {
@@ -477,12 +484,7 @@ open class BlockView(
         )
         summaryTextPaint.set(textPaint)
         summaryTextPaint.color = getThemeColor(android.R.attr.textColorSecondary)
-        summaryTextPaint.typeface = if (
-            content is SendBlockController ||
-            content is VehicleCommandSendBlockController ||
-            content is ReceiveBlockBaseController ||
-            content is VehicleCommandsReceiveBlockController
-        ) {
+        summaryTextPaint.typeface = if (usesCommandSummaryStyle(content)) {
             android.graphics.Typeface.MONOSPACE
         } else {
             textPaint.typeface
@@ -850,6 +852,26 @@ open class BlockView(
                 currentTop += titleLayout.height + 4f
             }
             if (summaryLayout != null) {
+                if (usesCommandSummaryStyle(content)) {
+                    var summaryWidth = 0f
+                    for (line in 0 until summaryLayout.lineCount) {
+                        summaryWidth = max(summaryWidth, summaryLayout.getLineWidth(line))
+                    }
+                    val summaryPadding = 7f
+                    summaryBackgroundPaint.style = Paint.Style.FILL
+                    summaryBackgroundPaint.color = getThemeColor(androidx.appcompat.R.attr.colorPrimary)
+                    canvas.drawRoundRect(
+                        RectF(
+                            contentLeft - summaryPadding,
+                            currentTop - 3f,
+                            contentLeft + minOf(contentWidth, summaryWidth) + summaryPadding,
+                            currentTop + summaryLayout.height + 3f
+                        ),
+                        9f,
+                        9f,
+                        summaryBackgroundPaint
+                    )
+                }
                 canvas.save()
                 canvas.translate(contentLeft, currentTop)
                 summaryLayout.draw(canvas)
@@ -1082,6 +1104,7 @@ open class BlockView(
         val commandTextPaint = TextPaint(textPaint).apply {
             color = textColor
             textSize = getTextSize()
+            typeface = android.graphics.Typeface.MONOSPACE
         }
         val titleLayout = cachedTitleLayout
         val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)

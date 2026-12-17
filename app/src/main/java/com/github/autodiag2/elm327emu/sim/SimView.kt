@@ -33,6 +33,7 @@ import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.sim.ecu.Ecu
 import com.github.autodiag2.elm327emu.sim.ecu.EcuAddress
 import com.github.autodiag2.elm327emu.sim.ecu.EcuType
+import com.github.autodiag2.elm327emu.sim.ecu.EcuGuiView
 import com.github.autodiag2.elm327emu.ui.JsonConfigurable
 import com.github.autodiag2.elm327emu.sim.Sim.CustomSerialExample
 import com.github.autodiag2.elm327emu.IgnitionState
@@ -417,12 +418,14 @@ class SimView(private val context: Context): FrameLayout(context) {
                 }
                 ecu.view?.let { ecuView ->
                     (ecuView.parent as? ViewGroup)?.removeView(ecuView)
+                    val guiView = ecuView as? EcuGuiView
+                    guiView?.setEmbeddedOverviewMode(true)
                     ecuView.onShow()
                     ecuListView.addView(
                         ecuView,
                         ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            embeddedEcuViewHeight()
+                            if (guiView != null) ViewGroup.LayoutParams.WRAP_CONTENT else embeddedEcuViewHeight()
                         )
                     )
                 }
@@ -430,7 +433,10 @@ class SimView(private val context: Context): FrameLayout(context) {
             return
         }
 
-        managedResponseEcus.forEach(::addEcuRow)
+        managedResponseEcus.forEach { ecu ->
+            (ecu.view as? EcuGuiView)?.setEmbeddedOverviewMode(false)
+            addEcuRow(ecu)
+        }
     }
 
     private fun ecuTitle(ecu: Ecu): String =
@@ -1198,6 +1204,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         row.setOnClickListener {
             val view = ecu.view
             if ( view != null ) {
+                (view as? EcuGuiView)?.setEmbeddedOverviewMode(false)
                 activity.showNestedScreen(view)
             }
         }

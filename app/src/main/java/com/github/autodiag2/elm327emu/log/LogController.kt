@@ -7,11 +7,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private const val RECEIVE_DISPLAY_DELAY_MS = 45L
 
 class LogController(private val context: Context) {
 
@@ -42,8 +45,12 @@ class LogController(private val context: Context) {
         ) : LogOperation()
 
         data class Refresh(val result: AppendResult?) : LogOperation()
+        object FlushPendingView : LogOperation()
         object Clear : LogOperation()
     }
+
+    private val pendingViewResults = mutableListOf<AppendResult>()
+    private var pendingViewFlushScheduled = false
 
     init {
         scope.launch {
@@ -59,7 +66,10 @@ class LogController(private val context: Context) {
                                 refreshView(result = operation.result)
                             }
                         }
+                        LogOperation.FlushPendingView -> flushPendingViewResults()
                         LogOperation.Clear -> {
+                            pendingViewResults.clear()
+                            pendingViewFlushScheduled = false
                             model.clear()
                             refreshView(entries = emptyList())
                         }
@@ -202,10 +212,53 @@ class LogController(private val context: Context) {
         result: AppendResult? = null,
         entries: List<LogEntry>? = null
     ) {
+        if (result != null && entries == null) {
+            queueViewResult(result)
+            return
+        }
+        if (entries != null) {
+            pendingViewResults.clear()
+            pendingViewFlushScheduled = false
+        }
         val currentView = view ?: return
         withContext(Dispatchers.Main.immediate) {
             if (this@LogController.view === currentView) {
                 currentView.refresh(result, entries)
+            }
+        }
+    }
+
+    private suspend fun queueViewResult(result: AppendResult) {
+        result.deleted?.let { deleted ->
+            pendingViewResults.removeAll { pending ->
+                pending.inserted && pending.entry.type == LogEntryType.RECV && pending.entry.id == deleted.id
+            }
+        }
+        pendingViewResults.add(result)
+
+        val receiveIsPending = pendingViewResults.any {
+            it.inserted && it.entry.type == LogEntryType.RECV
+        }
+        if (!receiveIsPending) {
+            flushPendingViewResults()
+        } else if (!pendingViewFlushScheduled) {
+            pendingViewFlushScheduled = true
+            scope.launch {
+                delay(RECEIVE_DISPLAY_DELAY_MS)
+                operations.send(LogOperation.FlushPendingView)
+            }
+        }
+    }
+
+    private suspend fun flushPendingViewResults() {
+        pendingViewFlushScheduled = false
+        if (pendingViewResults.isEmpty()) return
+        val results = pendingViewResults.toList()
+        pendingViewResults.clear()
+        val currentView = view ?: return
+        withContext(Dispatchers.Main.immediate) {
+            if (this@LogController.view === currentView) {
+                results.forEach { currentView.refresh(it) }
             }
         }
     }
