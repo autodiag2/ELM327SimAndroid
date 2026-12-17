@@ -65,6 +65,10 @@
     <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">已连接的客户端</string>
     <string name="sim_connected_clients_warning">警告：不建议同时连接多个客户端</string>
+    <string name="sim_connected_clients_close">关闭</string>
+    <string name="sim_connected_clients_empty">当前没有已连接的客户端</string>
+    <string name="sim_connected_clients_bluetooth_unknown_name">Bluetooth 客户端</string>
+    <string name="sim_connected_clients_network_unknown_name">网络客户端</string>
     <string name="sim_managed_responses">受管理的响应</string>
     <string name="sim_managed_responses_edit_mode">编辑受管理的响应</string>
     <string name="sim_managed_responses_finish_editing">结束编辑受管理的响应</string>

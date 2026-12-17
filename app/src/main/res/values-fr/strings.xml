@@ -71,6 +71,10 @@
     <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">Clients connectés</string>
     <string name="sim_connected_clients_warning">Attention : l’utilisation simultanée de plusieurs clients n’est pas recommandée</string>
+    <string name="sim_connected_clients_close">Fermer</string>
+    <string name="sim_connected_clients_empty">Aucun client n’est actuellement connecté</string>
+    <string name="sim_connected_clients_bluetooth_unknown_name">Client Bluetooth</string>
+    <string name="sim_connected_clients_network_unknown_name">Client réseau</string>
     <string name="sim_managed_responses">Réponses gérées</string>
     <string name="sim_managed_responses_edit_mode">Modifier les réponses gérées</string>
     <string name="sim_managed_responses_finish_editing">Terminer la modification des réponses gérées</string>

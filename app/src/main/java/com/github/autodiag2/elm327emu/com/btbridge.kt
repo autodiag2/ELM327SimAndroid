@@ -85,6 +85,11 @@ class BluetoothBridge(
 
             try {
                 clientIdentifier = acceptedSocket.remoteDevice.address
+                val clientName = try {
+                    acceptedSocket.remoteDevice.name?.trim()?.takeIf { it.isNotEmpty() }
+                } catch (_: SecurityException) {
+                    null
+                }
 
                 appendLog(
                     getString(
@@ -96,7 +101,8 @@ class BluetoothBridge(
 
                 listener?.onClientConnect(
                     clientIdentifier,
-                    this@BluetoothBridge
+                    this@BluetoothBridge,
+                    clientName
                 )
 
                 val input = acceptedSocket.inputStream

@@ -322,7 +322,12 @@ class BLEBridge(
             val addr = device.address ?: getString(R.string.log_ble_unknown_device_address)
             when(newState) {
                 BluetoothProfile.STATE_CONNECTED     -> {
-                    listener?.onClientConnect("${addr}", this@BLEBridge)
+                    val clientName = try {
+                        device.name?.trim()?.takeIf { it.isNotEmpty() }
+                    } catch (_: SecurityException) {
+                        null
+                    }
+                    listener?.onClientConnect("${addr}", this@BLEBridge, clientName)
                     appendLog(getString(R.string.log_ble_connected, addr, status, statusString), LogLevel.INFO)
                 }
                 BluetoothProfile.STATE_DISCONNECTED  -> {

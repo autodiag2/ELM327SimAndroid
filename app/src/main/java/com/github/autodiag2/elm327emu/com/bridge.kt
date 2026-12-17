@@ -29,7 +29,7 @@ open class Bridge(
         const val DEFAULT_ENABLED = true
     }
     interface Listener {
-        fun onClientConnect(clientIdentifier: String, bridge: Bridge)
+        fun onClientConnect(clientIdentifier: String, bridge: Bridge, clientName: String? = null)
         fun onClientDisconnect(clientIdentifier: String, bridge: Bridge)
     }
 

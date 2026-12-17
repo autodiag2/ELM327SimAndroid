@@ -38,6 +38,7 @@ import com.github.autodiag2.elm327emu.ui.JsonConfigurable
 import com.github.autodiag2.elm327emu.sim.Sim.CustomSerialExample
 import com.github.autodiag2.elm327emu.IgnitionState
 import android.widget.FrameLayout
+import android.widget.ImageView
 import com.github.autodiag2.elm327emu.com.Bridge
 import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
 import com.github.autodiag2.elm327emu.sim.serial.CustomView
@@ -1018,27 +1019,54 @@ class SimView(private val context: Context): FrameLayout(context) {
                 view.findViewById<ViewGroup>(
                     R.id.sim_connected_clients_list
                 )
-    
+
             for (client in clients) {
-                val textView =
-                    TextView(activity)
-                textView.text =
-                    "${bridgeType(client.bridge)}: ${client.clientIdentifier}"
-                textView.setPadding(8,8,8,8)
-                list.addView(textView)
-            }
-            AlertDialog.Builder(activity)
-                .setTitle(
-                    getString(
-                        R.string.sim_connected_clients_dialog_title
+                val row = activity.layoutInflater.inflate(
+                    R.layout.item_sim_connected_client,
+                    list,
+                    false
+                )
+                val isBluetooth = client.bridge is com.github.autodiag2.elm327emu.com.BluetoothBridge ||
+                    client.bridge is com.github.autodiag2.elm327emu.com.BLEBridge
+                row.findViewById<ImageView>(R.id.sim_connected_client_icon).apply {
+                    setImageResource(
+                        if (isBluetooth) R.drawable.ic_bluetooth else R.drawable.ic_link_white
                     )
-                )
+                    contentDescription = bridgeType(client.bridge)
+                }
+                row.findViewById<TextView>(R.id.sim_connected_client_name).text =
+                    client.clientName?.takeIf { it.isNotBlank() }
+                        ?: getString(
+                            if (isBluetooth) R.string.sim_connected_clients_bluetooth_unknown_name
+                            else R.string.sim_connected_clients_network_unknown_name
+                        )
+                row.findViewById<TextView>(R.id.sim_connected_client_protocol).text =
+                    bridgeType(client.bridge)
+                row.findViewById<TextView>(R.id.sim_connected_client_identifier).text =
+                    client.clientIdentifier
+                list.addView(row)
+            }
+
+            view.findViewById<View>(R.id.sim_connected_clients_empty).visibility =
+                if (clients.isEmpty()) View.VISIBLE else View.GONE
+            view.findViewById<View>(R.id.sim_connected_clients_warning_panel).visibility =
+                if (clients.size > 1) View.VISIBLE else View.GONE
+
+            val dialog = AlertDialog.Builder(activity)
                 .setView(view)
-                .setNegativeButton(
-                    android.R.string.cancel,
-                    null
+                .create()
+            view.findViewById<View>(R.id.sim_connected_clients_close_icon)
+                .setOnClickListener { dialog.dismiss() }
+            view.findViewById<View>(R.id.sim_connected_clients_close)
+                .setOnClickListener { dialog.dismiss() }
+            dialog.show()
+            dialog.window?.apply {
+                setBackgroundDrawableResource(android.R.color.transparent)
+                setLayout(
+                    minOf(resources.displayMetrics.widthPixels - dp(32), dp(480)),
+                    ViewGroup.LayoutParams.WRAP_CONTENT
                 )
-                .show()
+            }
         }
     }
 

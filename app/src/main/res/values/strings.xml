@@ -93,6 +93,10 @@
     <string name="sim_connected_clients_number">%1$d</string>
     <string name="sim_connected_clients_dialog_title">Connected clients</string>
     <string name="sim_connected_clients_warning">Warning: multiple clients simultaneously is not recommended</string>
+    <string name="sim_connected_clients_close">Close</string>
+    <string name="sim_connected_clients_empty">No clients are currently connected</string>
+    <string name="sim_connected_clients_bluetooth_unknown_name">Bluetooth client</string>
+    <string name="sim_connected_clients_network_unknown_name">Network client</string>
     <string name="sim_managed_responses">Managed responses</string>
     <string name="sim_managed_responses_edit_mode">Edit managed responses</string>
     <string name="sim_managed_responses_finish_editing">Finish editing managed responses</string>

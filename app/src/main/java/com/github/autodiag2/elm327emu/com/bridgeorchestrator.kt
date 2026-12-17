@@ -50,7 +50,8 @@ class BridgeOrchestrator(
 
     data class ConnectedClient(
         val clientIdentifier: String,
-        val bridge: Bridge
+        val bridge: Bridge,
+        val clientName: String? = null
     )
 
     interface ClientConnectionListener {
@@ -80,7 +81,8 @@ class BridgeOrchestrator(
     }
     override fun onClientConnect(
         clientIdentifier: String,
-        bridge: Bridge
+        bridge: Bridge,
+        clientName: String?
     ) {
         connectedClients.removeAll {
             it.clientIdentifier == clientIdentifier
@@ -89,7 +91,8 @@ class BridgeOrchestrator(
         connectedClients.add(
             ConnectedClient(
                 clientIdentifier,
-                bridge
+                bridge,
+                clientName
             )
         )
 
