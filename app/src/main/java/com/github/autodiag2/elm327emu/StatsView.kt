@@ -39,16 +39,16 @@ data class StatsRequestPoint(
 data class StatsSnapshot(
     val requestStats: Map<String, Int>,
     val requestHistory: List<StatsRequestPoint>,
-    val requestCount: Int,
-    val responseCount: Int,
+    val requestsReceivedCount: Int,
+    val responsesSentCount: Int,
     val elapsedMs: Long,
     val startedAtMs: Long
 )
 
 class StatsController {
     private val lock = Any()
-    private var requestCount = 0
-    private var responseCount = 0
+    private var requestsReceivedCount = 0
+    private var responsesSentCount = 0
     private var startedAtMs = System.currentTimeMillis()
     private var view: StatsView? = null
     private val requestStats = mutableMapOf<String, Int>()
@@ -67,10 +67,10 @@ class StatsController {
         }
     }
 
-    fun onDataReceived(data: ByteArray, size_used: Int) {
+    fun onRequestReceived(data: ByteArray, size_used: Int) {
         synchronized(lock) {
             val now = System.currentTimeMillis()
-            requestCount++
+            requestsReceivedCount++
             extractCommand(data, size_used)?.let { command ->
                 requestStats[command] = (requestStats[command] ?: 0) + 1
                 requestHistory.addLast(StatsRequestPoint(now - startedAtMs, command))
@@ -79,17 +79,17 @@ class StatsController {
         refresh()
     }
 
-    fun onDataSent(data: ByteArray, size_used: Int) {
+    fun onResponseSent(data: ByteArray, size_used: Int) {
         synchronized(lock) {
-            responseCount++
+            responsesSentCount++
         }
         refresh()
     }
 
     fun reset() {
         synchronized(lock) {
-            requestCount = 0
-            responseCount = 0
+            requestsReceivedCount = 0
+            responsesSentCount = 0
             requestStats.clear()
             requestHistory.clear()
             startedAtMs = System.currentTimeMillis()
@@ -105,8 +105,8 @@ class StatsController {
             snapshot = StatsSnapshot(
                 requestStats = requestStats.toMap(),
                 requestHistory = requestHistory.toList(),
-                requestCount = requestCount,
-                responseCount = responseCount,
+                requestsReceivedCount = requestsReceivedCount,
+                responsesSentCount = responsesSentCount,
                 elapsedMs = System.currentTimeMillis() - startedAtMs,
                 startedAtMs = startedAtMs
             )
@@ -385,11 +385,15 @@ class StatsView(context: Context) : FrameLayout(context) {
         currentSnapshot = snapshot
         sessionStartedAtMs = snapshot.startedAtMs
         val numberFormat = java.text.NumberFormat.getIntegerInstance(Locale.getDefault())
-        requestsText.text = numberFormat.format(snapshot.requestCount)
-        responsesText.text = numberFormat.format(snapshot.responseCount)
-        exchangesText.text = numberFormat.format(snapshot.requestCount + snapshot.responseCount)
+        requestsText.text = numberFormat.format(snapshot.requestsReceivedCount)
+        responsesText.text = numberFormat.format(snapshot.responsesSentCount)
+        exchangesText.text = numberFormat.format(snapshot.requestsReceivedCount + snapshot.responsesSentCount)
         val elapsedSeconds = (snapshot.elapsedMs / 1000.0).coerceAtLeast(1.0)
-        qpsText.text = String.format(Locale.getDefault(), "%.1f", snapshot.requestCount / elapsedSeconds)
+        qpsText.text = String.format(
+            Locale.getDefault(),
+            "%.1f",
+            snapshot.requestsReceivedCount / elapsedSeconds
+        )
         renderSessionDuration()
         updateTopRequests(snapshot)
         renderEntropy(snapshot)

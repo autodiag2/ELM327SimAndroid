@@ -393,7 +393,7 @@ class BLEBridge(
                 }
                 return
             }
-            service.onDataReceived(value, value.size)
+            service.onRequestReceived(value, value.size)
             appendLog(
                 getString(R.string.log_ble_request_queued, value.size),
                 LogLevel.DEBUG
@@ -985,13 +985,13 @@ class BLEBridge(
                 request.value,
                 request.value.size,
                 onOutput = { data ->
-                    if (!sendTx(request.device, data)) {
+                    if (sendTx(request.device, data)) {
+                        service.onResponseSent(data, data.size)
+                    } else {
                         service.log.append(
                             getString(R.string.log_ble_failed_to_send_2)
                         )
                     }
-
-                    service.onDataSent(data, data.size)
                 }
             )
         } catch (e: Exception) {

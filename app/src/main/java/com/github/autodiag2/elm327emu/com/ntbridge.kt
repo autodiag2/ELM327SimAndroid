@@ -89,7 +89,7 @@ class NetworkBridge(
             val worker = connectionScope.launch {
                 try {
                     for (request in requestQueue) {
-                        service.onDataReceived(request, request.size)
+                        service.onRequestReceived(request, request.size)
 
                         emuProvider.getEmu().submit(
                             request,
@@ -117,7 +117,7 @@ class NetworkBridge(
                     for (response in responseQueue) {
                         output.write(response)
                         output.flush()
-                        service.onDataSent(response, response.size)
+                        service.onResponseSent(response, response.size)
                     }
                 } catch (e: Exception) {
                     appendLog(

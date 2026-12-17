@@ -139,7 +139,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:contentDescription="@string/stats_requests_label"
-                        android:src="@drawable/ic_block_send"
+                        android:src="@drawable/ic_block_receive"
                         android:tint="?attr/colorAccent" />
                     <TextView
                         android:id="@+id/stats_requests"
@@ -172,7 +172,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:contentDescription="@string/stats_responses_label"
-                        android:src="@drawable/ic_block_receive"
+                        android:src="@drawable/ic_block_send"
                         android:tint="?attr/colorAccent" />
                     <TextView
                         android:id="@+id/stats_responses"

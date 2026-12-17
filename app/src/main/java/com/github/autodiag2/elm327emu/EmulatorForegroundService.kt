@@ -248,14 +248,14 @@ class EmulatorForegroundService : Service(),
         super.onDestroy()
     }
 
-    fun onDataReceived(data: ByteArray, size_used: Int) {
+    fun onRequestReceived(data: ByteArray, size_used: Int) {
         log.logData(LogEntryType.RECV, data, size_used)
-        stats.onDataReceived(data, size_used)
+        stats.onRequestReceived(data, size_used)
     }
 
-    fun onDataSent(data: ByteArray, size_used: Int) {
+    fun onResponseSent(data: ByteArray, size_used: Int) {
         log.logData(LogEntryType.SENT, data, size_used)
-        stats.onDataSent(data, size_used)
+        stats.onResponseSent(data, size_used)
     }
 
     fun clearSocketFiles() {
