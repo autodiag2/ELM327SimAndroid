@@ -3,8 +3,14 @@ package com.github.autodiag2.elm327emu.settings
 import android.os.Bundle
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceGroupAdapter
+import androidx.preference.PreferenceScreen
+import androidx.preference.PreferenceViewHolder
 import androidx.preference.SwitchPreferenceCompat
+import androidx.recyclerview.widget.RecyclerView
+import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Context
 import android.view.LayoutInflater
@@ -116,6 +122,21 @@ val bleProfiles = listOf(
 )
 
 class SettingsFragment : PreferenceFragmentCompat() {
+
+    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> =
+        object : PreferenceGroupAdapter(preferenceScreen) {
+            override fun onBindViewHolder(holder: PreferenceViewHolder, position: Int) {
+                super.onBindViewHolder(holder, position)
+                val titleColor = if (getItem(position) is PreferenceCategory) {
+                    R.color.sol_blue
+                } else {
+                    R.color.solarized_title
+                }
+                (holder.findViewById(android.R.id.title) as? TextView)?.setTextColor(
+                    ContextCompat.getColor(holder.itemView.context, titleColor)
+                )
+            }
+        }
 
     private lateinit var activityMain: MainActivity
     private lateinit var prefs: android.content.SharedPreferences
