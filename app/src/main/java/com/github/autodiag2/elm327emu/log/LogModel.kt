@@ -20,6 +20,8 @@ enum class LogEntryType {
     RECV, SENT, NONE
 }
 
+data class LogOccurrence(val id: Long, val timestampMs: Long)
+
 data class LogEntry(
     val id: Long,
     val text: String,
@@ -32,6 +34,40 @@ data class LogEntry(
     var pendingSignal: Pair<SimSignal, Double>? = null,
     val ts: Long = System.currentTimeMillis()
 ) {
+    // The first occurrence is represented by ts and id. Allocate storage only for repeats.
+    private var repeats: ArrayList<LogOccurrence>? = null
+
+    @Synchronized
+    fun addOccurrence(occurrence: LogOccurrence) {
+        val list = repeats ?: ArrayList<LogOccurrence>().also { repeats = it }
+        if (list.isEmpty() || list.last().timestampMs <= occurrence.timestampMs) {
+            list.add(occurrence)
+        } else {
+            // Wall-clock adjustments can make a new timestamp precede an older one.
+            val index = list.binarySearchBy(occurrence.timestampMs) { it.timestampMs }
+            list.add(if (index < 0) -index - 1 else index + 1, occurrence)
+        }
+    }
+
+    @Synchronized
+    fun hasOccurrenceSince(startMs: Long): Boolean =
+        ts >= startMs || (repeats?.lastOrNull()?.timestampMs ?: Long.MIN_VALUE) >= startMs
+
+    @Synchronized
+    fun occurrencesInRange(startMs: Long, endMs: Long): List<LogOccurrence> {
+        val result = ArrayList<LogOccurrence>()
+        if (ts in startMs..endMs) result.add(LogOccurrence(id, ts))
+        val list = repeats ?: return result
+        var low = 0
+        var high = list.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (list[middle].timestampMs < startMs) low = middle + 1 else high = middle
+        }
+        while (low < list.size && list[low].timestampMs <= endMs) result.add(list[low++])
+        return result
+    }
+
     companion object {
         fun dataLogFormat(
             data: ByteArray,
@@ -182,6 +218,7 @@ class LogRepository(private val context: Context) {
                         ) {
                             deleted = buffer.removeAt(currentRecvIdx)
                             previousRecv.count++
+                            previousRecv.addOccurrence(LogOccurrence(currentRecv.id, currentRecv.ts))
                             modified = previousRecv
                             entry = previousSent
                             if (pendingSignal != null) {
@@ -206,6 +243,9 @@ class LogRepository(private val context: Context) {
                 buffer.add(entry)
             }
             entry.count++
+            if (!inserted && type == LogEntryType.SENT) {
+                entry.addOccurrence(LogOccurrence(counter++, System.currentTimeMillis()))
+            }
             AppendResult(entry, inserted, deleted, modified)
         }
     }

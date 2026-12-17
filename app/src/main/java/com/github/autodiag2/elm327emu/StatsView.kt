@@ -228,6 +228,7 @@ class StatsView(context: Context) : FrameLayout(context) {
     private var allRequestsExpanded = false
     private var selectedEntropyFilter = EntropyFilter.ALL
     private var allLogEntries: List<LogEntry> = emptyList()
+    private var groupedLogEntries: List<LogEntry> = emptyList()
     private var retainedLogEntries: List<LogEntry> = emptyList()
     private var baseFullEntropySeries: List<StatsEntropyPoint> = emptyList()
     private var baseFilteredEntropySeries: List<StatsEntropyPoint> = emptyList()
@@ -390,6 +391,7 @@ class StatsView(context: Context) : FrameLayout(context) {
         allLogEntries = entries
             .filter { it.type == LogEntryType.RECV || it.type == LogEntryType.SENT }
             .sortedBy { it.ts }
+        groupedLogEntries = allLogEntries.filter { it.count > 1 }
         renderEntropy(
             currentSnapshot,
             rebuildSeries = false,
@@ -400,7 +402,19 @@ class StatsView(context: Context) : FrameLayout(context) {
     private fun updateLogEntriesForRange(scrollToStart: Boolean = false) {
         val start = selectedRangeStartMs ?: Long.MIN_VALUE
         val end = selectedRangeEndMs ?: Long.MAX_VALUE
-        val visibleLogEntries = retainedLogEntries.filter { it.ts in start..end }
+        val visibleLogEntries = if (groupedLogEntries.isEmpty()) {
+            retainedLogEntries.filter { it.ts in start..end }
+        } else {
+            retainedLogEntries.flatMap { entry ->
+                if (entry.count <= 1) {
+                    if (entry.ts in start..end) listOf(entry) else emptyList()
+                } else {
+                    entry.occurrencesInRange(start, end).map { occurrence ->
+                        entry.copy(id = occurrence.id, ts = occurrence.timestampMs, count = 1)
+                    }
+                }
+            }.sortedWith(compareBy<LogEntry> { it.ts }.thenBy { it.id })
+        }
         recentLogAdapter.updateEntries(visibleLogEntries)
         recentLogView.isVisible = visibleLogEntries.isNotEmpty()
         emptyLogText.isVisible = visibleLogEntries.isEmpty()
@@ -672,7 +686,10 @@ class StatsView(context: Context) : FrameLayout(context) {
         retainedLogCount = retainedCount
         retainedLogStartMs = firstRetainedLogMs
         if (refreshLog || retentionChanged) {
-            retainedLogEntries = allLogEntries.subList(logStartIndex, logEndIndex).toList()
+            val olderGroups = groupedLogEntries.filter {
+                it.ts < retainedStartMs && it.hasOccurrenceSince(retainedStartMs)
+            }
+            retainedLogEntries = olderGroups + allLogEntries.subList(logStartIndex, logEndIndex)
         }
 
         val fullSeriesStartIndex = lowerBoundPoint(baseFullEntropySeries, retainedStartMs)
