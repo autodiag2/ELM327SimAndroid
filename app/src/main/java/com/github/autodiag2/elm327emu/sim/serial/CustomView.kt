@@ -144,7 +144,6 @@ class CustomView(
 
     private var draggingBlock: BlockView? = null
     private var draggingBlocks: List<BlockView> = emptyList()
-    private var invalidControlsDropNotified = false
     private var autoScrollPointerX = 0f
     private var autoScrollPointerY = 0f
     private var autoScrollLastFrameTime = 0L
@@ -374,49 +373,10 @@ class CustomView(
         block: BlockView
     ) {
         val currentContainer = block.model!!.parent
-
-        var target: BlockView? = null
-
-        for (container in model!!.blocks) {
-            if (container !is ContainerBlockController
-            ) {
-                continue
-            }
-
-            if (container == currentContainer) {
-                continue
-            }
-
-            if ( block == container ) {
-                continue
-            }
-
-            if (isDescendant(block, container.view!!)) {
-                continue
-            }
-
-            if (isAncestor(container.view!!, block)) {
-                continue
-            }
-
-            container.view!!.updateContainerBounds()
-
-            if (isBlockOverContainer(
-                    block,
-                    container.view!!
-                )
-            ) {
-                target = container.view!!
-                break
-            }
-        }
+        val target = findOverlappingContainer(block, currentContainer)
 
         if (target != null) {
             if (target.model is ControlsContainerBlockController && block.model !is ShadowBlockController) {
-                if (!invalidControlsDropNotified) {
-                    model?.onBlockIncluded(target, block)
-                    invalidControlsDropNotified = true
-                }
                 return
             }
             val blockWorldPos = block.getWorldCoords()
@@ -480,6 +440,41 @@ class CustomView(
 
             currentContainer.view!!.updateContainerBounds()
         }
+    }
+
+    private fun findOverlappingContainer(
+        block: BlockView,
+        currentContainer: BlockController? = block.model?.parent
+    ): BlockView? {
+        for (container in model?.blocks.orEmpty()) {
+            if (container !is ContainerBlockController || container == currentContainer) continue
+            val containerView = container.view ?: continue
+            if (block === containerView ||
+                isDescendant(block, containerView) ||
+                isAncestor(containerView, block)
+            ) {
+                continue
+            }
+
+            containerView.updateContainerBounds()
+            if (isBlockOverContainer(block, containerView)) return containerView
+        }
+        return null
+    }
+
+    private fun notifyInvalidControlsDropIfNeeded(blocks: List<BlockView>) {
+        val invalidDrop = blocks.firstNotNullOfOrNull { block ->
+            val target = findOverlappingContainer(block)
+            if (target?.model is ControlsContainerBlockController &&
+                block.model !is ShadowBlockController
+            ) {
+                target to block
+            } else {
+                null
+            }
+        } ?: return
+
+        model?.onBlockIncluded(invalidDrop.first, invalidDrop.second)
     }
 
     private fun isBlockOverContainer(
@@ -1801,14 +1796,13 @@ class CustomView(
                 lastX = event.x
                 lastY = event.y
                 movedDuringGesture = false
-                invalidControlsDropNotified = false
 
                 val block =
                     findBlock(
                         event.x,
                         event.y
                     )
-                
+
                 if ( block != null ) {
                     bringBlockToFront(block)
                 }
@@ -1877,7 +1871,12 @@ class CustomView(
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 stopAutoScroll()
-                if (draggingBlock != null && movedDuringGesture) {
+                if (event.actionMasked == MotionEvent.ACTION_UP &&
+                    draggingBlock != null && movedDuringGesture
+                ) {
+                    notifyInvalidControlsDropIfNeeded(
+                        draggingBlocks.ifEmpty { listOfNotNull(draggingBlock) }
+                    )
                     model?.onDataChanged()
                 }
                 draggingBlock = null
