@@ -333,6 +333,13 @@ class StatsView(context: Context) : FrameLayout(context) {
     ) {
         val layout = recentLogView.layoutManager as? LinearLayoutManager
         val previousFirstVisible = layout?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0
+        val previousFirstVisibleId = visibleLogEntries.getOrNull(previousFirstVisible)?.id
+        val previousFirstVisibleOffset = layout?.let { manager ->
+            manager.findViewByPosition(previousFirstVisible)
+                ?.let { manager.getDecoratedTop(it) - recentLogView.paddingTop }
+        }
+            ?: 0
+        val userScrollInProgress = recentLogView.scrollState != RecyclerView.SCROLL_STATE_IDLE
         val wasAtBottom = recentLogAdapter.itemCount > 0 &&
             (layout?.findLastVisibleItemPosition() ?: -1) >= recentLogAdapter.itemCount - 1
         val start = selectedRangeStartMs ?: Long.MIN_VALUE
@@ -351,14 +358,27 @@ class StatsView(context: Context) : FrameLayout(context) {
             val last = recentLogAdapter.itemCount - 1
             val targetPosition = when {
                 last < 0 -> return@post
-                (selectedEntryId ?: selectedLogEntryId) != null -> visibleLogEntries.indexOfFirst {
-                    it.id == (selectedEntryId ?: selectedLogEntryId)
+                selectedEntryId != null -> visibleLogEntries.indexOfFirst {
+                    it.id == selectedEntryId
                 }
                 scrollToStart -> 0
-                scrollToLatest || wasAtBottom -> last
-                else -> previousFirstVisible.coerceAtMost(last)
+                scrollToLatest || (wasAtBottom && !userScrollInProgress) -> last
+                userScrollInProgress -> return@post
+                else -> previousFirstVisibleId?.let { anchorId ->
+                    visibleLogEntries.indexOfFirst { it.id == anchorId }
+                        .takeIf { it >= 0 }
+                } ?: previousFirstVisible.coerceAtMost(last)
             }
-            if (targetPosition >= 0) recentLogView.scrollToPosition(targetPosition)
+            if (targetPosition >= 0) {
+                val preservingAnchor = selectedEntryId == null &&
+                    !scrollToStart &&
+                    !scrollToLatest &&
+                    !(wasAtBottom && !userScrollInProgress)
+                layout?.scrollToPositionWithOffset(
+                    targetPosition,
+                    if (preservingAnchor) previousFirstVisibleOffset else 0
+                )
+            }
         }
         (selectedEntryId ?: selectedLogEntryId)?.let { id ->
             if (visibleLogEntries.any { it.id == id }) {
