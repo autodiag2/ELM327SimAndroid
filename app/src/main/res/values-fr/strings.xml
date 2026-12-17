@@ -303,10 +303,10 @@
     <string name="stats_view_less">Réduire ↑</string>
     <string name="stats_no_requests">Aucune requête pour le moment</string>
     <string name="stats_entropy">Entropie des échanges</string>
-    <string name="stats_entropy_description">Entropie des requêtes récentes, normalisée de 0 à 1</string>
+    <string name="stats_entropy_description">Variété des requêtes récentes par rapport au maximum observé</string>
     <string name="stats_entropy_info_action">Expliquer l’entropie des échanges</string>
     <string name="stats_entropy_info_title">À propos de l’entropie des échanges</string>
-    <string name="stats_entropy_info_message">L’entropie mesure la variété des requêtes récentes. Ce graphique utilise une fenêtre glissante de 32 requêtes au maximum et normalise le résultat entre 0 et 1.\n\nUne valeur proche de 0 signifie que les mêmes requêtes se répètent. Une valeur plus élevée indique des requêtes plus variées. Les changements peuvent aider à repérer un changement dans les commandes traitées par l’émulateur ou la répétition d’un motif régulier.\n\nL’entropie décrit uniquement la variété des commandes ; elle n’indique pas si une réponse est correcte ni si un véhicule est en bon état.</string>
+    <string name="stats_entropy_info_message">L’entropie mesure la variété des requêtes récentes à l’aide d’une fenêtre glissante de 32 requêtes au maximum. Les valeurs sont moyennées par intervalles de 100 ms et mises à l’échelle par rapport à l’entropie maximale observée pour le filtre sélectionné pendant cette session.\n\nUne valeur proche de 0 signifie que les mêmes requêtes se répètent. Une valeur proche de 1 indique une variété proche du niveau maximal observé pendant cette session. Cela peut révéler un changement dans les commandes ou des motifs répétitifs.\n\nL’entropie décrit uniquement la variété des commandes ; elle n’indique pas si une réponse est correcte ni si un véhicule est en bon état.</string>
     <string name="stats_reset_data">Réinitialiser les données</string>
     <string name="stats_filter_all">Toutes</string>
     <string name="stats_filter_elm">Config. ELM (AT)</string>

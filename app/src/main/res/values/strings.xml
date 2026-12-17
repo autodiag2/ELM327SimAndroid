@@ -403,10 +403,10 @@
     <string name="stats_view_less">Show less ↑</string>
     <string name="stats_no_requests">No requests yet</string>
     <string name="stats_entropy">Exchange entropy</string>
-    <string name="stats_entropy_description">Entropy of recent requests, normalized from 0 to 1</string>
+    <string name="stats_entropy_description">Variety of recent requests relative to the highest value observed</string>
     <string name="stats_entropy_info_action">Explain exchange entropy</string>
     <string name="stats_entropy_info_title">About exchange entropy</string>
-    <string name="stats_entropy_info_message">Entropy measures how varied the recent requests are. This chart uses a moving window of up to 32 requests and normalizes the result from 0 to 1.\n\nA value near 0 means the same few requests are repeating. A higher value means requests are more varied. Changes can help you spot when the emulator starts handling a different mix of commands or repeats a regular pattern.\n\nEntropy describes command variety only; it does not indicate whether a response is correct or whether a vehicle is healthy.</string>
+    <string name="stats_entropy_info_message">Entropy measures how varied recent requests are using a moving window of up to 32 requests. Values are averaged in 100 ms intervals and scaled relative to the highest entropy observed for the selected filter during this session.\n\nA value near 0 means the same few requests are repeating. A value near 1 means the request variety is close to the highest level observed in this session. This can help reveal changes in command mix or repeated patterns.\n\nEntropy describes command variety only; it does not indicate whether a response is correct or whether a vehicle is healthy.</string>
     <string name="stats_reset_data">Reset data</string>
     <string name="stats_filter_all">All</string>
     <string name="stats_filter_elm">ELM config (AT)</string>

@@ -158,7 +158,6 @@ class StatsView(context: Context) : FrameLayout(context) {
     private var selectedRangeEndMs: Long? = null
     private var hasUserSelectedRange = false
     private var hasReceivedLogSnapshot = false
-    private var selectedLogEntryId: Long? = null
     private var logController: LogController? = null
     private var isObservingLog = false
     var onOpenJournal: (() -> Unit)? = null
@@ -198,7 +197,6 @@ class StatsView(context: Context) : FrameLayout(context) {
         entropyChart = StatsEntropyChartView(context).also {
             chartContainer.addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
-        entropyChart.onLogEntrySelected = ::selectLogEntry
         entropyRangeCaption = findViewById(R.id.stats_entropy_range_caption)
         val timelineContainer = findViewById<FrameLayout>(R.id.stats_entropy_timeline)
         timelineSelector = StatsTimelineRangeView(context).also {
@@ -208,7 +206,6 @@ class StatsView(context: Context) : FrameLayout(context) {
             selectedRangeStartMs = start
             selectedRangeEndMs = end
             hasUserSelectedRange = true
-            selectedLogEntryId = null
             updateLogEntriesForRange(scrollToStart = true)
             updateRangeCaption()
             renderEntropy(currentSnapshot)
@@ -298,12 +295,8 @@ class StatsView(context: Context) : FrameLayout(context) {
             selectedRangeStartMs = null
             selectedRangeEndMs = null
             hasUserSelectedRange = false
-            selectedLogEntryId = null
             recentLogAdapter.clearSelection()
         } else {
-            if (selectedLogEntryId != null && allLogEntries.none { it.id == selectedLogEntryId }) {
-                selectedLogEntryId = null
-            }
             val first = allLogEntries.first().ts
             val last = allLogEntries.last().ts
             if (!hasUserSelectedRange || selectedRangeStartMs == null || selectedRangeEndMs == null) {
@@ -328,8 +321,7 @@ class StatsView(context: Context) : FrameLayout(context) {
 
     private fun updateLogEntriesForRange(
         scrollToLatest: Boolean = false,
-        scrollToStart: Boolean = false,
-        selectedEntryId: Long? = null
+        scrollToStart: Boolean = false
     ) {
         val layout = recentLogView.layoutManager as? LinearLayoutManager
         val previousFirstVisible = layout?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0
@@ -345,11 +337,6 @@ class StatsView(context: Context) : FrameLayout(context) {
         val start = selectedRangeStartMs ?: Long.MIN_VALUE
         val end = selectedRangeEndMs ?: Long.MAX_VALUE
         visibleLogEntries = allLogEntries.filter { it.ts in start..end }
-        if (selectedEntryId == null && selectedLogEntryId != null &&
-            visibleLogEntries.none { it.id == selectedLogEntryId }
-        ) {
-            selectedLogEntryId = null
-        }
         recentLogAdapter.replace(visibleLogEntries)
         recentLogView.isVisible = visibleLogEntries.isNotEmpty()
         emptyLogText.isVisible = visibleLogEntries.isEmpty()
@@ -358,9 +345,6 @@ class StatsView(context: Context) : FrameLayout(context) {
             val last = recentLogAdapter.itemCount - 1
             val targetPosition = when {
                 last < 0 -> return@post
-                selectedEntryId != null -> visibleLogEntries.indexOfFirst {
-                    it.id == selectedEntryId
-                }
                 scrollToStart -> 0
                 scrollToLatest || (wasAtBottom && !userScrollInProgress) -> last
                 userScrollInProgress -> return@post
@@ -370,8 +354,7 @@ class StatsView(context: Context) : FrameLayout(context) {
                 } ?: previousFirstVisible.coerceAtMost(last)
             }
             if (targetPosition >= 0) {
-                val preservingAnchor = selectedEntryId == null &&
-                    !scrollToStart &&
+                val preservingAnchor = !scrollToStart &&
                     !scrollToLatest &&
                     !(wasAtBottom && !userScrollInProgress)
                 layout?.scrollToPositionWithOffset(
@@ -380,19 +363,6 @@ class StatsView(context: Context) : FrameLayout(context) {
                 )
             }
         }
-        (selectedEntryId ?: selectedLogEntryId)?.let { id ->
-            if (visibleLogEntries.any { it.id == id }) {
-                recentLogAdapter.clearSelection()
-                recentLogAdapter.toggleEntrySelection(id)
-            }
-        }
-    }
-
-    private fun selectLogEntry(entryId: Long) {
-        if (visibleLogEntries.none { it.id == entryId }) return
-        selectedLogEntryId = entryId
-        entropyChart.setSelectedLogEntry(entryId)
-        updateLogEntriesForRange(selectedEntryId = entryId)
     }
 
     fun maybeUpdateUI(snapshot: StatsSnapshot) {
@@ -606,15 +576,12 @@ class StatsView(context: Context) : FrameLayout(context) {
             }
             EntropyFilter.VEHICLE -> buildEntropySeries(history, startedAtMs, ::isVehicleCommand)
         }
-        val displayEntries = allLogEntries
         entropyChart.setData(
             filteredSeries,
-            fullEntropySeries,
-            displayEntries,
+            fullEntropySeries.lastOrNull()?.timestampMs,
             startedAtMs,
             selectedRangeStartMs,
             selectedRangeEndMs,
-            selectedLogEntryId,
             getString(R.string.stats_no_entropy_data)
         )
         updateTimelineView()
@@ -627,19 +594,30 @@ class StatsView(context: Context) : FrameLayout(context) {
         include: (String) -> Boolean
     ): List<StatsEntropyPoint> {
         val values = ArrayDeque<String>()
-        val points = ArrayList<StatsEntropyPoint>(history.size)
+        val bucketSums = LinkedHashMap<Long, Double>()
+        val bucketCounts = LinkedHashMap<Long, Int>()
         history.filter { include(it.command) }.forEach { event ->
             values.addLast(event.command)
             while (values.size > ENTROPY_WINDOW_SIZE) values.removeFirst()
-            points.add(
-                StatsEntropyPoint(
-                    timestampMs = startedAtMs + event.elapsedMs,
-                    elapsedMs = event.elapsedMs,
-                    value = normalizedEntropy(values)
-                )
+            val bucket = event.elapsedMs / ENTROPY_SAMPLE_INTERVAL_MS
+            bucketSums[bucket] = (bucketSums[bucket] ?: 0.0) + entropy(values)
+            bucketCounts[bucket] = (bucketCounts[bucket] ?: 0) + 1
+        }
+        val averaged = bucketSums.map { (bucket, sum) ->
+            val elapsedMs = bucket * ENTROPY_SAMPLE_INTERVAL_MS + ENTROPY_SAMPLE_INTERVAL_MS / 2L
+            elapsedMs to (sum / (bucketCounts[bucket] ?: 1))
+        }
+        val maximumObservedEntropy = averaged.maxOfOrNull { it.second } ?: 0.0
+        return averaged.map { (elapsedMs, value) ->
+            StatsEntropyPoint(
+                timestampMs = startedAtMs + elapsedMs,
+                value = if (maximumObservedEntropy > 0.0) {
+                    (value / maximumObservedEntropy).toFloat().coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
             )
         }
-        return points
     }
 
     private fun updateTimelineView() {
@@ -675,16 +653,14 @@ class StatsView(context: Context) : FrameLayout(context) {
         )
     }
 
-    private fun normalizedEntropy(values: Collection<String>): Float {
-        if (values.size < 2) return 0f
+    private fun entropy(values: Collection<String>): Double {
+        if (values.size < 2) return 0.0
         val frequencies = values.groupingBy { it }.eachCount().values
         val total = values.size.toDouble()
-        val entropy = frequencies.sumOf { frequency ->
+        return frequencies.sumOf { frequency ->
             val probability = frequency / total
             -probability * ln(probability)
         }
-        val maximum = ln(values.size.toDouble())
-        return if (maximum == 0.0) 0f else (entropy / maximum).toFloat().coerceIn(0f, 1f)
     }
 
     private fun isVehicleCommand(command: String): Boolean {
@@ -716,13 +692,13 @@ class StatsView(context: Context) : FrameLayout(context) {
         private const val UI_UPDATE_INTERVAL_MS = 140L
         private const val TOP_REQUESTS_LIMIT = 5
         private const val ENTROPY_WINDOW_SIZE = 32
+        private const val ENTROPY_SAMPLE_INTERVAL_MS = 100L
         private const val FOUR_COLUMN_MIN_WIDTH_DP = 400f
     }
 }
 
 private data class StatsEntropyPoint(
     val timestampMs: Long,
-    val elapsedMs: Long,
     val value: Float
 )
 
@@ -734,62 +710,48 @@ private class StatsEntropyChartView(context: Context) : View(context) {
         strokeJoin = Paint.Join.ROUND
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val dotOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = dp(2)
-    }
     private val rangePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val tooltipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val tooltipBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = dp(1.5f)
-    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val chartPath = Path()
     private val fillPath = Path()
     private var linePoints: List<StatsEntropyPoint> = emptyList()
-    private var allPoints: List<StatsEntropyPoint> = emptyList()
-    private var logEntries: List<LogEntry> = emptyList()
     private var sessionStartedAtMs = 0L
+    private var domainEndMs: Long? = null
     private var selectedRangeStartMs: Long? = null
     private var selectedRangeEndMs: Long? = null
-    private var selectedLogEntryId: Long? = null
     private var emptyText = ""
     private var accentColor: Int = ContextCompat.getColor(context, R.color.sol_blue)
     private var labelColor: Int = ContextCompat.getColor(context, R.color.sol_base01)
-    private var backgroundColor: Int = ContextCompat.getColor(context, R.color.sol_base3)
-    var onLogEntrySelected: ((Long) -> Unit)? = null
 
     init {
-        isClickable = true
-        isFocusable = true
-        contentDescription = context.getString(R.string.stats_timeline_accessibility)
+        contentDescription = context.getString(R.string.stats_entropy)
     }
 
     fun setData(
         linePoints: List<StatsEntropyPoint>,
-        allPoints: List<StatsEntropyPoint>,
-        entries: List<LogEntry>,
+        latestPointTimestampMs: Long?,
         sessionStartedAtMs: Long,
         rangeStartMs: Long?,
         rangeEndMs: Long?,
-        selectedEntryId: Long?,
         emptyText: String
     ) {
+        if (this.sessionStartedAtMs != sessionStartedAtMs || domainEndMs == null) {
+            this.sessionStartedAtMs = sessionStartedAtMs
+            domainEndMs = sessionStartedAtMs + INITIAL_CHART_SPAN_MS
+        }
         this.linePoints = linePoints
-        this.allPoints = allPoints
-        logEntries = entries
-        this.sessionStartedAtMs = sessionStartedAtMs
+        latestPointTimestampMs?.let { latest ->
+            val currentEnd = domainEndMs ?: (sessionStartedAtMs + INITIAL_CHART_SPAN_MS)
+            if (latest > currentEnd) {
+                val elapsed = latest - sessionStartedAtMs
+                val spanCount = ((elapsed + INITIAL_CHART_SPAN_MS - 1L) / INITIAL_CHART_SPAN_MS)
+                    .coerceAtLeast(1L)
+                domainEndMs = sessionStartedAtMs + spanCount * INITIAL_CHART_SPAN_MS
+            }
+        }
         selectedRangeStartMs = rangeStartMs
         selectedRangeEndMs = rangeEndMs
-        selectedLogEntryId = selectedEntryId
         this.emptyText = emptyText
-        invalidate()
-    }
-
-    fun setSelectedLogEntry(id: Long?) {
-        selectedLogEntryId = id
         invalidate()
     }
 
@@ -797,7 +759,6 @@ private class StatsEntropyChartView(context: Context) : View(context) {
         super.onDraw(canvas)
         accentColor = resolveColor(androidx.appcompat.R.attr.colorAccent, R.color.sol_blue)
         labelColor = resolveColor(android.R.attr.textColorPrimary, R.color.sol_base01)
-        backgroundColor = resolveColor(android.R.attr.colorBackground, R.color.sol_base3)
         val density = resources.displayMetrics.density
         val left = 38f * density
         val right = width - 8f * density
@@ -859,134 +820,7 @@ private class StatsEntropyChartView(context: Context) : View(context) {
             canvas.drawPath(chartPath, linePaint)
         }
 
-        val selectedEntry = logEntries.firstOrNull { it.id == selectedLogEntryId }
-        logEntries.forEach { entry ->
-            val dot = dotLocation(entry, left, right, top, bottom, domainStart, domainEnd)
-            val inRange = (selectedRangeStartMs == null || entry.ts >= selectedRangeStartMs!!) &&
-                (selectedRangeEndMs == null || entry.ts <= selectedRangeEndMs!!)
-            val color = ContextCompat.getColor(
-                context,
-                if (entry.type == LogEntryType.RECV) R.color.sol_blue else R.color.sol_green
-            )
-            dotPaint.color = if (inRange) color else ColorUtils.setAlphaComponent(color, 72)
-            val radius = if (entry.id == selectedLogEntryId) 4.5f * density else 2.7f * density
-            canvas.drawCircle(dot.first, dot.second, radius, dotPaint)
-            if (entry.id == selectedLogEntryId) {
-                dotOutlinePaint.color = ContextCompat.getColor(context, android.R.color.white)
-                canvas.drawCircle(dot.first, dot.second, radius + density, dotOutlinePaint)
-                dotOutlinePaint.color = accentColor
-                canvas.drawCircle(dot.first, dot.second, radius + 2.5f * density, dotOutlinePaint)
-            }
-        }
-
         drawTimeLabels(canvas, left, right, bottom, domainStart, domainEnd)
-        selectedEntry?.let { entry ->
-            val dot = dotLocation(entry, left, right, top, bottom, domainStart, domainEnd)
-            drawTooltip(canvas, dot.first, dot.second, entry, top, left, right)
-        }
-    }
-
-    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        when (event.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> return true
-            android.view.MotionEvent.ACTION_UP -> {
-                val (left, right, top, bottom) = plotBounds()
-                val (domainStart, domainEnd) = timeDomain()
-                val rangeStart = selectedRangeStartMs ?: domainStart
-                val rangeEnd = selectedRangeEndMs ?: domainEnd
-                val radius = dp(24f)
-                val nearest = logEntries.asSequence()
-                    .filter { it.ts in rangeStart..rangeEnd }
-                    .map { entry ->
-                        val point = dotLocation(entry, left, right, top, bottom, domainStart, domainEnd)
-                        Triple(entry, point.first, point.second)
-                    }
-                    .minByOrNull { (_, x, y) ->
-                        val dx = x - event.x
-                        val dy = y - event.y
-                        dx * dx + dy * dy
-                    }
-                if (nearest != null) {
-                    val dx = nearest.second - event.x
-                    val dy = nearest.third - event.y
-                    if (dx * dx + dy * dy <= radius * radius) {
-                        onLogEntrySelected?.invoke(nearest.first.id)
-                    }
-                }
-                performClick()
-                return true
-            }
-            android.view.MotionEvent.ACTION_CANCEL -> return true
-        }
-        return true
-    }
-
-    override fun performClick(): Boolean {
-        super.performClick()
-        return true
-    }
-
-    private fun dotLocation(
-        entry: LogEntry,
-        left: Float,
-        right: Float,
-        top: Float,
-        bottom: Float,
-        domainStart: Long,
-        domainEnd: Long
-    ): Pair<Float, Float> {
-        val x = timeToX(entry.ts, left, right, domainStart, domainEnd)
-        val value = nearestEntropyValue(entry.ts)
-        return x to yForValue(value, top, bottom)
-    }
-
-    private fun nearestEntropyValue(timestampMs: Long): Float {
-        if (allPoints.isEmpty()) return 0f
-        var low = 0
-        var high = allPoints.lastIndex
-        while (low <= high) {
-            val middle = (low + high) ushr 1
-            if (allPoints[middle].timestampMs < timestampMs) low = middle + 1 else high = middle - 1
-        }
-        val before = allPoints.getOrNull(high)
-        val after = allPoints.getOrNull(low)
-        return when {
-            before == null -> after?.value ?: 0f
-            after == null -> before.value
-            timestampMs - before.timestampMs <= after.timestampMs - timestampMs -> before.value
-            else -> after.value
-        }
-    }
-
-    private fun drawTooltip(
-        canvas: Canvas,
-        dotX: Float,
-        dotY: Float,
-        entry: LogEntry,
-        top: Float,
-        left: Float,
-        right: Float
-    ) {
-        val density = resources.displayMetrics.density
-        val value = nearestEntropyValue(entry.ts)
-        val width = 112f * density
-        val height = 43f * density
-        val x = if (right - width < left) left else (dotX - width / 2f).coerceIn(left, right - width)
-        val y = (dotY - height - 9f * density).coerceAtLeast(top)
-        val rect = RectF(x, y, x + width, y + height)
-        tooltipPaint.color = backgroundColor
-        tooltipBorderPaint.color = accentColor
-        canvas.drawRoundRect(rect, 7f * density, 7f * density, tooltipPaint)
-        canvas.drawRoundRect(rect, 7f * density, 7f * density, tooltipBorderPaint)
-        textPaint.color = labelColor
-        textPaint.textSize = sp(11f)
-        canvas.drawText("t = ${formatTime(entry.ts)}", x + 8f * density, y + 17f * density, textPaint)
-        canvas.drawText(
-            "H = ${String.format(Locale.getDefault(), "%.2f", value)}",
-            x + 8f * density,
-            y + 34f * density,
-            textPaint
-        )
     }
 
     private fun drawTimeLabels(
@@ -1008,14 +842,7 @@ private class StatsEntropyChartView(context: Context) : View(context) {
     }
 
     private fun timeDomain(): Pair<Long, Long> {
-        val start = logEntries.firstOrNull()?.ts ?: allPoints.firstOrNull()?.timestampMs ?: sessionStartedAtMs
-        val end = logEntries.lastOrNull()?.ts ?: allPoints.lastOrNull()?.timestampMs ?: start
-        return start to end
-    }
-
-    private fun plotBounds(): PlotBounds {
-        val density = resources.displayMetrics.density
-        return PlotBounds(38f * density, width - 8f * density, 14f * density, height - 31f * density)
+        return sessionStartedAtMs to (domainEndMs ?: (sessionStartedAtMs + INITIAL_CHART_SPAN_MS))
     }
 
     private fun timeToX(time: Long, left: Float, right: Float, start: Long, end: Long): Float {
@@ -1040,7 +867,6 @@ private class StatsEntropyChartView(context: Context) : View(context) {
         }
     }
 
-    private fun dp(value: Int): Float = dp(value.toFloat())
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
     private fun sp(value: Float): Float = android.util.TypedValue.applyDimension(
         android.util.TypedValue.COMPLEX_UNIT_SP,
@@ -1048,7 +874,9 @@ private class StatsEntropyChartView(context: Context) : View(context) {
         resources.displayMetrics
     )
 
-    private data class PlotBounds(val left: Float, val right: Float, val top: Float, val bottom: Float)
+    private companion object {
+        const val INITIAL_CHART_SPAN_MS = 30_000L
+    }
 }
 
 private class StatsTimelineRangeView(context: Context) : View(context) {
@@ -1064,7 +892,6 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val path = Path()
     private var points: List<StatsEntropyPoint> = emptyList()
-    private var entries: List<LogEntry> = emptyList()
     private var domainStartMs: Long? = null
     private var domainEndMs: Long? = null
     private var selectedStartMs: Long? = null
@@ -1087,7 +914,6 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
         selectedEndMs: Long?
     ) {
         this.points = points
-        this.entries = entries
         val first = entries.firstOrNull()?.ts ?: points.firstOrNull()?.timestampMs
         val last = entries.lastOrNull()?.ts ?: points.lastOrNull()?.timestampMs
         domainStartMs = first
@@ -1143,17 +969,6 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         if (points.size > 1) canvas.drawPath(path, linePaint)
-
-        fillPaint.color = ColorUtils.setAlphaComponent(labelColor, 100)
-        entries.forEach { entry ->
-            val x = timeToX(entry.ts, left, right, start, end)
-            val color = ContextCompat.getColor(
-                context,
-                if (entry.type == LogEntryType.RECV) R.color.sol_blue else R.color.sol_green
-            )
-            fillPaint.color = ColorUtils.setAlphaComponent(color, 170)
-            canvas.drawCircle(x, baselineY + dp(1f), dp(1.6f), fillPaint)
-        }
 
         selectionPaint.color = ColorUtils.setAlphaComponent(accentColor, 42)
         val selectionRect = RectF(startX, top, endX, bottom)
