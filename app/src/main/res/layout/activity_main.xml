@@ -15,7 +15,7 @@
         android:fitsSystemWindows="true"
         app:subtitleTextColor="?android:attr/textColorSecondary"
         app:title="@string/app_title_emulator"
-        app:titleTextColor="?attr/colorOnPrimary" />
+        app:titleTextColor="?android:attr/textColorPrimary" />
 
     <FrameLayout
         android:layout_width="match_parent"

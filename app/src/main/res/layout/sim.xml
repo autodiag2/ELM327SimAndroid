@@ -117,7 +117,7 @@
                             android:id="@+id/managed_responses_view_mode"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="@drawable/sim_overview_icon_button"
+                            android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/sim_managed_responses_show_controls"
                             android:padding="12dp"
                             android:src="@drawable/ic_ecu_controls"
@@ -127,7 +127,7 @@
                             android:id="@+id/managed_responses_edit_mode"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="@drawable/sim_overview_icon_button"
+                            android:background="@drawable/sim_overview_header_button"
                             android:contentDescription="@string/sim_managed_responses_edit_mode"
                             android:padding="12dp"
                             android:src="@drawable/ic_edit"
@@ -224,7 +224,7 @@
 
                         <ToggleButton
                             android:id="@+id/ignition_state"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_gravity="end"
                             android:layout_marginTop="8dp"
@@ -296,7 +296,7 @@
                             android:id="@+id/custom_serial_script_edit_mode"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="@drawable/sim_overview_icon_button"
+                            android:background="@drawable/sim_overview_header_button"
                             android:contentDescription="@string/sim_custom_serial_script_edit_mode"
                             android:padding="12dp"
                             android:src="@drawable/ic_edit"
@@ -315,24 +315,40 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
-                                android:layout_marginEnd="8dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_journal"
-                                app:tint="?attr/colorAccent" />
-
-                            <Spinner
-                                android:id="@+id/custom_serial_script_spinner"
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="52dp"
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/sim_overview_input_border"
                                 android:gravity="center_vertical"
-                                android:paddingStart="12dp"
-                                android:paddingEnd="12dp" />
+                                android:orientation="horizontal"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="4dp">
+
+                                <ImageView
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_journal"
+                                    app:tint="?attr/colorAccent" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="28dp"
+                                    android:background="?attr/colorControlNormal" />
+
+                                <Spinner
+                                    android:id="@+id/custom_serial_script_spinner"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@null"
+                                    android:gravity="center_vertical"
+                                    android:paddingStart="8dp"
+                                    android:paddingEnd="4dp" />
+                            </LinearLayout>
 
                             <ImageButton
                                 android:id="@+id/custom_serial_script_edit"
@@ -398,7 +414,7 @@
                                 android:layout_height="48dp"
                                 android:layout_marginEnd="8dp"
                                 android:layout_marginBottom="4dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:background="@drawable/sim_overview_control_border"
                                 android:contentDescription="@string/sim_custom_serial_script_delete"
                                 android:padding="12dp"
                                 android:src="@drawable/ic_delete"

@@ -325,10 +325,6 @@ class SimView(private val context: Context): FrameLayout(context) {
                 if (managedResponsesEditMode) R.string.sim_managed_responses_finish_editing
                 else R.string.sim_managed_responses_edit_mode
             )
-            backgroundTintList = ColorStateList.valueOf(
-                if (managedResponsesEditMode) ContextCompat.getColor(context, R.color.sol_blue)
-                else resolveThemeColor(androidx.appcompat.R.attr.colorPrimary, R.color.sol_base2)
-            )
             imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(
                     context,
@@ -376,10 +372,6 @@ class SimView(private val context: Context): FrameLayout(context) {
             contentDescription = getString(
                 if (customSerialScriptEditMode) R.string.sim_custom_serial_script_finish_editing
                 else R.string.sim_custom_serial_script_edit_mode
-            )
-            backgroundTintList = ColorStateList.valueOf(
-                if (customSerialScriptEditMode) ContextCompat.getColor(context, R.color.sol_blue)
-                else resolveThemeColor(androidx.appcompat.R.attr.colorPrimary, R.color.sol_base2)
             )
             imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(
@@ -1087,7 +1079,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         customSerialScriptAdapter =
             ArrayAdapter(
                 context,
-                android.R.layout.simple_spinner_item,
+                R.layout.sim_script_spinner_item,
                 mutableListOf()
             )
 
@@ -1228,11 +1220,14 @@ class SimView(private val context: Context): FrameLayout(context) {
     }
 
     fun addEcuRow(ecu: Ecu) {
-        val row = activity.layoutInflater.inflate(R.layout.sim_item, ecuListView, false)
+        val row = activity.layoutInflater.inflate(R.layout.sim_ecu_overview_item, ecuListView, false)
         val cardView = row.findViewById<CardView>(R.id.ecu_row_cardview)
         val title = row.findViewById<TextView>(R.id.ecu_title)
+        val address = ecu.address.toUByte().toString(16).uppercase().padStart(2, '0')
 
-        title.text = ecuTitle(ecu)
+        title.text = "ECU 0x$address"
+        row.findViewById<TextView>(R.id.ecu_overview_address).text = address
+        row.findViewById<TextView>(R.id.ecu_overview_type).text = ecu.displayName
 
         row.setOnClickListener {
             val view = ecu.view
