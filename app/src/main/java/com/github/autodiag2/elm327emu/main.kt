@@ -534,6 +534,10 @@ class MainActivity : AppCompatActivity() {
         menu.setGroupVisible(R.id.action_menu_group_logview_selection,
             activeScreen is LogView && logView.hasSelection()
         )
+        menu.setGroupVisible(
+            R.id.action_menu_group_stats,
+            ::statsView.isInitialized && activeScreen === statsView
+        )
         var simCustomSerialScreenIsSomeSelection = false
         var simCustomSerialScreenCanShadowCopy = false
         var simCustomSerialScreenCanAlignBlocks = false
@@ -1256,6 +1260,11 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.logview_clear -> {
                 logController.clear()
+                true
+            }
+            R.id.stats_reset_data -> {
+                emulatorService?.stats?.reset()
+                if (::logController.isInitialized) logController.clear()
                 true
             }
             R.id.logview_unselect_all -> {

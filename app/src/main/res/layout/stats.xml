@@ -1,4 +1,5 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
@@ -14,18 +15,29 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <LinearLayout
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/sim_overview_card_border"
-            android:clipToOutline="true"
-            android:orientation="vertical"
-            android:padding="1dp">
+            app:cardBackgroundColor="?android:attr/colorBackground"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="1dp"
+            app:cardPreventCornerOverlap="false"
+            app:cardUseCompatPadding="false">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/sim_overview_card_border"
+                android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="1dp"
                 android:background="@drawable/sim_overview_section_header"
                 android:gravity="center_vertical"
                 android:minHeight="52dp"
@@ -212,19 +224,30 @@
                         android:textSize="12sp" />
                 </LinearLayout>
             </GridLayout>
-        </LinearLayout>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
-        <LinearLayout
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/sim_overview_card_border"
-            android:clipToOutline="true"
-            android:orientation="vertical"
-            android:padding="1dp">
+            app:cardBackgroundColor="?android:attr/colorBackground"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="1dp"
+            app:cardPreventCornerOverlap="false"
+            app:cardUseCompatPadding="false">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/sim_overview_card_border"
+                android:orientation="vertical">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="1dp"
                 android:background="@drawable/sim_overview_section_header"
                 android:gravity="center_vertical"
                 android:minHeight="48dp"
@@ -270,19 +293,30 @@
                 android:paddingTop="8dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="8dp" />
-        </LinearLayout>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
-        <LinearLayout
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/sim_overview_card_border"
-            android:clipToOutline="true"
-            android:orientation="vertical"
-            android:padding="1dp">
+            app:cardBackgroundColor="?android:attr/colorBackground"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="1dp"
+            app:cardPreventCornerOverlap="false"
+            app:cardUseCompatPadding="false">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/sim_overview_card_border"
+                android:orientation="vertical">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="1dp"
                 android:background="@drawable/sim_overview_section_header"
                 android:gravity="center_vertical"
                 android:minHeight="48dp"
@@ -307,9 +341,14 @@
                     android:textSize="17sp"
                     android:textStyle="bold" />
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="@string/stats_entropy_description"
+                    android:id="@+id/stats_entropy_info"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/stats_entropy_info_action"
+                    android:focusable="true"
+                    android:padding="10dp"
                     android:src="@drawable/ic_info"
                     android:tint="?attr/colorAccent" />
             </LinearLayout>
@@ -336,18 +375,50 @@
                 android:paddingTop="8dp"
                 android:paddingEnd="4dp"
                 android:paddingBottom="8dp" />
-        </LinearLayout>
+            <TextView
+                android:id="@+id/stats_entropy_range_caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="8dp"
+                android:text="@string/stats_selected_range_initial"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="11sp" />
+            <FrameLayout
+                android:id="@+id/stats_entropy_timeline"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:contentDescription="@string/stats_timeline_accessibility"
+                android:paddingStart="12dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
-        <LinearLayout
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/sim_overview_card_border"
-            android:clipToOutline="true"
-            android:orientation="vertical"
-            android:padding="1dp">
+            android:layout_marginBottom="12dp"
+            app:cardBackgroundColor="?android:attr/colorBackground"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="1dp"
+            app:cardPreventCornerOverlap="false"
+            app:cardUseCompatPadding="false">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/sim_overview_card_border"
+                android:orientation="vertical">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="1dp"
                 android:background="@drawable/sim_overview_section_header"
                 android:gravity="center_vertical"
                 android:minHeight="48dp"
@@ -385,6 +456,16 @@
                     android:textStyle="bold" />
             </LinearLayout>
             <TextView
+                android:id="@+id/stats_log_range_caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:text="@string/stats_log_range_count"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="12sp" />
+            <TextView
                 android:id="@+id/stats_log_empty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -395,11 +476,12 @@
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/stats_recent_log"
                 android:layout_width="match_parent"
-                android:layout_height="220dp"
-                android:nestedScrollingEnabled="false"
+                android:layout_height="280dp"
+                android:nestedScrollingEnabled="true"
                 android:overScrollMode="never"
                 android:scrollbars="vertical" />
-        </LinearLayout>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
     </LinearLayout>
 </ScrollView>

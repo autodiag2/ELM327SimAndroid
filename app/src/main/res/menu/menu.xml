@@ -70,6 +70,12 @@
             android:title="@string/logview_unselect_all" />
     </group>
 
+    <group android:id="@+id/action_menu_group_stats">
+        <item
+            android:id="@+id/stats_reset_data"
+            android:title="@string/stats_reset_data" />
+    </group>
+
     <group android:id="@+id/action_menu_group_sim_ecu_gui_default">
         <item
             android:id="@+id/sim_ecu_gui_menu_start_godot"
