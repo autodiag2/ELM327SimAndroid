@@ -636,4 +636,6 @@
     <string name="sim_ecu_gui_add_dtc_action">添加 DTC</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">请输入 DTC，例如 P0133。</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">SAE J1979 格式：P、C、B 或 U；0–3；后接三位十六进制数字。</string>
+    <string name="sim_custom_serial_script_toggle_hint">点按以启动或停止串行脚本。</string>
+    <string name="sim_custom_serial_overlay_toggle_hint">启用后，匹配的请求由此脚本处理，其余请求使用托管响应。</string>
 </resources>

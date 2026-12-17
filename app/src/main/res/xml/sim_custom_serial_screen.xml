@@ -29,9 +29,10 @@
         android:layout_height="52dp"
         android:layout_gravity="top|end"
         android:layout_margin="8dp"
+        android:layout_marginEnd="40dp"
         android:background="@drawable/sim_overview_icon_button"
         android:contentDescription="@string/sim_custom_serial_overlay_enabled"
-        android:elevation="1dp"
+        android:elevation="10dp"
         android:padding="14dp"
         android:src="@drawable/ic_managed_responses"
         app:tint="?attr/colorAccent" />
@@ -148,8 +149,6 @@
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:orientation="horizontal"
-        android:clickable="true"
-        android:focusable="true"
         android:elevation="6dp">
 
         <FrameLayout

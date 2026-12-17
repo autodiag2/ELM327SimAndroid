@@ -132,15 +132,37 @@ class CustomController(
             logPanel.setup()
             scriptStatusWidget = ScriptStatusWidget(view.parentView).apply { setup() }
             view.parentView.findViewById<ImageButton>(R.id.custom_serial_script_toggle)
-                .setOnClickListener { toggleStart() }
+                .apply {
+                    setOnClickListener { toggleStart() }
+                    setOnLongClickListener {
+                        Toast.makeText(
+                            context,
+                            R.string.sim_custom_serial_script_toggle_hint,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        true
+                    }
+                }
             view.parentView.findViewById<ImageButton>(R.id.custom_serial_managed_overlay_toggle)
-                .setOnClickListener {
-                    val preferences = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-                    val enabled = preferences.getBoolean(
-                        PREF_CUSTOM_SERIAL_OVERLAY,
-                        service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
-                    )
-                    preferences.edit().putBoolean(PREF_CUSTOM_SERIAL_OVERLAY, !enabled).apply()
+                .apply {
+                    setOnClickListener {
+                        val preferences = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                        val enabled = preferences.getBoolean(
+                            PREF_CUSTOM_SERIAL_OVERLAY,
+                            service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+                        )
+                        val newEnabled = !enabled
+                        preferences.edit().putBoolean(PREF_CUSTOM_SERIAL_OVERLAY, newEnabled).apply()
+                        view?.parentView?.setManagedResponsesOverlayEnabled(newEnabled)
+                    }
+                    setOnLongClickListener {
+                        Toast.makeText(
+                            context,
+                            R.string.sim_custom_serial_overlay_toggle_hint,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        true
+                    }
                 }
             overlayPreferences?.unregisterOnSharedPreferenceChangeListener(overlayPreferenceListener)
             overlayPreferences = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE).also {

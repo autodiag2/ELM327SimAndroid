@@ -118,6 +118,18 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private lateinit var activityMain: MainActivity
     private lateinit var prefs: android.content.SharedPreferences
+    private val customSerialOverlayPreferenceListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
+            if (key == PREF_CUSTOM_SERIAL_OVERLAY) {
+                val value = preferences.getBoolean(
+                    PREF_CUSTOM_SERIAL_OVERLAY,
+                    requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+                )
+                findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)?.let { preference ->
+                    if (preference.isChecked != value) preference.isChecked = value
+                }
+            }
+        }
 
     private var hotspotManager: LocalHotspotManager? = null
 
@@ -131,6 +143,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
 
+        findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)?.isChecked =
+            prefs.getBoolean(
+                PREF_CUSTOM_SERIAL_OVERLAY,
+                requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+            )
+
         val name = findPreference<Preference>("com_bt_name")
             ?: return
 
@@ -143,6 +161,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 name.summary = it
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        prefs.registerOnSharedPreferenceChangeListener(customSerialOverlayPreferenceListener)
+    }
+
+    override fun onStop() {
+        prefs.unregisterOnSharedPreferenceChangeListener(customSerialOverlayPreferenceListener)
+        super.onStop()
     }
 
     private fun getBluetoothDeviceName(): String? {
@@ -672,6 +700,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         val customSerialOverlay =
             findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)!!
+        customSerialOverlay.isPersistent = false
         customSerialOverlay.isChecked =
             prefs.getBoolean(
                 PREF_CUSTOM_SERIAL_OVERLAY,

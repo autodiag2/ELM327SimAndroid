@@ -636,4 +636,6 @@
     <string name="sim_ecu_gui_add_dtc_action">Aggiungi DTC</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">Inserisci un DTC, ad esempio P0133.</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">Formato SAE J1979: P, C, B o U; 0–3; poi tre cifre esadecimali.</string>
+    <string name="sim_custom_serial_script_toggle_hint">Tocca per avviare o fermare lo script seriale.</string>
+    <string name="sim_custom_serial_overlay_toggle_hint">Se attivo, lo script gestisce le richieste corrispondenti e le altre usano le risposte gestite.</string>
 </resources>

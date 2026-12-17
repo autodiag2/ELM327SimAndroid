@@ -21,10 +21,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 
+import kotlin.math.ceil
 import kotlin.math.max
 
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.setPadding
 
 open class BlockView(
@@ -81,6 +83,7 @@ open class BlockView(
     private val titleTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val summaryTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val summaryBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ecuOverviewIcon = ContextCompat.getDrawable(context, R.drawable.ic_simulation_overview)?.mutate()
     private val containerTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private var cachedTitleLayout: StaticLayout? = null
     private var cachedSummaryLayout: StaticLayout? = null
@@ -176,6 +179,19 @@ open class BlockView(
     }
 
     private fun drawBlockIcon(canvas: Canvas, left: Float, top: Float, block: BlockController) {
+        if (block is EcuContainerBlockController) {
+            ecuOverviewIcon?.let { icon ->
+                DrawableCompat.setTint(icon, getThemeColor(androidx.appcompat.R.attr.colorAccent))
+                icon.setBounds(
+                    left.toInt(),
+                    top.toInt(),
+                    (left + blockCategoryIconSize).toInt(),
+                    (top + blockCategoryIconSize).toInt()
+                )
+                icon.draw(canvas)
+            }
+            return
+        }
         if (block is StartBlockController) {
             val scale = blockCategoryIconSize / 32f
             categoryIconPath.rewind()
@@ -201,6 +217,15 @@ open class BlockView(
                 getThemeColor(android.R.attr.textColorSecondary)
         }
         drawCategoryIcon(canvas, left, top, block.category, color)
+    }
+
+    private fun iconTopAtFirstTitleLine(titleLayout: StaticLayout?, titleTop: Float): Float {
+        val firstLineHeight = if (titleLayout != null && titleLayout.lineCount > 0) {
+            (titleLayout.getLineBottom(0) - titleLayout.getLineTop(0)).toFloat()
+        } else {
+            blockCategoryIconSize
+        }
+        return titleTop + (firstLineHeight - blockCategoryIconSize) / 2f
     }
 
     // ----- Temp region -----
@@ -244,24 +269,22 @@ open class BlockView(
             if (childBlock is ContainerBlockController) childBlock.view!!.updateContainerBounds()
         }
 
-        val title = getDisplayTitle()
-        val titleWidth = getTextWidth(title)
-        val titleRequiredWidth = minOf(
-            maxBlockWidth,
-            titleWidth + blockStandardContentPadding * 2f + 48f + blockCategoryIconSlot
-        )
-        val titleTextWidth = titleRequiredWidth -
-            blockStandardContentPadding * 2f - 48f - blockCategoryIconSlot
+        val title = getDisplayTitle().replace(Regex("[\\r\\n]+"), " ")
         containerTitlePaint.set(textPaint)
         containerTitlePaint.color = getThemeColor(android.R.attr.textColor)
         containerTitlePaint.typeface = android.graphics.Typeface.create(
             android.graphics.Typeface.DEFAULT,
             android.graphics.Typeface.BOLD
         )
+        val titleWidth = containerTitlePaint.measureText(title)
+        val titleTextWidth = max(1f, ceil(titleWidth).toFloat())
+        val titleRequiredWidth = titleTextWidth +
+            blockStandardContentPadding * 2f + 48f + blockCategoryIconSlot
         cachedContainerTitleLayout = createWrappedTextLayout(
             title,
             containerTitlePaint,
-            titleTextWidth
+            titleTextWidth,
+            maxLines = 1
         )
         val titleHeight = cachedContainerTitleLayout?.height?.toFloat()
             ?: (textPaint.fontMetrics.bottom - textPaint.fontMetrics.top)
@@ -741,12 +764,11 @@ open class BlockView(
              * Containers have their title near the top.
              */
             val titleLayout = cachedContainerTitleLayout
-            val titleHeight = titleLayout?.height?.toFloat() ?: blockCategoryIconSize
+            val titleTop = nodeWorldPos.y + blockStandardContentPadding / 2f
             drawBlockIcon(
                 canvas,
                 nodeWorldPos.x + blockStandardContentPadding,
-                nodeWorldPos.y + blockStandardContentPadding / 2f +
-                    (titleHeight - blockCategoryIconSize) / 2f,
+                iconTopAtFirstTitleLine(titleLayout, titleTop),
                 contentModel()
             )
             if (titleLayout != null) {
@@ -839,11 +861,7 @@ open class BlockView(
             drawBlockIcon(
                 canvas,
                 nodeWorldPos.x + blockStandardContentPadding,
-                if (titleLayout == null) {
-                    contentTop + max(0f, (contentHeight - blockCategoryIconSize) / 2f)
-                } else {
-                    currentTop + (titleLayout.height - blockCategoryIconSize) / 2f
-                },
+                iconTopAtFirstTitleLine(titleLayout, currentTop),
                 content
             )
             if (titleLayout != null) {
@@ -1111,11 +1129,11 @@ open class BlockView(
             typeface = android.graphics.Typeface.MONOSPACE
         }
         val titleLayout = cachedTitleLayout
-        val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
+        val titleTop = nodeWorldPos.y + 24f
         drawBlockIcon(
             canvas,
             nodeWorldPos.x + blockStandardContentPadding,
-            nodeWorldPos.y + 24f + (titleHeight - blockCategoryIconSize) / 2f,
+            iconTopAtFirstTitleLine(titleLayout, titleTop),
             receive
         )
         if (titleLayout != null) {
@@ -1169,11 +1187,11 @@ open class BlockView(
             textSize = getTextSize()
         }
         val titleLayout = cachedTitleLayout
-        val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
+        val titleTop = nodeWorldPos.y + 24f
         drawBlockIcon(
             canvas,
             nodeWorldPos.x + blockStandardContentPadding,
-            nodeWorldPos.y + 24f + (titleHeight - blockCategoryIconSize) / 2f,
+            iconTopAtFirstTitleLine(titleLayout, titleTop),
             router
         )
         if (titleLayout != null) {
