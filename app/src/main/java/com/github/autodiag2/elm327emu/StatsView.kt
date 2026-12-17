@@ -13,7 +13,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -139,7 +138,10 @@ class StatsView(context: Context) : FrameLayout(context) {
     private val exchangesText: TextView
     private val qpsText: TextView
     private val sessionText: TextView
-    private val metricsGrid: GridLayout
+    private val metricsGrid: LinearLayout
+    private val metricRows: List<LinearLayout>
+    private val metricCards: List<View>
+    private var metricColumns = 2
     private val topContainer: LinearLayout
     private val topRequestsToggle: TextView
     private val entropyFilters: LinearLayout
@@ -205,6 +207,8 @@ class StatsView(context: Context) : FrameLayout(context) {
         qpsText = findViewById(R.id.stats_qps)
         sessionText = findViewById(R.id.stats_session)
         metricsGrid = findViewById(R.id.stats_metrics)
+        metricRows = List(metricsGrid.childCount) { metricsGrid.getChildAt(it) as LinearLayout }
+        metricCards = metricRows.flatMap { row -> List(row.childCount) { row.getChildAt(it) } }
         topContainer = findViewById(R.id.stats_top_requests)
         topRequestsToggle = findViewById(R.id.stats_requests_toggle)
         entropyFilters = findViewById(R.id.stats_entropy_filters)
@@ -269,8 +273,19 @@ class StatsView(context: Context) : FrameLayout(context) {
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
         if (width <= 0) return
+        metricsGrid.post { updateMetricsColumns() }
+    }
+
+    private fun updateMetricsColumns() {
         val columns = if (width / resources.displayMetrics.density >= FOUR_COLUMN_MIN_WIDTH_DP) 4 else 2
-        if (metricsGrid.columnCount != columns) metricsGrid.columnCount = columns
+        if (metricColumns == columns) return
+
+        // Weighted LinearLayout rows also measure correctly inside a ScrollView on older Android.
+        metricRows.forEach { it.removeAllViews() }
+        metricCards.forEachIndexed { index, card -> metricRows[index / columns].addView(card) }
+        val visibleRows = (metricCards.size + columns - 1) / columns
+        metricRows.forEachIndexed { index, row -> row.isVisible = index < visibleRows }
+        metricColumns = columns
     }
 
     override fun onDetachedFromWindow() {

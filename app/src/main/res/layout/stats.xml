@@ -84,145 +84,157 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <GridLayout
+            <LinearLayout
                 android:id="@+id/stats_metrics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:columnCount="2"
-                android:padding="8dp"
-                android:useDefaultMargins="false">
+                android:orientation="vertical"
+                android:padding="8dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_columnWeight="1"
-                    android:layout_margin="4dp"
-                    android:background="@drawable/sim_overview_input_border"
-                    android:gravity="center"
-                    android:minHeight="94dp"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/stats_exchanges_label"
-                        android:src="@drawable/ic_stats_exchange"
-                        android:tint="?attr/colorAccent" />
-                    <TextView
-                        android:id="@+id/stats_exchanges"
-                        android:layout_width="wrap_content"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="0"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_margin="4dp"
+                        android:background="@drawable/sim_overview_input_border"
+                        android:gravity="center"
+                        android:minHeight="94dp"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@string/stats_exchanges_label"
+                            android:src="@drawable/ic_stats_exchange"
+                            android:tint="?attr/colorAccent" />
+                        <TextView
+                            android:id="@+id/stats_exchanges"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="0"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/stats_exchanges_label"
+                            android:textColor="?attr/colorAccent"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/stats_exchanges_label"
-                        android:textColor="?attr/colorAccent"
-                        android:textSize="12sp" />
+                        android:layout_weight="1"
+                        android:layout_margin="4dp"
+                        android:background="@drawable/sim_overview_input_border"
+                        android:gravity="center"
+                        android:minHeight="94dp"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@string/stats_requests_label"
+                            android:src="@drawable/ic_block_receive"
+                            android:tint="?attr/colorAccent" />
+                        <TextView
+                            android:id="@+id/stats_requests"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="0"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/stats_requests_label"
+                            android:textColor="?attr/colorAccent"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_columnWeight="1"
-                    android:layout_margin="4dp"
-                    android:background="@drawable/sim_overview_input_border"
-                    android:gravity="center"
-                    android:minHeight="94dp"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/stats_requests_label"
-                        android:src="@drawable/ic_block_receive"
-                        android:tint="?attr/colorAccent" />
-                    <TextView
-                        android:id="@+id/stats_requests"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="0"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stats_requests_label"
-                        android:textColor="?attr/colorAccent"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_columnWeight="1"
-                    android:layout_margin="4dp"
-                    android:background="@drawable/sim_overview_input_border"
-                    android:gravity="center"
-                    android:minHeight="94dp"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/stats_responses_label"
-                        android:src="@drawable/ic_block_send"
-                        android:tint="?attr/colorAccent" />
-                    <TextView
-                        android:id="@+id/stats_responses"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="0"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stats_responses_label"
-                        android:textColor="?attr/colorAccent"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        android:layout_weight="1"
+                        android:layout_margin="4dp"
+                        android:background="@drawable/sim_overview_input_border"
+                        android:gravity="center"
+                        android:minHeight="94dp"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@string/stats_responses_label"
+                            android:src="@drawable/ic_block_send"
+                            android:tint="?attr/colorAccent" />
+                        <TextView
+                            android:id="@+id/stats_responses"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="0"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/stats_responses_label"
+                            android:textColor="?attr/colorAccent"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_columnWeight="1"
-                    android:layout_margin="4dp"
-                    android:background="@drawable/sim_overview_input_border"
-                    android:gravity="center"
-                    android:minHeight="94dp"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@string/stats_rate_label"
-                        android:src="@drawable/ic_stats_gauge" />
-                    <TextView
-                        android:id="@+id/stats_qps"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="0.00"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stats_rate_label"
-                        android:textColor="?attr/colorAccent"
-                        android:textSize="12sp" />
+                        android:layout_weight="1"
+                        android:layout_margin="4dp"
+                        android:background="@drawable/sim_overview_input_border"
+                        android:gravity="center"
+                        android:minHeight="94dp"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@string/stats_rate_label"
+                            android:src="@drawable/ic_stats_gauge" />
+                        <TextView
+                            android:id="@+id/stats_qps"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="0.00"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/stats_rate_label"
+                            android:textColor="?attr/colorAccent"
+                            android:textSize="12sp" />
+                    </LinearLayout>
                 </LinearLayout>
-            </GridLayout>
+            </LinearLayout>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
