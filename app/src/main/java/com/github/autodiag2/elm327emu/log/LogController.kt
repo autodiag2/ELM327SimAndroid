@@ -17,6 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val RECEIVE_DISPLAY_DELAY_MS = 45L
+private const val SNAPSHOT_OBSERVER_INTERVAL_MS = 250L
 
 class LogController(private val context: Context) {
 
@@ -198,7 +199,7 @@ class LogController(private val context: Context) {
     private fun scheduleSnapshotObserverRefresh() {
         if (snapshotObservers.isEmpty() || !snapshotRefreshScheduled.compareAndSet(false, true)) return
         scope.launch {
-            delay(RECEIVE_DISPLAY_DELAY_MS)
+            delay(SNAPSHOT_OBSERVER_INTERVAL_MS)
             snapshotRefreshScheduled.set(false)
             val entries = model.snapshot()
             withContext(Dispatchers.Main.immediate) {

@@ -30,19 +30,72 @@ import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
-data class StatsRequestPoint(
-    val elapsedMs: Long,
-    val command: String
+data class StatsEntropyBucket(val elapsedMs: Long, val average: Double)
+
+data class StatsEntropyHistory(
+    val all: List<StatsEntropyBucket>,
+    val elm: List<StatsEntropyBucket>,
+    val vehicle: List<StatsEntropyBucket>
 )
 
 data class StatsSnapshot(
     val requestStats: Map<String, Int>,
-    val requestHistory: List<StatsRequestPoint>,
+    val entropyHistory: StatsEntropyHistory,
     val requestsReceivedCount: Int,
     val responsesSentCount: Int,
     val elapsedMs: Long,
     val startedAtMs: Long
 )
+
+// Maintains the rolling command window and 100 ms averages as requests arrive.
+internal class StatsEntropyAccumulator {
+    private data class Bucket(val index: Long, var sum: Double = 0.0, var count: Int = 0)
+    private val window = ArrayDeque<String>()
+    private val frequencies = HashMap<String, Int>()
+    private val buckets = ArrayDeque<Bucket>()
+    private var frequencySum = 0.0
+
+    fun add(elapsedMs: Long, command: String) {
+        if (window.size == WINDOW_SIZE) changeFrequency(window.removeFirst(), -1)
+        window.addLast(command)
+        changeFrequency(command, 1)
+        val index = elapsedMs / SAMPLE_INTERVAL_MS
+        if (buckets.peekLast()?.index != index) buckets.addLast(Bucket(index))
+        val bucket = buckets.peekLast()!!
+        val entropy = ln(window.size.toDouble()) - frequencySum / window.size
+        bucket.sum += if (entropy < 1e-10) 0.0 else entropy
+        bucket.count++
+        trim(elapsedMs)
+    }
+
+    private fun changeFrequency(command: String, delta: Int) {
+        val old = frequencies[command] ?: 0
+        val new = old + delta
+        frequencySum += TERMS[new] - TERMS[old]
+        if (new == 0) frequencies.remove(command) else frequencies[command] = new
+    }
+
+    private fun trim(elapsedMs: Long) {
+        val cutoff = elapsedMs - MAX_HISTORY_MS
+        while (buckets.isNotEmpty() && (buckets.first.index + 1) * SAMPLE_INTERVAL_MS < cutoff) {
+            buckets.removeFirst()
+        }
+    }
+
+    fun snapshot(elapsedMs: Long): List<StatsEntropyBucket> {
+        trim(elapsedMs)
+        return buckets.map {
+            StatsEntropyBucket(it.index * SAMPLE_INTERVAL_MS + SAMPLE_INTERVAL_MS / 2, it.sum / it.count)
+        }
+    }
+
+    companion object {
+        const val SAMPLE_INTERVAL_MS = 100L
+        private const val WINDOW_SIZE = 32
+        private const val MAX_HISTORY_MS = 60 * 60_000L
+        private val TERMS = DoubleArray(WINDOW_SIZE + 1) { n -> if (n == 0) 0.0 else n * ln(n.toDouble()) }
+    }
+}
 
 class StatsController {
     private val lock = Any()
@@ -51,7 +104,26 @@ class StatsController {
     private var startedAtMs = System.currentTimeMillis()
     private var view: StatsView? = null
     private val requestStats = mutableMapOf<String, Int>()
-    private val requestHistory = ArrayDeque<StatsRequestPoint>()
+    private var allEntropy = StatsEntropyAccumulator()
+    private var elmEntropy = StatsEntropyAccumulator()
+    private var vehicleEntropy = StatsEntropyAccumulator()
+    private val handler = Handler(Looper.getMainLooper())
+    private var refreshScheduled = false
+    private val deliverRefresh = Runnable {
+        val target: StatsView?
+        val snapshot: StatsSnapshot?
+        synchronized(lock) {
+            refreshScheduled = false
+            target = view
+            val elapsed = System.currentTimeMillis() - startedAtMs
+            snapshot = if (target == null) null else StatsSnapshot(
+                requestStats.toMap(),
+                StatsEntropyHistory(allEntropy.snapshot(elapsed), elmEntropy.snapshot(elapsed), vehicleEntropy.snapshot(elapsed)),
+                requestsReceivedCount, responsesSentCount, elapsed, startedAtMs
+            )
+        }
+        if (snapshot != null) target?.maybeUpdateUI(snapshot)
+    }
 
     companion object {
         const val PREF_ENTROPY_HISTORY_MINUTES = "stats_entropy_history_minutes"
@@ -77,7 +149,12 @@ class StatsController {
             requestsReceivedCount++
             extractCommand(data, size_used)?.let { command ->
                 requestStats[command] = (requestStats[command] ?: 0) + 1
-                requestHistory.addLast(StatsRequestPoint(now - startedAtMs, command))
+                val elapsed = now - startedAtMs
+                allEntropy.add(elapsed, command)
+                if (command.startsWith("AT")) elmEntropy.add(elapsed, command)
+                else if (command.length >= 2 && command.take(2).all { it in '0'..'9' || it in 'A'..'F' }) {
+                    vehicleEntropy.add(elapsed, command)
+                }
             }
         }
         refresh()
@@ -95,27 +172,20 @@ class StatsController {
             requestsReceivedCount = 0
             responsesSentCount = 0
             requestStats.clear()
-            requestHistory.clear()
+            allEntropy = StatsEntropyAccumulator()
+            elmEntropy = StatsEntropyAccumulator()
+            vehicleEntropy = StatsEntropyAccumulator()
             startedAtMs = System.currentTimeMillis()
         }
         refresh()
     }
 
     fun refresh() {
-        val target: StatsView?
-        val snapshot: StatsSnapshot
         synchronized(lock) {
-            target = view
-            snapshot = StatsSnapshot(
-                requestStats = requestStats.toMap(),
-                requestHistory = requestHistory.toList(),
-                requestsReceivedCount = requestsReceivedCount,
-                responsesSentCount = responsesSentCount,
-                elapsedMs = System.currentTimeMillis() - startedAtMs,
-                startedAtMs = startedAtMs
-            )
+            if (view == null || refreshScheduled) return
+            refreshScheduled = true
+            handler.postDelayed(deliverRefresh, 250L)
         }
-        target?.maybeUpdateUI(snapshot)
     }
 
     private fun extractCommand(data: ByteArray, size: Int): String? {
@@ -153,7 +223,6 @@ class StatsView(context: Context) : FrameLayout(context) {
     private val logRangeCaption: TextView
     private val recentLogAdapter = LogAdapter(context)
     private val mainHandler = Handler(Looper.getMainLooper())
-    @Volatile private var pendingSnapshot: StatsSnapshot? = null
     private var currentSnapshot: StatsSnapshot? = null
     private var sessionStartedAtMs = System.currentTimeMillis()
     private var allRequestsExpanded = false
@@ -174,12 +243,6 @@ class StatsView(context: Context) : FrameLayout(context) {
     var onOpenJournal: (() -> Unit)? = null
 
     private val logObserver: (List<LogEntry>) -> Unit = ::updateLogEntries
-    private val updateUiRunnable = Runnable {
-        pendingSnapshot?.also {
-            pendingSnapshot = null
-            updateUI(it)
-        }
-    }
     private val sessionTick = object : Runnable {
         override fun run() {
             renderSessionDuration()
@@ -291,7 +354,6 @@ class StatsView(context: Context) : FrameLayout(context) {
     override fun onDetachedFromWindow() {
         mainHandler.removeCallbacks(sessionTick)
         mainHandler.removeCallbacks(entropyTick)
-        mainHandler.removeCallbacks(updateUiRunnable)
         stopObservingLogController()
         super.onDetachedFromWindow()
     }
@@ -369,9 +431,7 @@ class StatsView(context: Context) : FrameLayout(context) {
     }
 
     fun maybeUpdateUI(snapshot: StatsSnapshot) {
-        pendingSnapshot = snapshot
-        mainHandler.removeCallbacks(updateUiRunnable)
-        mainHandler.postDelayed(updateUiRunnable, UI_UPDATE_INTERVAL_MS)
+        updateUI(snapshot)
     }
 
     private fun updateUI(snapshot: StatsSnapshot) {
@@ -575,14 +635,12 @@ class StatsView(context: Context) : FrameLayout(context) {
     ) {
         val startedAtMs = snapshot?.startedAtMs ?: sessionStartedAtMs
         if (rebuildSeries) {
-            val history = snapshot?.requestHistory.orEmpty()
-            baseFullEntropySeries = buildEntropySeries(history, startedAtMs) { true }
+            val history = snapshot?.entropyHistory
+            baseFullEntropySeries = buildEntropySeries(history?.all.orEmpty(), startedAtMs)
             baseFilteredEntropySeries = when (selectedEntropyFilter) {
                 EntropyFilter.ALL -> baseFullEntropySeries
-                EntropyFilter.ELM -> buildEntropySeries(history, startedAtMs) {
-                    it.startsWith("AT", ignoreCase = true)
-                }
-                EntropyFilter.VEHICLE -> buildEntropySeries(history, startedAtMs, ::isVehicleCommand)
+                EntropyFilter.ELM -> buildEntropySeries(history?.elm.orEmpty(), startedAtMs)
+                EntropyFilter.VEHICLE -> buildEntropySeries(history?.vehicle.orEmpty(), startedAtMs)
             }
         }
 
@@ -755,34 +813,13 @@ class StatsView(context: Context) : FrameLayout(context) {
     }
 
     private fun buildEntropySeries(
-        history: List<StatsRequestPoint>,
-        startedAtMs: Long,
-        include: (String) -> Boolean
+        buckets: List<StatsEntropyBucket>,
+        startedAtMs: Long
     ): List<StatsEntropyPoint> {
-        val values = ArrayDeque<String>()
-        val bucketSums = LinkedHashMap<Long, Double>()
-        val bucketCounts = LinkedHashMap<Long, Int>()
-        history.filter { include(it.command) }.forEach { event ->
-            values.addLast(event.command)
-            while (values.size > ENTROPY_WINDOW_SIZE) values.removeFirst()
-            val bucket = event.elapsedMs / ENTROPY_SAMPLE_INTERVAL_MS
-            bucketSums[bucket] = (bucketSums[bucket] ?: 0.0) + entropy(values)
-            bucketCounts[bucket] = (bucketCounts[bucket] ?: 0) + 1
-        }
-        val averaged = bucketSums.map { (bucket, sum) ->
-            val elapsedMs = bucket * ENTROPY_SAMPLE_INTERVAL_MS + ENTROPY_SAMPLE_INTERVAL_MS / 2L
-            elapsedMs to (sum / (bucketCounts[bucket] ?: 1))
-        }
-        val maximumObservedEntropy = averaged.maxOfOrNull { it.second } ?: 0.0
-        return averaged.map { (elapsedMs, value) ->
-            StatsEntropyPoint(
-                timestampMs = startedAtMs + elapsedMs,
-                value = if (maximumObservedEntropy > 0.0) {
-                    (value / maximumObservedEntropy).toFloat().coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-            )
+        val maximum = buckets.maxOfOrNull { it.average } ?: 0.0
+        return buckets.map {
+            StatsEntropyPoint(startedAtMs + it.elapsedMs,
+                if (maximum > 0.0) (it.average / maximum).toFloat().coerceIn(0f, 1f) else 0f)
         }
     }
 
@@ -810,22 +847,6 @@ class StatsView(context: Context) : FrameLayout(context) {
         )
     }
 
-    private fun entropy(values: Collection<String>): Double {
-        if (values.size < 2) return 0.0
-        val frequencies = values.groupingBy { it }.eachCount().values
-        val total = values.size.toDouble()
-        return frequencies.sumOf { frequency ->
-            val probability = frequency / total
-            -probability * ln(probability)
-        }
-    }
-
-    private fun isVehicleCommand(command: String): Boolean {
-        val normalized = command.uppercase(Locale.ROOT)
-        if (normalized.startsWith("AT")) return false
-        return normalized.length >= 2 && normalized.take(2).all { it in '0'..'9' || it in 'A'..'F' }
-    }
-
     private fun getString(resource: Int): String = context.getString(resource)
 
     private fun getString(resource: Int, value: String): String = context.getString(resource, value)
@@ -846,11 +867,9 @@ class StatsView(context: Context) : FrameLayout(context) {
     }
 
     companion object {
-        private const val UI_UPDATE_INTERVAL_MS = 140L
-        private const val ENTROPY_TICK_INTERVAL_MS = 100L
+        private const val ENTROPY_TICK_INTERVAL_MS = 500L
         private const val TOP_REQUESTS_LIMIT = 5
-        private const val ENTROPY_WINDOW_SIZE = 32
-        private const val ENTROPY_SAMPLE_INTERVAL_MS = 100L
+        private const val ENTROPY_SAMPLE_INTERVAL_MS = StatsEntropyAccumulator.SAMPLE_INTERVAL_MS
         private const val ENTROPY_DECAY_TIME_CONSTANT_MS = 5_000.0
         private const val IDLE_DECAY_MAX_MS = 30_000L
         private const val IDLE_DECAY_MAX_SAMPLES = 300
