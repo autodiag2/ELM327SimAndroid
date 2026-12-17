@@ -150,7 +150,6 @@ class StatsView(context: Context) : FrameLayout(context) {
     private val emptyLogText: TextView
     private val logRangeCaption: TextView
     private val recentLogAdapter = LogAdapter(context)
-    private var recentLogOwnsVerticalScroll = false
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var pendingSnapshot: StatsSnapshot? = null
     private var currentSnapshot: StatsSnapshot? = null
@@ -159,14 +158,12 @@ class StatsView(context: Context) : FrameLayout(context) {
     private var selectedEntropyFilter = EntropyFilter.ALL
     private var allLogEntries: List<LogEntry> = emptyList()
     private var retainedLogEntries: List<LogEntry> = emptyList()
-    private var visibleLogEntries: List<LogEntry> = emptyList()
     private var baseFullEntropySeries: List<StatsEntropyPoint> = emptyList()
     private var baseFilteredEntropySeries: List<StatsEntropyPoint> = emptyList()
     private var fullEntropySeries: List<StatsEntropyPoint> = emptyList()
     private var selectedRangeStartMs: Long? = null
     private var selectedRangeEndMs: Long? = null
     private var hasUserSelectedRange = false
-    private var hasReceivedLogSnapshot = false
     private var logController: LogController? = null
     private var isObservingLog = false
     private var appliedHistoryWindowMs = -1L
@@ -234,26 +231,9 @@ class StatsView(context: Context) : FrameLayout(context) {
         recentLogView.layoutManager = LinearLayoutManager(context)
         recentLogView.adapter = recentLogAdapter
         recentLogView.itemAnimator = null
+        recentLogView.isNestedScrollingEnabled = false
         recentLogView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateRecentLogLayoutMetrics()
-            updateRecentLogScrollMode()
-        }
-        recentLogView.setOnTouchListener { view, event ->
-            when (event.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN,
-                android.view.MotionEvent.ACTION_MOVE,
-                android.view.MotionEvent.ACTION_POINTER_DOWN,
-                android.view.MotionEvent.ACTION_POINTER_UP -> {
-                    if (recentLogOwnsVerticalScroll) {
-                        view.parent?.requestDisallowInterceptTouchEvent(true)
-                    }
-                }
-                android.view.MotionEvent.ACTION_UP,
-                android.view.MotionEvent.ACTION_CANCEL -> {
-                    view.parent?.requestDisallowInterceptTouchEvent(false)
-                }
-            }
-            false
         }
         logRangeCaption.text = context.getString(R.string.stats_log_range_count, 0)
 
@@ -330,73 +310,26 @@ class StatsView(context: Context) : FrameLayout(context) {
     }
 
     private fun updateLogEntries(entries: List<LogEntry>) {
-        val isFirstSnapshot = !hasReceivedLogSnapshot
         allLogEntries = entries
             .filter { it.type == LogEntryType.RECV || it.type == LogEntryType.SENT }
             .sortedBy { it.ts }
-        hasReceivedLogSnapshot = true
         renderEntropy(
             currentSnapshot,
             rebuildSeries = false,
-            refreshLog = true,
-            scrollToLatest = isFirstSnapshot
+            refreshLog = true
         )
     }
 
-    private fun updateLogEntriesForRange(
-        scrollToLatest: Boolean = false,
-        scrollToStart: Boolean = false
-    ) {
-        val layout = recentLogView.layoutManager as? LinearLayoutManager
-        val previousFirstVisible = layout?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0
-        val previousFirstVisibleId = visibleLogEntries.getOrNull(previousFirstVisible)?.id
-        val previousFirstVisibleOffset = layout?.let { manager ->
-            manager.findViewByPosition(previousFirstVisible)
-                ?.let { manager.getDecoratedTop(it) - recentLogView.paddingTop }
-        }
-            ?: 0
-        val userScrollInProgress = recentLogView.scrollState != RecyclerView.SCROLL_STATE_IDLE
-        val wasAtBottom = recentLogAdapter.itemCount > 0 &&
-            (layout?.findLastVisibleItemPosition() ?: -1) >= recentLogAdapter.itemCount - 1
+    private fun updateLogEntriesForRange(scrollToStart: Boolean = false) {
         val start = selectedRangeStartMs ?: Long.MIN_VALUE
         val end = selectedRangeEndMs ?: Long.MAX_VALUE
-        visibleLogEntries = retainedLogEntries.filter { it.ts in start..end }
-        recentLogAdapter.replace(visibleLogEntries)
-        recentLogView.postOnAnimation(::updateRecentLogScrollMode)
+        val visibleLogEntries = retainedLogEntries.filter { it.ts in start..end }
+        recentLogAdapter.updateEntries(visibleLogEntries)
         recentLogView.isVisible = visibleLogEntries.isNotEmpty()
         emptyLogText.isVisible = visibleLogEntries.isEmpty()
         logRangeCaption.text = context.getString(R.string.stats_log_range_count, visibleLogEntries.size)
-        recentLogView.post {
-            val last = recentLogAdapter.itemCount - 1
-            val targetPosition = when {
-                last < 0 -> return@post
-                scrollToStart -> 0
-                scrollToLatest || (wasAtBottom && !userScrollInProgress) -> last
-                userScrollInProgress -> return@post
-                else -> previousFirstVisibleId?.let { anchorId ->
-                    visibleLogEntries.indexOfFirst { it.id == anchorId }
-                        .takeIf { it >= 0 }
-                } ?: previousFirstVisible.coerceAtMost(last)
-            }
-            if (targetPosition >= 0) {
-                val preservingAnchor = !scrollToStart &&
-                    !scrollToLatest &&
-                    !(wasAtBottom && !userScrollInProgress)
-                layout?.scrollToPositionWithOffset(
-                    targetPosition,
-                    if (preservingAnchor) previousFirstVisibleOffset else 0
-                )
-            }
-        }
-    }
-
-    private fun updateRecentLogScrollMode() {
-        if (recentLogView.height <= 0) return
-        val hasOverflow = recentLogView.computeVerticalScrollRange() > recentLogView.height + 1
-        recentLogOwnsVerticalScroll = hasOverflow
-        val nestedScrollingEnabled = !hasOverflow
-        if (recentLogView.isNestedScrollingEnabled != nestedScrollingEnabled) {
-            recentLogView.isNestedScrollingEnabled = nestedScrollingEnabled
+        if (scrollToStart && visibleLogEntries.isNotEmpty()) {
+            (recentLogView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
         }
     }
 
@@ -623,8 +556,7 @@ class StatsView(context: Context) : FrameLayout(context) {
     private fun renderEntropy(
         snapshot: StatsSnapshot?,
         rebuildSeries: Boolean = snapshot != null,
-        refreshLog: Boolean = false,
-        scrollToLatest: Boolean = false
+        refreshLog: Boolean = false
     ) {
         val startedAtMs = snapshot?.startedAtMs ?: sessionStartedAtMs
         if (rebuildSeries) {
@@ -739,7 +671,7 @@ class StatsView(context: Context) : FrameLayout(context) {
         )
         updateRangeCaption()
         if (refreshLog || retentionChanged || rangeWasClamped) {
-            updateLogEntriesForRange(scrollToLatest = scrollToLatest)
+            updateLogEntriesForRange()
         }
     }
 

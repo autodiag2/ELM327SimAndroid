@@ -21,6 +21,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.DiffUtil
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.SimSignal
 import com.github.autodiag2.elm327emu.sim.ecu.getName
@@ -55,6 +56,8 @@ class LogAdapter(
 
     private val items = ArrayList<LogEntry>()
     private val positionById = HashMap<Long, Int>()
+    private data class EntryDisplayState(val count: Int, val pendingSignal: Pair<SimSignal, Double>?)
+    private var incrementalStates: Map<Long, EntryDisplayState> = emptyMap()
     private val selectedEntryIds = LinkedHashSet<Long>()
 
     var onSelectionChanged: (() -> Unit)? = null
@@ -243,6 +246,7 @@ class LogAdapter(
     }
 
     fun replace(entries: List<LogEntry>) {
+        incrementalStates = emptyMap()
         val hadSelection = selectedEntryIds.isNotEmpty()
         selectedEntryIds.clear()
         items.clear()
@@ -263,6 +267,31 @@ class LogAdapter(
         indexedStructuralRevision = -1L
         notifyDataSetChanged()
         if (hadSelection) onSelectionChanged?.invoke()
+    }
+
+    /** Update a chronological list without resetting the viewport when rows are appended. */
+    fun updateEntries(entries: List<LogEntry>) {
+        val previous = items.toList()
+        val previousStates = incrementalStates
+        val nextStates = entries.associate { it.id to EntryDisplayState(it.count, it.pendingSignal) }
+        val changes = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = previous.size
+            override fun getNewListSize() = entries.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                previous[oldItemPosition].id == entries[newItemPosition].id
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val id = previous[oldItemPosition].id
+                return previousStates[id] == nextStates[id]
+            }
+        }, false)
+        items.clear()
+        items.addAll(entries)
+        positionById.clear()
+        rebuildPositions(0)
+        incrementalStates = nextStates
+        structuralRevision++
+        changes.dispatchUpdatesTo(this)
     }
 
     override fun getItemViewType(position: Int): Int =
