@@ -44,6 +44,8 @@ import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.serial.ControlsContainerBlockController
 import com.github.autodiag2.elm327emu.sim.serial.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.CustomSignalBlockController
+import com.github.autodiag2.elm327emu.sim.serial.SignalSendBlockController
 import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
 import java.util.Locale
@@ -149,6 +151,11 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
         findViewById<ImageButton>(R.id.managed_responses_edit_mode).setOnClickListener {
             setManagedResponsesEditMode(!managedResponsesEditMode)
+        }
+        findViewById<ImageButton>(R.id.managed_responses_view_mode).setOnClickListener {
+            val showingControls = isManagedResponseControlsMode()
+            prefs.edit().putBoolean("sim_managed_responses_display_controls", !showingControls).apply()
+            renderManagedResponseEcus()
         }
         findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).setOnClickListener {
             setCustomSerialScriptEditMode(!customSerialScriptEditMode)
@@ -329,7 +336,27 @@ class SimView(private val context: Context): FrameLayout(context) {
                 )
             )
         }
+        findViewById<ImageButton>(R.id.managed_responses_view_mode).visibility =
+            if (managedResponsesEditMode || managedResponseEcus.isEmpty()) View.GONE else View.VISIBLE
         renderManagedResponseEcus()
+    }
+
+    private fun isManagedResponseControlsMode(): Boolean =
+        if (prefs.contains("sim_managed_responses_display_controls")) {
+            prefs.getBoolean("sim_managed_responses_display_controls", false)
+        } else {
+            managedResponseEcus.size == 1
+        }
+
+    private fun updateManagedResponsesViewModeButton() {
+        val button = findViewById<ImageButton>(R.id.managed_responses_view_mode)
+        val showingControls = !managedResponsesEditMode && isManagedResponseControlsMode()
+        button.visibility = if (managedResponsesEditMode || managedResponseEcus.isEmpty()) View.GONE else View.VISIBLE
+        button.setImageResource(if (showingControls) R.drawable.ic_ecu_list else R.drawable.ic_ecu_controls)
+        button.contentDescription = getString(
+            if (showingControls) R.string.sim_managed_responses_show_list
+            else R.string.sim_managed_responses_show_controls
+        )
     }
 
     private fun setCustomSerialScriptEditMode(enabled: Boolean) {
@@ -367,6 +394,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     private fun renderManagedResponseEcus() {
         ecuListView.removeAllViews()
+        updateManagedResponsesViewModeButton()
         if (managedResponseEcus.isEmpty()) {
             if (!managedResponsesEditMode) {
                 ecuListView.addView(TextView(context).apply {
@@ -377,24 +405,27 @@ class SimView(private val context: Context): FrameLayout(context) {
             return
         }
 
-        if (!managedResponsesEditMode && managedResponseEcus.size == 1) {
-            val ecu = managedResponseEcus.single()
-            ecuListView.addView(TextView(context).apply {
-                text = ecuTitle(ecu)
-                textSize = 16f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(dp(4), dp(10), dp(4), dp(8))
-            })
-            ecu.view?.let { ecuView ->
-                (ecuView.parent as? ViewGroup)?.removeView(ecuView)
-                ecuView.onShow()
-                ecuListView.addView(
-                    ecuView,
-                    ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        dp(520)
+        if (!managedResponsesEditMode && isManagedResponseControlsMode()) {
+            managedResponseEcus.forEach { ecu ->
+                if (managedResponseEcus.size > 1) {
+                    ecuListView.addView(TextView(context).apply {
+                        text = ecuTitle(ecu)
+                        textSize = 16f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        setPadding(dp(4), dp(10), dp(4), dp(8))
+                    })
+                }
+                ecu.view?.let { ecuView ->
+                    (ecuView.parent as? ViewGroup)?.removeView(ecuView)
+                    ecuView.onShow()
+                    ecuListView.addView(
+                        ecuView,
+                        ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            embeddedEcuViewHeight()
+                        )
                     )
-                )
+                }
             }
             return
         }
@@ -404,6 +435,11 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     private fun ecuTitle(ecu: Ecu): String =
         "ECU 0x${ecu.address.toUByte().toString(16).uppercase()} (${ecu.displayName})"
+
+    private fun embeddedEcuViewHeight(): Int {
+        val fallbackHeightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt() - 160
+        return maxOf(height.takeIf { it > dp(200) } ?: dp(fallbackHeightDp), dp(520))
+    }
 
     private fun refreshPathRouters(blocks: List<BlockController>, controlsArea: LinearLayout) {
         val controlsRouterIds = blocks.filterIsInstance<ControlsContainerBlockController>()
@@ -489,9 +525,9 @@ class SimView(private val context: Context): FrameLayout(context) {
             val maximum = target.getSignalMax()
             val slider = target as? com.github.autodiag2.elm327emu.sim.serial.SignalSliderController
             if (minimum != null && maximum != null && slider != null && maximum >= minimum) {
-                if (shadowView?.hasBinaryControlsWidget() == true) {
+                if (shadowView?.hasBinaryControlsWidget() == true || isBinarySignal(target)) {
                     val toggle = Switch(context).apply {
-                        contentDescription = shadowView.controlsDisplayTitle()
+                        contentDescription = shadowView?.controlsDisplayTitle() ?: target.name
                         isEnabled = controlActive
                         isChecked = slider.signalValue >= 0.5
                     }
@@ -594,6 +630,14 @@ class SimView(private val context: Context): FrameLayout(context) {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+    }
+
+    private fun isBinarySignal(block: BlockController): Boolean {
+        if (block !is CustomSignalBlockController && block !is SignalSendBlockController) return false
+        val minimum = block.getSignalMin() ?: return false
+        val maximum = block.getSignalMax() ?: return false
+        val step = block.getSignalStep() ?: return false
+        return minimum == 0.0 && maximum == 1.0 && step >= 1.0
     }
 
     private fun updatePathRouterButtonStyle(

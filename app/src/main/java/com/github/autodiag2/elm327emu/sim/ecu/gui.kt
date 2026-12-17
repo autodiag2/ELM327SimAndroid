@@ -6,9 +6,11 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.Spinner
 import android.widget.TextView
 import android.content.Context
+import android.view.View
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -54,6 +56,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
     public val vin: EditText
     public val milState: CheckBox
     private val displayedSignals: MutableList<String> = mutableListOf()
+    private val signalBlockRows: MutableMap<String, LinearLayout> = mutableMapOf()
     public lateinit var onSignalAdd: ((signal: SimSignal) -> Unit)
     public lateinit var onSignalValueChanged: ((signal: Any, value: Double) -> Unit)
     public lateinit var onDtcAddByCode: ((code: String) -> Unit)
@@ -154,18 +157,31 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
             text = if (signal.unit.isNullOrBlank()) "$shown" else "$shown ${signal.unit}"
         }
 
-        val seek = SeekBar(context).apply {
-            max = (maxI - minI).coerceAtLeast(0)
-            progress = (initialI - minI).coerceIn(0, max)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                    val v = (p + minI).toDouble() / scale
+        val isBooleanSignal = signal.min == 0.0 && signal.max == 1.0 && signal.step >= 1.0
+        val valueControl: View = if (isBooleanSignal) {
+            Switch(context).apply {
+                contentDescription = getName(context, signal)
+                isChecked = initialI >= 1
+                setOnCheckedChangeListener { _, checked ->
+                    val v = if (checked) 1.0 else 0.0
                     valueText.text = if (signal.unit.isNullOrBlank()) "$v" else "$v ${signal.unit}"
                     onSignalValueChanged.invoke(signal, v)
                 }
-                override fun onStartTrackingTouch(s: SeekBar) {}
-                override fun onStopTrackingTouch(s: SeekBar) {}
-            })
+            }
+        } else {
+            SeekBar(context).apply {
+                max = (maxI - minI).coerceAtLeast(0)
+                progress = (initialI - minI).coerceIn(0, max)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                        val v = (p + minI).toDouble() / scale
+                        valueText.text = if (signal.unit.isNullOrBlank()) "$v" else "$v ${signal.unit}"
+                        onSignalValueChanged.invoke(signal, v)
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar) {}
+                    override fun onStopTrackingTouch(s: SeekBar) {}
+                })
+            }
         }
         
         val removeBtn = Button(context).apply {
@@ -180,23 +196,82 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
 
         val block = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 12, 0, 12)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setBackgroundResource(R.drawable.sim_overview_control_border)
             addView(headerRow)
             addView(valueText)
-            addView(seek)
+            addView(valueControl)
         }
 
         removeBtn.setOnClickListener {
             onSignalRemoved.invoke(signal)
-            dynamicSignalsContainer.removeView(block)
+            val row = signalBlockRows.remove(signal.path)
+            row?.removeView(block)
+            if (row != null) {
+                val count = signalRowSignalCount(row)
+                if (count == 0) dynamicSignalsContainer.removeView(row)
+                else updateSignalRowSpacer(row, signalGridColumns(), count)
+            }
             displayedSignals.remove(signal.path)
         }
 
-        dynamicSignalsContainer.addView(block)
+        val columns = signalGridColumns()
+        var row = (0 until dynamicSignalsContainer.childCount)
+            .mapNotNull { dynamicSignalsContainer.getChildAt(it) as? LinearLayout }
+            .lastOrNull()
+        if (row == null || signalRowSignalCount(row) >= columns) {
+            row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.TOP
+            }
+            dynamicSignalsContainer.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        }
+        removeSignalRowSpacer(row)
+        row.addView(block, LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        ).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        signalBlockRows[signal.path] = row
+        updateSignalRowSpacer(row, columns, signalRowSignalCount(row))
     }
+
+    private fun signalGridColumns(): Int =
+        if (resources.configuration.smallestScreenWidthDp >= 600 ||
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) 2 else 1
+
+    private fun signalRowSignalCount(row: LinearLayout): Int =
+        (0 until row.childCount).count { row.getChildAt(it).tag != "signal-grid-spacer" }
+
+    private fun removeSignalRowSpacer(row: LinearLayout) {
+        for (index in row.childCount - 1 downTo 0) {
+            if (row.getChildAt(index).tag == "signal-grid-spacer") {
+                row.removeViewAt(index)
+            }
+        }
+    }
+
+    private fun updateSignalRowSpacer(row: LinearLayout, columns: Int, signalCount: Int) {
+        removeSignalRowSpacer(row)
+        val emptyCells = columns - signalCount
+        if (emptyCells > 0) {
+            row.addView(View(context).apply { tag = "signal-grid-spacer" }, LinearLayout.LayoutParams(
+                0,
+                1,
+                emptyCells.toFloat()
+            ))
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     fun onClearSignals() {
         displayedSignals.clear()
+        signalBlockRows.clear()
         dynamicSignalsContainer.removeAllViews()
     }
     fun onClearDTCs() {

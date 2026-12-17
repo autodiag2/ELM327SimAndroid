@@ -52,7 +52,14 @@ class StateMachine(
         }
         fun resetBlockStates()
         fun showNoExecutionEntryError()
+        fun onPathRouterTargetsChanged() {}
     }
+
+    internal data class RouterPathEdge(val routerId: Int, val targetId: Int)
+    internal data class RouteAncestry(
+        val edges: Set<RouterPathEdge>,
+        val visitedBlockIds: Set<Int>
+    )
 
     enum class State {
         READY,
@@ -73,7 +80,17 @@ class StateMachine(
         var waitingForEcuProtocol: Boolean = false,
         var vehicleCommandRequests: List<String>? = null,
         var waitTimeoutMs: Int? = null,
-        var waitHasIncomingLink: Boolean? = null
+        var waitHasIncomingLink: Boolean? = null,
+        var routeAncestries: MutableSet<RouteAncestry> = mutableSetOf(RouteAncestry(emptySet(), emptySet()))
+    )
+
+    private data class RouterExecutionContext(
+        val origin: BlockController,
+        val routeAncestries: Set<RouteAncestry>,
+        val outputHandler: ((ByteArray) -> Unit)?,
+        val requestAddressContext: EcuRequestAddressContext?,
+        val vehicleCommandRequests: List<String>?,
+        val receiveGeneration: Long
     )
 
     private data class VehicleCommandReceiveMatch(
@@ -92,6 +109,7 @@ class StateMachine(
             val receiveGeneration: Long
         ) : Event()
         data class ModelChanged(val receiveGeneration: Long) : Event()
+        data class TogglePathRouterTarget(val routerId: Int, val targetId: Int) : Event()
         data class Receive(
             val bytes: ByteArray,
             val onOutput: ((ByteArray) -> Unit)?,
@@ -135,6 +153,8 @@ class StateMachine(
 
     private val paths =
         mutableListOf<Path>()
+
+    private val lastRouterExecutionContexts = mutableMapOf<Int, RouterExecutionContext>()
 
     private val startedRootIds = mutableSetOf<Int>()
     private val blockExecutionTimes = mutableMapOf<Int, ArrayDeque<Long>>()
@@ -985,6 +1005,9 @@ class StateMachine(
         }
     }
 
+    fun togglePathRouterTarget(routerId: Int, targetId: Int): Boolean =
+        events.trySend(Event.TogglePathRouterTarget(routerId, targetId)).isSuccess
+
     private fun processClientConnectionEvents() {
         val iterator = clientEventQueue.iterator()
 
@@ -1068,6 +1091,10 @@ class StateMachine(
                         if (running && event.receiveGeneration == recvGeneration) {
                             handleModelChanged()
                         }
+                    }
+
+                    is Event.TogglePathRouterTarget -> {
+                        handlePathRouterTargetToggle(event.routerId, event.targetId)
                     }
 
                     is Event.Receive -> {
@@ -1236,6 +1263,7 @@ class StateMachine(
         stopExecutionWorkers()
 
         paths.clear()
+        lastRouterExecutionContexts.clear()
         startedRootIds.clear()
         blockExecutionTimes.clear()
         clientEventQueue.clear()
@@ -1251,6 +1279,106 @@ class StateMachine(
         if ( listenerEvent ) {
             listener?.onRunStateChanged(false)
         }
+    }
+
+    private suspend fun handlePathRouterTargetToggle(routerId: Int, targetId: Int) {
+        val router = controller.blocks.find { it.id == routerId } as? PathRouterBlockController
+            ?: return
+        if (controller.links.none { it.from == routerId && it.to == targetId }) return
+
+        val edge = RouterPathEdge(routerId, targetId)
+        val disabling = if (targetId in router.disabledPathTargets) {
+            router.disabledPathTargets.remove(targetId)
+            false
+        } else {
+            router.disabledPathTargets.add(targetId)
+            true
+        }
+
+        if (running && disabling) {
+            val pathsToStop = mutableListOf<Path>()
+            val disabledVisitedBlocks = mutableSetOf<Int>()
+            for (path in paths) {
+                val disabledAncestries = path.routeAncestries.filter { edge in it.edges }
+                disabledAncestries.forEach { disabledVisitedBlocks.addAll(it.visitedBlockIds) }
+                val remainingAncestries = path.routeAncestries.filterNot { edge in it.edges }
+                if (remainingAncestries.size != path.routeAncestries.size) {
+                    if (remainingAncestries.isEmpty()) {
+                        pathsToStop.add(path)
+                    } else {
+                        path.routeAncestries = remainingAncestries.toMutableSet()
+                    }
+                }
+            }
+
+            val resetRoots = pathsToStop.map { it.block.id }.toSet() + targetId
+            pathsToStop.forEach { path ->
+                path.state = State.FINISHED
+                finishPath(path)
+            }
+            paths.removeAll { it.state == State.FINISHED }
+            refreshReceiveMatchers()
+
+            val protectedVisitedBlocks = paths.flatMap { path ->
+                path.routeAncestries.flatMap { it.visitedBlockIds } + path.block.id
+            }.toSet()
+            val protectedBlocks = protectedVisitedBlocks + reachableBlockIds(paths.map { it.block.id })
+            val routeDescendants = reachableBlockIds(resetRoots)
+            for (blockId in (routeDescendants + disabledVisitedBlocks) - protectedBlocks) {
+                val block = controller.blocks.find { it.id == blockId } ?: continue
+                if (block !is ShadowBlockController && block.state != BlockController.State.IDLE) {
+                    setBlockState(block, BlockController.State.IDLE)
+                }
+            }
+            pathsToStop.mapNotNull { it.block.parent }.distinct().forEach(::setBlockStateBackPropagate)
+        } else if (running && !disabling && router.state == BlockController.State.SUCCESS) {
+            val context = lastRouterExecutionContexts[routerId]
+            val target = controller.blocks.find { it.id == targetId && it !is ShadowBlockController }
+            if (context != null && target != null && context.receiveGeneration == activeReceiveGeneration) {
+                val routeAncestries = context.routeAncestries.mapTo(mutableSetOf()) {
+                    it.copy(
+                        edges = it.edges + edge,
+                        visitedBlockIds = it.visitedBlockIds + targetId
+                    )
+                }
+                val existingPath = paths.find { it.state != State.FINISHED && it.block.id == targetId }
+                if (existingPath != null) {
+                    existingPath.routeAncestries.addAll(routeAncestries)
+                } else {
+                    createPath(
+                        target,
+                        context.outputHandler,
+                        context.requestAddressContext,
+                        context.vehicleCommandRequests,
+                        routeAncestries,
+                        context.origin
+                    )
+                }
+                handleTick()
+            }
+        }
+
+        controller.onPathRouterTargetsChanged()
+    }
+
+    private fun reachableBlockIds(seedIds: Iterable<Int>): Set<Int> {
+        val reached = mutableSetOf<Int>()
+        val pending = ArrayDeque<Int>()
+        seedIds.forEach(pending::addLast)
+        while (pending.isNotEmpty()) {
+            val currentId = pending.removeFirst()
+            if (!reached.add(currentId)) continue
+            val current = controller.blocks.find { it.id == currentId } ?: continue
+            controller.links.asSequence()
+                .filter { it.from == currentId }
+                .filterNot { link ->
+                    (current as? PathRouterBlockController)?.disabledPathTargets?.contains(link.to) == true
+                }
+                .map { it.to }
+                .filter { targetId -> controller.blocks.any { it.id == targetId && it !is ShadowBlockController } }
+                .forEach(pending::addLast)
+        }
+        return reached
     }
 
     /**
@@ -1319,6 +1447,8 @@ class StateMachine(
             }
 
         for (path in duplicatePathObjects) {
+            paths.firstOrNull { it !== path && it.block.id == path.block.id }
+                ?.routeAncestries?.addAll(path.routeAncestries)
             logDebug(
                 "Removing duplicate path=${path.id}: " +
                     "block=${path.block.id}"
@@ -1376,7 +1506,8 @@ class StateMachine(
                         childRoot,
                         containerPath.outputHandler,
                         containerPath.requestAddressContext,
-                        containerPath.vehicleCommandRequests
+                        containerPath.vehicleCommandRequests,
+                        containerPath.routeAncestries
                     )
                 }
             }
@@ -2389,6 +2520,14 @@ class StateMachine(
                     advance(path)
                 }
                 is PathRouterBlockController -> {
+                    lastRouterExecutionContexts[block.id] = RouterExecutionContext(
+                        origin = path.origin,
+                        routeAncestries = path.routeAncestries.mapTo(mutableSetOf()) { it.copy() },
+                        outputHandler = path.outputHandler,
+                        requestAddressContext = path.requestAddressContext,
+                        vehicleCommandRequests = path.vehicleCommandRequests,
+                        receiveGeneration = path.receiveGeneration
+                    )
                     setBlockState(
                         block,
                         BlockController.State.SUCCESS
@@ -2569,7 +2708,13 @@ class StateMachine(
                         else -> {
                             for (child in childRoots) {
                                 startedRootIds.add(child.id)
-                                createPath(child, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
+                                createPath(
+                                    child,
+                                    path.outputHandler,
+                                    path.requestAddressContext,
+                                    path.vehicleCommandRequests,
+                                    path.routeAncestries
+                                )
                             }
                             enterWait(path)
                         }
@@ -2918,7 +3063,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                     outputHandler = outputHandler,
                     requestAddressContext = path.requestAddressContext,
                     vehicleCommandRequests = path.vehicleCommandRequests,
-                    receiveGeneration = path.receiveGeneration
+                    receiveGeneration = path.receiveGeneration,
+                    routeAncestries = path.routeAncestries.mapTo(mutableSetOf()) { it.copy() }
                 ).also(paths::add)
             }
             advance(branch, selectedTargetIds = setOf(targetId))
@@ -3159,7 +3305,8 @@ internal fun extractCanIsoTpSingleFramePayload(
                 outputHandler = path.outputHandler,
                 requestAddressContext = null,
                 waitTimeoutMs = receive.timeoutMs,
-                waitHasIncomingLink = hasIncomingLink(receive)
+                waitHasIncomingLink = hasIncomingLink(receive),
+                routeAncestries = path.routeAncestries.mapTo(mutableSetOf()) { it.copy() }
             )
         )
         logDebug("RESTART RECV ${receive.id} after unmatch/timeout")
@@ -3211,7 +3358,11 @@ internal fun extractCanIsoTpSingleFramePayload(
             return
         }
 
+        val routeAncestriesByTarget = eligibleBlocks.associate { block ->
+            block.id to routeAncestriesForTarget(path, block.id)
+        }
         val firstBlock = eligibleBlocks.first()
+        val firstRouteAncestries = routeAncestriesByTarget.getValue(firstBlock.id)
 
         if (isGate(firstBlock)) {
             val existingPath =
@@ -3220,6 +3371,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             if (existingPath != null &&
                 existingPath !== path
             ) {
+                existingPath.routeAncestries.addAll(firstRouteAncestries)
                 logDebug(
                     "MERGE PATH ${path.id} INTO GATE " +
                         "${existingPath.id} " +
@@ -3236,6 +3388,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             }
         }
 
+        path.routeAncestries = firstRouteAncestries
         path.block = firstBlock
         path.waitingForEcuProtocol = false
         path.state = State.READY
@@ -3247,6 +3400,7 @@ internal fun extractCanIsoTpSingleFramePayload(
                     findPath(block)
 
                 if (existingPath != null) {
+                    existingPath.routeAncestries.addAll(routeAncestriesByTarget.getValue(block.id))
                     logDebug(
                         "MERGE NEW BRANCH INTO GATE " +
                             "${existingPath.id} " +
@@ -3259,11 +3413,34 @@ internal fun extractCanIsoTpSingleFramePayload(
                         evaluateGatePath(existingPath)
                     }
                 } else {
-                    createPath(block, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
+                    createPath(
+                        block,
+                        path.outputHandler,
+                        path.requestAddressContext,
+                        path.vehicleCommandRequests,
+                        routeAncestriesByTarget.getValue(block.id)
+                    )
                 }
             } else {
-                createPath(block, path.outputHandler, path.requestAddressContext, path.vehicleCommandRequests)
+                createPath(
+                    block,
+                    path.outputHandler,
+                    path.requestAddressContext,
+                    path.vehicleCommandRequests,
+                    routeAncestriesByTarget.getValue(block.id)
+                )
             }
+        }
+    }
+
+    private fun routeAncestriesForTarget(path: Path, targetId: Int): MutableSet<RouteAncestry> {
+        val router = path.block as? PathRouterBlockController
+        val edge = router?.let { RouterPathEdge(it.id, targetId) }
+        return path.routeAncestries.mapTo(mutableSetOf()) { ancestry ->
+            ancestry.copy(
+                edges = if (edge == null) ancestry.edges else ancestry.edges + edge,
+                visitedBlockIds = ancestry.visitedBlockIds + targetId
+            )
         }
     }
 
@@ -3309,7 +3486,9 @@ internal fun extractCanIsoTpSingleFramePayload(
         blockAny: Any,
         outputHandler: ((ByteArray) -> Unit)? = null,
         requestAddressContext: EcuRequestAddressContext? = null,
-        vehicleCommandRequests: List<String>? = null
+        vehicleCommandRequests: List<String>? = null,
+        routeAncestries: Set<RouteAncestry> = setOf(RouteAncestry(emptySet(), emptySet())),
+        origin: BlockController? = null
     ) {
         val block = resolveBlock(blockAny)
         if (block is ShadowBlockController) return
@@ -3317,11 +3496,14 @@ internal fun extractCanIsoTpSingleFramePayload(
             Path(
                 id = nextPathId++,
                 block = block,
-                origin = block,
+                origin = origin ?: block,
                 outputHandler = outputHandler,
                 requestAddressContext = requestAddressContext,
                 vehicleCommandRequests = vehicleCommandRequests,
-                receiveGeneration = activeReceiveGeneration
+                receiveGeneration = activeReceiveGeneration,
+                routeAncestries = routeAncestries.mapTo(mutableSetOf()) {
+                    it.copy(visitedBlockIds = it.visitedBlockIds + block.id)
+                }
             )
 
         paths.add(path)

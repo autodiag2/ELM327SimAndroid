@@ -114,6 +114,16 @@
                             android:textStyle="bold" />
 
                         <ImageButton
+                            android:id="@+id/managed_responses_view_mode"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/sim_overview_icon_button"
+                            android:contentDescription="@string/sim_managed_responses_show_controls"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_ecu_controls"
+                            app:tint="?attr/colorAccent" />
+
+                        <ImageButton
                             android:id="@+id/managed_responses_edit_mode"
                             android:layout_width="48dp"
                             android:layout_height="48dp"

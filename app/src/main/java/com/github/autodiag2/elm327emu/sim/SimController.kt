@@ -1,5 +1,7 @@
 package com.github.autodiag2.elm327emu.sim
 
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -174,8 +176,13 @@ class Sim(
 
     fun ensureStopped() {
         running = false
-        view?.post {
-            view?.uiSetRunState(false)
+        val simView = view ?: return
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            simView.uiSetRunState(false)
+        } else {
+            Handler(Looper.getMainLooper()).post {
+                simView.uiSetRunState(false)
+            }
         }
     }
 

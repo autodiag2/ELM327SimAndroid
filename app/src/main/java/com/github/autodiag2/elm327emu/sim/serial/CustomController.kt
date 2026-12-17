@@ -235,6 +235,12 @@ class CustomController(
         persistDraft()
     }
 
+    override fun onPathRouterTargetsChanged() {
+        Handler(Looper.getMainLooper()).post {
+            onDataChanged()
+        }
+    }
+
     fun persistDraft() {
         synchronized(scriptDraft) {
             val output = try {
@@ -1549,7 +1555,6 @@ class CustomController(
         router: BlockController,
         targetId: Int
     ): Boolean {
-        if (feedbackIfRunning()) return false
         val pathRouter = router as? PathRouterBlockController ?: return false
         if (
             blocks.none { it === pathRouter } ||
@@ -1557,12 +1562,7 @@ class CustomController(
         ) {
             return false
         }
-
-        if (!pathRouter.disabledPathTargets.add(targetId)) {
-            pathRouter.disabledPathTargets.remove(targetId)
-        }
-        onDataChanged()
-        return true
+        return stateMachine.togglePathRouterTarget(pathRouter.id, targetId)
     }
 
     fun isBlockInactive(block: BlockController): Boolean =

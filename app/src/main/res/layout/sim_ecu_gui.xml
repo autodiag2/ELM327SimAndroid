@@ -10,6 +10,7 @@
         android:id="@+id/sim_settings"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:fillViewport="true"
         android:clipToPadding="false"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
