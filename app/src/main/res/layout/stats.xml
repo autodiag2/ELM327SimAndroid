@@ -205,8 +205,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:contentDescription="@string/stats_rate_label"
-                        android:src="@drawable/ic_stats_gauge"
-                        android:tint="?attr/colorAccent" />
+                        android:src="@drawable/ic_stats_gauge" />
                     <TextView
                         android:id="@+id/stats_qps"
                         android:layout_width="wrap_content"
