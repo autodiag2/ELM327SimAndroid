@@ -53,13 +53,12 @@
 
     <style name="Solarized.Dialog"
         parent="Theme.AppCompat.Light.Dialog.Alert">
-        <item name="android:windowBackground">@color/sol_base2</item>
-        <item name="android:colorBackground">@color/sol_base2</item>
+        <item name="android:windowBackground">@drawable/solarized_dialog_surface_light</item>
+        <item name="android:colorBackground">@color/sol_base3</item>
         <item name="android:textColor">@color/sol_base00</item>
         <item name="android:textColorPrimary">@color/sol_base00</item>
         <item name="android:textColorSecondary">@color/sol_base01</item>
         <item name="colorAccent">@color/sol_blue</item>
-        <item name="android:windowBackground">@color/sol_base2</item>
         <item name="colorControlNormal">@color/sol_base01</item>
         <item name="colorControlActivated">@color/sol_blue</item>
         <item name="android:editTextStyle">@style/Solarized.EditText.Light</item>
@@ -78,7 +77,8 @@
 
     <style name="Solarized.TextView.AlertDialog.Light"
         parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:background">@color/sol_base2</item>
+        <item name="android:windowBackground">@drawable/solarized_dialog_surface_light</item>
+        <item name="android:colorBackground">@color/sol_base3</item>
         <item name="android:textColor">@color/sol_base00</item>
         <item name="android:textColorPrimary">@color/sol_base00</item>
         <item name="android:textColorSecondary">@color/sol_base01</item>
