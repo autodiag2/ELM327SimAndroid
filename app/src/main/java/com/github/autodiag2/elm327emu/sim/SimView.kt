@@ -1052,16 +1052,25 @@ class SimView(private val context: Context): FrameLayout(context) {
             view.findViewById<View>(R.id.sim_connected_clients_warning_panel).visibility =
                 if (clients.size > 1) View.VISIBLE else View.GONE
 
-            val dialog = AlertDialog.Builder(activity)
-                .setView(view)
-                .create()
+            val dialog = android.app.Dialog(activity)
+            dialog.setContentView(view)
+            dialog.setCanceledOnTouchOutside(true)
+            dialog.window?.apply {
+                setBackgroundDrawable(
+                    android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+                )
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                setDimAmount(0.6f)
+            }
             view.findViewById<View>(R.id.sim_connected_clients_close_icon)
                 .setOnClickListener { dialog.dismiss() }
             view.findViewById<View>(R.id.sim_connected_clients_close)
                 .setOnClickListener { dialog.dismiss() }
             dialog.show()
             dialog.window?.apply {
-                setBackgroundDrawableResource(android.R.color.transparent)
+                setBackgroundDrawable(
+                    android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+                )
                 setLayout(
                     minOf(resources.displayMetrics.widthPixels - dp(32), dp(480)),
                     ViewGroup.LayoutParams.WRAP_CONTENT
