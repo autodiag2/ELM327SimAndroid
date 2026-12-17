@@ -82,6 +82,7 @@ class MainActivity : AppCompatActivity() {
             logController = connectedService.log
             assert(::logView.isInitialized)
             logController.attachView(logView)
+            statsView.attachLogController(connectedService.log)
             assert(::simView.isInitialized)
             connectedService.sim.attachView(simView)
             connectedService.stats.attachView(statsView)
@@ -113,6 +114,7 @@ class MainActivity : AppCompatActivity() {
             emulatorService!!.log.detachView()
             emulatorService!!.sim.detachView()
             emulatorService!!.stats.detachView()
+            if (::statsView.isInitialized) statsView.detachLogController()
             emulatorService = null
         }
     }
@@ -762,6 +764,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 else -> false
             }
+        }
+        statsView.onOpenJournal = {
+            bottomNavigation.selectedItemId = R.id.bottom_nav_journal
         }
         when (selectedBottomNavigationItem) {
             R.id.bottom_nav_stats -> {

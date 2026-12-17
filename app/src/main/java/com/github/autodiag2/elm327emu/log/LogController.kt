@@ -13,6 +13,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val RECEIVE_DISPLAY_DELAY_MS = 45L
 
@@ -22,6 +24,8 @@ class LogController(private val context: Context) {
     var view: LogView? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val operations = Channel<LogOperation>(Channel.UNLIMITED)
+    private val snapshotObservers = CopyOnWriteArrayList<(List<LogEntry>) -> Unit>()
+    private val snapshotRefreshScheduled = AtomicBoolean(false)
     var filename = "elm327emu_log.txt"
     private val pendingSignalMutex = Mutex()
     var pendingSignal: Pair<SimSignal, Double>? = null
@@ -72,6 +76,7 @@ class LogController(private val context: Context) {
                             pendingViewFlushScheduled = false
                             model.clear()
                             refreshView(entries = emptyList())
+                            scheduleSnapshotObserverRefresh()
                         }
                     }
                 } catch (e: Exception) {
@@ -150,6 +155,7 @@ class LogController(private val context: Context) {
         )
         if (result != null) {
             refreshView(result)
+            scheduleSnapshotObserverRefresh()
         }
     }
 
@@ -171,6 +177,33 @@ class LogController(private val context: Context) {
         )
         if (result != null) {
             refreshView(result)
+            scheduleSnapshotObserverRefresh()
+        }
+    }
+
+    fun addSnapshotObserver(observer: (List<LogEntry>) -> Unit) {
+        snapshotObservers.addIfAbsent(observer)
+        scope.launch {
+            val entries = model.snapshot()
+            withContext(Dispatchers.Main.immediate) {
+                if (snapshotObservers.contains(observer)) observer(entries)
+            }
+        }
+    }
+
+    fun removeSnapshotObserver(observer: (List<LogEntry>) -> Unit) {
+        snapshotObservers.remove(observer)
+    }
+
+    private fun scheduleSnapshotObserverRefresh() {
+        if (snapshotObservers.isEmpty() || !snapshotRefreshScheduled.compareAndSet(false, true)) return
+        scope.launch {
+            delay(RECEIVE_DISPLAY_DELAY_MS)
+            snapshotRefreshScheduled.set(false)
+            val entries = model.snapshot()
+            withContext(Dispatchers.Main.immediate) {
+                snapshotObservers.forEach { observer -> observer(entries) }
+            }
         }
     }
 
