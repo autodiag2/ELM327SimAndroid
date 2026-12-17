@@ -647,6 +647,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         if (emulatorService != null) {
+            emulatorService?.sim?.customSerialScreen?.view?.persistViewport()
             emulatorService?.sim?.customSerialScreen?.persistDraft()
             emulatorService?.log?.detachView()
             emulatorService?.sim?.detachView()

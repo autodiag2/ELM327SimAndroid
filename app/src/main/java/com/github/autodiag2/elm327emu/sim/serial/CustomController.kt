@@ -174,6 +174,9 @@ class CustomController(
             refreshOverlayButton()
             view.parentView.setScriptRunState(isRunning())
             restoreAutosavedScript()
+            if (hasInitializedScript && !view.restoreViewport()) {
+                view.focusBlock(blocks.firstOrNull { it is StartBlockController } ?: blocks.firstOrNull())
+            }
         }
     }
 
@@ -202,6 +205,7 @@ class CustomController(
         parseErrorHandler: ((String) -> Unit)? = null
     ) {
         if (Looper.myLooper() == Looper.getMainLooper() && !stateMachine.isRunning()) {
+            view?.prepareForScriptLoad()
             fromJson(desc, parseErrorHandler)
             return
         }
@@ -211,6 +215,7 @@ class CustomController(
             }
 
             withContext(Dispatchers.Main) {
+                view?.prepareForScriptLoad()
                 fromJson(
                     desc,
                     parseErrorHandler

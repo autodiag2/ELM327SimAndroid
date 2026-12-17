@@ -141,6 +141,12 @@ class CustomView(
     private var offsetX = 0f
     private var offsetY = 0f
     private var pendingFocusBlock: BlockController? = null
+    private data class Viewport(val centerX: Float, val centerY: Float, val scale: Float)
+    private var pendingViewport: Viewport? = null
+    private var viewportInitialized = false
+    private val viewportPreferences by lazy {
+        context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    }
 
     private var draggingBlock: BlockView? = null
     private var draggingBlocks: List<BlockView> = emptyList()
@@ -320,6 +326,7 @@ class CustomView(
                     offsetY =
                         focusY - worldY * newScale
 
+                    viewportInitialized = true
                     invalidate()
 
                     return true
@@ -1580,6 +1587,7 @@ class CustomView(
             if (dx != 0f || dy != 0f) {
                 offsetX += dx
                 offsetY += dy
+                viewportInitialized = true
                 if (draggingBlocks.isNotEmpty()) {
                     moveBlocks(draggingBlocks, -dx, -dy)
                 }
@@ -1596,6 +1604,9 @@ class CustomView(
         event: MotionEvent
     ): Boolean {
         scaleDetector.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            persistViewport()
+        }
 
         val pointerCount = event.pointerCount
 
@@ -1858,6 +1869,7 @@ class CustomView(
                     } else {
                         offsetX += dx
                         offsetY += dy
+                        viewportInitialized = true
                         invalidate()
                     }
 
@@ -1949,6 +1961,7 @@ class CustomView(
     }
 
     fun focusBlock(block: BlockController?) {
+        pendingViewport = null
         if (block == null) {
             resetView()
             return
@@ -1985,7 +1998,52 @@ class CustomView(
         offsetX = width / 2f - (position.x + blockView.width / 2f)
         offsetY = height / 2f - (position.y + blockView.height / 2f)
         pendingFocusBlock = null
+        viewportInitialized = true
+        persistViewport()
 
+        invalidate()
+    }
+
+    /** Save the world-space center so a different screen size can restore the same area. */
+    fun persistViewport() {
+        if (!viewportInitialized || width <= 0 || height <= 0 || pendingFocusBlock != null || pendingViewport != null) return
+        viewportPreferences.edit()
+            .putFloat("serial_viewport_center_x", (width / 2f - offsetX) / scale)
+            .putFloat("serial_viewport_center_y", (height / 2f - offsetY) / scale)
+            .putFloat("serial_viewport_scale", scale)
+            .apply()
+    }
+
+    fun restoreViewport(): Boolean {
+        val x = viewportPreferences.getFloat("serial_viewport_center_x", Float.NaN)
+        val y = viewportPreferences.getFloat("serial_viewport_center_y", Float.NaN)
+        val zoom = viewportPreferences.getFloat("serial_viewport_scale", Float.NaN)
+        if (!x.isFinite() || !y.isFinite() || !zoom.isFinite() || zoom !in 0.35f..2.5f) return false
+        pendingFocusBlock = null
+        pendingViewport = Viewport(x, y, zoom)
+        if (width > 0 && height > 0) post { applyPendingViewport() }
+        return true
+    }
+
+    fun prepareForScriptLoad() {
+        pendingViewport = null
+        pendingFocusBlock = null
+        viewportInitialized = false
+        viewportPreferences.edit()
+            .remove("serial_viewport_center_x")
+            .remove("serial_viewport_center_y")
+            .remove("serial_viewport_scale")
+            .apply()
+    }
+
+    private fun applyPendingViewport() {
+        val viewport = pendingViewport ?: return
+        if (width <= 0 || height <= 0) return
+        scale = viewport.scale
+        offsetX = width / 2f - viewport.centerX * scale
+        offsetY = height / 2f - viewport.centerY * scale
+        pendingViewport = null
+        viewportInitialized = true
         invalidate()
     }
 
@@ -1996,22 +2054,33 @@ class CustomView(
         oldHeight: Int
     ) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
-        if (width > 0 && height > 0 && pendingFocusBlock != null) {
-            post { applyPendingFocus() }
+        if (width > 0 && height > 0) {
+            if (pendingViewport != null) {
+                post { applyPendingViewport() }
+            } else if (pendingFocusBlock != null) {
+                post { applyPendingFocus() }
+            } else if (viewportInitialized && oldWidth > 0 && oldHeight > 0) {
+                offsetX += (width - oldWidth) / 2f
+                offsetY += (height - oldHeight) / 2f
+            }
         }
     }
 
     override fun onDetachedFromWindow() {
         stopAutoScroll()
+        persistViewport()
         super.onDetachedFromWindow()
     }
 
     fun resetView() {
         stopAutoScroll()
         pendingFocusBlock = null
+        pendingViewport = null
         scale = 1f
         offsetX = 0f
         offsetY = 0f
+        viewportInitialized = true
+        persistViewport()
 
         invalidate()
     }
