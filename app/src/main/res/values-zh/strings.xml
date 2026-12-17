@@ -66,6 +66,8 @@
     <string name="sim_connected_clients_dialog_title">已连接的客户端</string>
     <string name="sim_connected_clients_warning">警告：不建议同时连接多个客户端</string>
     <string name="sim_managed_responses">受管理的响应</string>
+    <string name="sim_managed_responses_edit_mode">编辑受管理的响应</string>
+    <string name="sim_managed_responses_finish_editing">结束编辑受管理的响应</string>
     <string name="sim_overview_title">仿真概览</string>
     <string name="sim_overview_subtitle">配置 ECU 和自定义串行脚本</string>
     <string name="custom_serial_toolbar_title">重放日志</string>
@@ -135,6 +137,8 @@
     <string name="sim_custom_serial_script_play">播放自定义串行脚本</string>
     <string name="sim_custom_serial_script_pause">暂停自定义串行脚本</string>
     <string name="sim_custom_serial_script">自定义串行脚本</string>
+    <string name="sim_custom_serial_script_edit_mode">编辑自定义串行脚本</string>
+    <string name="sim_custom_serial_script_finish_editing">结束编辑自定义串行脚本</string>
     <string name="sim_custom_serial_script_open">打开</string>
     <string name="sim_edit_ecu_type">编辑 ECU 类型</string>
     <string name="sim_edit_serial_script">编辑所选脚本</string>

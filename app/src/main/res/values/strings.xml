@@ -94,6 +94,8 @@
     <string name="sim_connected_clients_dialog_title">Connected clients</string>
     <string name="sim_connected_clients_warning">Warning: multiple clients simultaneously is not recommended</string>
     <string name="sim_managed_responses">Managed responses</string>
+    <string name="sim_managed_responses_edit_mode">Edit managed responses</string>
+    <string name="sim_managed_responses_finish_editing">Finish editing managed responses</string>
     <string name="sim_overview_title">Simulation overview</string>
     <string name="sim_overview_subtitle">Configure ECUs and custom serial scripts</string>
     <string name="custom_serial_toolbar_title">Replay log</string>
@@ -239,6 +241,8 @@
     <string name="sim_custom_serial_script_play">Play custom serial script</string>
     <string name="sim_custom_serial_script_pause">Pause custom serial script</string>
     <string name="sim_custom_serial_script">Custom serial script</string>
+    <string name="sim_custom_serial_script_edit_mode">Edit custom serial script</string>
+    <string name="sim_custom_serial_script_finish_editing">Finish editing custom serial script</string>
     <string name="sim_custom_serial_script_open">Open</string>
     <string name="sim_edit_ecu_type">Edit ECU type</string>
     <string name="sim_edit_serial_script">Edit selected script</string>

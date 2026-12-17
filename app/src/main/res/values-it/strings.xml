@@ -66,6 +66,8 @@
     <string name="sim_connected_clients_dialog_title">Client connessi</string>
     <string name="sim_connected_clients_warning">Attenzione: l’uso simultaneo di più client non è consigliato</string>
     <string name="sim_managed_responses">Risposte gestite</string>
+    <string name="sim_managed_responses_edit_mode">Modifica le risposte gestite</string>
+    <string name="sim_managed_responses_finish_editing">Termina la modifica delle risposte gestite</string>
     <string name="sim_overview_title">Panoramica della simulazione</string>
     <string name="sim_overview_subtitle">Configura le ECU e gli script seriali personalizzati</string>
     <string name="custom_serial_toolbar_title">Riproduzione del registro</string>
@@ -135,6 +137,8 @@
     <string name="sim_custom_serial_script_play">Riproduci script seriale personalizzato</string>
     <string name="sim_custom_serial_script_pause">Metti in pausa lo script seriale personalizzato</string>
     <string name="sim_custom_serial_script">Script seriale personalizzato</string>
+    <string name="sim_custom_serial_script_edit_mode">Modifica lo script seriale personalizzato</string>
+    <string name="sim_custom_serial_script_finish_editing">Termina la modifica dello script seriale personalizzato</string>
     <string name="sim_custom_serial_script_open">Apri</string>
     <string name="sim_edit_ecu_type">Modifica il tipo di ECU</string>
     <string name="sim_edit_serial_script">Modifica lo script selezionato</string>

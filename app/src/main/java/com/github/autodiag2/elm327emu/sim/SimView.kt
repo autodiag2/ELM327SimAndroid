@@ -63,6 +63,11 @@ class SimView(private val context: Context): FrameLayout(context) {
     private var customSerialExamples = emptyList<CustomSerialExample>()
     private var customSerialScriptsSetup = false
     private var loadedCustomSerialScriptSelector: String? = null
+    private var managedResponseEcus: List<Ecu> = emptyList()
+    private var managedResponsesEditMode =
+        prefs.getBoolean("sim_managed_responses_edit_mode", false)
+    private var customSerialScriptEditMode =
+        prefs.getBoolean("sim_custom_serial_script_edit_mode", false)
     var isSimulationRunning = false
         private set
     private var connectedClientCount = 0
@@ -142,12 +147,20 @@ class SimView(private val context: Context): FrameLayout(context) {
         findViewById<ImageButton>(R.id.ecu_type_edit).setOnClickListener {
             ecuAddSelect.performClick()
         }
+        findViewById<ImageButton>(R.id.managed_responses_edit_mode).setOnClickListener {
+            setManagedResponsesEditMode(!managedResponsesEditMode)
+        }
+        findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).setOnClickListener {
+            setCustomSerialScriptEditMode(!customSerialScriptEditMode)
+        }
 
         findViewById<ImageButton>(R.id.custom_serial_script_edit).setOnClickListener {
             if (::customSerialScriptSpinner.isInitialized) {
                 customSerialScriptSpinner.performClick()
             }
         }
+        applyManagedResponsesEditMode()
+        applyCustomSerialScriptEditMode()
         updateConnectedClientsButton()
 
         findViewById<Button>(R.id.sim_custom_serial_script_open).setOnClickListener {
@@ -279,6 +292,118 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
         refreshPathRouters(blocks, controlsArea)
     }
+
+    fun setManagedResponseEcus(ecus: List<Ecu>) {
+        managedResponseEcus = ecus.toList()
+        renderManagedResponseEcus()
+    }
+
+    private fun setManagedResponsesEditMode(enabled: Boolean) {
+        if (managedResponsesEditMode == enabled) return
+        managedResponsesEditMode = enabled
+        prefs.edit().putBoolean("sim_managed_responses_edit_mode", enabled).apply()
+        applyManagedResponsesEditMode()
+    }
+
+    private fun applyManagedResponsesEditMode() {
+        findViewById<View>(R.id.managed_responses_editor).visibility =
+            if (managedResponsesEditMode) View.VISIBLE else View.GONE
+        findViewById<ImageButton>(R.id.ecu_type_edit).visibility =
+            if (managedResponsesEditMode) View.VISIBLE else View.GONE
+        findViewById<ImageButton>(R.id.managed_responses_edit_mode).apply {
+            isSelected = managedResponsesEditMode
+            contentDescription = getString(
+                if (managedResponsesEditMode) R.string.sim_managed_responses_finish_editing
+                else R.string.sim_managed_responses_edit_mode
+            )
+            backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    context,
+                    if (managedResponsesEditMode) R.color.sol_blue else R.color.sol_base2
+                )
+            )
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    context,
+                    if (managedResponsesEditMode) R.color.sol_base3 else R.color.sol_blue
+                )
+            )
+        }
+        renderManagedResponseEcus()
+    }
+
+    private fun setCustomSerialScriptEditMode(enabled: Boolean) {
+        if (customSerialScriptEditMode == enabled) return
+        customSerialScriptEditMode = enabled
+        prefs.edit().putBoolean("sim_custom_serial_script_edit_mode", enabled).apply()
+        applyCustomSerialScriptEditMode()
+    }
+
+    private fun applyCustomSerialScriptEditMode() {
+        findViewById<View>(R.id.custom_serial_script_edit_actions).visibility =
+            if (customSerialScriptEditMode) View.VISIBLE else View.GONE
+        findViewById<ImageButton>(R.id.custom_serial_script_edit).visibility =
+            if (customSerialScriptEditMode) View.VISIBLE else View.GONE
+        findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).apply {
+            isSelected = customSerialScriptEditMode
+            contentDescription = getString(
+                if (customSerialScriptEditMode) R.string.sim_custom_serial_script_finish_editing
+                else R.string.sim_custom_serial_script_edit_mode
+            )
+            backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    context,
+                    if (customSerialScriptEditMode) R.color.sol_blue else R.color.sol_base2
+                )
+            )
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    context,
+                    if (customSerialScriptEditMode) R.color.sol_base3 else R.color.sol_blue
+                )
+            )
+        }
+    }
+
+    private fun renderManagedResponseEcus() {
+        ecuListView.removeAllViews()
+        if (managedResponseEcus.isEmpty()) {
+            if (!managedResponsesEditMode) {
+                ecuListView.addView(TextView(context).apply {
+                    setText(R.string.sim_no_ecu_in_content)
+                    setPadding(dp(8), dp(12), dp(8), dp(12))
+                })
+            }
+            return
+        }
+
+        if (!managedResponsesEditMode && managedResponseEcus.size == 1) {
+            val ecu = managedResponseEcus.single()
+            ecuListView.addView(TextView(context).apply {
+                text = ecuTitle(ecu)
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(dp(4), dp(10), dp(4), dp(8))
+            })
+            ecu.view?.let { ecuView ->
+                (ecuView.parent as? ViewGroup)?.removeView(ecuView)
+                ecuView.onShow()
+                ecuListView.addView(
+                    ecuView,
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(520)
+                    )
+                )
+            }
+            return
+        }
+
+        managedResponseEcus.forEach(::addEcuRow)
+    }
+
+    private fun ecuTitle(ecu: Ecu): String =
+        "ECU 0x${ecu.address.toUByte().toString(16).uppercase()} (${ecu.displayName})"
 
     private fun refreshPathRouters(blocks: List<BlockController>, controlsArea: LinearLayout) {
         val controlsRouterIds = blocks.filterIsInstance<ControlsContainerBlockController>()
@@ -1024,7 +1149,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         val cardView = row.findViewById<CardView>(R.id.ecu_row_cardview)
         val title = row.findViewById<TextView>(R.id.ecu_title)
 
-        title.text = "ECU 0x${ecu.address.toUByte().toString(16).uppercase()} (${ecu.displayName})"
+        title.text = ecuTitle(ecu)
 
         row.setOnClickListener {
             val view = ecu.view
@@ -1033,7 +1158,9 @@ class SimView(private val context: Context): FrameLayout(context) {
             }
         }
 
+        cardView.isLongClickable = managedResponsesEditMode
         cardView.setOnLongClickListener {
+            if (!managedResponsesEditMode) return@setOnLongClickListener false
 
             val popup = PopupMenu(activity, cardView)
             popup.menuInflater.inflate(R.menu.sim_ecu_row, popup.menu)

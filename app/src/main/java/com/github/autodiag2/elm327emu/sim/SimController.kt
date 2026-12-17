@@ -132,11 +132,10 @@ class Sim(
                     .toString(2)
             }
             view.post {
-                view.ecuListView.removeAllViews()
                 for(ecu in ecus) {
                     createAttachEcuView(ecu, view.context)
-                    view.addEcuRow(ecu)
                 }
+                view.setManagedResponseEcus(ecus)
                 view.uiSetRunState(isRunning())
                 view.refreshScriptControls(customSerialScreen.blocks)
                 view.setupCustomSerialScripts()
@@ -400,11 +399,11 @@ class Sim(
                     val view: SimView? = this.view
                     if ( view != null ) {
                         createAttachEcuView(ecu, view.context)
-                        view.addEcuRow(ecu)
                     }
                 }
             }
         }
+        view?.post { view?.setManagedResponseEcus(ecus) }
         val content_ignition = content.optInt("ignition")
         libautodiag.setIgnitionState(content_ignition)
     }
@@ -422,36 +421,23 @@ class Sim(
         val view: SimView? = this.view
         if ( view != null ) {
             createAttachEcuView(ecu, view.context)
-            view.addEcuRow(ecu)
+            view.post { view.setManagedResponseEcus(ecus) }
         }
     }
 
     fun ecuClear() {
-        for (i in ecus.indices.reversed()) {
-            val ecu = ecus[i]
-
+        for (ecu in ecus) {
             libautodiag.removeEcuByAddress(ecu.address)
-            val view = this.view
-            if ( view != null ) {
-                view.ecuListView.removeViewAt(i)
-            }
-            ecus.removeAt(i)
         }
+        ecus.clear()
+        view?.post { view?.setManagedResponseEcus(ecus) }
     }
     fun ecuRemoveByAddress(address: EcuAddress) {
-        for (i in ecus.indices.reversed()) {
-            val ecu = ecus[i]
-
-            if (ecu.address == address) {
-                libautodiag.removeEcuByAddress(ecu.address)
-                val view = this.view
-                if ( view != null ) {
-                    view.post {
-                        view.ecuListView.removeViewAt(i)
-                    }
-                }
-                ecus.removeAt(i)
-            }
+        val removed = ecus.filter { it.address == address }
+        removed.forEach { libautodiag.removeEcuByAddress(it.address) }
+        if (removed.isNotEmpty()) {
+            ecus.removeAll(removed.toSet())
+            view?.post { view?.setManagedResponseEcus(ecus) }
         }
     }
     override fun customSerialOnRunStateChange(newState: Boolean) {

@@ -24,6 +24,7 @@ import android.widget.Spinner
 import kotlin.math.max
 
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 
 open class BlockView(
@@ -48,7 +49,7 @@ open class BlockView(
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val containerTitleHeight = 40f
         private val blockStandardContentPadding: Float = 40f
-        private const val blockCategoryIconSize = 32f
+        private const val blockCategoryIconSize = 40f
         private const val blockCategoryIconGap = 12f
         private const val blockCategoryIconSlot = blockCategoryIconSize + blockCategoryIconGap
         public val blockBorderWidthSelected: Float = 10f
@@ -127,48 +128,78 @@ open class BlockView(
         category: BlockController.Category,
         color: Int
     ) {
+        val scale = blockCategoryIconSize / 32f
         val centerX = left + blockCategoryIconSize / 2f
         val iconBottom = top + blockCategoryIconSize
         categoryIconPaint.color = color
         categoryIconPaint.style = Paint.Style.STROKE
-        categoryIconPaint.strokeWidth = 3.5f
+        categoryIconPaint.strokeWidth = 3.5f * scale
         categoryIconPaint.strokeCap = Paint.Cap.ROUND
         categoryIconPaint.strokeJoin = Paint.Join.ROUND
         categoryIconPath.rewind()
 
         when (category) {
             BlockController.Category.SEND -> {
-                categoryIconPath.moveTo(centerX, top + 22f)
-                categoryIconPath.lineTo(centerX, top + 7f)
-                categoryIconPath.moveTo(centerX - 7f, top + 14f)
-                categoryIconPath.lineTo(centerX, top + 7f)
-                categoryIconPath.lineTo(centerX + 7f, top + 14f)
+                categoryIconPath.moveTo(centerX, top + 22f * scale)
+                categoryIconPath.lineTo(centerX, top + 7f * scale)
+                categoryIconPath.moveTo(centerX - 7f * scale, top + 14f * scale)
+                categoryIconPath.lineTo(centerX, top + 7f * scale)
+                categoryIconPath.lineTo(centerX + 7f * scale, top + 14f * scale)
                 canvas.drawPath(categoryIconPath, categoryIconPaint)
-                canvas.drawLine(left + 5f, iconBottom - 5f, left + 27f, iconBottom - 5f, categoryIconPaint)
-                canvas.drawLine(left + 5f, iconBottom - 5f, left + 5f, iconBottom - 11f, categoryIconPaint)
-                canvas.drawLine(left + 27f, iconBottom - 5f, left + 27f, iconBottom - 11f, categoryIconPaint)
+                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 5f * scale, categoryIconPaint)
+                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 5f * scale, iconBottom - 11f * scale, categoryIconPaint)
+                canvas.drawLine(left + 27f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 11f * scale, categoryIconPaint)
             }
             BlockController.Category.RECEIVE -> {
-                categoryIconPath.moveTo(centerX, top + 6f)
-                categoryIconPath.lineTo(centerX, top + 22f)
-                categoryIconPath.moveTo(centerX - 7f, top + 15f)
-                categoryIconPath.lineTo(centerX, top + 22f)
-                categoryIconPath.lineTo(centerX + 7f, top + 15f)
+                categoryIconPath.moveTo(centerX, top + 6f * scale)
+                categoryIconPath.lineTo(centerX, top + 22f * scale)
+                categoryIconPath.moveTo(centerX - 7f * scale, top + 15f * scale)
+                categoryIconPath.lineTo(centerX, top + 22f * scale)
+                categoryIconPath.lineTo(centerX + 7f * scale, top + 15f * scale)
                 canvas.drawPath(categoryIconPath, categoryIconPaint)
-                canvas.drawLine(left + 5f, iconBottom - 5f, left + 27f, iconBottom - 5f, categoryIconPaint)
-                canvas.drawLine(left + 5f, iconBottom - 5f, left + 5f, iconBottom - 11f, categoryIconPaint)
-                canvas.drawLine(left + 27f, iconBottom - 5f, left + 27f, iconBottom - 11f, categoryIconPaint)
+                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 5f * scale, categoryIconPaint)
+                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 5f * scale, iconBottom - 11f * scale, categoryIconPaint)
+                canvas.drawLine(left + 27f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 11f * scale, categoryIconPaint)
             }
             BlockController.Category.MISC -> {
-                for ((index, y) in listOf(top + 7f, top + 16f, top + 25f).withIndex()) {
-                    canvas.drawLine(left + 4f, y, left + 28f, y, categoryIconPaint)
+                for ((index, y) in listOf(7f, 16f, 25f).withIndex()) {
+                    val lineY = top + y * scale
+                    canvas.drawLine(left + 4f * scale, lineY, left + 28f * scale, lineY, categoryIconPaint)
                     categoryIconPaint.style = Paint.Style.FILL
-                    val knobX = left + if (index == 1) 12f else 21f
-                    canvas.drawCircle(knobX, y, 3f, categoryIconPaint)
+                    val knobX = left + (if (index == 1) 12f else 21f) * scale
+                    canvas.drawCircle(knobX, lineY, 3f * scale, categoryIconPaint)
                     categoryIconPaint.style = Paint.Style.STROKE
                 }
             }
         }
+    }
+
+    private fun drawBlockIcon(canvas: Canvas, left: Float, top: Float, block: BlockController) {
+        if (block is StartBlockController) {
+            val scale = blockCategoryIconSize / 32f
+            categoryIconPath.rewind()
+            categoryIconPath.moveTo(left + 9f * scale, top + 6f * scale)
+            categoryIconPath.lineTo(left + 26f * scale, top + 16f * scale)
+            categoryIconPath.lineTo(left + 9f * scale, top + 26f * scale)
+            categoryIconPath.close()
+            categoryIconPaint.color = getThemeColor(R.attr.colorAccentSuccess)
+            categoryIconPaint.style = Paint.Style.STROKE
+            categoryIconPaint.strokeWidth = 3.5f * scale
+            categoryIconPaint.strokeCap = Paint.Cap.ROUND
+            categoryIconPaint.strokeJoin = Paint.Join.ROUND
+            canvas.drawPath(categoryIconPath, categoryIconPaint)
+            return
+        }
+
+        val color = when (block.category) {
+            BlockController.Category.SEND ->
+                ContextCompat.getColor(context, R.color.sol_violet)
+            BlockController.Category.RECEIVE ->
+                ContextCompat.getColor(context, R.color.sol_blue)
+            BlockController.Category.MISC ->
+                getThemeColor(android.R.attr.textColorSecondary)
+        }
+        drawCategoryIcon(canvas, left, top, block.category, color)
     }
 
     // ----- Temp region -----
@@ -222,6 +253,10 @@ open class BlockView(
             blockStandardContentPadding * 2f - 48f - blockCategoryIconSlot
         containerTitlePaint.set(textPaint)
         containerTitlePaint.color = getThemeColor(android.R.attr.textColor)
+        containerTitlePaint.typeface = android.graphics.Typeface.create(
+            android.graphics.Typeface.DEFAULT,
+            android.graphics.Typeface.BOLD
+        )
         cachedContainerTitleLayout = createWrappedTextLayout(
             title,
             containerTitlePaint,
@@ -436,8 +471,22 @@ open class BlockView(
         val vehicleCommandsReceive = content as? VehicleCommandsReceiveBlockController
         titleTextPaint.set(textPaint)
         titleTextPaint.color = getThemeColor(android.R.attr.textColor)
+        titleTextPaint.typeface = android.graphics.Typeface.create(
+            android.graphics.Typeface.DEFAULT,
+            android.graphics.Typeface.BOLD
+        )
         summaryTextPaint.set(textPaint)
         summaryTextPaint.color = getThemeColor(android.R.attr.textColorSecondary)
+        summaryTextPaint.typeface = if (
+            content is SendBlockController ||
+            content is VehicleCommandSendBlockController ||
+            content is ReceiveBlockBaseController ||
+            content is VehicleCommandsReceiveBlockController
+        ) {
+            android.graphics.Typeface.MONOSPACE
+        } else {
+            textPaint.typeface
+        }
 
         if (content is PathRouterBlockController) {
             val labels = getPathRouterButtonLabels()
@@ -689,13 +738,12 @@ open class BlockView(
              */
             val titleLayout = cachedContainerTitleLayout
             val titleHeight = titleLayout?.height?.toFloat() ?: blockCategoryIconSize
-            drawCategoryIcon(
+            drawBlockIcon(
                 canvas,
                 nodeWorldPos.x + blockStandardContentPadding,
                 nodeWorldPos.y + blockStandardContentPadding / 2f +
                     (titleHeight - blockCategoryIconSize) / 2f,
-                contentModel().category,
-                accentColor
+                contentModel()
             )
             if (titleLayout != null) {
                 canvas.save()
@@ -784,7 +832,7 @@ open class BlockView(
                 (if (summaryLayout == null) 0 else 4 + summaryLayout.height)
             var currentTop = contentTop + max(0f, (contentHeight - totalHeight) / 2f)
 
-            drawCategoryIcon(
+            drawBlockIcon(
                 canvas,
                 nodeWorldPos.x + blockStandardContentPadding,
                 if (titleLayout == null) {
@@ -792,8 +840,7 @@ open class BlockView(
                 } else {
                     currentTop + (titleLayout.height - blockCategoryIconSize) / 2f
                 },
-                content.category,
-                accentColor
+                content
             )
             if (titleLayout != null) {
                 canvas.save()
@@ -1038,12 +1085,11 @@ open class BlockView(
         }
         val titleLayout = cachedTitleLayout
         val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
-        drawCategoryIcon(
+        drawBlockIcon(
             canvas,
             nodeWorldPos.x + blockStandardContentPadding,
             nodeWorldPos.y + 24f + (titleHeight - blockCategoryIconSize) / 2f,
-            receive.category,
-            getThemeColor(androidx.appcompat.R.attr.colorAccent)
+            receive
         )
         if (titleLayout != null) {
             canvas.save()
@@ -1097,12 +1143,11 @@ open class BlockView(
         }
         val titleLayout = cachedTitleLayout
         val titleHeight = max(titleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
-        drawCategoryIcon(
+        drawBlockIcon(
             canvas,
             nodeWorldPos.x + blockStandardContentPadding,
             nodeWorldPos.y + 24f + (titleHeight - blockCategoryIconSize) / 2f,
-            router.category,
-            getThemeColor(androidx.appcompat.R.attr.colorAccent)
+            router
         )
         if (titleLayout != null) {
             canvas.save()

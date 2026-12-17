@@ -72,6 +72,8 @@
     <string name="sim_connected_clients_dialog_title">Clients connectés</string>
     <string name="sim_connected_clients_warning">Attention : l’utilisation simultanée de plusieurs clients n’est pas recommandée</string>
     <string name="sim_managed_responses">Réponses gérées</string>
+    <string name="sim_managed_responses_edit_mode">Modifier les réponses gérées</string>
+    <string name="sim_managed_responses_finish_editing">Terminer la modification des réponses gérées</string>
     <string name="sim_overview_title">Vue d’ensemble de la simulation</string>
     <string name="sim_overview_subtitle">Configurez les calculateurs et les scripts série personnalisés</string>
     <string name="custom_serial_toolbar_title">Relecture du journal</string>
@@ -147,6 +149,8 @@
     <string name="sim_custom_serial_script_play">Lire le script série personnalisé</string>
     <string name="sim_custom_serial_script_pause">Mettre en pause le script série personnalisé</string>
     <string name="sim_custom_serial_script">Script série personnalisé</string>
+    <string name="sim_custom_serial_script_edit_mode">Modifier le script série personnalisé</string>
+    <string name="sim_custom_serial_script_finish_editing">Terminer la modification du script série personnalisé</string>
     <string name="sim_custom_serial_script_open">Ouvrir</string>
     <string name="sim_edit_ecu_type">Modifier le type de calculateur</string>
     <string name="sim_edit_serial_script">Modifier le script sélectionné</string>

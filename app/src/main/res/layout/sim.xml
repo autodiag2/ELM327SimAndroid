@@ -112,6 +112,16 @@
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/managed_responses_edit_mode"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/sim_overview_icon_button"
+                            android:contentDescription="@string/sim_managed_responses_edit_mode"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_edit"
+                            app:tint="?attr/colorAccent" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -119,6 +129,12 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:padding="16dp">
+
+                        <LinearLayout
+                            android:id="@+id/managed_responses_editor"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -186,6 +202,8 @@
                             android:drawablePadding="8dp"
                             android:minHeight="48dp"
                             android:text="@string/sim_add_ecu" />
+
+                        </LinearLayout>
 
                         <LinearLayout
                             android:id="@+id/ecu_list"
@@ -263,6 +281,16 @@
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/custom_serial_script_edit_mode"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/sim_overview_icon_button"
+                            android:contentDescription="@string/sim_custom_serial_script_edit_mode"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_edit"
+                            app:tint="?attr/colorAccent" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -305,6 +333,7 @@
                                 android:contentDescription="@string/sim_edit_serial_script"
                                 android:padding="12dp"
                                 android:src="@drawable/ic_edit"
+                                android:visibility="gone"
                                 app:tint="?attr/colorAccent" />
 
                             <ImageButton
@@ -319,9 +348,11 @@
                         </LinearLayout>
 
                         <com.github.autodiag2.elm327emu.sim.WrappingFlowLayout
+                            android:id="@+id/custom_serial_script_edit_actions"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
+                            android:visibility="gone"
                             android:clipChildren="false"
                             android:clipToPadding="false">
 
