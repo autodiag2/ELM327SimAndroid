@@ -681,4 +681,10 @@
     <string name="sim_custom_serial_script_show_sources">Afficher les sources</string>
     <string name="sim_custom_serial_script_sources_title">Sources du script</string>
     <string name="sim_custom_serial_script_sources_empty">Aucune source n’a été ajoutée à ce script.</string>
+    <string name="sim_custom_serial_overlay_enabled">Superposition des réponses gérées activée</string>
+    <string name="sim_custom_serial_overlay_disabled">Superposition des réponses gérées désactivée</string>
+    <string name="sim_ecu_gui_add_signal_action">Ajouter un signal</string>
+    <string name="sim_ecu_gui_add_dtc_action">Ajouter un DTC</string>
+    <string name="sim_ecu_gui_dtc_feedback_empty">Saisissez un DTC, par exemple P0133.</string>
+    <string name="sim_ecu_gui_dtc_feedback_invalid">Format SAE J1979 attendu : P, C, B ou U ; 0–3 ; puis trois chiffres hexadécimaux.</string>
 </resources>

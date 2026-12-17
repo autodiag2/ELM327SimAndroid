@@ -62,6 +62,15 @@ class CustomViewContainer(context: Context) : FrameLayout(context) {
         )
     }
 
+    fun setManagedResponsesOverlayEnabled(enabled: Boolean) {
+        val button = findViewById<android.widget.ImageButton>(R.id.custom_serial_managed_overlay_toggle)
+        button.alpha = if (enabled) 1f else 0.45f
+        button.contentDescription = context.getString(
+            if (enabled) R.string.sim_custom_serial_overlay_enabled
+            else R.string.sim_custom_serial_overlay_disabled
+        )
+    }
+
 }
 
 class CustomView(

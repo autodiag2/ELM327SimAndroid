@@ -857,14 +857,16 @@ open class BlockView(
                     for (line in 0 until summaryLayout.lineCount) {
                         summaryWidth = max(summaryWidth, summaryLayout.getLineWidth(line))
                     }
-                    val summaryPadding = 7f
+                    val summaryPadding = 5f
+                    val visibleSummaryWidth = minOf(contentWidth, summaryWidth)
+                    val summaryLeft = contentLeft + (contentWidth - visibleSummaryWidth) / 2f
                     summaryBackgroundPaint.style = Paint.Style.FILL
                     summaryBackgroundPaint.color = getThemeColor(androidx.appcompat.R.attr.colorPrimary)
                     canvas.drawRoundRect(
                         RectF(
-                            contentLeft - summaryPadding,
+                            summaryLeft - summaryPadding,
                             currentTop - 3f,
-                            contentLeft + minOf(contentWidth, summaryWidth) + summaryPadding,
+                            summaryLeft + visibleSummaryWidth + summaryPadding,
                             currentTop + summaryLayout.height + 3f
                         ),
                         9f,

@@ -630,4 +630,10 @@
     <string name="sim_custom_serial_script_align_horizontally">Horizontal ausrichten</string>
     <string name="sim_custom_serial_script_align_vertically">Vertikal ausrichten</string>
     <string name="sim_custom_serial_script_auto_format">Automatisch anordnen</string>
+    <string name="sim_custom_serial_overlay_enabled">Overlay für verwaltete Antworten aktiviert</string>
+    <string name="sim_custom_serial_overlay_disabled">Overlay für verwaltete Antworten deaktiviert</string>
+    <string name="sim_ecu_gui_add_signal_action">Signal hinzufügen</string>
+    <string name="sim_ecu_gui_add_dtc_action">DTC hinzufügen</string>
+    <string name="sim_ecu_gui_dtc_feedback_empty">Geben Sie einen DTC ein, z. B. P0133.</string>
+    <string name="sim_ecu_gui_dtc_feedback_invalid">SAE-J1979-Format: P, C, B oder U; 0–3; danach drei Hexadezimalziffern.</string>
 </resources>

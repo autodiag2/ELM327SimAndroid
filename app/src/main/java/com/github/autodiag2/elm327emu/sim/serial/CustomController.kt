@@ -3,6 +3,7 @@ package com.github.autodiag2.elm327emu.sim.serial
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.text.InputType
 import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
@@ -88,6 +89,15 @@ class CustomController(
     private val scriptDraftFile = File(service.filesDir, "custom_serial_script_autosave.json")
     private val scriptDraft = AtomicFile(scriptDraftFile)
     private var autosaveRestored = false
+    private var overlayPreferences: SharedPreferences? = null
+    private val overlayPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PREF_CUSTOM_SERIAL_OVERLAY) {
+            Handler(Looper.getMainLooper()).post {
+                refreshOverlayButton()
+                if (stateMachine.isRunning()) updateEmuMode()
+            }
+        }
+    }
 
     private val replayToolbar = ReplayToolbar(service = service, this, scope)
     override val blocks = mutableListOf<BlockController>()
@@ -123,6 +133,20 @@ class CustomController(
             scriptStatusWidget = ScriptStatusWidget(view.parentView).apply { setup() }
             view.parentView.findViewById<ImageButton>(R.id.custom_serial_script_toggle)
                 .setOnClickListener { toggleStart() }
+            view.parentView.findViewById<ImageButton>(R.id.custom_serial_managed_overlay_toggle)
+                .setOnClickListener {
+                    val preferences = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                    val enabled = preferences.getBoolean(
+                        PREF_CUSTOM_SERIAL_OVERLAY,
+                        service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+                    )
+                    preferences.edit().putBoolean(PREF_CUSTOM_SERIAL_OVERLAY, !enabled).apply()
+                }
+            overlayPreferences?.unregisterOnSharedPreferenceChangeListener(overlayPreferenceListener)
+            overlayPreferences = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE).also {
+                it.registerOnSharedPreferenceChangeListener(overlayPreferenceListener)
+            }
+            refreshOverlayButton()
             view.parentView.setScriptRunState(isRunning())
             restoreAutosavedScript()
         }
@@ -131,6 +155,17 @@ class CustomController(
     fun detachView() {
         this.view = null
         scriptStatusWidget = null
+        overlayPreferences?.unregisterOnSharedPreferenceChangeListener(overlayPreferenceListener)
+        overlayPreferences = null
+    }
+
+    private fun refreshOverlayButton() {
+        val enabled = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getBoolean(
+                PREF_CUSTOM_SERIAL_OVERLAY,
+                service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
+            )
+        view?.parentView?.setManagedResponsesOverlayEnabled(enabled)
     }
 
     fun isRunning(): Boolean {

@@ -1,18 +1,21 @@
 package com.github.autodiag2.elm327emu.sim.ecu
 
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.Spinner
 import android.widget.TextView
 import android.content.Context
+import android.content.res.ColorStateList
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
+import androidx.core.content.ContextCompat
 import androidx.constraintlayout.widget.ConstraintLayout
 import android.text.Editable
 import android.text.TextWatcher
@@ -120,7 +123,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
         }
         signalSpinner.adapter = spinnerAdapter
 
-        findViewById<Button>(R.id.signal_add).apply {
+        findViewById<ImageButton>(R.id.signal_add).apply {
             setOnClickListener {
                 val index = signalSpinner.selectedItemPosition
                 if (!(index in allSignals.indices)) {
@@ -132,13 +135,22 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
         }
 
         val dtcInput = findViewById<EditText>(R.id.dtc_entry)
+        val dtcFeedback = findViewById<TextView>(R.id.dtc_entry_feedback)
 
-        findViewById<Button>(R.id.dtc_entry_validate).apply {
+        findViewById<ImageButton>(R.id.dtc_entry_validate).apply {
             setOnClickListener {
-                val v = dtcInput.getText().toString().uppercase()
-                if (v.isNotEmpty()) {
-                    onDtcAddByCode.invoke(v)
+                val value = dtcInput.text.toString().trim().uppercase()
+                val isValidDtc = Regex("^[PBCU][0-3][0-9A-F]{3}$").matches(value)
+                if (isValidDtc) {
+                    dtcFeedback.visibility = View.GONE
+                    onDtcAddByCode.invoke(value)
                     dtcInput.text.clear()
+                } else {
+                    dtcFeedback.setText(
+                        if (value.isEmpty()) R.string.sim_ecu_gui_dtc_feedback_empty
+                        else R.string.sim_ecu_gui_dtc_feedback_invalid
+                    )
+                    dtcFeedback.visibility = View.VISIBLE
                 }
             }
         }
@@ -227,9 +239,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
             }
         }
         
-        val removeBtn = Button(context).apply {
-            text = getString(context, R.string.sim_ecu_gui_remove_signal)
-        }
+        val removeBtn = createTrashButton(R.string.sim_ecu_gui_remove_signal)
 
         val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -326,8 +336,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val removeBtn = Button(context)
-        removeBtn.text = getString(context, R.string.sim_ecu_gui_remove_dtc)
+        val removeBtn = createTrashButton(R.string.sim_ecu_gui_remove_dtc)
 
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -342,6 +351,23 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
         }
 
         dtcContainer.addView(row)
+    }
+
+    private fun createTrashButton(descriptionRes: Int): ImageButton = ImageButton(context).apply {
+        val background = TypedValue()
+        if (context.theme.resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless,
+                background,
+                true
+            ) && background.resourceId != 0
+        ) {
+            setBackgroundResource(background.resourceId)
+        }
+        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setImageResource(R.drawable.ic_delete)
+        imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.sol_red))
+        contentDescription = context.getString(descriptionRes)
     }
 }
 
