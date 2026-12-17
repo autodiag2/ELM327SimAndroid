@@ -390,10 +390,12 @@ open class BlockView(
     }
 
     private fun usesCommandSummaryStyle(content: BlockController): Boolean =
-        content is SendBlockController ||
-            content is VehicleCommandSendBlockController ||
-            content is ReceiveBlockController ||
-            content is VehicleCommandsReceiveBlockController
+        content !is SignalSendBlockController &&
+            content !is CustomSignalBlockController &&
+            (content is SendBlockController ||
+                content is VehicleCommandSendBlockController ||
+                content is ReceiveBlockController ||
+                content is VehicleCommandsReceiveBlockController)
 
     private fun getSummary(): List<String> {
         val content = contentModel()

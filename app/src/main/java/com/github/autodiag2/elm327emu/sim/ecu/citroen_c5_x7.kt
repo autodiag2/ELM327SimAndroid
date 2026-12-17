@@ -3,8 +3,10 @@ package com.github.autodiag2.elm327emu.sim.ecu
 import android.view.LayoutInflater
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.view.Gravity
 import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.libautodiag
@@ -23,15 +25,32 @@ class EcuCitroenC5X7View(context: Context): EcuView(context) {
         dtcsView = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_list)
 
         val dtcEntry: EditText = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_entry)
-        val addDTC: Button = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_entry_validate)
+        val addDTC: ImageButton = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_entry_validate)
+        val dtcFeedback: TextView = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_feedback)
 
         addDTC.setOnClickListener {
-            val dtc = dtcEntry.text.toString().trim()
-            if (dtc.isNotEmpty()) {
-                val label = TextView(context)
-                label.text = dtc
+            val dtc = SaeJ1979DtcValidator.normalize(dtcEntry.text)
+            if (SaeJ1979DtcValidator.isValid(dtc)) {
+                dtcFeedback.visibility = android.view.View.GONE
+                val label = TextView(context).apply {
+                    text = dtc
+                    gravity = Gravity.CENTER_VERTICAL
+                    minHeight = (48 * resources.displayMetrics.density).toInt()
+                    setPadding(
+                        (8 * resources.displayMetrics.density).toInt(),
+                        (8 * resources.displayMetrics.density).toInt(),
+                        (8 * resources.displayMetrics.density).toInt(),
+                        (8 * resources.displayMetrics.density).toInt()
+                    )
+                }
                 dtcsView.addView(label)
                 dtcEntry.text.clear()
+            } else {
+                dtcFeedback.setText(
+                    if (dtc.isEmpty()) R.string.sim_ecu_gui_dtc_feedback_empty
+                    else R.string.sim_ecu_gui_dtc_feedback_invalid
+                )
+                dtcFeedback.visibility = android.view.View.VISIBLE
             }
         }
 
@@ -53,7 +72,17 @@ class EcuCitroenC5X7View(context: Context): EcuView(context) {
         val dtcs = content.optJSONArray("dtcs") ?: JSONArray()
         for (i in 0 until dtcs.length()) {
             val label = TextView(context)
-            label.text = dtcs.optString(i)
+            label.apply {
+                text = dtcs.optString(i)
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = (48 * resources.displayMetrics.density).toInt()
+                setPadding(
+                    (8 * resources.displayMetrics.density).toInt(),
+                    (8 * resources.displayMetrics.density).toInt(),
+                    (8 * resources.displayMetrics.density).toInt(),
+                    (8 * resources.displayMetrics.density).toInt()
+                )
+            }
             dtcsView.addView(label)
         }
     }

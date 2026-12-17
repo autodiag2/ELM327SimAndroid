@@ -14,6 +14,7 @@ import android.content.res.ColorStateList
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
+import android.view.Gravity
 import android.widget.ScrollView
 import androidx.core.content.ContextCompat
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -139,8 +140,8 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
 
         findViewById<ImageButton>(R.id.dtc_entry_validate).apply {
             setOnClickListener {
-                val value = dtcInput.text.toString().trim().uppercase()
-                val isValidDtc = Regex("^[PBCU][0-3][0-9A-F]{3}$").matches(value)
+                val value = SaeJ1979DtcValidator.normalize(dtcInput.text)
+                val isValidDtc = SaeJ1979DtcValidator.isValid(value)
                 if (isValidDtc) {
                     dtcFeedback.visibility = View.GONE
                     onDtcAddByCode.invoke(value)
@@ -333,6 +334,9 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
     fun addDtcByCode(code: String) {
         val text = TextView(context).apply {
             text = code
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
