@@ -59,8 +59,6 @@ open class BlockView(
         private val portRadius = 20f
         private val rect = RectF()
         private val portPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val categoryIconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val categoryIconPath = Path()
         private val executionIndicatorRadius = 7f
         private val executionIndicatorPadding = 10f
         private val executionIndicatorFlashPeriod = 500L
@@ -83,7 +81,8 @@ open class BlockView(
     private val titleTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val summaryTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val summaryBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val ecuOverviewIcon = ContextCompat.getDrawable(context, R.drawable.ic_simulation_overview)?.mutate()
+    private var cachedBlockIconResource = 0
+    private var cachedBlockIconDrawable: android.graphics.drawable.Drawable? = null
     private val containerTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private var cachedTitleLayout: StaticLayout? = null
     private var cachedSummaryLayout: StaticLayout? = null
@@ -125,98 +124,28 @@ open class BlockView(
         }
     }
 
-    private fun drawCategoryIcon(
-        canvas: Canvas,
-        left: Float,
-        top: Float,
-        category: BlockController.Category,
-        color: Int
-    ) {
-        val scale = blockCategoryIconSize / 32f
-        val centerX = left + blockCategoryIconSize / 2f
-        val iconBottom = top + blockCategoryIconSize
-        categoryIconPaint.color = color
-        categoryIconPaint.style = Paint.Style.STROKE
-        categoryIconPaint.strokeWidth = 3.5f * scale
-        categoryIconPaint.strokeCap = Paint.Cap.ROUND
-        categoryIconPaint.strokeJoin = Paint.Join.ROUND
-        categoryIconPath.rewind()
-
-        when (category) {
-            BlockController.Category.SEND -> {
-                categoryIconPath.moveTo(centerX, top + 22f * scale)
-                categoryIconPath.lineTo(centerX, top + 7f * scale)
-                categoryIconPath.moveTo(centerX - 7f * scale, top + 14f * scale)
-                categoryIconPath.lineTo(centerX, top + 7f * scale)
-                categoryIconPath.lineTo(centerX + 7f * scale, top + 14f * scale)
-                canvas.drawPath(categoryIconPath, categoryIconPaint)
-                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 5f * scale, categoryIconPaint)
-                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 5f * scale, iconBottom - 11f * scale, categoryIconPaint)
-                canvas.drawLine(left + 27f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 11f * scale, categoryIconPaint)
-            }
-            BlockController.Category.RECEIVE -> {
-                categoryIconPath.moveTo(centerX, top + 6f * scale)
-                categoryIconPath.lineTo(centerX, top + 22f * scale)
-                categoryIconPath.moveTo(centerX - 7f * scale, top + 15f * scale)
-                categoryIconPath.lineTo(centerX, top + 22f * scale)
-                categoryIconPath.lineTo(centerX + 7f * scale, top + 15f * scale)
-                canvas.drawPath(categoryIconPath, categoryIconPaint)
-                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 5f * scale, categoryIconPaint)
-                canvas.drawLine(left + 5f * scale, iconBottom - 5f * scale, left + 5f * scale, iconBottom - 11f * scale, categoryIconPaint)
-                canvas.drawLine(left + 27f * scale, iconBottom - 5f * scale, left + 27f * scale, iconBottom - 11f * scale, categoryIconPaint)
-            }
-            BlockController.Category.MISC -> {
-                for ((index, y) in listOf(7f, 16f, 25f).withIndex()) {
-                    val lineY = top + y * scale
-                    canvas.drawLine(left + 4f * scale, lineY, left + 28f * scale, lineY, categoryIconPaint)
-                    categoryIconPaint.style = Paint.Style.FILL
-                    val knobX = left + (if (index == 1) 12f else 21f) * scale
-                    canvas.drawCircle(knobX, lineY, 3f * scale, categoryIconPaint)
-                    categoryIconPaint.style = Paint.Style.STROKE
-                }
-            }
-        }
-    }
-
     private fun drawBlockIcon(canvas: Canvas, left: Float, top: Float, block: BlockController) {
-        if (block is EcuContainerBlockController) {
-            ecuOverviewIcon?.let { icon ->
-                DrawableCompat.setTint(icon, getThemeColor(androidx.appcompat.R.attr.colorAccent))
-                icon.setBounds(
-                    left.toInt(),
-                    top.toInt(),
-                    (left + blockCategoryIconSize).toInt(),
-                    (top + blockCategoryIconSize).toInt()
-                )
-                icon.draw(canvas)
-            }
-            return
+        val iconResource = BlockIconResources.forType(block.type)
+        if (cachedBlockIconDrawable == null || cachedBlockIconResource != iconResource) {
+            cachedBlockIconResource = iconResource
+            cachedBlockIconDrawable = ContextCompat.getDrawable(context, iconResource)?.mutate()
         }
-        if (block is StartBlockController) {
-            val scale = blockCategoryIconSize / 32f
-            categoryIconPath.rewind()
-            categoryIconPath.moveTo(left + 9f * scale, top + 6f * scale)
-            categoryIconPath.lineTo(left + 26f * scale, top + 16f * scale)
-            categoryIconPath.lineTo(left + 9f * scale, top + 26f * scale)
-            categoryIconPath.close()
-            categoryIconPaint.color = getThemeColor(R.attr.colorAccentSuccess)
-            categoryIconPaint.style = Paint.Style.STROKE
-            categoryIconPaint.strokeWidth = 3.5f * scale
-            categoryIconPaint.strokeCap = Paint.Cap.ROUND
-            categoryIconPaint.strokeJoin = Paint.Join.ROUND
-            canvas.drawPath(categoryIconPath, categoryIconPaint)
-            return
+        val icon = cachedBlockIconDrawable ?: return
+        val color = when {
+            block is EcuContainerBlockController -> getThemeColor(androidx.appcompat.R.attr.colorAccent)
+            block is StartBlockController -> getThemeColor(R.attr.colorAccentSuccess)
+            block.category == BlockController.Category.SEND -> ContextCompat.getColor(context, R.color.sol_violet)
+            block.category == BlockController.Category.RECEIVE -> ContextCompat.getColor(context, R.color.sol_blue)
+            else -> getThemeColor(android.R.attr.textColorSecondary)
         }
-
-        val color = when (block.category) {
-            BlockController.Category.SEND ->
-                ContextCompat.getColor(context, R.color.sol_violet)
-            BlockController.Category.RECEIVE ->
-                ContextCompat.getColor(context, R.color.sol_blue)
-            BlockController.Category.MISC ->
-                getThemeColor(android.R.attr.textColorSecondary)
-        }
-        drawCategoryIcon(canvas, left, top, block.category, color)
+        DrawableCompat.setTint(icon, color)
+        icon.setBounds(
+            left.toInt(),
+            top.toInt(),
+            (left + blockCategoryIconSize).toInt(),
+            (top + blockCategoryIconSize).toInt()
+        )
+        icon.draw(canvas)
     }
 
     private fun iconTopAtFirstTitleLine(titleLayout: StaticLayout?, titleTop: Float): Float {

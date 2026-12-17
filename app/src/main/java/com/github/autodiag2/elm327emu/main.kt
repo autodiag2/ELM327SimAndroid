@@ -38,6 +38,7 @@ import com.github.autodiag2.elm327emu.settings.SETTING_DEFAULT_APP_EMU_AUTOSTART
 import com.github.autodiag2.elm327emu.sim.serial.CustomController
 import com.github.autodiag2.elm327emu.sim.serial.CustomView
 import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
+import com.github.autodiag2.elm327emu.sim.serial.BlockIconResources
 import com.github.autodiag2.elm327emu.log.LogController
 import com.github.autodiag2.elm327emu.log.LogEntryType
 import com.github.autodiag2.elm327emu.log.LogView
@@ -874,9 +875,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun decorateActionMenuBlockIcons(menu: android.view.Menu) {
+        (menu as? androidx.appcompat.view.menu.MenuBuilder)?.setOptionalIconsVisible(true)
+        for (index in 0 until menu.size()) {
+            val item = menu.getItem(index)
+            BlockIconResources.forAddMenuItem(item.itemId)?.let(item::setIcon)
+            item.subMenu?.let(::decorateActionMenuBlockIcons)
+        }
+    }
+
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
         menuInflater.inflate(R.menu.menu, menu)
         decorateActionMenuBackItems(menu)
+        decorateActionMenuBlockIcons(menu)
         actionOptionsMenu = menu
         return true
     }
