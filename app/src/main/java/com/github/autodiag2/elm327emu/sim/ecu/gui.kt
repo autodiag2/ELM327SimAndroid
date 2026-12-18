@@ -30,6 +30,7 @@ import com.github.autodiag2.elm327emu.sim.ecu.Ecu
 import android.util.Log
 import androidx.appcompat.widget.AppCompatImageView
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 
 fun getName(context: Context, signal: SimSignal): String {
     val key = "signal_" + signal.path.replace(".", "_")
@@ -157,6 +158,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         }
 
         val dtcInput = findViewById<EditText>(R.id.dtc_entry)
+        dtcInput.typeface = CodeTypeface.bold(context)
         val dtcFeedback = findViewById<TextView>(R.id.dtc_entry_feedback)
 
         findViewById<ImageButton>(R.id.dtc_entry_validate).apply {

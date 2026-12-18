@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.WrappingFlowLayout
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 
 /** Compact, wrapping list of editable DTCs shared by ECU configuration views. */
 class DtcChipGroup @JvmOverloads constructor(
@@ -36,15 +37,19 @@ class DtcChipGroup @JvmOverloads constructor(
         val label = TextView(context).apply {
             text = code
             textSize = 16f
+            typeface = CodeTypeface.bold(context)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), 0, 0, 0)
+            setPadding(dp(6), 0, 0, 0)
         }
         val remove = TextView(context).apply {
             text = "×"
-            textSize = 22f
+            textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(label.textColors)
             gravity = Gravity.CENTER
+            minWidth = dp(32)
+            minHeight = dp(36)
+            setPadding(dp(4), 0, dp(4), 0)
             contentDescription = context.getString(R.string.sim_ecu_gui_remove_dtc_action, code)
             isFocusable = true
             val attributes = context.obtainStyledAttributes(
@@ -61,7 +66,7 @@ class DtcChipGroup @JvmOverloads constructor(
             gravity = Gravity.CENTER_VERTICAL
             background = ContextCompat.getDrawable(context, R.drawable.sim_signal_value_badge)
             addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-            addView(remove, LayoutParams(dp(36), dp(40)))
+            addView(remove, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         }
         remove.setOnClickListener {
             chips.removeView(chip)

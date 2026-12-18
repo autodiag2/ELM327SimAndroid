@@ -9,6 +9,7 @@ import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
 import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
 
 import android.content.Context
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -123,6 +124,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
                 R.id.sim_customserial_edit_recv_pattern
             )
 
+        initial_text.typeface = CodeTypeface.regular(initial_text.context)
         initial_text.setText(text)
         fun updatePatternHint() {
             initial_text.hint = view!!.context.getString(

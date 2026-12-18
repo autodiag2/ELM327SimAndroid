@@ -32,6 +32,7 @@ import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
 import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 
 class SendBlockController(name: String = "Send", timeoutMs: Int = DEFAULT_TIMEOUT_MS, text: String = "", interpretEscapes: Boolean = true, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     TimedTextBlockController(name = name, timeoutMs = timeoutMs, text = text, interpretEscapes = interpretEscapes, view = view, parent = parent, id = id) {
@@ -76,6 +77,7 @@ internal fun editSendBlock(block: BlockController) {
                 R.id.sim_customserial_edit_send_text
             )
 
+        initial_text.typeface = CodeTypeface.regular(initial_text.context)
         initial_text.setText(
             text
         )

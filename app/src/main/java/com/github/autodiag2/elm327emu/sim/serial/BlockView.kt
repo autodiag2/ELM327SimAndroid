@@ -3,6 +3,7 @@ package com.github.autodiag2.elm327emu.sim.serial
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.serial.CustomView.Coordinates
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 
 import android.content.Context
 import android.graphics.Canvas
@@ -439,7 +440,7 @@ open class BlockView(
         summaryTextPaint.set(textPaint)
         summaryTextPaint.color = getThemeColor(android.R.attr.textColorSecondary)
         summaryTextPaint.typeface = if (usesCommandSummaryStyle(content)) {
-            android.graphics.Typeface.MONOSPACE
+            CodeTypeface.regular(context)
         } else {
             textPaint.typeface
         }
@@ -909,6 +910,9 @@ open class BlockView(
 
     private fun pathRouterLabelPaint(): TextPaint = TextPaint(textPaint).apply {
         textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
+        if (model?.contentBlock() is VehicleCommandsReceiveBlockController) {
+            typeface = CodeTypeface.regular(context)
+        }
     }
 
     private fun wrapPathRouterLabel(label: String, paint: TextPaint, maxWidth: Float): List<String> {
@@ -1055,7 +1059,7 @@ open class BlockView(
         val commandTextPaint = TextPaint(textPaint).apply {
             color = textColor
             textSize = getTextSize()
-            typeface = android.graphics.Typeface.MONOSPACE
+            typeface = CodeTypeface.regular(context)
         }
         val titleLayout = cachedTitleLayout
         val titleTop = nodeWorldPos.y + 24f

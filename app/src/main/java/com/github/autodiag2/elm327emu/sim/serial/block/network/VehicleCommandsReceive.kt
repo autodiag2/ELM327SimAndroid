@@ -11,6 +11,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
@@ -185,6 +186,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
             val commandInput = EditText(context).apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 setSingleLine(true)
+                typeface = CodeTypeface.regular(context)
                 hint = context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_command_hint)
                 setText(trigger?.command.orEmpty())
             }

@@ -11,6 +11,7 @@ import com.github.autodiag2.elm327emu.libautodiag
 import org.json.JSONArray
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 
 import android.content.Context
 
@@ -23,6 +24,7 @@ class EcuCitroenC5X7View(context: Context): EcuView(context) {
         dtcsView = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_list)
 
         val dtcEntry: EditText = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_entry)
+        dtcEntry.typeface = CodeTypeface.bold(context)
         val addDTC: ImageButton = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_entry_validate)
         val dtcFeedback: TextView = findViewById(R.id.sim_ecu_citroen_c5_x7_dtc_feedback)
 
