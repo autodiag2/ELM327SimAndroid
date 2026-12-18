@@ -18,15 +18,15 @@ For user guide check the [wiki](https://github.com/autodiag2/ELM327SimAndroid/wi
 
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/main.png"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/side.png"></td>
+    <td width="50%"><img src="./media/main.png"></td>
+    <td width="50%"><img src="./media/side.png"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/settings.png"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/log.png"></td>
+    <td width="50%"><img src="./media/settings.png"></td>
+    <td width="50%"><img src="./media/log.png"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/godot.png"></td>
+    <td width="50%"><img src="./media/godot.png"></td>
   </tr>
 </table>
 
