@@ -13,6 +13,8 @@ import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.view.Gravity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.widget.ScrollView
 import androidx.constraintlayout.widget.ConstraintLayout
 import android.text.Editable
@@ -29,6 +31,7 @@ import com.github.autodiag2.elm327emu.libautodiag.SignalReceivedHandler
 import com.github.autodiag2.elm327emu.sim.ecu.Ecu
 import android.util.Log
 import androidx.appcompat.widget.AppCompatImageView
+import androidx.core.content.ContextCompat
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
 import com.github.autodiag2.elm327emu.ui.CodeTypeface
 
@@ -60,6 +63,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
     private var embeddedOverviewMode = false
     public val dynamicSignalsContainer: LinearLayout
     private val emptySignalsMessage: View
+    private val configContent: LinearLayout
     public val dtcContainer: DtcChipGroup
     public val dtcClearedCheck: CheckBox
     public val ecuName: EditText
@@ -84,6 +88,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         settingsScroll = findViewById(R.id.sim_settings)
         dynamicSignalsContainer = findViewById(R.id.signal_container)
         emptySignalsMessage = findViewById(R.id.signal_empty_message)
+        configContent = findViewById(R.id.ecu_config_content)
         dtcContainer = findViewById(R.id.dtc_list)
         val signalSectionContent = findViewById<View>(R.id.signal_section_content)
         val signalChooser = findViewById<View>(R.id.signal_chooser)
@@ -185,6 +190,10 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
     fun setEmbeddedOverviewMode(enabled: Boolean) {
         if (embeddedOverviewMode == enabled) return
         embeddedOverviewMode = enabled
+        val inset = if (enabled) 0 else dp(8)
+        configContent.layoutParams = (configContent.layoutParams as LinearLayout.LayoutParams).apply {
+            setMargins(inset, inset, inset, inset)
+        }
         val scrollParams = settingsScroll.layoutParams as ConstraintLayout.LayoutParams
         if (enabled) {
             scrollParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -321,9 +330,15 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(4), dp(4), dp(4))
-            setBackgroundResource(R.drawable.sim_overview_control_border)
-            addView(signalIcon, LinearLayout.LayoutParams(dp(32), dp(32)).apply {
-                marginEnd = dp(8)
+            addView(signalIcon, LinearLayout.LayoutParams(dp(32), dp(32)))
+            addView(View(context).apply {
+                setBackgroundColor(ContextCompat.getColor(context, R.color.sol_base0))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT).apply {
+                marginStart = dp(8)
+                marginEnd = dp(10)
+                topMargin = dp(6)
+                bottomMargin = dp(6)
             })
             if (controls == null) {
                 addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -347,6 +362,10 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
             }
             displayedSignals.remove(signal.path)
             emptySignalsMessage.visibility = if (displayedSignals.isEmpty()) View.VISIBLE else View.GONE
+            for (index in 0 until dynamicSignalsContainer.childCount) {
+                val remainingRow = dynamicSignalsContainer.getChildAt(index) as LinearLayout
+                styleSignalRow(remainingRow, index, index == dynamicSignalsContainer.childCount - 1)
+            }
         }
 
         val columns = signalGridColumns()
@@ -361,16 +380,44 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
             dynamicSignalsContainer.addView(row, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+            ))
         }
         removeSignalRowSpacer(row)
         row.addView(block, LinearLayout.LayoutParams(
             0,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.MATCH_PARENT,
             1f
-        ).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        ))
         signalBlockRows[signal.path] = row
         updateSignalRowSpacer(row, columns, signalRowSignalCount(row))
+        val rowIndex = dynamicSignalsContainer.indexOfChild(row)
+        if (rowIndex > 0) {
+            val previousRow = dynamicSignalsContainer.getChildAt(rowIndex - 1) as LinearLayout
+            styleSignalRow(previousRow, rowIndex - 1, false)
+        }
+        styleSignalRow(row, rowIndex, true)
+    }
+
+    private fun styleSignalRow(row: LinearLayout, rowIndex: Int, lastRow: Boolean) {
+        val columns = signalGridColumns()
+        val alternate = ContextCompat.getColor(context, R.color.compat_signal_alternate)
+        for (column in 0 until row.childCount) {
+            val card = row.getChildAt(column)
+            if (card.tag == "signal-grid-spacer") continue
+            if ((rowIndex + column) % 2 == 0) {
+                card.setBackgroundColor(Color.TRANSPARENT)
+            } else if (lastRow) {
+                val radius = dp(10).toFloat()
+                val left = if (column == 0) radius else 0f
+                val right = if (column == columns - 1) radius else 0f
+                card.background = GradientDrawable().apply {
+                    setColor(alternate)
+                    cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, right, right, left, left)
+                }
+            } else {
+                card.setBackgroundColor(alternate)
+            }
+        }
     }
 
     private fun signalGridColumns(): Int =

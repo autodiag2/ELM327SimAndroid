@@ -23,122 +23,129 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:id="@+id/ecu_config_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="8dp"
-                android:background="@drawable/sim_overview_card_border"
                 android:orientation="vertical">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginTop="2dp"
-                    android:layout_marginEnd="2dp"
-                    android:layout_marginBottom="1dp"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/sim_overview_section_header"
-                    android:minHeight="60dp"
-                    android:paddingStart="16dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="10dp"
-                    android:orientation="horizontal">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_marginEnd="12dp"
-                        android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/ic_signal_wave"
-                        app:tint="?attr/colorAccent" />
-
-                    <TextView
-                        android:id="@+id/signal_section_title"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/sim_ecu_gui_signals"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/signal_section_add"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/sim_ecu_gui_add_signal_action"
-                        android:padding="12dp"
-                        app:srcCompat="@drawable/ic_signal_plus" />
-
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/signal_section_toggle"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/sim_ecu_gui_expand_signals"
-                        android:padding="12dp"
-                        app:srcCompat="@drawable/ic_signal_chevron" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/signal_section_content"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp"
-                    android:visibility="gone"
+                    android:background="@drawable/sim_overview_card_border"
                     android:orientation="vertical">
 
                     <LinearLayout
-                        android:id="@+id/signal_chooser"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginEnd="2dp"
+                        android:layout_marginBottom="1dp"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
+                        android:background="@drawable/sim_overview_section_header"
+                        android:minHeight="60dp"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp"
+                        android:orientation="horizontal">
 
-                        <Spinner
-                            android:id="@+id/signal_choice"
-                            android:padding="5dp"
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="12dp"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/ic_signal_wave"
+                            app:tint="?attr/colorAccent" />
+
+                        <TextView
+                            android:id="@+id/signal_section_title"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:layout_height="wrap_content" />
+                            android:text="@string/sim_ecu_gui_signals"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
 
                         <androidx.appcompat.widget.AppCompatImageButton
-                            android:id="@+id/signal_add"
+                            android:id="@+id/signal_section_add"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/sim_ecu_gui_add_signal_action"
                             android:padding="12dp"
-                            app:srcCompat="@drawable/ic_signal_plus"
-                            app:tint="?attr/colorAccent" />
+                            app:srcCompat="@drawable/ic_signal_plus" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/signal_section_toggle"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/sim_ecu_gui_expand_signals"
+                            android:padding="12dp"
+                            app:srcCompat="@drawable/ic_signal_chevron" />
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/signal_container"
+                        android:id="@+id/signal_section_content"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical" />
+                        android:layout_marginStart="1dp"
+                        android:layout_marginEnd="1dp"
+                        android:layout_marginBottom="1dp"
+                        android:visibility="gone"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/signal_empty_message"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:padding="8dp"
-                        android:text="@string/sim_ecu_gui_no_signals_added"
-                        android:textColor="?android:attr/textColorSecondary" />
+                        <LinearLayout
+                            android:id="@+id/signal_chooser"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="8dp"
+                            android:visibility="gone">
+
+                            <Spinner
+                                android:id="@+id/signal_choice"
+                                android:padding="5dp"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content" />
+
+                            <androidx.appcompat.widget.AppCompatImageButton
+                                android:id="@+id/signal_add"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/sim_ecu_gui_add_signal_action"
+                                android:padding="12dp"
+                                app:srcCompat="@drawable/ic_signal_plus"
+                                app:tint="?attr/colorAccent" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/signal_container"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/signal_empty_message"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:padding="8dp"
+                            android:text="@string/sim_ecu_gui_no_signals_added"
+                            android:textColor="?android:attr/textColorSecondary" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="8dp"
+                android:layout_marginTop="8dp"
                 android:orientation="vertical">
 
                 <include layout="@layout/dtc_section_title" />

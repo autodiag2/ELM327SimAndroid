@@ -3,5 +3,6 @@
     <color name="compat_text">@color/sol_base0</color>
     <color name="compat_primary">@color/sol_base02</color>
     <color name="compat_background">@color/sol_base03</color>
+    <color name="compat_signal_alternate">#103D49</color>
     <color name="compat_highlight">#33ffffff</color>
 </resources>
