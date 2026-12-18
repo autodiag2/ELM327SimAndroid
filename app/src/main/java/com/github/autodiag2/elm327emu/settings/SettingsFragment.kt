@@ -174,18 +174,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
             )
 
-        val name = findPreference<Preference>("com_bt_name")
-            ?: return
-
-        val enabled = activityMain.isPermissionsGranted()
-
-        name.isEnabled = enabled
-
-        if (enabled) {
-            getBluetoothDeviceName()?.let {
-                name.summary = it
-            }
-        }
+        refreshBluetoothPreference()
     }
 
     override fun onStart() {
@@ -796,18 +785,20 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    fun setupBluetooth() {
-        val name = findPreference<Preference>(PREF_BT_NAME)!!
+    private fun refreshBluetoothPreference() {
+        val name = findPreference<Preference>(PREF_BT_NAME) ?: return
+        val hasPermission = activityMain.isPermissionsGranted()
+        name.isEnabled = hasPermission
+        name.summary = if (hasPermission) {
+            getBluetoothDeviceName().orEmpty()
+        } else {
+            getString(R.string.settings_missing_permission)
+        }
+    }
 
-        val adapterName =
-            if (activityMain.isPermissionsGranted()) {
-                getBluetoothDeviceName() ?: name.summary?.toString().orEmpty()
-            } else {
-                getString(R.string.settings_missing_permission)
-            }
-
-        name.summary = adapterName
-        name.isEnabled = activityMain.isPermissionsGranted()
+    private fun setupBluetooth() {
+        val name = findPreference<Preference>(PREF_BT_NAME) ?: return
+        refreshBluetoothPreference()
 
         name.setOnPreferenceClickListener {
             if (!activityMain.isPermissionsGranted()) {
