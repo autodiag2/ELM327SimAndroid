@@ -47,12 +47,12 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="8dp">
 
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:contentDescription="@string/bottom_nav_stats"
-                    android:src="@drawable/ic_stats"
-                    android:tint="?attr/colorAccent" />
+                    app:srcCompat="@drawable/ic_stats"
+                    app:tint="?attr/colorAccent" />
 
                 <TextView
                     android:id="@+id/stats_title"
@@ -65,13 +65,13 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_marginStart="6dp"
                     android:contentDescription="@string/stats_session_label"
-                    android:src="@drawable/ic_stats_clock"
-                    android:tint="?attr/colorAccent" />
+                    app:srcCompat="@drawable/ic_stats_clock"
+                    app:tint="?attr/colorAccent" />
 
                 <TextView
                     android:id="@+id/stats_session"
@@ -106,12 +106,12 @@
                         android:minHeight="94dp"
                         android:orientation="vertical"
                         android:padding="8dp">
-                        <ImageView
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="@string/stats_exchanges_label"
-                            android:src="@drawable/ic_stats_exchange"
-                            android:tint="?attr/colorAccent" />
+                            app:srcCompat="@drawable/ic_stats_exchange"
+                            app:tint="?attr/colorAccent" />
                         <TextView
                             android:id="@+id/stats_exchanges"
                             android:layout_width="wrap_content"
@@ -139,12 +139,12 @@
                         android:minHeight="94dp"
                         android:orientation="vertical"
                         android:padding="8dp">
-                        <ImageView
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="@string/stats_requests_label"
-                            android:src="@drawable/ic_block_receive"
-                            android:tint="?attr/colorAccent" />
+                            app:srcCompat="@drawable/ic_block_receive"
+                            app:tint="?attr/colorAccent" />
                         <TextView
                             android:id="@+id/stats_requests"
                             android:layout_width="wrap_content"
@@ -179,12 +179,12 @@
                         android:minHeight="94dp"
                         android:orientation="vertical"
                         android:padding="8dp">
-                        <ImageView
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="@string/stats_responses_label"
-                            android:src="@drawable/ic_block_send"
-                            android:tint="?attr/colorAccent" />
+                            app:srcCompat="@drawable/ic_block_send"
+                            app:tint="?attr/colorAccent" />
                         <TextView
                             android:id="@+id/stats_responses"
                             android:layout_width="wrap_content"
@@ -212,11 +212,11 @@
                         android:minHeight="94dp"
                         android:orientation="vertical"
                         android:padding="8dp">
-                        <ImageView
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="@string/stats_rate_label"
-                            android:src="@drawable/ic_stats_gauge" />
+                            app:srcCompat="@drawable/ic_stats_gauge" />
                         <TextView
                             android:id="@+id/stats_qps"
                             android:layout_width="wrap_content"
@@ -267,12 +267,12 @@
                 android:paddingTop="7dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="7dp">
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:contentDescription="@string/stats_top_requests"
-                    android:src="@drawable/ic_stats_award"
-                    android:tint="?attr/colorAccent" />
+                    app:srcCompat="@drawable/ic_stats_award"
+                    app:tint="?attr/colorAccent" />
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -336,12 +336,12 @@
                 android:paddingTop="7dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="7dp">
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:contentDescription="@string/stats_entropy"
-                    android:src="@drawable/ic_stats_wave"
-                    android:tint="?attr/colorAccent" />
+                    app:srcCompat="@drawable/ic_stats_wave"
+                    app:tint="?attr/colorAccent" />
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -351,7 +351,7 @@
                     android:textColor="?android:attr/textColorPrimary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/stats_entropy_info"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
@@ -360,8 +360,8 @@
                     android:contentDescription="@string/stats_entropy_info_action"
                     android:focusable="true"
                     android:padding="10dp"
-                    android:src="@drawable/ic_info"
-                    android:tint="?attr/colorAccent" />
+                    app:srcCompat="@drawable/ic_info"
+                    app:tint="?attr/colorAccent" />
             </LinearLayout>
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -438,12 +438,12 @@
                 android:paddingTop="7dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="7dp">
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:contentDescription="@string/stats_journal_title"
-                    android:src="@drawable/ic_journal"
-                    android:tint="?attr/colorAccent" />
+                    app:srcCompat="@drawable/ic_journal"
+                    app:tint="?attr/colorAccent" />
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

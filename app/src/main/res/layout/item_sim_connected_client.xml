@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
@@ -13,13 +14,13 @@
         android:layout_height="58dp"
         android:background="@drawable/sim_connected_client_icon_background">
 
-        <ImageView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/sim_connected_client_icon"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:tint="@color/sol_base3" />
+            app:tint="@color/sol_base3" />
     </FrameLayout>
 
     <LinearLayout
@@ -54,7 +55,7 @@
             android:layout_marginTop="5dp"
             android:background="@drawable/sim_connected_client_identifier_background"
             android:ellipsize="middle"
-            android:maxLines="1"
+            android:singleLine="true"
             android:paddingStart="10dp"
             android:paddingTop="4dp"
             android:paddingEnd="10dp"

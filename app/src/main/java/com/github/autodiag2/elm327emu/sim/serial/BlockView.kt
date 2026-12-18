@@ -634,7 +634,7 @@ open class BlockView(
             val inactiveBounds = RectF(rect).apply {
                 inset(-portRadius, -portRadius)
             }
-            canvas.saveLayerAlpha(inactiveBounds, 88)
+            canvas.saveLayerAlpha(inactiveBounds, 88, Canvas.ALL_SAVE_FLAG)
         } else {
             -1
         }

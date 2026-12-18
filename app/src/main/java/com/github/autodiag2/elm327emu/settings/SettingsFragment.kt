@@ -24,10 +24,13 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.ImageView
 import com.github.autodiag2.elm327emu.com.LocalHotspotManager
-import com.github.autodiag2.elm327emu.com.BLEBridge
 import com.github.autodiag2.elm327emu.com.Bridge
-import com.github.autodiag2.elm327emu.com.ble.Elm327Service
-import com.github.autodiag2.elm327emu.com.ble.TpmsService
+import com.github.autodiag2.elm327emu.com.ble.BLE_SCAN_RESPONSE_MAX_BYTES
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_BLE_SERVICE_UUID
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_BLE_RX_UUID
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_BLE_TX_UUID
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_TPMS_ENABLED
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_TPMS_MANUFACTURER
 import com.github.autodiag2.elm327emu.com.tpms.TpmsManufacturerEncoders
 import com.github.autodiag2.elm327emu.com.tpms.TpmsSensorConfiguration
 import com.github.autodiag2.elm327emu.settings.generateQrBitmap
@@ -220,6 +223,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setupWifi()
         setupBtClassic()
         setupAbout()
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
+            listOf(
+                "com_ble_elm_enabled", "ble_profile", "ble_custom",
+                "com_ble_tpms_enabled", "com_ble_tpms_type",
+                "com_ble_tpms_tesla_position", "settings_tpms_sensor_configure"
+            ).forEach { key -> findPreference<Preference>(key)?.isEnabled = false }
+            findPreference<Preference>("com_ble_elm_enabled")?.summary =
+                getString(R.string.settings_ble_requires_lollipop)
+        }
     }
 
     private fun showPairedBluetoothDevices() {
@@ -714,7 +727,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         for (key in bridgePreferences) {
             val preference = findPreference<SwitchPreferenceCompat>(key) ?: continue
             if ( key == "com_ble_elm_enabled" ) {
-                preference.isChecked = prefs.getBoolean(key, BLEBridge.DEFAULT_ENABLED)
+                preference.isChecked = prefs.getBoolean(key, Bridge.DEFAULT_ENABLED)
             } else {
                 preference.isChecked = prefs.getBoolean(key, Bridge.DEFAULT_ENABLED)
             }
@@ -928,10 +941,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 .size
 
             editText.error =
-                if (nameSize > BLEBridge.getScanResponseAvailableSpace) {
+                if (nameSize > BLE_SCAN_RESPONSE_MAX_BYTES) {
                     getString(
                         R.string.settings_bluetooth_le_name_too_large_warning,
-                        BLEBridge.getScanResponseAvailableSpace
+                        BLE_SCAN_RESPONSE_MAX_BYTES
                     )
                 } else {
                     null
@@ -1003,14 +1016,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val teslaPosition = findPreference<ListPreference>("com_ble_tpms_tesla_position")!!
         val tpmsEnabled = findPreference<SwitchPreferenceCompat>("com_ble_tpms_enabled")!!
         if (!prefs.contains(TpmsManufacturerEncoders.PREF_ENABLED)) {
-            tpmsEnabled.isChecked = TpmsService.DEFAULT_ENABLED
+            tpmsEnabled.isChecked = DEFAULT_TPMS_ENABLED
         }
         if (!prefs.contains(TpmsManufacturerEncoders.PREF_TYPE)) {
-            profile.value = TpmsService.DEFAULT_MANUFACTURER
+            profile.value = DEFAULT_TPMS_MANUFACTURER
         }
         configure.setOnPreferenceClickListener {
             TpmsSensorConfigurationDialog(context!!, prefs, {
-                activityMain.service?.bridgeOrchestrator?.bleBridge?.updateTpmsSensorConfiguration()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    activityMain.service?.bridgeOrchestrator?.bleBridge?.updateTpmsSensorConfiguration()
+                }
             }).show()
             true
         }
@@ -1102,9 +1117,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun updateBleCustomSummary() {
         val custom = findPreference<Preference>("ble_custom")!!
 
-        val service = prefs.getString(PREF_BLE_SERVICE, Elm327Service.DEFAULT_UUID_SERVICE) ?: Elm327Service.DEFAULT_UUID_SERVICE
-        val tx = prefs.getString(PREF_BLE_TX, Elm327Service.DEFAULT_UUID_TX) ?: Elm327Service.DEFAULT_UUID_TX
-        val rx = prefs.getString(PREF_BLE_RX, Elm327Service.DEFAULT_UUID_RX) ?: Elm327Service.DEFAULT_UUID_RX
+        val service = prefs.getString(PREF_BLE_SERVICE, DEFAULT_BLE_SERVICE_UUID) ?: DEFAULT_BLE_SERVICE_UUID
+        val tx = prefs.getString(PREF_BLE_TX, DEFAULT_BLE_TX_UUID) ?: DEFAULT_BLE_TX_UUID
+        val rx = prefs.getString(PREF_BLE_RX, DEFAULT_BLE_RX_UUID) ?: DEFAULT_BLE_RX_UUID
 
         custom.summary = listOf(
             service,
@@ -1126,15 +1141,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val rx = container.findViewById<EditText>(R.id.ble_rx)
 
         service.setText(
-            prefs.getString(PREF_BLE_SERVICE, Elm327Service.DEFAULT_UUID_SERVICE)
+            prefs.getString(PREF_BLE_SERVICE, DEFAULT_BLE_SERVICE_UUID)
         )
 
         tx.setText(
-            prefs.getString(PREF_BLE_TX, Elm327Service.DEFAULT_UUID_TX)
+            prefs.getString(PREF_BLE_TX, DEFAULT_BLE_TX_UUID)
         )
 
         rx.setText(
-            prefs.getString(PREF_BLE_RX, Elm327Service.DEFAULT_UUID_RX)
+            prefs.getString(PREF_BLE_RX, DEFAULT_BLE_RX_UUID)
         )
 
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
@@ -1181,6 +1196,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val hotspot = findPreference<Preference>("wifi_hotspot")!!
         val qr = findPreference<WifiQrCodePreference>("wifi_qrcode")!!
         val ip_addr = findPreference<Preference>("wifi_ip_addr")!!
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            hotspot.isEnabled = false
+            hotspot.summary = getString(R.string.log_wifi_error_not_supported)
+        }
 
         hotspot.setOnPreferenceClickListener {
             if (hotspotManager == null) {

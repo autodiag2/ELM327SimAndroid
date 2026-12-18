@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <ImageButton
+    <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/custom_serial_script_toggle"
         android:layout_width="52dp"
         android:layout_height="52dp"
@@ -20,10 +20,10 @@
         android:contentDescription="@string/sim_custom_serial_script_start"
         android:elevation="1dp"
         android:padding="14dp"
-        android:src="@drawable/ic_play"
+        app:srcCompat="@drawable/ic_play"
         app:tint="?attr/colorAccent" />
 
-    <ImageButton
+    <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/custom_serial_managed_overlay_toggle"
         android:layout_width="52dp"
         android:layout_height="52dp"
@@ -34,7 +34,7 @@
         android:contentDescription="@string/sim_custom_serial_overlay_enabled"
         android:elevation="10dp"
         android:padding="14dp"
-        android:src="@drawable/ic_managed_responses"
+        app:srcCompat="@drawable/ic_managed_responses"
         app:tint="?attr/colorAccent" />
 
     <LinearLayout
@@ -104,7 +104,7 @@
 
             </LinearLayout>
 
-            <ImageButton
+            <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/custom_serial_replay_start"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -112,7 +112,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/custom_serial_replay_start"
                 android:padding="12dp"
-                android:src="@drawable/ic_play" />
+                app:srcCompat="@drawable/ic_play" />
 
         </LinearLayout>
 

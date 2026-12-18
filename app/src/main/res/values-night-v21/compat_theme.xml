@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Solarized.EditText.Dark" parent="Solarized.EditText.Dark.Base">
+        <item name="android:backgroundTint">@color/sol_base01</item>
+    </style>
+    <style name="Solarized.Button.Dark" parent="Solarized.Button.Dark.Base">
+        <item name="android:backgroundTint">@color/sol_blue</item>
+    </style>
+</resources>

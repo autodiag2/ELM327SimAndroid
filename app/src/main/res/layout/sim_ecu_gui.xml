@@ -48,14 +48,14 @@
                             android:layout_weight="1"
                             android:layout_height="wrap_content" />
 
-                        <ImageButton
+                        <androidx.appcompat.widget.AppCompatImageButton
                             android:id="@+id/signal_add"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:background="@drawable/sim_overview_icon_button"
                             android:contentDescription="@string/sim_ecu_gui_add_signal_action"
                             android:padding="12dp"
-                            android:src="@drawable/ic_add"
+                            app:srcCompat="@drawable/ic_add"
                             app:tint="?attr/colorAccent" />
                     </LinearLayout>
 
@@ -103,14 +103,14 @@
                         android:autofillHints=""
                         android:hint="@string/sim_ecu_gui_dtc_entry" />
 
-                    <ImageButton
+                    <androidx.appcompat.widget.AppCompatImageButton
                         android:id="@+id/dtc_entry_validate"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:background="@drawable/sim_overview_icon_button"
                         android:contentDescription="@string/sim_ecu_gui_add_dtc_action"
                         android:padding="12dp"
-                        android:src="@drawable/ic_add"
+                        app:srcCompat="@drawable/ic_add"
                         app:tint="?attr/colorAccent" />
 
                 </LinearLayout>

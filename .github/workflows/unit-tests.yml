@@ -16,6 +16,11 @@ on:
         required: false
         type: boolean
         default: true
+      compat:
+        description: Run unit tests for the compat variant
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -41,15 +46,16 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install fixed NDK (side-by-side)
-        run: sdkmanager --install "ndk;29.0.14206865"
+        run: sdkmanager --install "ndk;29.0.14206865" "ndk;25.2.9519653"
 
       - name: Validate selected variants
         if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           RUN_FULL: ${{ inputs.full }}
           RUN_LITE: ${{ inputs.lite }}
+          RUN_COMPAT: ${{ inputs.compat }}
         run: |
-          if [[ "$RUN_FULL" != "true" && "$RUN_LITE" != "true" ]]; then
+          if [[ "$RUN_FULL" != "true" && "$RUN_LITE" != "true" && "$RUN_COMPAT" != "true" ]]; then
             echo "::error::Select at least one test variant."
             exit 1
           fi
@@ -64,3 +70,7 @@ jobs:
       - name: Run lite variant unit tests
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.lite }}
         run: ./gradlew :app:testLiteDebugUnitTest -Pandroid.ndkVersion=29.0.14206865
+
+      - name: Run compat variant unit tests
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.compat }}
+        run: ./gradlew :app:testCompatDebugUnitTest

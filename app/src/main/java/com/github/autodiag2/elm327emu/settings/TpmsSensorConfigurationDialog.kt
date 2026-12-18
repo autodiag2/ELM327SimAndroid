@@ -157,7 +157,7 @@ private class TpmsSensorCarView(
     init {
         val attributes = context.theme.obtainStyledAttributes(
             intArrayOf(
-                android.R.attr.colorAccent,
+                androidx.appcompat.R.attr.colorAccent,
                 android.R.attr.textColorPrimary,
                 android.R.attr.textColorSecondary,
                 android.R.attr.colorBackground

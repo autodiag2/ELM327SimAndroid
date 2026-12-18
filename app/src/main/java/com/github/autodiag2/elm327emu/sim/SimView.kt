@@ -14,7 +14,9 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.GridLayout
+import androidx.core.view.ViewCompat
+import androidx.core.widget.ImageViewCompat
+import androidx.appcompat.widget.AppCompatToggleButton
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -206,7 +208,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 0xff009688.toInt()
             )
             attributes.recycle()
-            backgroundTintList = ColorStateList(
+            ViewCompat.setBackgroundTintList(this, ColorStateList(
                 arrayOf(
                     intArrayOf(android.R.attr.state_checked),
                     intArrayOf()
@@ -215,7 +217,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                     colorSuccess,
                     colorInProgress
                 )
-            )
+            ))
 
             isChecked = libautodiag.getIgnitionStateAs() == IgnitionState.ON
             contentDescription = getString(
@@ -326,12 +328,12 @@ class SimView(private val context: Context): FrameLayout(context) {
                 if (managedResponsesEditMode) R.string.sim_managed_responses_finish_editing
                 else R.string.sim_managed_responses_edit_mode
             )
-            imageTintList = ColorStateList.valueOf(
+            ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(
                 ContextCompat.getColor(
                     context,
                     if (managedResponsesEditMode) R.color.sol_base3 else R.color.sol_blue
                 )
-            )
+            ))
         }
         findViewById<ImageButton>(R.id.managed_responses_view_mode).visibility =
             if (managedResponsesEditMode || managedResponseEcus.isEmpty()) View.GONE else View.VISIBLE
@@ -374,12 +376,12 @@ class SimView(private val context: Context): FrameLayout(context) {
                 if (customSerialScriptEditMode) R.string.sim_custom_serial_script_finish_editing
                 else R.string.sim_custom_serial_script_edit_mode
             )
-            imageTintList = ColorStateList.valueOf(
+            ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(
                 ContextCompat.getColor(
                     context,
                     if (customSerialScriptEditMode) R.color.sol_base3 else R.color.sol_blue
                 )
-            )
+            ))
         }
     }
 
@@ -573,17 +575,22 @@ class SimView(private val context: Context): FrameLayout(context) {
             screenWidthDp >= 320 -> 2
             else -> 1
         }
-        val grid = GridLayout(context).apply {
-            columnCount = columns
-            rowCount = (targets.size + columns - 1) / columns
-            useDefaultMargins = false
+        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val rows = List((targets.size + columns - 1) / columns) {
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                weightSum = columns.toFloat()
+                grid.addView(this, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+            }
         }
 
         targets.forEachIndexed { index, target ->
             val label = router.view?.getPathRouterButtonLabel(index)
                 ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
             var acceptedState = target.id !in router.disabledPathTargets
-            val button = ToggleButton(context).apply {
+            val button = AppCompatToggleButton(context).apply {
                 textOn = label
                 textOff = label
                 isSingleLine = false
@@ -612,15 +619,10 @@ class SimView(private val context: Context): FrameLayout(context) {
             }
             button.setOnCheckedChangeListener(listener)
 
-            val params = GridLayout.LayoutParams(
-                GridLayout.spec(index / columns),
-                GridLayout.spec(index % columns, 1, 1f)
-            ).apply {
-                width = 0
-                height = LinearLayout.LayoutParams.WRAP_CONTENT
+            val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 setMargins(dp(4), dp(4), dp(4), dp(4))
             }
-            grid.addView(button, params)
+            rows[index / columns].addView(button, params)
         }
         content.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -652,7 +654,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         } else {
             resolveThemeColor(com.google.android.material.R.attr.colorOnPrimary, R.color.sol_base00)
         }
-        button.backgroundTintList = ColorStateList.valueOf(backgroundColor)
+        ViewCompat.setBackgroundTintList(button, ColorStateList.valueOf(backgroundColor))
         button.setTextColor(ColorStateList.valueOf(foregroundColor))
     }
 

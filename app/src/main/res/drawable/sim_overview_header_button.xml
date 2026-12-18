@@ -1,19 +1,11 @@
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="?attr/colorControlHighlight">
-    <item>
-        <selector>
-            <item android:state_selected="true">
-                <shape android:shape="rectangle">
-                    <solid android:color="?attr/colorAccent" />
-                    <corners android:radius="8dp" />
-                </shape>
-            </item>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@android:color/transparent" />
-                    <corners android:radius="8dp" />
-                </shape>
-            </item>
-        </selector>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape><solid android:color="@color/sol_blue" /><corners android:radius="8dp" /></shape>
     </item>
-</ripple>
+    <item android:state_pressed="true">
+        <shape><solid android:color="@color/compat_highlight" /><corners android:radius="8dp" /></shape>
+    </item>
+    <item>
+        <shape><solid android:color="@android:color/transparent" /><corners android:radius="8dp" /></shape>
+    </item>
+</selector>

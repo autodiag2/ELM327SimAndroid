@@ -28,12 +28,12 @@
             android:paddingEnd="6dp"
             android:paddingBottom="6dp">
 
-            <ImageView
+            <androidx.appcompat.widget.AppCompatImageView
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_clients"
-                android:tint="@color/sol_blue" />
+                app:srcCompat="@drawable/ic_clients"
+                app:tint="@color/sol_blue" />
 
             <TextView
                 android:id="@+id/sim_connected_clients_title"
@@ -46,15 +46,15 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
-            <ImageButton
+            <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/sim_connected_clients_close_icon"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/sim_connected_clients_close"
                 android:padding="12dp"
-                android:src="@drawable/ic_close"
-                android:tint="@color/sol_blue" />
+                app:srcCompat="@drawable/ic_close"
+                app:tint="@color/sol_blue" />
         </LinearLayout>
 
         <ScrollView
@@ -93,12 +93,12 @@
             android:padding="12dp"
             android:visibility="gone">
 
-            <ImageView
+            <androidx.appcompat.widget.AppCompatImageView
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_info"
-                android:tint="@color/sol_blue" />
+                app:srcCompat="@drawable/ic_info"
+                app:tint="@color/sol_blue" />
 
             <TextView
                 android:id="@+id/sim_connected_clients_warning"

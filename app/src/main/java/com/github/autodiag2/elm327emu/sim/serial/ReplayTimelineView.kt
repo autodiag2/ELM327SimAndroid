@@ -94,7 +94,7 @@ class ReplayTimelineView @JvmOverloads constructor(
                 R.attr.colorAccentInProgress,
                 R.attr.colorAccentSuccess,
                 android.R.attr.textColor,
-                android.R.attr.colorAccent
+                androidx.appcompat.R.attr.colorAccent
             )
         )
 

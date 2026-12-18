@@ -2,7 +2,7 @@
     <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/sol_blue_dark" />
-            <stroke android:width="1.5dp" android:color="?attr/colorAccent" />
+            <stroke android:width="1.5dp" android:color="@color/sol_blue" />
             <corners android:radius="6dp" />
         </shape>
     </item>

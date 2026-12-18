@@ -1,10 +1,10 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <solid android:color="?android:attr/colorBackground"/>
+    <solid android:color="@color/compat_background"/>
 
     <stroke
         android:width="1dp"
-        android:color="?attr/colorAccent"/>
+        android:color="@color/sol_blue"/>
 
     <corners android:radius="8dp"/>
 

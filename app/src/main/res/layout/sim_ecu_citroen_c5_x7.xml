@@ -74,14 +74,14 @@
                     android:autofillHints=""
                     android:hint="@string/sim_ecu_citroen_c5_x7_dtc_entry" />
 
-                <ImageButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/sim_ecu_citroen_c5_x7_dtc_entry_validate"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:background="@drawable/sim_overview_icon_button"
                     android:contentDescription="@string/sim_ecu_gui_add_dtc_action"
                     android:padding="12dp"
-                    android:src="@drawable/ic_add"
+                    app:srcCompat="@drawable/ic_add"
                     app:tint="?attr/colorAccent" />
 
             </LinearLayout>

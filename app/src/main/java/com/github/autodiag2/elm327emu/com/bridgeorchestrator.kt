@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 import android.util.Log
 import com.github.autodiag2.elm327emu.BuildConfig
@@ -26,7 +27,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.github.autodiag2.elm327emu.sim.EmuManaged
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
-import com.github.autodiag2.elm327emu.com.ble.TpmsService
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_TPMS_ENABLED
 /**
  * Driven by the need of hotpluging and unplugging interfaces, this class orchestrates the bridges and the emulator.
  */
@@ -39,7 +40,10 @@ class BridgeOrchestrator(
     private val emuManaged = EmuManaged()
     private var emu: EmuInterface = emuManaged
     protected val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    public val bleBridge = BLEBridge(emuProvider = this, scope = scope, service = service, listener = this)
+    // BLE peripheral advertising and GATT servers require Android 5.0.
+    public val bleBridge: BLEBridge? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+        BLEBridge(emuProvider = this, scope = scope, service = service, listener = this)
+    } else null
     private var bleBridgeJob: Job? = null
     public val ntBridge = NetworkBridge(emuProvider = this, scope = scope, service = service, basePort = basePort, listener = this)
     private var ntBridgeJob: Job? = null
@@ -129,9 +133,10 @@ class BridgeOrchestrator(
         }
     }
     fun setupBleBridge() {
+        val bridge = bleBridge ?: return
         scope.launch {
             bleSetupMutex.withLock {
-                setupBridge("com_ble_elm_enabled", bleBridge)
+                setupBridge("com_ble_elm_enabled", bridge)
             }
         }
     }
@@ -141,10 +146,10 @@ class BridgeOrchestrator(
         }
     }
     suspend fun setupBridge(pref: String, bridge: Bridge) {
-        val elmServiceEnabled = prefs.getBoolean("com_ble_elm_enabled", BLEBridge.DEFAULT_ENABLED)
-        val tpmsServiceEnabled = prefs.getBoolean("com_ble_tpms_enabled", TpmsService.DEFAULT_ENABLED)
+        val elmServiceEnabled = prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED)
+        val tpmsServiceEnabled = prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED)
         val enabled: Boolean
-        if ( bridge is BLEBridge ) {
+        if (bridge === bleBridge) {
             enabled = elmServiceEnabled || tpmsServiceEnabled
         } else {
             enabled = prefs.getBoolean(pref, Bridge.DEFAULT_ENABLED)
@@ -163,13 +168,13 @@ class BridgeOrchestrator(
             }
         }
         if (enabled) {
-            if (job != null || bridge is BLEBridge) {
+            if (job != null || bridge === bleBridge) {
                 stopBridge(bridge)
                 setJob(null)
             }
             bridge.start()
 
-            if ( bridge is BLEBridge ) {
+            if (bridge === bleBridge) {
                 if ( tpmsServiceEnabled && ! elmServiceEnabled ) {
                     setJob(null)
                     return
@@ -188,7 +193,7 @@ class BridgeOrchestrator(
                     )
 
                     if (
-                        (bridge is BLEBridge || bridge is BluetoothBridge) &&
+                        (bridge === bleBridge || bridge is BluetoothBridge) &&
                         !service.btAdapter.isEnabled
                     ) {
                         logDebug("bluetooth not enabled, abort launch")
@@ -239,7 +244,7 @@ class BridgeOrchestrator(
         bridge.stop()
     }
     fun stopBridges() {
-        stopBridge(bleBridge)
+        bleBridge?.let(::stopBridge)
         stopBridge(ntBridge)
         stopBridge(btBridge)
     }

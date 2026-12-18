@@ -42,7 +42,7 @@ class CustomViewContainer(context: Context) : FrameLayout(context) {
 
     init {
         LayoutInflater.from(context).inflate(
-            R.xml.sim_custom_serial_screen,
+            R.layout.sim_custom_serial_screen,
             this,
             true
         )

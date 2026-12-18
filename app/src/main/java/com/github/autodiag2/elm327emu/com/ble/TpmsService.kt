@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.LOLLIPOP)
 data class TpmsSensorAdvertisement(
     val position: String,
     val frame: TpmsSensorFrame,
@@ -65,6 +66,7 @@ data class TpmsSensorAdvertisement(
     }
 }
 
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.LOLLIPOP)
 class TpmsService(
     service: EmulatorForegroundService,
     scope: CoroutineScope,
@@ -72,8 +74,8 @@ class TpmsService(
 ) : BleService(service, scope) {
 
     companion object {
-        const val DEFAULT_MANUFACTURER = "jk_tyre_treel"
-        const val DEFAULT_ENABLED = false
+        const val DEFAULT_MANUFACTURER = DEFAULT_TPMS_MANUFACTURER
+        const val DEFAULT_ENABLED = DEFAULT_TPMS_ENABLED
         const val DEFAULT_ADVERTISEMENT_INTERVAL_MS = 1000L
     }
 

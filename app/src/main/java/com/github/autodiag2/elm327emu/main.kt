@@ -22,12 +22,11 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
-import com.github.autodiag2.elm327emu.com.BLEBridge
 import com.github.autodiag2.elm327emu.com.BluetoothBridge
 import com.github.autodiag2.elm327emu.com.Bridge
 import com.github.autodiag2.elm327emu.com.NetworkBridge
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
-import com.github.autodiag2.elm327emu.com.ble.TpmsService
+import com.github.autodiag2.elm327emu.com.ble.DEFAULT_TPMS_ENABLED
 import com.github.autodiag2.elm327emu.sim.SimSummary
 import com.github.autodiag2.elm327emu.sim.Sim
 import com.github.autodiag2.elm327emu.sim.SimList
@@ -413,10 +412,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateToolbarTitle() {
         val elm327Enabled =
-            prefs.getBoolean("com_ble_elm_enabled", BLEBridge.DEFAULT_ENABLED) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
+                prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED)) ||
                 prefs.getBoolean("com_bt_enabled", Bridge.DEFAULT_ENABLED) ||
                 prefs.getBoolean("com_nt_enabled", Bridge.DEFAULT_ENABLED)
-        val tpmsEnabled = prefs.getBoolean("com_ble_tpms_enabled", TpmsService.DEFAULT_ENABLED)
+        val tpmsEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
+            prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED)
         toolbar.title = getString(R.string.app_title_emulator)
         toolbar.subtitle = when {
             elm327Enabled && tpmsEnabled -> getString(R.string.app_title_service_elm327_tpms)

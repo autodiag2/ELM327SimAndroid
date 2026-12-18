@@ -1,0 +1,7 @@
+<resources>
+    <color name="compat_control_normal">@color/sol_base00</color>
+    <color name="compat_text">@color/sol_base00</color>
+    <color name="compat_primary">@color/sol_base2</color>
+    <color name="compat_background">@color/sol_base3</color>
+    <color name="compat_highlight">#33000000</color>
+</resources>

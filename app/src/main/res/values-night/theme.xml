@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Solarized" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.Solarized.Base" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/sol_base02</item>
         <item name="colorPrimaryDark">@color/sol_base03</item>
         <item name="colorAccent">@color/sol_blue</item>
@@ -11,8 +11,6 @@
         <item name="colorAccentInProgress">@color/sol_yellow</item>
         <item name="colorAccentFailed">@color/sol_red</item>
 
-        <item name="android:statusBarColor">?attr/colorPrimary</item>
-        <item name="android:windowLightStatusBar">false</item>
 
         <item name="android:windowBackground">@color/sol_base03</item>
         <item name="android:colorBackground">@color/sol_base03</item>
@@ -92,18 +90,16 @@
         <item name="android:textColor">@color/sol_base0</item>
     </style>
 
-    <style name="Solarized.EditText.Dark"
+    <style name="Solarized.EditText.Dark.Base"
         parent="Widget.AppCompat.EditText">
         <item name="backgroundTint">@color/sol_base01</item>
         <item name="android:textColor">@color/sol_base0</item>
         <item name="android:textColorHint">@color/sol_base01</item>
-        <item name="android:backgroundTint">@color/sol_base01</item>
     </style>
 
-    <style name="Solarized.Button.Dark"
+    <style name="Solarized.Button.Dark.Base"
         parent="Widget.AppCompat.Button">
         <item name="android:textColor">@color/sol_base3</item>
-        <item name="android:backgroundTint">@color/sol_blue</item>
     </style>
 
     <style name="Solarized.CheckBox.Dark"
@@ -111,5 +107,8 @@
         <item name="android:textColor">@color/sol_base0</item>
         <item name="buttonTint">@color/sol_cyan</item>
     </style>
+
+    <style name="Solarized.EditText.Dark" parent="Solarized.EditText.Dark.Base" />
+    <style name="Solarized.Button.Dark" parent="Solarized.Button.Dark.Base" />
 
 </resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Solarized" parent="Theme.Solarized.Base">
+        <item name="android:statusBarColor">?attr/colorPrimary</item>
+    </style>
+    <style name="Solarized.EditText.Light" parent="Solarized.EditText.Light.Base">
+        <item name="android:backgroundTint">@color/sol_base1</item>
+    </style>
+    <style name="Solarized.Button.Light" parent="Solarized.Button.Light.Base">
+        <item name="android:backgroundTint">@color/sol_blue</item>
+    </style>
+</resources>

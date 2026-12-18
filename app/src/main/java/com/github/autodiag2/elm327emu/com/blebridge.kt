@@ -35,6 +35,7 @@ private data class PendingRequest(
     val value: ByteArray
 )
 
+@RequiresApi(Build.VERSION_CODES.LOLLIPOP)
 class BLEBridge(
     emuProvider: EmuInterface.Provider,
     scope: CoroutineScope,
@@ -101,7 +102,7 @@ class BLEBridge(
                 )
             }
         }
-        val getScanResponseAvailableSpace: Int = 29
+        val getScanResponseAvailableSpace: Int = com.github.autodiag2.elm327emu.com.ble.BLE_SCAN_RESPONSE_MAX_BYTES
         const val DEFAULT_ENABLED = Bridge.DEFAULT_ENABLED
     }
     data class NotificationPacket(

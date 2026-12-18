@@ -8,15 +8,18 @@ import android.content.Context
 import java.util.UUID
 import android.bluetooth.*
 import android.bluetooth.le.*
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.R
 import kotlinx.coroutines.*
 
+@RequiresApi(Build.VERSION_CODES.LOLLIPOP)
 class Elm327Service(service: EmulatorForegroundService, scope: CoroutineScope): BleService(service, scope) {
     companion object {
-        const val DEFAULT_UUID_SERVICE =    "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
-        const val DEFAULT_UUID_RX =         "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
-        const val DEFAULT_UUID_TX =         "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
+        const val DEFAULT_UUID_SERVICE = DEFAULT_BLE_SERVICE_UUID
+        const val DEFAULT_UUID_RX = DEFAULT_BLE_RX_UUID
+        const val DEFAULT_UUID_TX = DEFAULT_BLE_TX_UUID
         const val CCCD_UUID       =         "00002902-0000-1000-8000-00805f9b34fb"
         fun logDebug(message: String) {
             if (BuildConfig.DEBUG) {

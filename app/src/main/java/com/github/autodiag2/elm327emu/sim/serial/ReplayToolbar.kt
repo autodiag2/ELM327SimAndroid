@@ -381,7 +381,7 @@ class ReplayToolbar(
     ) {
         if (BuildConfig.DEBUG) {
             Log.d(
-                "sim.serial.ReplayToolbar",
+                "serial.ReplayToolbar",
                 message
             )
         }

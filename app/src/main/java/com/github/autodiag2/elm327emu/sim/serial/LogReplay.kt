@@ -53,7 +53,7 @@ class LogReplayController(
     ) {
         if (BuildConfig.DEBUG) {
             Log.d(
-                "sim.serial.LogReplayController",
+                "serial.LogReplay",
                 message
             )
         }

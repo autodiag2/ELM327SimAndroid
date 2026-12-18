@@ -28,7 +28,7 @@ jobs:
 
       - name: Install fixed NDK (side-by-side)
         run: |
-          sdkmanager --install "ndk;29.0.14206865"
+          sdkmanager --install "ndk;29.0.14206865" "ndk;25.2.9519653"
 
       - name: Submodule update
         run: git submodule update --init --recursive || true
@@ -36,8 +36,8 @@ jobs:
       - name: Build debug APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug \
-            -Pandroid.ndkVersion=29.0.14206865
+          ./gradlew :app:assembleFullDebug :app:assembleLiteDebug
+          ./gradlew :app:assembleCompatDebug
 
       - name: Rename APKs
         run: |
@@ -49,23 +49,27 @@ jobs:
 
           FULL_APK=$(find app/build/outputs/apk/full/debug -name "*.apk" | head -n1)
           LITE_APK=$(find app/build/outputs/apk/lite/debug -name "*.apk" | head -n1)
+          COMPAT_APK=$(find app/build/outputs/apk/compat/debug -name "*.apk" | head -n1)
 
-          if [ -z "$FULL_APK" ] || [ -z "$LITE_APK" ]; then
+          if [ -z "$FULL_APK" ] || [ -z "$LITE_APK" ] || [ -z "$COMPAT_APK" ]; then
             echo "Debug APK(s) not found"
             exit 1
           fi
 
           FULL_OUT="$(dirname "$FULL_APK")/${NS}-full-dev.apk"
           LITE_OUT="$(dirname "$LITE_APK")/${NS}-lite-dev.apk"
+          COMPAT_OUT="$(dirname "$COMPAT_APK")/${NS}-compat-dev.apk"
           DEFAULT_OUT="$(dirname "$LITE_APK")/${NS}-dev.apk"
 
           mv "$FULL_APK" "$FULL_OUT"
           mv "$LITE_APK" "$LITE_OUT"
+          mv "$COMPAT_APK" "$COMPAT_OUT"
           cp "$LITE_OUT" "$DEFAULT_OUT"
 
           {
             echo "FULL_APK=$FULL_OUT"
             echo "LITE_APK=$LITE_OUT"
+            echo "COMPAT_APK=$COMPAT_OUT"
             echo "DEFAULT_APK=$DEFAULT_OUT"
           } >> "$GITHUB_ENV"
 
@@ -81,6 +85,14 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: ${{ env.LITE_APK }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload compat APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.COMPAT_APK }}
           archive: false
           if-no-files-found: error
           retention-days: 14

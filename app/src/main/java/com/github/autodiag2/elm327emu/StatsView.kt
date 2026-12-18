@@ -4,9 +4,12 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -563,10 +566,17 @@ class StatsView(context: Context) : FrameLayout(context) {
         val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = (count * 100f / maxCount).roundToInt().coerceIn(0, 100)
-            progressTintList = ColorStateList.valueOf(themeColor(androidx.appcompat.R.attr.colorAccent))
-            progressBackgroundTintList = ColorStateList.valueOf(
-                ColorUtils.setAlphaComponent(themeColor(android.R.attr.textColorSecondary), 55)
-            )
+            val foreground = themeColor(androidx.appcompat.R.attr.colorAccent)
+            val background = ColorUtils.setAlphaComponent(themeColor(android.R.attr.textColorSecondary), 55)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                progressTintList = ColorStateList.valueOf(foreground)
+                progressBackgroundTintList = ColorStateList.valueOf(background)
+            } else {
+                (progressDrawable?.mutate() as? LayerDrawable)?.apply {
+                    findDrawableByLayerId(android.R.id.progress)?.setColorFilter(foreground, PorterDuff.Mode.SRC_IN)
+                    findDrawableByLayerId(android.R.id.background)?.setColorFilter(background, PorterDuff.Mode.SRC_IN)
+                }
+            }
         }
         details.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply {
             topMargin = dp(3)
@@ -1165,8 +1175,10 @@ private class StatsTimelineRangeView(context: Context) : View(context) {
         val selectionRect = RectF(startX, top, endX, bottom)
         canvas.drawRoundRect(selectionRect, dp(7f), dp(7f), selectionPaint)
         handlePaint.color = accentColor
-        canvas.drawRoundRect(startX - dp(4f), top, startX + dp(4f), bottom, dp(4f), dp(4f), handlePaint)
-        canvas.drawRoundRect(endX - dp(4f), top, endX + dp(4f), bottom, dp(4f), dp(4f), handlePaint)
+        selectionRect.set(startX - dp(4f), top, startX + dp(4f), bottom)
+        canvas.drawRoundRect(selectionRect, dp(4f), dp(4f), handlePaint)
+        selectionRect.set(endX - dp(4f), top, endX + dp(4f), bottom)
+        canvas.drawRoundRect(selectionRect, dp(4f), dp(4f), handlePaint)
         linePaint.color = ContextCompat.getColor(context, android.R.color.white)
         linePaint.strokeWidth = dp(1.5f)
         canvas.drawLine(startX, top + dp(12f), startX, bottom - dp(12f), linePaint)

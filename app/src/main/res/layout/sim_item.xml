@@ -26,12 +26,12 @@
         android:background="@drawable/sim_overview_card_border"
         android:layout_height="wrap_content">
 
-        <ImageView
+        <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginEnd="12dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_simulation_overview"
+            app:srcCompat="@drawable/ic_simulation_overview"
             app:tint="?attr/colorAccent" />
 
         <TextView
@@ -48,13 +48,13 @@
             android:paddingBottom="6dp"
             android:layout_height="wrap_content" />
 
-        <ImageView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ecu_open"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_marginStart="8dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_arrow_forward"
+            app:srcCompat="@drawable/ic_arrow_forward"
             app:tint="?attr/colorAccent" />
 
     </LinearLayout>

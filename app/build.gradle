@@ -100,22 +100,47 @@ def buildConfigString = { String value ->
 
 def keystorePath = System.getenv("KEYSTORE_PATH")
 
+// AGP configures every enabled variant with one NDK. Disable compat for
+// explicitly modern-only builds, since NDK r29 cannot configure API 19.
+def modernOnly = !gradle.startParameter.taskNames.isEmpty() && gradle.startParameter.taskNames.every { requested ->
+    def task = requested.tokenize(':').last().toLowerCase(Locale.ROOT)
+    task.contains('full') || task.contains('lite')
+}
+def compatToolchain = !modernOnly
+def compatNdkPath = providers.gradleProperty('compatNdkPath').orNull
+
 android {
     flavorDimensions += "edition"
 
     productFlavors {
         full {
             dimension "edition"
+            ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86", "x86_64" }
         }
 
         lite {
             dimension "edition"
+            ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86", "x86_64" }
+        }
+
+        compat {
+            dimension "edition"
+            applicationIdSuffix ".compat"
+            versionNameSuffix "-compat"
+            minSdk 19
+            targetSdk 28
+            multiDexEnabled true
+            ndk { abiFilters "armeabi-v7a", "x86" }
         }
     }
 
+    // The compatibility edition shares the Godot-free implementation with lite.
+    sourceSets { compat.java.srcDirs += 'src/lite/java' }
+
     namespace "com.github.autodiag2.elm327emu"
     compileSdk 35
-    ndkVersion "29.0.14206865"
+    ndkVersion = compatToolchain ? "25.2.9519653" : "29.0.14206865"
+    if (compatToolchain && compatNdkPath) ndkPath compatNdkPath
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -142,14 +167,13 @@ android {
         targetSdk 36
         versionCode 33
         versionName "33"
+        // Compat supplies raster resources for API 19. Keep themed vectors intact.
+        vectorDrawables.useSupportLibrary = true
         buildConfigField "String", "GIT_COMMIT", buildConfigString(gitCommit)
         buildConfigField "String", "GIT_BRANCH", buildConfigString(gitBranch)
         buildConfigField "String", "GIT_STATUS", buildConfigString(gitStatus)
         buildConfigField "String", "BUILD_DATE", buildConfigString(buildDate)
 
-        ndk {
-            abiFilters "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
-        }
         aaptOptions {
             ignoreAssetsPattern "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
         }
@@ -158,6 +182,7 @@ android {
                 arguments(
                     "NDK_PROJECT_PATH=${projectDir}/autodiag",
                     "APP_BUILD_SCRIPT=${projectDir}/autodiag/jni/Android.mk",
+                    "APP_CFLAGS=-include \"${projectDir}/native/kitkat_compat.h\"",
                 )
             }
         }
@@ -195,6 +220,9 @@ android {
 
 androidComponents {
     beforeVariants(selector().all()) { variant ->
+        if (modernOnly && variant.productFlavors.any { it.first == "edition" && it.second == "compat" }) {
+            variant.enable = false
+        }
         if (variant.productFlavors.any {
             it.first == "edition" && it.second == "full"
         }) {
@@ -215,6 +243,7 @@ dependencies {
     implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.7.0"
     implementation 'org.luaj:luaj-jse:3.0.1'
     fullImplementation("org.godotengine:godot:4.6.2.stable")
+    compatImplementation("androidx.multidex:multidex:2.0.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.preference:preference-ktx:1.2.1")
 }

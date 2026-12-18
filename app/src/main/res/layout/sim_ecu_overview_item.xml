@@ -59,13 +59,13 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <ImageView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ecu_open"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_marginStart="8dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_arrow_forward"
+            app:srcCompat="@drawable/ic_arrow_forward"
             app:tint="?attr/colorAccent" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

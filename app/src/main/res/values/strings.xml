@@ -1,4 +1,5 @@
 <resources>
+    <string name="settings_ble_requires_lollipop">BLE peripheral mode requires Android 5.0 or later.</string>
     <string name="app_name">ELM327 Emulator</string>
     <string name="open">Open</string>
     <string name="close">Close</string>

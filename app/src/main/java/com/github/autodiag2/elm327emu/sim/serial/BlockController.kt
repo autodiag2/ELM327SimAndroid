@@ -260,7 +260,7 @@ abstract class BlockController(
 
     public fun logDebug(message: String) {
         if (BuildConfig.DEBUG) {
-            Log.d("sim.serial.BlockController", message)
+            Log.d("serial.Block", message)
         }
     }
 
