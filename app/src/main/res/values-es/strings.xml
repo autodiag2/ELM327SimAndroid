@@ -638,6 +638,9 @@
     <string name="sim_custom_serial_overlay_disabled">Superposición de respuestas gestionadas desactivada</string>
     <string name="sim_ecu_gui_add_signal_action">Añadir señal</string>
     <string name="sim_ecu_gui_add_dtc_action">Añadir DTC</string>
+    <string name="sim_ecu_gui_dtc_title">DTC</string>
+    <string name="sim_ecu_gui_no_dtcs">No hay DTC registrados</string>
+    <string name="sim_ecu_gui_remove_dtc_action">Eliminar DTC %1$s</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">Introduce un DTC, por ejemplo, P0133.</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">Formato SAE J1979: P, C, B o U; 0–3; y después tres dígitos hexadecimales.</string>
     <string name="sim_custom_serial_script_toggle_hint">Toca para iniciar o detener el script serie.</string>

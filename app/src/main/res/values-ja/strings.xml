@@ -638,6 +638,9 @@
     <string name="sim_custom_serial_overlay_disabled">管理応答オーバーレイを無効化</string>
     <string name="sim_ecu_gui_add_signal_action">信号を追加</string>
     <string name="sim_ecu_gui_add_dtc_action">DTC を追加</string>
+    <string name="sim_ecu_gui_dtc_title">DTC</string>
+    <string name="sim_ecu_gui_no_dtcs">DTC はありません</string>
+    <string name="sim_ecu_gui_remove_dtc_action">DTC %1$s を削除</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">P0133 のような DTC を入力してください。</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">SAE J1979 形式: P/C/B/U、0～3、続けて 16 進数字 3 文字。</string>
     <string name="sim_custom_serial_script_toggle_hint">タップしてシリアルスクリプトを開始または停止します。</string>

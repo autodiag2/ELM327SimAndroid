@@ -847,6 +847,9 @@
     <string name="sim_custom_serial_overlay_disabled">Managed responses overlay disabled</string>
     <string name="sim_ecu_gui_add_signal_action">Add signal</string>
     <string name="sim_ecu_gui_add_dtc_action">Add DTC</string>
+    <string name="sim_ecu_gui_dtc_title">DTC</string>
+    <string name="sim_ecu_gui_no_dtcs">No DTC raised</string>
+    <string name="sim_ecu_gui_remove_dtc_action">Remove DTC %1$s</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">Enter a DTC such as P0133.</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">Use SAE J1979 format: P, C, B, or U; 0–3; then three hexadecimal digits.</string>
     <string name="sim_custom_serial_script_toggle_hint">Tap to start or stop the serial script.</string>

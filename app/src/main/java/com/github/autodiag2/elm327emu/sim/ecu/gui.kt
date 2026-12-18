@@ -58,7 +58,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
     private val settingsScroll: ScrollView
     private var embeddedOverviewMode = false
     public val dynamicSignalsContainer: LinearLayout
-    public val dtcContainer: LinearLayout
+    public val dtcContainer: DtcChipGroup
     public val dtcClearedCheck: CheckBox
     public val ecuName: EditText
     public val vin: EditText
@@ -374,32 +374,14 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         dynamicSignalsContainer.removeAllViews()
     }
     fun onClearDTCs() {
-        dtcContainer.removeAllViews()
+        dtcContainer.clearCodes()
     }
     fun addDtcByCode(code: String) {
-        val text = TextView(context).apply {
-            text = code
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val entry = findViewById<EditText>(R.id.dtc_entry)
+        if (entry.text.toString() == context.getString(R.string.sim_ecu_gui_dtc_entry)) {
+            entry.text.clear()
         }
-
-        val removeBtn = createTrashButton(R.string.sim_ecu_gui_remove_dtc)
-
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 8, 0, 8)
-            addView(text)
-            addView(removeBtn)
-        }
-
-        removeBtn.setOnClickListener {
-            dtcContainer.removeView(row)
-            onDTCRemove.invoke(code)
-        }
-
-        dtcContainer.addView(row)
+        dtcContainer.addCode(code) { onDTCRemove.invoke(it) }
     }
 
     private fun createTrashButton(descriptionRes: Int): ImageButton =

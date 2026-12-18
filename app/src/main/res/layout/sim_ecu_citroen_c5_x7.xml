@@ -49,13 +49,12 @@
             android:paddingHorizontal="8dp"
             android:paddingVertical="20dp">
 
-            <LinearLayout
+            <include layout="@layout/dtc_section_title" />
+
+            <com.github.autodiag2.elm327emu.sim.ecu.DtcChipGroup
                 android:id="@+id/sim_ecu_citroen_c5_x7_dtc_list"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/border"
-                android:orientation="vertical"
-                android:visibility="visible" />
+                android:layout_height="wrap_content" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -64,7 +63,7 @@
 
                 <EditText
                     android:id="@+id/sim_ecu_citroen_c5_x7_dtc_entry"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ems="10"
@@ -72,7 +71,8 @@
                     android:imeOptions="flagNoPersonalizedLearning"
                     android:importantForAutofill="no"
                     android:autofillHints=""
-                    android:hint="@string/sim_ecu_citroen_c5_x7_dtc_entry" />
+                    android:hint="@string/sim_ecu_gui_add_dtc_action"
+                    android:text="@string/sim_ecu_gui_dtc_entry" />
 
                 <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/sim_ecu_citroen_c5_x7_dtc_entry_validate"
