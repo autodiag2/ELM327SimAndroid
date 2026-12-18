@@ -23,8 +23,10 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.ImageView
+import android.widget.Toast
 import com.github.autodiag2.elm327emu.com.LocalHotspotManager
 import com.github.autodiag2.elm327emu.com.Bridge
+import com.github.autodiag2.elm327emu.com.BluetoothPermissions
 import com.github.autodiag2.elm327emu.com.ble.BLE_SCAN_RESPONSE_MAX_BYTES
 import com.github.autodiag2.elm327emu.com.ble.DEFAULT_BLE_SERVICE_UUID
 import com.github.autodiag2.elm327emu.com.ble.DEFAULT_BLE_RX_UUID
@@ -157,6 +159,23 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
 
     private var hotspotManager: LocalHotspotManager? = null
+    private var pendingBluetoothPreference: String? = null
+
+    private val bluetoothBridgePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val key = pendingBluetoothPreference ?: return@registerForActivityResult
+            pendingBluetoothPreference = null
+            if (!isAdded) return@registerForActivityResult
+
+            if (BluetoothPermissions.missing(requireContext(), advertising = key != "com_bt_enabled").isEmpty()) {
+                findPreference<SwitchPreferenceCompat>(key)?.let { preference ->
+                    preference.isChecked = true
+                    updateBridgePreference(key, true)
+                }
+            } else {
+                Toast.makeText(requireContext(), R.string.settings_missing_permission, Toast.LENGTH_SHORT).show()
+            }
+        }
 
     private val bluetoothConnectPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -197,6 +216,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         savedInstanceState: Bundle?,
         rootKey: String?
     ) {
+        pendingBluetoothPreference = savedInstanceState?.getString("pending_bluetooth_preference")
         setPreferencesFromResource(R.xml.settings, rootKey)
 
         activityMain = requireActivity() as MainActivity
@@ -222,6 +242,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
             findPreference<Preference>("com_ble_elm_enabled")?.summary =
                 getString(R.string.settings_ble_requires_lollipop)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("pending_bluetooth_preference", pendingBluetoothPreference)
     }
 
     private fun showPairedBluetoothDevices() {
@@ -722,18 +747,34 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
 
             preference.setOnPreferenceChangeListener { _, newValue ->
-                prefs.edit()
-                    .putBoolean(key, newValue as Boolean)
-                    .apply()
-
-                when(key) {
-                    "com_nt_enabled" -> activityMain.service?.bridgeOrchestrator?.setupNetworkBridge()
-                    "com_ble_elm_enabled" -> activityMain.service?.bridgeOrchestrator?.setupBleBridge()
-                    "com_bt_enabled" -> activityMain.service?.bridgeOrchestrator?.setupBluetoothBridge()
+                val enabled = newValue as Boolean
+                if (enabled && key != "com_nt_enabled" && !ensureBluetoothPermission(key)) {
+                    return@setOnPreferenceChangeListener false
                 }
-
+                updateBridgePreference(key, enabled)
                 true
             }
+        }
+    }
+
+    private fun ensureBluetoothPermission(key: String): Boolean {
+        val missing = BluetoothPermissions.missing(requireContext(), advertising = key != "com_bt_enabled")
+        if (missing.isEmpty()) return true
+        if (pendingBluetoothPreference == null) {
+            pendingBluetoothPreference = key
+            bluetoothBridgePermissionLauncher.launch(missing)
+        }
+        return false
+    }
+
+    private fun updateBridgePreference(key: String, enabled: Boolean) {
+        prefs.edit().putBoolean(key, enabled).apply()
+        val bridges = activityMain.service?.bridgeOrchestrator ?: return
+        if (!bridges.isStarted()) return
+        when (key) {
+            "com_nt_enabled" -> bridges.setupNetworkBridge()
+            "com_ble_elm_enabled", TpmsManufacturerEncoders.PREF_ENABLED -> bridges.setupBleBridge()
+            "com_bt_enabled" -> bridges.setupBluetoothBridge()
         }
     }
 
@@ -1048,8 +1089,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         tpmsEnabled.setOnPreferenceChangeListener { _, newState ->
             if (newState is Boolean) {
-                prefs.edit().putBoolean(TpmsManufacturerEncoders.PREF_ENABLED, newState).apply()
-                restartBleBridge()
+                if (newState && !ensureBluetoothPermission(TpmsManufacturerEncoders.PREF_ENABLED)) {
+                    return@setOnPreferenceChangeListener false
+                }
+                updateBridgePreference(TpmsManufacturerEncoders.PREF_ENABLED, newState)
             }
             true
         }

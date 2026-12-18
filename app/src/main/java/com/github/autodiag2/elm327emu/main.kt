@@ -23,6 +23,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
 import com.github.autodiag2.elm327emu.com.BluetoothBridge
+import com.github.autodiag2.elm327emu.com.BluetoothPermissions
 import com.github.autodiag2.elm327emu.com.Bridge
 import com.github.autodiag2.elm327emu.com.NetworkBridge
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
@@ -1359,11 +1360,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun showBluetoothEnablePopup() {
-        if (bluetoothEnableRequestPending) return
+        runOnUiThread {
+            if (isFinishing || isDestroyed || bluetoothEnableRequestPending ||
+                service?.bridgeOrchestrator?.isStarted() != true ||
+                BluetoothPermissions.missing(this, advertising = false).isNotEmpty()
+            ) return@runOnUiThread
 
-        bluetoothEnableRequestPending = true
-        val intent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-        enableBtLauncher.launch(intent)
+            bluetoothEnableRequestPending = true
+            try {
+                enableBtLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            } catch (e: SecurityException) {
+                bluetoothEnableRequestPending = false
+                appendLog(getString(R.string.log_main_bluetooth_enable_failed), LogLevel.ERROR)
+            }
+        }
     }
 
     fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG) {

@@ -66,6 +66,7 @@ class EmulatorForegroundService : Service(),
             ) {
                 BluetoothAdapter.STATE_ON -> {
                     log.append(getString(R.string.log_main_bluetooth_enabled), LogLevel.INFO)
+                    if (!bridgeOrchestrator.isStarted()) return
                     bridgeOrchestrator.setupBluetoothBridge()
                     bridgeOrchestrator.setupBleBridge()
                 }

@@ -50,7 +50,7 @@ class BridgeOrchestrator(
     public val btBridge = BluetoothBridge(emuProvider = this, scope = scope, service = service, listener = this)
     private var btBridgeJob: Job? = null
     private val prefs = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-    private val bleSetupMutex = Mutex()
+    private val bridgeSetupMutex = Mutex()
 
     data class ConnectedClient(
         val clientIdentifier: String,
@@ -64,7 +64,7 @@ class BridgeOrchestrator(
         )
     }
     private val connectedClients = mutableListOf<ConnectedClient>()
-    private var started = false
+    @Volatile private var started = false
 
     suspend fun start() {
         service.clearSocketFiles()
@@ -128,24 +128,28 @@ class BridgeOrchestrator(
         }
     }
     fun setupNetworkBridge() {
-        scope.launch {
-            setupBridge("com_nt_enabled", ntBridge)
-        }
+        scheduleBridgeSetup("com_nt_enabled", ntBridge)
     }
     fun setupBleBridge() {
         val bridge = bleBridge ?: return
+        scheduleBridgeSetup("com_ble_elm_enabled", bridge)
+    }
+    fun setupBluetoothBridge() {
+        scheduleBridgeSetup("com_bt_enabled", btBridge)
+    }
+
+    private fun scheduleBridgeSetup(pref: String, bridge: Bridge) {
+        if (!started) return
         scope.launch {
-            bleSetupMutex.withLock {
-                setupBridge("com_ble_elm_enabled", bridge)
+            bridgeSetupMutex.withLock {
+                setupBridge(pref, bridge)
             }
         }
     }
-    fun setupBluetoothBridge() {
-        scope.launch {
-            setupBridge("com_bt_enabled", btBridge)
-        }
-    }
-    suspend fun setupBridge(pref: String, bridge: Bridge) {
+
+    private suspend fun setupBridge(pref: String, bridge: Bridge) {
+        if (!started) return
+
         val elmServiceEnabled = prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED)
         val tpmsServiceEnabled = prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED)
         val enabled: Boolean
@@ -153,6 +157,12 @@ class BridgeOrchestrator(
             enabled = elmServiceEnabled || tpmsServiceEnabled
         } else {
             enabled = prefs.getBoolean(pref, Bridge.DEFAULT_ENABLED)
+        }
+        if (enabled && (bridge === bleBridge || bridge === btBridge) &&
+            BluetoothPermissions.missing(service, advertising = bridge === bleBridge).isNotEmpty()
+        ) {
+            appendLog("Bluetooth bridge requires permission", LogLevel.WARNING)
+            return
         }
         val job = when (bridge) {
             bleBridge -> bleBridgeJob
@@ -172,7 +182,20 @@ class BridgeOrchestrator(
                 stopBridge(bridge)
                 setJob(null)
             }
-            bridge.start()
+            try {
+                bridge.start()
+            } catch (e: CancellationException) {
+                stopBridge(bridge)
+                throw e
+            } catch (e: SecurityException) {
+                appendLog("Bridge permission denied: ${e.message}", LogLevel.WARNING)
+                stopBridge(bridge)
+                return
+            }
+            if (!started) {
+                stopBridge(bridge)
+                return
+            }
 
             if (bridge === bleBridge) {
                 if ( tpmsServiceEnabled && ! elmServiceEnabled ) {
@@ -185,28 +208,31 @@ class BridgeOrchestrator(
 
                 logDebug("Accept job STARTED bridge=${bridge.javaClass.simpleName}")
 
-                while (isActive) {
+                try {
+                    while (isActive && started) {
+                        logDebug(
+                            "Before accept bridge=${bridge.javaClass.simpleName} " +
+                            "active=$isActive"
+                        )
 
-                    logDebug(
-                        "Before accept bridge=${bridge.javaClass.simpleName} " +
-                        "active=$isActive"
-                    )
+                        if (
+                            (bridge === bleBridge || bridge is BluetoothBridge) &&
+                            !service.btAdapter.isEnabled
+                        ) {
+                            logDebug("bluetooth not enabled, abort launch")
+                            break
+                        }
 
-                    if (
-                        (bridge === bleBridge || bridge is BluetoothBridge) &&
-                        !service.btAdapter.isEnabled
-                    ) {
-                        logDebug("bluetooth not enabled, abort launch")
-                        break
+                        bridge.accept()
+
+                        logDebug(
+                            "After accept bridge=${bridge.javaClass.simpleName} " +
+                            "active=$isActive " +
+                            "cancelled=${coroutineContext.job.isCancelled}"
+                        )
                     }
-
-                    bridge.accept()
-
-                    logDebug(
-                        "After accept bridge=${bridge.javaClass.simpleName} " +
-                        "active=$isActive " +
-                        "cancelled=${coroutineContext.job.isCancelled}"
-                    )
+                } catch (e: SecurityException) {
+                    appendLog("Bridge permission denied: ${e.message}", LogLevel.WARNING)
                 }
 
                 logDebug(
@@ -215,12 +241,8 @@ class BridgeOrchestrator(
                     "cancelled=${coroutineContext.job.isCancelled}"
                 )
             })
-        } else if (!enabled && job != null) {
-            bridge.stop()
-            job.cancel()
-            setJob(null)
-        } else if (!enabled && job == null) {
-            bridge.stop()
+        } else {
+            stopBridge(bridge)
         }
     }
 
@@ -233,7 +255,7 @@ class BridgeOrchestrator(
         setupBluetoothBridge()
     }
 
-    fun stopBridge(bridge: Bridge) {
+    private fun stopBridge(bridge: Bridge) {
         val job = when (bridge) {
             bleBridge -> bleBridgeJob
             ntBridge -> ntBridgeJob
@@ -241,19 +263,33 @@ class BridgeOrchestrator(
             else -> null
         }
         job?.cancel()
-        bridge.stop()
+        when (bridge) {
+            bleBridge -> bleBridgeJob = null
+            ntBridge -> ntBridgeJob = null
+            btBridge -> btBridgeJob = null
+        }
+        try {
+            bridge.stop()
+        } catch (e: SecurityException) {
+            appendLog("Bridge permission denied during stop: ${e.message}", LogLevel.WARNING)
+        }
     }
     fun stopBridges() {
+        if (!started) return
+        stopAllBridges()
+    }
+
+    private fun stopAllBridges() {
         bleBridge?.let(::stopBridge)
         stopBridge(ntBridge)
         stopBridge(btBridge)
     }
 
     fun stop() {
-        stopBridges()
-        scope.coroutineContext.cancelChildren()
-        emuStop()
         started = false
+        scope.coroutineContext.cancelChildren()
+        stopAllBridges()
+        emuStop()
         connectedClients.clear()
         clientConnectionListener?.onClientConnectUpdate(
             connectedClients.toList()
