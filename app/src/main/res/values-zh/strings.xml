@@ -216,8 +216,8 @@
     <string name="sim_ecu_gui_dtc_entry_validate">添加</string>
     <string name="sim_ecu_gui_mil_state">MIL 状态</string>
     <string name="sim_ecu_gui_dtcs_cleared">DTC 已清除</string>
-    <string name="sim_ecu_gui_vin">VIN： </string>
-    <string name="sim_ecu_gui_ecu_name_label">名称：</string>
+    <string name="sim_ecu_gui_vin">VIN</string>
+    <string name="sim_ecu_gui_ecu_name_label">名称</string>
     <string name="sim_ecu_gui_ecu_name">来自 GUI 的 ECU</string>
     <string name="sim_ecu_gui_vin_entry">VF7RD5FV8FL507366</string>
     <string name="sim_ecu_gui_dtc_entry">P0103</string>

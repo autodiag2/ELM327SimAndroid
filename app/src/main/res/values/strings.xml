@@ -329,8 +329,8 @@
     <string name="sim_ecu_gui_dtc_entry_validate">Add</string>
     <string name="sim_ecu_gui_mil_state">MIL state</string>
     <string name="sim_ecu_gui_dtcs_cleared">DTCs cleared</string>
-    <string name="sim_ecu_gui_vin">VIN : </string>
-    <string name="sim_ecu_gui_ecu_name_label">Name:</string>
+    <string name="sim_ecu_gui_vin">VIN</string>
+    <string name="sim_ecu_gui_ecu_name_label">Name</string>
     <string name="sim_ecu_gui_ecu_name">ECU from GUI</string>
     <string name="sim_ecu_gui_signals">Signals</string>
     <string name="sim_ecu_gui_expand_signals">Expand signals</string>

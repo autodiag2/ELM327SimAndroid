@@ -234,8 +234,8 @@
     <string name="sim_ecu_gui_dtc_entry_validate">Ajouter</string>
     <string name="sim_ecu_gui_mil_state">État du MIL</string>
     <string name="sim_ecu_gui_dtcs_cleared">DTC effacés</string>
-    <string name="sim_ecu_gui_vin">VIN : </string>
-    <string name="sim_ecu_gui_ecu_name_label">Nom :</string>
+    <string name="sim_ecu_gui_vin">VIN</string>
+    <string name="sim_ecu_gui_ecu_name_label">Nom</string>
     <string name="sim_ecu_gui_ecu_name">Calculateur depuis l’interface graphique</string>
     <string name="sim_ecu_gui_vin_entry">VF7RD5FV8FL507366</string>
     <string name="sim_ecu_gui_dtc_entry">P0103</string>

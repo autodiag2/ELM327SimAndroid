@@ -214,21 +214,30 @@
                 android:layout_height="wrap_content"
                 android:layout_margin="8dp"
                 android:background="@drawable/border"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/textView2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:labelFor="@id/vin"
+                    android:minWidth="56dp"
                     android:text="@string/sim_ecu_gui_vin" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="28dp"
+                    android:background="@color/sol_base0"
+                    android:importantForAccessibility="no" />
 
                 <EditText
                     android:id="@+id/vin"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:ems="10"
                     android:inputType="textNoSuggestions"
                     android:imeOptions="flagNoPersonalizedLearning"
                     android:importantForAutofill="no"
@@ -241,21 +250,30 @@
                 android:layout_height="wrap_content"
                 android:layout_margin="8dp"
                 android:background="@drawable/border"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/textView"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:labelFor="@id/ecu_name"
+                    android:minWidth="56dp"
                     android:text="@string/sim_ecu_gui_ecu_name_label" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="28dp"
+                    android:background="@color/sol_base0"
+                    android:importantForAccessibility="no" />
 
                 <EditText
                     android:id="@+id/ecu_name"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:ems="10"
                     android:inputType="textNoSuggestions"
                     android:imeOptions="flagNoPersonalizedLearning"
                     android:importantForAutofill="no"
