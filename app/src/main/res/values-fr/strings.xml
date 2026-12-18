@@ -8,6 +8,11 @@
     <string name="app_title_service_tpms">TPMS</string>
     <string name="app_title_service_elm327_tpms">ELM327 + TPMS</string>
     <string name="app_title_services_none">Aucun service activé</string>
+    <string name="emulator_status_running">%1$s, émulateur en cours</string>
+    <string name="emulator_status_stopped">%1$s, émulateur arrêté</string>
+    <string name="emulator_status_enabled">%1$s activé dans les paramètres</string>
+    <string name="emulator_status_ble">BLE</string>
+    <string name="emulator_status_bt">BT</string>
     <string name="com_bridge_bt_classic">Bluetooth classique</string>
     <string name="com_bridge_ble">Bluetooth LE</string>
     <string name="com_bridge_nt">Réseau</string>

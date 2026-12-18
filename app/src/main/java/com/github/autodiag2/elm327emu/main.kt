@@ -33,6 +33,7 @@ import com.github.autodiag2.elm327emu.sim.Sim
 import com.github.autodiag2.elm327emu.sim.SimList
 import com.github.autodiag2.elm327emu.sim.SimView
 import com.github.autodiag2.elm327emu.ui.NestedScreen
+import com.github.autodiag2.elm327emu.ui.EmulatorStatusBar
 import com.github.autodiag2.elm327emu.settings.SettingsFragment
 import com.github.autodiag2.elm327emu.settings.SETTING_DEFAULT_APP_EMU_AUTOSTART
 import com.github.autodiag2.elm327emu.sim.serial.CustomController
@@ -132,6 +133,7 @@ class MainActivity : AppCompatActivity() {
 
     lateinit var contentFrame: FrameLayout
     lateinit var toolbar: Toolbar
+    private lateinit var emulatorStatusBar: EmulatorStatusBar
     private lateinit var bottomNavigation: BottomNavigationView
     private var actionOptionsMenu: android.view.Menu? = null
 
@@ -166,7 +168,7 @@ class MainActivity : AppCompatActivity() {
     private val serviceTitlePreferenceListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in serviceTitlePreferenceKeys) {
-                runOnUiThread { if (::toolbar.isInitialized) updateToolbarTitle() }
+                runOnUiThread { updateToolbarStatus() }
             }
         }
 
@@ -409,21 +411,17 @@ class MainActivity : AppCompatActivity() {
         suspendedSimulationNavigation = TabNavigationState(active, screenStack.toList())
     }
 
-    private fun updateToolbarTitle() {
-        val elm327Enabled =
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
-                prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED)) ||
-                prefs.getBoolean("com_bt_enabled", Bridge.DEFAULT_ENABLED) ||
-                prefs.getBoolean("com_nt_enabled", Bridge.DEFAULT_ENABLED)
-        val tpmsEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
-            prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED)
+    fun updateToolbarStatus() {
+        if (!::toolbar.isInitialized || !::emulatorStatusBar.isInitialized) return
+        val supportsBle = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
         toolbar.title = getString(R.string.app_title_emulator)
-        toolbar.subtitle = when {
-            elm327Enabled && tpmsEnabled -> getString(R.string.app_title_service_elm327_tpms)
-            elm327Enabled -> getString(R.string.app_title_service_elm327)
-            tpmsEnabled -> getString(R.string.app_title_service_tpms)
-            else -> getString(R.string.app_title_services_none)
-        }
+        emulatorStatusBar.render(
+            running = ::simView.isInitialized && simView.isSimulationRunning,
+            elmBle = supportsBle && prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED),
+            bluetoothClassic = prefs.getBoolean("com_bt_enabled", Bridge.DEFAULT_ENABLED),
+            networkEnabled = prefs.getBoolean("com_nt_enabled", Bridge.DEFAULT_ENABLED),
+            tpmsEnabled = supportsBle && prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED)
+        )
     }
 
     private fun configureBottomNavigationAppearance() {
@@ -724,6 +722,7 @@ class MainActivity : AppCompatActivity() {
         contentFrame = findViewById(R.id.contentFrame)
         bottomNavigation = findViewById(R.id.bottom_navigation)
         toolbar = findViewById(R.id.toolbar)
+        emulatorStatusBar = findViewById(R.id.emulator_status_bar)
         configureBottomNavigationAppearance()
 
         // ---- Toolbar ----
@@ -733,7 +732,7 @@ class MainActivity : AppCompatActivity() {
         }
         showTopLevelToolbar()
         prefs.registerOnSharedPreferenceChangeListener(serviceTitlePreferenceListener)
-        updateToolbarTitle()
+        updateToolbarStatus()
 
         // ---- Views ----
         simView = SimView(this)

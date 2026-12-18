@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
@@ -573,8 +574,12 @@ class StatsView(context: Context) : FrameLayout(context) {
                 progressBackgroundTintList = ColorStateList.valueOf(background)
             } else {
                 (progressDrawable?.mutate() as? LayerDrawable)?.apply {
-                    findDrawableByLayerId(android.R.id.progress)?.setColorFilter(foreground, PorterDuff.Mode.SRC_IN)
-                    findDrawableByLayerId(android.R.id.background)?.setColorFilter(background, PorterDuff.Mode.SRC_IN)
+                    findDrawableByLayerId(android.R.id.progress)?.setColorFilter(
+                        PorterDuffColorFilter(foreground, PorterDuff.Mode.SRC_IN)
+                    )
+                    findDrawableByLayerId(android.R.id.background)?.setColorFilter(
+                        PorterDuffColorFilter(background, PorterDuff.Mode.SRC_IN)
+                    )
                 }
             }
         }

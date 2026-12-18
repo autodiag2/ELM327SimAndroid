@@ -635,7 +635,13 @@ open class BlockView(
             val inactiveBounds = RectF(rect).apply {
                 inset(-portRadius, -portRadius)
             }
-            canvas.saveLayerAlpha(inactiveBounds, 88, Canvas.ALL_SAVE_FLAG)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                canvas.saveLayerAlpha(inactiveBounds, 88)
+            } else {
+                // API 19 and 20 only provide the overload with save flags.
+                @Suppress("DEPRECATION")
+                canvas.saveLayerAlpha(inactiveBounds, 88, Canvas.ALL_SAVE_FLAG)
+            }
         } else {
             -1
         }

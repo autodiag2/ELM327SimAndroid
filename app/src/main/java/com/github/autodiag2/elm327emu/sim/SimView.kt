@@ -687,6 +687,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     fun uiSetRunState(newState: Boolean) {
         isSimulationRunning = newState
+        activity.updateToolbarStatus()
         activity.invalidateOptionsMenu()
     }
 

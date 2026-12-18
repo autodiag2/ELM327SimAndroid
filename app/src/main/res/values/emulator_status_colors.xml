@@ -1,0 +1,8 @@
+<resources>
+    <color name="emulator_status_running">#4E7627</color>
+    <color name="emulator_status_running_dot">#A5E533</color>
+    <color name="emulator_status_stopped">#586E75</color>
+    <color name="emulator_status_stopped_dot">#CAD5D6</color>
+    <color name="emulator_status_transport">@color/sol_blue_dark</color>
+    <color name="emulator_status_divider">#A2AFAD</color>
+</resources>

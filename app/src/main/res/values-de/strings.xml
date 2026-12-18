@@ -1,4 +1,7 @@
 <resources>
+    <string name="emulator_status_running">%1$s, Emulator läuft</string>
+    <string name="emulator_status_stopped">%1$s, Emulator angehalten</string>
+    <string name="emulator_status_enabled">%1$s in den Einstellungen aktiviert</string>
     <string name="app_name">ELM327-Emulator</string>
     <string name="open">Öffnen</string>
     <string name="close">Schließen</string>

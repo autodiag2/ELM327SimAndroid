@@ -10,12 +10,23 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:background="@drawable/toolbar_with_border"
-        android:fitsSystemWindows="true"
-        app:subtitleTextColor="?android:attr/textColorSecondary"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:background="?attr/colorPrimary"
+        app:titleMarginTop="4dp"
+        app:titleMarginBottom="0dp"
         app:title="@string/app_title_emulator"
         app:titleTextColor="@color/solarized_title" />
+
+    <com.github.autodiag2.elm327emu.ui.EmulatorStatusBar
+        android:id="@+id/emulator_status_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/toolbar_with_border"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="0dp"
+        android:paddingBottom="3dp" />
 
     <FrameLayout
         android:layout_width="match_parent"

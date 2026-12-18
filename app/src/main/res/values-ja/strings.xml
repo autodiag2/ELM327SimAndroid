@@ -1,4 +1,7 @@
 <resources>
+    <string name="emulator_status_running">%1$s、エミュレーター実行中</string>
+    <string name="emulator_status_stopped">%1$s、エミュレーター停止中</string>
+    <string name="emulator_status_enabled">%1$s は設定で有効</string>
     <string name="app_name">ELM327 エミュレーター</string>
     <string name="open">開く</string>
     <string name="close">閉じる</string>

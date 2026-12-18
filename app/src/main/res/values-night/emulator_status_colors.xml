@@ -1,0 +1,4 @@
+<resources>
+    <color name="emulator_status_transport">#64B5F1</color>
+    <color name="emulator_status_divider">#486670</color>
+</resources>

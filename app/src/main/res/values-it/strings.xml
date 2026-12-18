@@ -1,4 +1,7 @@
 <resources>
+    <string name="emulator_status_running">%1$s, emulatore in esecuzione</string>
+    <string name="emulator_status_stopped">%1$s, emulatore arrestato</string>
+    <string name="emulator_status_enabled">%1$s abilitato nelle impostazioni</string>
     <string name="app_name">Emulatore ELM327</string>
     <string name="open">Apri</string>
     <string name="close">Chiudi</string>
