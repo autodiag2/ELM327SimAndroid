@@ -86,11 +86,20 @@ jobs:
             echo "DEFAULT_APK=$DEFAULT_OUT"
           } >> "$GITHUB_ENV"
 
-      - name: Upload APKs
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            ${{ env.FULL_APK }}
-            ${{ env.LITE_APK }}
-            ${{ env.COMPAT_APK }}
-            ${{ env.DEFAULT_APK }}
+      - name: Publish APKs with compatibility labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          assets=(
+            "$FULL_APK#ELM327 Emulator Full — Android 7.0+ (API 24+)"
+            "$LITE_APK#ELM327 Emulator Lite — Android 5.1+ (API 22+)"
+            "$COMPAT_APK#ELM327 Emulator Compat — Android 4.4.2+ (API 19+)"
+            "$DEFAULT_APK#ELM327 Emulator Default (Lite) — Android 5.1+ (API 22+)"
+          )
+
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" --clobber "${assets[@]}"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes "" "${assets[@]}"
+          fi
