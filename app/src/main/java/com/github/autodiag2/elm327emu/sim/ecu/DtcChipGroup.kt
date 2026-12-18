@@ -19,6 +19,7 @@ class DtcChipGroup @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+    private val chipSpacing = dp(2)
 
     private val chips = WrappingFlowLayout(context)
     private val emptyLabel = TextView(context).apply {
@@ -28,7 +29,9 @@ class DtcChipGroup @JvmOverloads constructor(
 
     init {
         orientation = VERTICAL
-        addView(chips, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(chips, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = chipSpacing
+        })
         addView(emptyLabel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         updateEmptyState()
     }
@@ -76,8 +79,8 @@ class DtcChipGroup @JvmOverloads constructor(
         val params = ViewGroup.MarginLayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-            rightMargin = dp(2)
-            bottomMargin = dp(2)
+            rightMargin = chipSpacing
+            bottomMargin = chipSpacing
         }
         chips.addView(chip, params)
         updateEmptyState()

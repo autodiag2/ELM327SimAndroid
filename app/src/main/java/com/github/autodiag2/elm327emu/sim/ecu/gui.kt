@@ -239,6 +239,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         val title = TextView(context).apply {
             text = getName(context, signal)
             textSize = 14f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
 
         val step = if (signal.step <= 0.0) 1.0 else signal.step
@@ -308,7 +309,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
             orientation = LinearLayout.VERTICAL
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
+                gravity = Gravity.CENTER_VERTICAL
                 addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(removeBtn)
             })
