@@ -172,7 +172,7 @@
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:orientation="horizontal"
-        android:elevation="6dp">
+        android:elevation="16dp">
 
         <FrameLayout
             android:id="@+id/custom_serial_log_toggle_container"

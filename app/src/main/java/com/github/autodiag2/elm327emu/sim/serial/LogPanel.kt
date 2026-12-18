@@ -20,6 +20,8 @@ class LogPanel(private val container: View) {
     private val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
 
     init {
+        // Keep the log above the replay toolbar on Android versions without elevation.
+        panel.bringToFront()
         val toggle = panel.findViewById<TextView>(R.id.custom_serial_log_toggle)
         updateToggleDescription(toggle)
         toggle.setOnClickListener {
@@ -89,6 +91,8 @@ class LogPanel(private val container: View) {
         val collapsedWidth = toggle.width
     
         expanded = !expanded
+        // The expanded panel must also receive touches in its empty areas.
+        panel.isClickable = expanded
     
         if (expanded) {
             content.visibility = View.VISIBLE
