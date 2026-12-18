@@ -168,7 +168,7 @@ class EmulatorForegroundService : Service(),
     ): Int {
         when (intent?.action) {
             ACTION_STOP -> stopEmulator()
-            ACTION_START -> startEmulator()
+            ACTION_START -> sim.start()
             null -> {}
         }
 

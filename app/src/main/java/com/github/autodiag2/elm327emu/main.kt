@@ -74,6 +74,9 @@ class MainActivity : AppCompatActivity() {
         set(value) {
             emulatorService = value
         }
+    private var serviceBound = false
+    private val isEmulatorRunning: Boolean
+        get() = emulatorService?.sim?.isRunning() == true
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -89,6 +92,7 @@ class MainActivity : AppCompatActivity() {
             connectedService.stats.attachView(statsView)
             connectedService.refreshClientsConnected()
             simView.post {
+                if (emulatorService !== connectedService) return@post
                 val resolvedNavigation = resolveSimulationNavigation(pendingSimNavigationPath)
                 if (selectedBottomNavigationItem == R.id.bottom_nav_simulation &&
                     ((activeScreen === simView && screenStack.isEmpty()) || isStaleEcuScreen(activeScreen))
@@ -112,11 +116,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            emulatorService!!.log.detachView()
-            emulatorService!!.sim.detachView()
-            emulatorService!!.stats.detachView()
+            emulatorService?.log?.detachView()
+            emulatorService?.sim?.detachView()
+            emulatorService?.stats?.detachView()
             if (::statsView.isInitialized) statsView.detachLogController()
             emulatorService = null
+            updateToolbarStatus()
+            invalidateOptionsMenu()
         }
     }
 
@@ -416,7 +422,7 @@ class MainActivity : AppCompatActivity() {
         val supportsBle = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
         toolbar.title = getString(R.string.app_title_emulator)
         emulatorStatusBar.render(
-            running = ::simView.isInitialized && simView.isSimulationRunning,
+            running = isEmulatorRunning,
             elmBle = supportsBle && prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED),
             bluetoothClassic = prefs.getBoolean("com_bt_enabled", Bridge.DEFAULT_ENABLED),
             networkEnabled = prefs.getBoolean("com_nt_enabled", Bridge.DEFAULT_ENABLED),
@@ -497,7 +503,7 @@ class MainActivity : AppCompatActivity() {
 
         menu.findItem(R.id.action_sim_toggle)?.let { item ->
             item.isVisible = true
-            val isRunning = ::simView.isInitialized && simView.isSimulationRunning
+            val isRunning = isEmulatorRunning
             item.setIcon(if (isRunning) R.drawable.ic_stop else R.drawable.ic_play)
             item.title = getString(
                 if (isRunning) R.string.sim_stop_sim else R.string.sim_start_sim
@@ -636,7 +642,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        bindService(
+        serviceBound = bindService(
             Intent(this, EmulatorForegroundService::class.java),
             serviceConnection,
             Context.BIND_AUTO_CREATE
@@ -650,9 +656,12 @@ class MainActivity : AppCompatActivity() {
             emulatorService?.log?.detachView()
             emulatorService?.sim?.detachView()
             emulatorService?.stats?.detachView()
-            unbindService(serviceConnection)
-            emulatorService = null
         }
+        if (serviceBound) {
+            unbindService(serviceConnection)
+            serviceBound = false
+        }
+        emulatorService = null
         super.onStop()
     }
     override fun onCreate(savedInstanceState: Bundle?) {

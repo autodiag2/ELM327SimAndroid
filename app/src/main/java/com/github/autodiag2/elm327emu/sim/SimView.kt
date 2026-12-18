@@ -75,8 +75,6 @@ class SimView(private val context: Context): FrameLayout(context) {
         prefs.getBoolean("sim_managed_responses_edit_mode", false)
     private var customSerialScriptEditMode =
         prefs.getBoolean("sim_custom_serial_script_edit_mode", false)
-    var isSimulationRunning = false
-        private set
     private var connectedClientCount = 0
     val connectedClientsActionDescription: String
         get() = getString(R.string.sim_connected_clients_format, connectedClientCount)
@@ -685,8 +683,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         error.visibility = if (isValidEcuAddress(input.text.toString())) View.GONE else View.VISIBLE
     }
 
-    fun uiSetRunState(newState: Boolean) {
-        isSimulationRunning = newState
+    fun refreshRunState() {
         activity.updateToolbarStatus()
         activity.invalidateOptionsMenu()
     }
@@ -701,8 +698,8 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
 
         val wasRunning = isRunning.invoke()
-        uiSetRunState(!wasRunning)
         if (wasRunning) onStop.invoke() else onStart.invoke()
+        refreshRunState()
     }
 
     fun showConnectedClients() {

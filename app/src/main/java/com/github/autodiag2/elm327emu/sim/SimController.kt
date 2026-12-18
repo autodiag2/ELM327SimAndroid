@@ -74,8 +74,8 @@ class Sim(
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     public val customSerialScreen: CustomController
     val ecus = mutableListOf<Ecu>()
-    var running: Boolean = false
-    public var view: SimView? = null
+    @Volatile private var running: Boolean = false
+    @Volatile public var view: SimView? = null
 
     companion object {
         const val SCHEMA: String = "autodiag/sim/any"
@@ -111,6 +111,8 @@ class Sim(
             view.onStart = ::onStart
             view.onStop = ::onStop
             view.isRunning = ::isRunning
+            // The view may be detached from the window when the service reconnects.
+            view.refreshRunState()
             view.loadCustomSerialExample = ::loadCustomSerialExample
             view.onAddEcu = ::buildAddECU
             view.getCustomSerialExamples = ::getCustomSerialExamples
@@ -134,11 +136,11 @@ class Sim(
                     .toString(2)
             }
             view.post {
+                if (this.view !== view) return@post
                 for(ecu in ecus) {
                     createAttachEcuView(ecu, view.context)
                 }
                 view.setManagedResponseEcus(ecus)
-                view.uiSetRunState(isRunning())
                 view.refreshScriptControls(customSerialScreen.blocks)
                 view.setupCustomSerialScripts(keepCurrentScript = customSerialScreen.hasInitializedScript)
             }
@@ -176,12 +178,16 @@ class Sim(
 
     fun ensureStopped() {
         running = false
+        notifyRunStateChanged()
+    }
+
+    private fun notifyRunStateChanged() {
         val simView = view ?: return
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            simView.uiSetRunState(false)
+            simView.refreshRunState()
         } else {
             Handler(Looper.getMainLooper()).post {
-                simView.uiSetRunState(false)
+                if (view === simView) simView.refreshRunState()
             }
         }
     }
@@ -194,8 +200,10 @@ class Sim(
     }
 
     fun start() {
+        if (running) return
         running = true
         service.startEmulator()
+        notifyRunStateChanged()
     }
 
     fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG) {
