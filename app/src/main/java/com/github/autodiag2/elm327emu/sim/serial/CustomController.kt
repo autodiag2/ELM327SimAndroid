@@ -823,14 +823,14 @@ class CustomController(
     fun canAlignSelectedBlocks(): Boolean = selectedBlocksForAlignment().size >= 2
 
     fun alignSelectedBlocksHorizontally() {
-        alignSelectedBlocks(horizontal = true)
+        alignSelectedBlocks(BlockAlignment.Axis.HORIZONTAL)
     }
 
     fun alignSelectedBlocksVertically() {
-        alignSelectedBlocks(horizontal = false)
+        alignSelectedBlocks(BlockAlignment.Axis.VERTICAL)
     }
 
-    private fun alignSelectedBlocks(horizontal: Boolean) {
+    private fun alignSelectedBlocks(axis: BlockAlignment.Axis) {
         if (feedbackIfRunning()) return
         val selected = selectedBlocksForAlignment()
         if (selected.size < 2) return
@@ -846,19 +846,16 @@ class CustomController(
                 blockView.height
             )
         }
-        val alignedPositions = if (horizontal) {
-            BlockAlignment.horizontally(items)
-        } else {
-            BlockAlignment.vertically(items)
-        }
-        val positionsById = alignedPositions.associateBy { it.id }
+        val positionsById = BlockAlignment.alignCenters(items, axis).associateBy { it.id }
 
         for (block in selected) {
             val blockView = block.view ?: continue
             val position = positionsById[block.id] ?: continue
             val parentPosition = block.parent?.view?.getWorldCoords()
-            blockView.x = position.x - (parentPosition?.x ?: 0f)
-            blockView.y = position.y - (parentPosition?.y ?: 0f)
+            when (axis) {
+                BlockAlignment.Axis.HORIZONTAL -> blockView.x = position.x - (parentPosition?.x ?: 0f)
+                BlockAlignment.Axis.VERTICAL -> blockView.y = position.y - (parentPosition?.y ?: 0f)
+            }
         }
 
         onDataChanged()
