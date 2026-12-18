@@ -44,7 +44,13 @@ class EmulatorStatusBar @JvmOverloads constructor(
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
-    private data class Indicator(val view: LinearLayout, val divider: View)
+    private data class Indicator(
+        val view: LinearLayout,
+        val divider: View,
+        val icon: AppCompatImageView,
+        val label: TextView?,
+        val description: Int
+    )
 
     private fun indicator(icon: Int, shortLabel: Int?, description: Int, tint: Int): Indicator {
         val divider = View(context).apply {
@@ -56,20 +62,21 @@ class EmulatorStatusBar @JvmOverloads constructor(
             ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(color(tint)))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        val labelView = shortLabel?.let { label -> TextView(context).apply {
+            setText(label)
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(color(tint))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } }
         val view = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(30)
             addView(divider, LinearLayout.LayoutParams(dp(1), dp(17)).apply { rightMargin = dp(6) })
             addView(iconView, LinearLayout.LayoutParams(dp(21), dp(21)))
-            if (shortLabel != null) {
-                addView(TextView(context).apply {
-                    setText(shortLabel)
-                    textSize = 13f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(color(tint))
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            if (labelView != null) {
+                addView(labelView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     leftMargin = dp(2)
                 })
             }
@@ -77,12 +84,12 @@ class EmulatorStatusBar @JvmOverloads constructor(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             visibility = View.GONE
         }
-        return Indicator(view, divider)
+        return Indicator(view, divider, iconView, labelView, description)
     }
 
-    private val ble = indicator(R.drawable.ic_bluetooth, R.string.emulator_status_ble, R.string.com_bridge_ble, R.color.emulator_status_transport)
-    private val bluetooth = indicator(R.drawable.ic_bluetooth, R.string.emulator_status_bt, R.string.com_bridge_bt_classic, R.color.emulator_status_transport)
-    private val network = indicator(R.drawable.ic_status_network, null, R.string.com_bridge_nt, R.color.emulator_status_transport)
+    private val ble = indicator(R.drawable.ic_bluetooth, R.string.emulator_status_ble, R.string.com_bridge_ble, R.color.sol_blue)
+    private val bluetooth = indicator(R.drawable.ic_bluetooth, R.string.emulator_status_bt, R.string.com_bridge_bt_classic, R.color.sol_blue)
+    private val network = indicator(R.drawable.ic_status_network, null, R.string.com_bridge_nt, R.color.sol_blue)
 
     init {
         addView(flow, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -93,7 +100,16 @@ class EmulatorStatusBar @JvmOverloads constructor(
         }
     }
 
-    fun render(running: Boolean, elmBle: Boolean, bluetoothClassic: Boolean, networkEnabled: Boolean, tpmsEnabled: Boolean) {
+    fun render(
+        running: Boolean,
+        elmBle: Boolean,
+        bluetoothClassic: Boolean,
+        networkEnabled: Boolean,
+        tpmsEnabled: Boolean,
+        bleFailed: Boolean,
+        bluetoothFailed: Boolean,
+        networkFailed: Boolean
+    ) {
         val elmEnabled = elmBle || bluetoothClassic || networkEnabled
         val label = context.getString(when {
             elmEnabled && tpmsEnabled -> R.string.app_title_service_elm327_tpms
@@ -102,16 +118,43 @@ class EmulatorStatusBar @JvmOverloads constructor(
             else -> R.string.app_title_services_none
         })
         badgeText.text = label
-        badge.contentDescription = context.getString(
-            if (running) R.string.emulator_status_running else R.string.emulator_status_stopped, label
+        val transports = listOf(
+            Triple(ble, elmBle || tpmsEnabled, bleFailed),
+            Triple(bluetooth, bluetoothClassic, bluetoothFailed),
+            Triple(network, networkEnabled, networkFailed)
         )
-        badge.background = rounded(color(if (running) R.color.emulator_status_running else R.color.emulator_status_stopped))
-        dot.background = rounded(color(if (running) R.color.emulator_status_running_dot else R.color.emulator_status_stopped_dot))
+        val selected = transports.count { it.second }
+        val failed = if (running) transports.count { it.second && it.third } else 0
+        val badgeColor = when {
+            !running -> R.color.emulator_status_stopped
+            failed == 0 -> R.color.emulator_status_running
+            failed == selected -> R.color.sol_red
+            else -> R.color.sol_yellow
+        }
+        badge.contentDescription = context.getString(when {
+            !running -> R.string.emulator_status_stopped
+            failed == 0 -> R.string.emulator_status_running
+            failed == selected -> R.string.emulator_status_all_failed
+            else -> R.string.emulator_status_partial_failure
+        }, label)
+        badge.background = rounded(color(badgeColor))
+        badgeText.setTextColor(if (running && failed > 0 && failed < selected) Color.BLACK else Color.WHITE)
+        dot.background = rounded(color(when {
+            !running -> R.color.emulator_status_stopped_dot
+            failed > 0 -> R.color.sol_base3
+            else -> R.color.emulator_status_running_dot
+        }))
 
         var first = true
-        for ((indicator, enabled) in listOf(
-            ble to (elmBle || tpmsEnabled), bluetooth to bluetoothClassic, network to networkEnabled
-        )) {
+        for ((indicator, enabled, transportFailed) in transports) {
+            val isFailed = running && transportFailed
+            val tint = color(if (isFailed) R.color.sol_red else R.color.sol_blue)
+            ImageViewCompat.setImageTintList(indicator.icon, ColorStateList.valueOf(tint))
+            indicator.label?.setTextColor(tint)
+            indicator.view.contentDescription = context.getString(
+                if (isFailed) R.string.emulator_status_failed else R.string.emulator_status_enabled,
+                context.getString(indicator.description)
+            )
             indicator.view.visibility = if (enabled) View.VISIBLE else View.GONE
             indicator.divider.visibility = if (first) View.VISIBLE else View.GONE
             if (enabled) first = false

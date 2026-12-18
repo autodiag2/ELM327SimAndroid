@@ -65,13 +65,45 @@ class BridgeOrchestrator(
     }
     private val connectedClients = mutableListOf<ConnectedClient>()
     @Volatile private var started = false
+    private enum class BridgeState { STOPPED, STARTING, RUNNING, FAILED }
+    private val stateLock = Any()
+    private val bridgeStates = mutableMapOf<Bridge, BridgeState>()
+
+    private fun setBridgeState(bridge: Bridge, state: BridgeState) {
+        val changed = synchronized(stateLock) {
+            if (bridgeStates[bridge] == state) false else {
+                bridgeStates[bridge] = state
+                true
+            }
+        }
+        if (changed) service.notifyBridgeStatusChanged()
+    }
+
+    fun hasFailed(bridge: Bridge?): Boolean = synchronized(stateLock) {
+        bridge != null && bridgeStates[bridge] == BridgeState.FAILED
+    }
+
+    override fun onBridgeFailure(bridge: Bridge, reason: String) {
+        val changed = synchronized(stateLock) {
+            if (!started || bridgeStates[bridge] !in listOf(BridgeState.STARTING, BridgeState.RUNNING)) false
+            else {
+                bridgeStates[bridge] = BridgeState.FAILED
+                true
+            }
+        }
+        if (changed) {
+            appendLog("${bridge.javaClass.simpleName}: $reason", LogLevel.WARNING)
+            service.notifyBridgeStatusChanged()
+        }
+    }
 
     suspend fun start() {
         service.clearSocketFiles()
         emuStart()
 
         started = true
-        setupBridges()
+        setupBridges(requestBluetoothEnable = true)
+        service.notifyBridgeStatusChanged()
     }
 
     override fun setEmu(emu: EmuInterface) {
@@ -130,24 +162,24 @@ class BridgeOrchestrator(
     fun setupNetworkBridge() {
         scheduleBridgeSetup("com_nt_enabled", ntBridge)
     }
-    fun setupBleBridge() {
+    fun setupBleBridge(requestBluetoothEnable: Boolean = false) {
         val bridge = bleBridge ?: return
-        scheduleBridgeSetup("com_ble_elm_enabled", bridge)
+        scheduleBridgeSetup("com_ble_elm_enabled", bridge, requestBluetoothEnable)
     }
-    fun setupBluetoothBridge() {
-        scheduleBridgeSetup("com_bt_enabled", btBridge)
+    fun setupBluetoothBridge(requestBluetoothEnable: Boolean = false) {
+        scheduleBridgeSetup("com_bt_enabled", btBridge, requestBluetoothEnable)
     }
 
-    private fun scheduleBridgeSetup(pref: String, bridge: Bridge) {
+    private fun scheduleBridgeSetup(pref: String, bridge: Bridge, requestBluetoothEnable: Boolean = false) {
         if (!started) return
         scope.launch {
             bridgeSetupMutex.withLock {
-                setupBridge(pref, bridge)
+                setupBridge(pref, bridge, requestBluetoothEnable)
             }
         }
     }
 
-    private suspend fun setupBridge(pref: String, bridge: Bridge) {
+    private suspend fun setupBridge(pref: String, bridge: Bridge, requestBluetoothEnable: Boolean) {
         if (!started) return
 
         val elmServiceEnabled = prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED)
@@ -158,11 +190,22 @@ class BridgeOrchestrator(
         } else {
             enabled = prefs.getBoolean(pref, Bridge.DEFAULT_ENABLED)
         }
-        if (enabled && (bridge === bleBridge || bridge === btBridge) &&
-            BluetoothPermissions.missing(service, advertising = bridge === bleBridge).isNotEmpty()
-        ) {
-            appendLog("Bluetooth bridge requires permission", LogLevel.WARNING)
-            return
+        if (enabled && (bridge === bleBridge || bridge === btBridge)) {
+            val permissionMissing = BluetoothPermissions.missing(service, advertising = bridge === bleBridge).isNotEmpty()
+            val adapterEnabled = if (permissionMissing) false else try {
+                service.isBluetoothEnabled()
+            } catch (_: SecurityException) {
+                false
+            }
+            if (permissionMissing || !adapterEnabled) {
+                stopBridge(bridge)
+                setBridgeState(bridge, BridgeState.FAILED)
+                appendLog(if (permissionMissing) "Bluetooth bridge requires permission" else "Bluetooth is unavailable or disabled", LogLevel.WARNING)
+                if (!permissionMissing && requestBluetoothEnable && service.hasBluetoothAdapter()) {
+                    EmulatorForegroundService.activity?.showBluetoothEnablePopup()
+                }
+                return
+            }
         }
         val job = when (bridge) {
             bleBridge -> bleBridgeJob
@@ -182,20 +225,26 @@ class BridgeOrchestrator(
                 stopBridge(bridge)
                 setJob(null)
             }
+            setBridgeState(bridge, BridgeState.STARTING)
             try {
                 bridge.start()
             } catch (e: CancellationException) {
                 stopBridge(bridge)
                 throw e
-            } catch (e: SecurityException) {
-                appendLog("Bridge permission denied: ${e.message}", LogLevel.WARNING)
+            } catch (e: Exception) {
                 stopBridge(bridge)
+                setBridgeState(bridge, BridgeState.FAILED)
+                appendLog("${bridge.javaClass.simpleName} failed to start: ${e.message}", LogLevel.WARNING)
                 return
             }
             if (!started) {
                 stopBridge(bridge)
                 return
             }
+            synchronized(stateLock) {
+                if (bridgeStates[bridge] == BridgeState.STARTING) bridgeStates[bridge] = BridgeState.RUNNING
+            }
+            service.notifyBridgeStatusChanged()
 
             if (bridge === bleBridge) {
                 if ( tpmsServiceEnabled && ! elmServiceEnabled ) {
@@ -231,8 +280,10 @@ class BridgeOrchestrator(
                             "cancelled=${coroutineContext.job.isCancelled}"
                         )
                     }
-                } catch (e: SecurityException) {
-                    appendLog("Bridge permission denied: ${e.message}", LogLevel.WARNING)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    onBridgeFailure(bridge, "Bridge stopped unexpectedly: ${e.message}")
                 }
 
                 logDebug(
@@ -249,13 +300,14 @@ class BridgeOrchestrator(
     /**
      * Refresh interfaces with correct settings (cause a disconnection/reconnection of scantool)
      */
-    fun setupBridges() {
+    fun setupBridges(requestBluetoothEnable: Boolean = false) {
         setupNetworkBridge()
-        setupBleBridge()
-        setupBluetoothBridge()
+        setupBleBridge(requestBluetoothEnable)
+        setupBluetoothBridge(requestBluetoothEnable)
     }
 
     private fun stopBridge(bridge: Bridge) {
+        setBridgeState(bridge, BridgeState.STOPPED)
         val job = when (bridge) {
             bleBridge -> bleBridgeJob
             ntBridge -> ntBridgeJob

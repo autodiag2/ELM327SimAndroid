@@ -699,10 +699,6 @@ class SimView(private val context: Context): FrameLayout(context) {
     }
 
     fun toggleSimulation() {
-        if (!activity.isPermissionsGranted()) {
-            activity.requestPermissions()
-            return
-        }
         if (!::isRunning.isInitialized || !::onStart.isInitialized || !::onStop.isInitialized) {
             return
         }

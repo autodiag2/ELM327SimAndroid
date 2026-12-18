@@ -31,6 +31,7 @@ open class Bridge(
     interface Listener {
         fun onClientConnect(clientIdentifier: String, bridge: Bridge, clientName: String? = null)
         fun onClientDisconnect(clientIdentifier: String, bridge: Bridge)
+        fun onBridgeFailure(bridge: Bridge, reason: String) {}
     }
 
     protected fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG) {

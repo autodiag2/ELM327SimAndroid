@@ -207,7 +207,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     private fun getBluetoothDeviceName(): String? {
-        return activityMain.service?.btAdapter?.name
+        return activityMain.service?.takeIf { it.hasBluetoothAdapter() }?.btAdapter?.name
             ?.takeIf { it.isNotBlank() }
             ?: prefs.getString(PREF_BT_NAME, null)?.takeIf { it.isNotBlank() }
     }
@@ -311,7 +311,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         list.removeAllViews()
 
-        val adapter = activityMain.service?.btAdapter
+        val adapter = activityMain.service?.takeIf { it.hasBluetoothAdapter() }?.btAdapter
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             ActivityCompat.checkSelfPermission(
@@ -774,8 +774,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         if (!bridges.isStarted()) return
         when (key) {
             "com_nt_enabled" -> bridges.setupNetworkBridge()
-            "com_ble_elm_enabled", TpmsManufacturerEncoders.PREF_ENABLED -> bridges.setupBleBridge()
-            "com_bt_enabled" -> bridges.setupBluetoothBridge()
+            "com_ble_elm_enabled", TpmsManufacturerEncoders.PREF_ENABLED ->
+                bridges.setupBleBridge(requestBluetoothEnable = enabled)
+            "com_bt_enabled" -> bridges.setupBluetoothBridge(requestBluetoothEnable = enabled)
         }
     }
 
@@ -860,7 +861,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 prefs.edit()
                     .putString(PREF_BT_NAME, newName)
                     .apply()
-                activityMain.service?.btAdapter?.setName(newName)
+                activityMain.service?.takeIf { it.hasBluetoothAdapter() }?.btAdapter?.setName(newName)
                 activityMain.service?.bridgeOrchestrator?.setupBleBridge()
                 activityMain.service?.bridgeOrchestrator?.setupBluetoothBridge()
 
@@ -887,7 +888,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             minWidth = 0
             minimumWidth = 0
             hint = getString(R.string.settings_btHint)
-            setText(activityMain.service?.btAdapter?.name ?: "")
+            setText(activityMain.service?.takeIf { it.hasBluetoothAdapter() }?.btAdapter?.name ?: "")
             setSelection(text.length)
         }
 
@@ -997,7 +998,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             .create()
 
         reset.setOnClickListener {
-            val adapter = activityMain.service?.btAdapter
+            val adapter = activityMain.service?.takeIf { it.hasBluetoothAdapter() }?.btAdapter
             val factoryName = (
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
                     Settings.Global.getString(

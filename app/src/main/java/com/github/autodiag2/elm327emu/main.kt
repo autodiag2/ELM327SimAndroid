@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
             connectedService.sim.attachView(simView)
             connectedService.stats.attachView(statsView)
             connectedService.refreshClientsConnected()
+            updateToolbarStatus()
             simView.post {
                 if (emulatorService !== connectedService) return@post
                 val resolvedNavigation = resolveSimulationNavigation(pendingSimNavigationPath)
@@ -420,13 +421,17 @@ class MainActivity : AppCompatActivity() {
     fun updateToolbarStatus() {
         if (!::toolbar.isInitialized || !::emulatorStatusBar.isInitialized) return
         val supportsBle = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
+        val bridges = service?.bridgeOrchestrator
         toolbar.title = getString(R.string.app_title_emulator)
         emulatorStatusBar.render(
             running = isEmulatorRunning,
             elmBle = supportsBle && prefs.getBoolean("com_ble_elm_enabled", Bridge.DEFAULT_ENABLED),
             bluetoothClassic = prefs.getBoolean("com_bt_enabled", Bridge.DEFAULT_ENABLED),
             networkEnabled = prefs.getBoolean("com_nt_enabled", Bridge.DEFAULT_ENABLED),
-            tpmsEnabled = supportsBle && prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED)
+            tpmsEnabled = supportsBle && prefs.getBoolean("com_ble_tpms_enabled", DEFAULT_TPMS_ENABLED),
+            bleFailed = bridges?.hasFailed(bridges.bleBridge) == true,
+            bluetoothFailed = bridges?.hasFailed(bridges.btBridge) == true,
+            networkFailed = bridges?.hasFailed(bridges.ntBridge) == true
         )
     }
 

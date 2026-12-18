@@ -246,8 +246,7 @@ class BluetoothBridge(
     override suspend fun start() {
 
         if (!service.btAdapter.isEnabled) {
-            EmulatorForegroundService.activity?.showBluetoothEnablePopup()
-            return
+            throw IllegalStateException("Bluetooth is disabled")
         }
 
         secureServer =
@@ -287,6 +286,7 @@ class BluetoothBridge(
                 } catch (e: Exception) {
 
                     if (isActive) {
+                        listener?.onBridgeFailure(this@BluetoothBridge, "Secure Bluetooth listener failed: ${e.message}")
                         appendLog(
                             getString(
                                 R.string.log_bt_error,
@@ -317,6 +317,7 @@ class BluetoothBridge(
                 } catch (e: Exception) {
 
                     if (isActive) {
+                        listener?.onBridgeFailure(this@BluetoothBridge, "Insecure Bluetooth listener failed: ${e.message}")
                         appendLog(
                             getString(
                                 R.string.log_bt_error,
@@ -330,6 +331,9 @@ class BluetoothBridge(
     }
 
     override fun stop() {
+
+        secureAcceptJob?.cancel()
+        insecureAcceptJob?.cancel()
 
         try {
 

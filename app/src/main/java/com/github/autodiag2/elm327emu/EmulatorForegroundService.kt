@@ -72,7 +72,10 @@ class EmulatorForegroundService : Service(),
                 }
 
                 BluetoothAdapter.STATE_OFF -> {
-                    // Bluetooth disabled
+                    if (bridgeOrchestrator.isStarted()) {
+                        bridgeOrchestrator.setupBluetoothBridge()
+                        bridgeOrchestrator.setupBleBridge()
+                    }
                 }
             }
         }
@@ -93,8 +96,10 @@ class EmulatorForegroundService : Service(),
 
         createNotificationChannel()
 
-        btManager = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
-        btAdapter = btManager.adapter
+        (getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.let { manager ->
+            btManager = manager
+            manager.adapter?.let { btAdapter = it }
+        }
 
         log = LogController(this)
         sim = Sim(this)
@@ -111,7 +116,7 @@ class EmulatorForegroundService : Service(),
             registerReceiver(
                 bluetoothStateReceiver,
                 filter,
-                Context.RECEIVER_NOT_EXPORTED
+                Context.RECEIVER_EXPORTED
             )
         } else {
             @Suppress("DEPRECATION")
@@ -180,6 +185,17 @@ class EmulatorForegroundService : Service(),
 
         scope.launch {
             bridgeOrchestrator.start()
+        }
+    }
+
+    fun hasBluetoothAdapter(): Boolean = ::btAdapter.isInitialized
+
+    fun isBluetoothEnabled(): Boolean = hasBluetoothAdapter() && btAdapter.isEnabled
+
+    fun notifyBridgeStatusChanged() {
+        val currentActivity = activity ?: return
+        currentActivity.runOnUiThread {
+            if (currentActivity.emulatorService === this) currentActivity.updateToolbarStatus()
         }
     }
 

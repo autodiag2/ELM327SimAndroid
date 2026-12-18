@@ -744,4 +744,7 @@
     <string name="sim_ecu_gui_signals">Signaux</string>
     <string name="sim_ecu_gui_expand_signals">Développer les signaux</string>
     <string name="sim_ecu_gui_collapse_signals">Réduire les signaux</string>
+    <string name="emulator_status_failed">%1$s indisponible</string>
+    <string name="emulator_status_partial_failure">%1$s, certains transports sont indisponibles</string>
+    <string name="emulator_status_all_failed">%1$s, tous les transports sélectionnés sont indisponibles</string>
 </resources>

@@ -57,6 +57,8 @@ class BLEBridge(
     private var gattServiceAddResult: Boolean? = null
     private val elm327Service: Elm327Service = Elm327Service(service, scope)
     private val tpmsService: TpmsService = TpmsService(service, scope, ::onAdvertisingDataChanged)
+    @Volatile private var legacyElmCallback: AdvertiseCallback? = null
+    @Volatile private var legacyTpmsCallback: AdvertiseCallback? = null
     private val onAdvertisingDataChangedRestartMs = 100L
     private val advertisingSetLock = Any()
     private var advertisingSetGeneration = 0L
@@ -539,35 +541,35 @@ class BLEBridge(
     override suspend fun start() {
         val elmEnabled = isElmEnabled()
         if (!service.btAdapter.isEnabled) {
-            EmulatorForegroundService.activity?.showBluetoothEnablePopup()
-            return
+            throw IllegalStateException("Bluetooth is disabled")
         }
         if ( elmEnabled ) {
             if ( ! elm327Service.prepareStart() ) {
-                return
+                throw IllegalStateException("Invalid ELM327 BLE configuration")
             }
         }
         if ( tpmsService.enabled ) {
             if ( ! tpmsService.prepareStart() ) {
-                return
+                throw IllegalStateException("Invalid TPMS BLE configuration")
             }
         }
         withContext(Dispatchers.IO) {
             advertiser = service.btAdapter.bluetoothLeAdvertiser ?: run {
                 appendLog(getString(R.string.log_ble_advertiser_null), LogLevel.DEBUG)
                 appendLog(getString(R.string.log_ble_peripherical_mode_error), LogLevel.ERROR)
-                return@withContext
+                throw IllegalStateException("BLE advertising is unavailable")
             }
 
             val btManager = service.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
             gattServer = btManager.openGattServer(service, gattCallback)
+                ?: throw IllegalStateException("Unable to open the BLE GATT server")
             if ( elmEnabled ) {
                 val elmService = elm327Service.start()
                 appendLog(getString(R.string.log_ble_service_adding), LogLevel.DEBUG)
                 logDebug("XXX: Add service elm")
                 if (elmService == null || !addGattService(elmService)) {
                     logDebug("elm service null or failed to add elm service")
-                    return@withContext
+                    throw IllegalStateException("Unable to add the ELM327 GATT service")
                 }
             }
             if (tpmsService.enabled) {
@@ -578,6 +580,7 @@ class BLEBridge(
                         getString(R.string.log_ble_tpms_gatt_service_add_failed),
                         LogLevel.ERROR
                     )
+                    throw IllegalStateException("Unable to add the TPMS GATT service")
                 }
 
                 tpmsService.additionalGattServices.forEach { additionalService ->
@@ -589,11 +592,15 @@ class BLEBridge(
                             ),
                             LogLevel.ERROR
                         )
+                        throw IllegalStateException("Unable to add an additional TPMS GATT service")
                     }
                 }
             }
             appendLog(getString(R.string.log_ble_advertising_starting), LogLevel.DEBUG)
             val tpmsSensors = tpmsService.getSensors()
+            if (tpmsService.enabled && tpmsSensors.isEmpty()) {
+                throw IllegalStateException("No TPMS BLE sensors could be started")
+            }
             val firstTpmsFrame = tpmsSensors.firstOrNull()
             updateBluetoothAdapterNameForTpms(tpmsSensors)
             if (
@@ -706,15 +713,17 @@ class BLEBridge(
                 status: Int
             ) {
                 if (status != AdvertisingSetCallback.ADVERTISE_SUCCESS || advertisingSet == null) {
-                    synchronized(advertisingSetLock) {
+                    val current = synchronized(advertisingSetLock) {
                         if (generation == advertisingSetGeneration) {
                             if (position == null) {
                                 elmAdvertisingSetCallback = null
                             } else {
                                 tpmsAdvertisingSetCallbacks.remove(position)
                             }
-                        }
+                            true
+                        } else false
                     }
+                    if (current) listener?.onBridgeFailure(this@BLEBridge, "BLE advertising '$label' failed: $status")
                     appendLog(
                         "BLE advertising set '$label' failed: status=$status",
                         LogLevel.ERROR
@@ -807,6 +816,7 @@ class BLEBridge(
                 "Unable to start BLE advertising set '$label': ${e.message}",
                 LogLevel.ERROR
             )
+            listener?.onBridgeFailure(this, "Unable to start BLE advertising '$label': ${e.message}")
         }
     }
 
@@ -894,6 +904,40 @@ class BLEBridge(
         }
     }
 
+    private fun stopLegacyAdvertising(elm: Boolean) {
+        val callback = if (elm) legacyElmCallback else legacyTpmsCallback
+        if (elm) legacyElmCallback = null else legacyTpmsCallback = null
+        if (callback != null && this::advertiser.isInitialized) advertiser.stopAdvertising(callback)
+    }
+
+    private fun startLegacyAdvertising(
+        settings: AdvertiseSettings,
+        data: AdvertiseData,
+        response: AdvertiseData,
+        elm: Boolean
+    ) {
+        val delegate = if (elm) elm327Service.advertiseCallback else tpmsService.advertiseCallback
+        val callback = object : AdvertiseCallback() {
+            private fun isCurrent() = (if (elm) legacyElmCallback else legacyTpmsCallback) === this
+            override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
+                if (isCurrent()) delegate.onStartSuccess(settingsInEffect)
+            }
+            override fun onStartFailure(errorCode: Int) {
+                if (isCurrent()) {
+                    delegate.onStartFailure(errorCode)
+                    listener?.onBridgeFailure(this@BLEBridge, "BLE advertising failed: $errorCode")
+                }
+            }
+        }
+        if (elm) legacyElmCallback = callback else legacyTpmsCallback = callback
+        try {
+            advertiser.startAdvertising(settings, data, response, callback)
+        } catch (e: Exception) {
+            listener?.onBridgeFailure(this, "Unable to start BLE advertising: ${e.message}")
+            throw e
+        }
+    }
+
     suspend fun onAdvertisingDataChanged(tpmsSensor: TpmsSensorAdvertisement?) {
         logDebug("advertising data changed")
         if (
@@ -909,7 +953,7 @@ class BLEBridge(
         val settings = if (tpmsService.connectable) tpmsService.getSettings() else elm327Service.getSettings()
         val tpmsSettings = tpmsService.getSettings()
         if ( service.btAdapter.isMultipleAdvertisementSupported ) {
-            advertiser.stopAdvertising(elm327Service.advertiseCallback)
+            stopLegacyAdvertising(elm = true)
             if ( elmEnabled ) {
                 val advData =
                     AdvertiseData.Builder()
@@ -920,20 +964,20 @@ class BLEBridge(
                         .setIncludeDeviceName(true)
                         .build()
                 delay(onAdvertisingDataChangedRestartMs)
-                advertiser.startAdvertising(settings, advData, scanResp, elm327Service.advertiseCallback)
+                startLegacyAdvertising(settings, advData, scanResp, elm = true)
             }
-            advertiser.stopAdvertising(tpmsService.advertiseCallback)
+            stopLegacyAdvertising(elm = false)
             if ( tpmsService.enabled && tpmsSensor != null ) {
                 delay(onAdvertisingDataChangedRestartMs)
-                advertiser.startAdvertising(
+                startLegacyAdvertising(
                     tpmsSettings, 
                     tpmsSensor.toAdvertiseData(),
                     AdvertiseData.Builder().build(), 
-                    tpmsService.advertiseCallback
+                    elm = false
                 )
             }
         } else {
-            advertiser.stopAdvertising(elm327Service.advertiseCallback)
+            stopLegacyAdvertising(elm = true)
             val builder = AdvertiseData.Builder()
             if ( elmEnabled ) {
                 builder.addServiceUuid(ParcelUuid(elm327Service.ELM_SERVICE_UUID))
@@ -960,7 +1004,7 @@ class BLEBridge(
             }
             if ( elmEnabled || tpmsService.enabled ) {
                 delay(onAdvertisingDataChangedRestartMs)
-                advertiser.startAdvertising(settings, advData, scanRespBuilder.build(), elm327Service.advertiseCallback)
+                startLegacyAdvertising(settings, advData, scanRespBuilder.build(), elm = true)
             }
         }
     }
@@ -1018,12 +1062,12 @@ class BLEBridge(
             stopIndependentAdvertisingSets()
         }
         try {
-            advertiser.stopAdvertising(tpmsService.advertiseCallback)
+            stopLegacyAdvertising(elm = false)
         } catch (e: Exception) {
             logDebug("Unable to stop TPMS advertising: ${e.message}")
         }
         try {
-            advertiser.stopAdvertising(elm327Service.advertiseCallback)
+            stopLegacyAdvertising(elm = true)
         } catch (e: Exception) {
             appendLog(getString(R.string.log_ble_stop_advertising_failed, e.message),
                 LogLevel.DEBUG

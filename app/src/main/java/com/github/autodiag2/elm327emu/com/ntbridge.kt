@@ -148,6 +148,7 @@ class NetworkBridge(
             )
             throw e
         } catch (e: Exception) {
+            if (clientIdentifier.isEmpty()) throw e
             appendLog(
                 getString(R.string.log_network_error, e.message),
                 LogLevel.DEBUG
@@ -195,15 +196,20 @@ class NetworkBridge(
 
     private fun openServer(): ServerSocket {
         var port = basePort
-        while (true) {
+        while (port <= 65535) {
             try {
                 return ServerSocket(port).also {
                     appendLog(getString(R.string.log_network_server_listening, port), LogLevel.INFO)
                 }
-            } catch (_: IOException) {
+            } catch (e: java.net.BindException) {
+                val message = e.message.orEmpty()
+                if (!message.contains("EADDRINUSE", ignoreCase = true) &&
+                    !message.contains("address already in use", ignoreCase = true)
+                ) throw e
                 port++
             }
         }
+        throw IOException("No available network port starting at $basePort")
     }
 
 }

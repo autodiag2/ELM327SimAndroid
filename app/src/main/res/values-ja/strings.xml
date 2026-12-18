@@ -651,4 +651,7 @@
     <string name="sim_ecu_gui_dtc_feedback_invalid">SAE J1979 形式: P/C/B/U、0～3、続けて 16 進数字 3 文字。</string>
     <string name="sim_custom_serial_script_toggle_hint">タップしてシリアルスクリプトを開始または停止します。</string>
     <string name="sim_custom_serial_overlay_toggle_hint">有効時は一致する要求をこのスクリプトで処理し、それ以外は管理応答を使用します。</string>
+    <string name="emulator_status_failed">%1$s は利用できません</string>
+    <string name="emulator_status_partial_failure">%1$s、一部の通信方式を利用できません</string>
+    <string name="emulator_status_all_failed">%1$s、選択したすべての通信方式を利用できません</string>
 </resources>

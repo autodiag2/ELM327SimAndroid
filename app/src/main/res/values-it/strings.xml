@@ -651,4 +651,7 @@
     <string name="sim_ecu_gui_dtc_feedback_invalid">Formato SAE J1979: P, C, B o U; 0–3; poi tre cifre esadecimali.</string>
     <string name="sim_custom_serial_script_toggle_hint">Tocca per avviare o fermare lo script seriale.</string>
     <string name="sim_custom_serial_overlay_toggle_hint">Se attivo, lo script gestisce le richieste corrispondenti e le altre usano le risposte gestite.</string>
+    <string name="emulator_status_failed">%1$s non disponibile</string>
+    <string name="emulator_status_partial_failure">%1$s, alcuni trasporti non sono disponibili</string>
+    <string name="emulator_status_all_failed">%1$s, tutti i trasporti selezionati non sono disponibili</string>
 </resources>
