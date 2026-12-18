@@ -51,6 +51,8 @@ Compile the app
 ```bash
 ./gradlew assembleDebug
 ```
+Generic `assembleDebug`, `assembleRelease`, and `bundle` tasks select Full. Use an explicit task such as `assembleLiteDebug` or `assembleCompatDebug` for another edition.
+
 **Note:** this app need ndk to build
 
 ## Contributing

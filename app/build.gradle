@@ -100,12 +100,24 @@ def buildConfigString = { String value ->
 
 def keystorePath = System.getenv("KEYSTORE_PATH")
 
-// AGP configures every enabled variant with one NDK. Disable compat for
-// explicitly modern-only builds, since NDK r29 cannot configure API 19.
-def modernOnly = !gradle.startParameter.taskNames.isEmpty() && gradle.startParameter.taskNames.every { requested ->
-    def task = requested.tokenize(':').last().toLowerCase(Locale.ROOT)
-    task.contains('full') || task.contains('lite')
+// AGP configures all enabled variants with one NDK. Generic assemble and bundle
+// tasks select Full, while explicitly requested editions remain available.
+def requestedTasks = gradle.startParameter.taskNames.collect {
+    it.tokenize(':').last().toLowerCase(Locale.ROOT)
 }
+def defaultBuildTasks = ['assemble', 'assembledebug', 'assemblerelease',
+                         'bundle', 'bundledebug', 'bundlerelease'] as Set
+def neutralTasks = ['clean'] as Set
+def requestedEditions = ['full', 'lite', 'compat'].findAll { edition ->
+    requestedTasks.any { it.contains(edition) }
+} as Set
+def editionTasksOnly = requestedTasks.every { task ->
+    task in defaultBuildTasks || task in neutralTasks ||
+        ['full', 'lite', 'compat'].any { task.contains(it) }
+}
+def selectFullByDefault = editionTasksOnly && requestedTasks.any { it in defaultBuildTasks }
+def modernOnly = editionTasksOnly && !requestedEditions.contains('compat') &&
+    (selectFullByDefault || requestedEditions.any { it in ['full', 'lite'] })
 def compatToolchain = !modernOnly
 def compatNdkPath = providers.gradleProperty('compatNdkPath').orNull
 
@@ -221,12 +233,12 @@ android {
 
 androidComponents {
     beforeVariants(selector().all()) { variant ->
-        if (modernOnly && variant.productFlavors.any { it.first == "edition" && it.second == "compat" }) {
+        def edition = variant.productFlavors.find { it.first == "edition" }?.second
+        if ((modernOnly && edition == 'compat') ||
+            (selectFullByDefault && edition != 'full' && !requestedEditions.contains(edition))) {
             variant.enable = false
         }
-        if (variant.productFlavors.any {
-            it.first == "edition" && it.second == "full"
-        }) {
+        if (edition == 'full') {
             variant.minSdk = 24
         }
     }
