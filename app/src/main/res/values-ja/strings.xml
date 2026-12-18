@@ -642,6 +642,7 @@
     <string name="sim_custom_serial_overlay_enabled">管理応答オーバーレイを有効化</string>
     <string name="sim_custom_serial_overlay_disabled">管理応答オーバーレイを無効化</string>
     <string name="sim_ecu_gui_add_signal_action">信号を追加</string>
+    <string name="sim_ecu_gui_no_signals_added">信号が追加されていません。＋をタップして追加してください。</string>
     <string name="sim_ecu_gui_add_dtc_action">DTC を追加</string>
     <string name="sim_ecu_gui_dtc_title">DTC</string>
     <string name="sim_ecu_gui_no_dtcs">DTC はありません</string>

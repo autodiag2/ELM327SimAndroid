@@ -59,6 +59,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
     private val settingsScroll: ScrollView
     private var embeddedOverviewMode = false
     public val dynamicSignalsContainer: LinearLayout
+    private val emptySignalsMessage: View
     public val dtcContainer: DtcChipGroup
     public val dtcClearedCheck: CheckBox
     public val ecuName: EditText
@@ -82,6 +83,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         settingsRoot = findViewById(R.id.frameLayout)
         settingsScroll = findViewById(R.id.sim_settings)
         dynamicSignalsContainer = findViewById(R.id.signal_container)
+        emptySignalsMessage = findViewById(R.id.signal_empty_message)
         dtcContainer = findViewById(R.id.dtc_list)
         val signalSectionContent = findViewById<View>(R.id.signal_section_content)
         val signalChooser = findViewById<View>(R.id.signal_chooser)
@@ -221,6 +223,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         } else {
             return
         }
+        emptySignalsMessage.visibility = View.GONE
         val isBooleanSignal = signal.isBooleanSignal
         val unit = signal.displayUnit
         fun formatValue(value: Double): String = if (unit == null) "$value" else "$value $unit"
@@ -235,34 +238,39 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         val maxI = (signal.max * scale).toInt()
         val initialI = (((getSignalInitialValue(get_Address.invoke(), signal)).coerceIn(signal.min, signal.max)) * scale).toInt()
 
-        val valueText = TextView(context).apply {
-            val shown = initialI.toDouble() / scale
-            text = formatValue(shown)
-            textSize = 14f
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(6), dp(3), dp(6), dp(3))
-            setBackgroundResource(R.drawable.sim_signal_value_badge)
+        val valueText by lazy {
+            TextView(context).apply {
+                val shown = initialI.toDouble() / scale
+                text = formatValue(shown)
+                textSize = 14f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(6), dp(3), dp(6), dp(3))
+                setBackgroundResource(R.drawable.sim_signal_value_badge)
+            }
         }
         // Keep the badge width stable as the slider moves, including signed and fractional values.
-        val widthSamples = listOf(
-            formatValue(signal.min), formatValue(signal.max),
-            formatValue(minI.toDouble() / scale), formatValue(maxI.toDouble() / scale),
-            formatValue((if (minI < maxI) minI + 1 else minI).toDouble() / scale),
-            formatValue((if (minI < maxI) maxI - 1 else maxI).toDouble() / scale),
-            valueText.text.toString()
-        )
-        val valueWidth = kotlin.math.ceil(widthSamples.maxOf { valueText.paint.measureText(it) }).toInt() +
-            valueText.paddingLeft + valueText.paddingRight
+        val valueWidth by lazy {
+            val widthSamples = listOf(
+                formatValue(signal.min), formatValue(signal.max),
+                formatValue(minI.toDouble() / scale), formatValue(maxI.toDouble() / scale),
+                formatValue((if (minI < maxI) minI + 1 else minI).toDouble() / scale),
+                formatValue((if (minI < maxI) maxI - 1 else maxI).toDouble() / scale),
+                valueText.text.toString()
+            )
+            kotlin.math.ceil(widthSamples.maxOf { valueText.paint.measureText(it) }).toInt() +
+                valueText.paddingLeft + valueText.paddingRight
+        }
 
         val valueControl: View = if (isBooleanSignal) {
             Switch(context).apply {
                 contentDescription = getName(context, signal)
+                showText = false
+                minimumHeight = dp(48)
                 isChecked = initialI >= 1
                 setOnCheckedChangeListener { _, checked ->
                     val v = if (checked) 1.0 else 0.0
-                    valueText.text = formatValue(v)
                     onSignalValueChanged.invoke(signal, v)
                 }
             }
@@ -287,35 +295,27 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         
         val removeBtn = createTrashButton(R.string.sim_ecu_gui_remove_signal)
 
-        val headerRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
-            addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                gravity = Gravity.CENTER_VERTICAL
+        val controls = if (isBooleanSignal) null else LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+                addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(removeBtn)
             })
-            addView(removeBtn)
-        }
-        val valueRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            if (isBooleanSignal) {
-                addView(valueControl)
-            } else {
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL or Gravity.END
                 addView(valueControl, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(valueText, LinearLayout.LayoutParams(
                     valueWidth, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { marginStart = dp(6) })
-            }
+            })
         }
 
         val signalIcon = AppCompatImageView(context).apply {
             setImageResource(SignalIcons.forSignal(signal))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        val controls = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(headerRow)
-            addView(valueRow)
         }
         val block = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -325,7 +325,15 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
             addView(signalIcon, LinearLayout.LayoutParams(dp(32), dp(32)).apply {
                 marginEnd = dp(8)
             })
-            addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (controls == null) {
+                addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(valueControl, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(6) })
+                addView(removeBtn)
+            } else {
+                addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
         }
 
         removeBtn.setOnClickListener {
@@ -338,6 +346,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
                 else updateSignalRowSpacer(row, signalGridColumns(), count)
             }
             displayedSignals.remove(signal.path)
+            emptySignalsMessage.visibility = if (displayedSignals.isEmpty()) View.VISIBLE else View.GONE
         }
 
         val columns = signalGridColumns()
@@ -398,6 +407,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         displayedSignals.clear()
         signalBlockRows.clear()
         dynamicSignalsContainer.removeAllViews()
+        emptySignalsMessage.visibility = View.VISIBLE
     }
     fun onClearDTCs() {
         dtcContainer.clearCodes()

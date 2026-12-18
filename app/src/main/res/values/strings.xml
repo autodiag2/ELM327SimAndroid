@@ -853,6 +853,7 @@
     <string name="sim_custom_serial_overlay_enabled">Managed responses overlay enabled</string>
     <string name="sim_custom_serial_overlay_disabled">Managed responses overlay disabled</string>
     <string name="sim_ecu_gui_add_signal_action">Add signal</string>
+    <string name="sim_ecu_gui_no_signals_added">No signals added. Tap + to add one.</string>
     <string name="sim_ecu_gui_add_dtc_action">Add DTC</string>
     <string name="sim_ecu_gui_dtc_title">DTC</string>
     <string name="sim_ecu_gui_no_dtcs">No DTC raised</string>

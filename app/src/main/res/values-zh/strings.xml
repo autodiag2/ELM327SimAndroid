@@ -642,6 +642,7 @@
     <string name="sim_custom_serial_overlay_enabled">已启用托管响应叠加</string>
     <string name="sim_custom_serial_overlay_disabled">已禁用托管响应叠加</string>
     <string name="sim_ecu_gui_add_signal_action">添加信号</string>
+    <string name="sim_ecu_gui_no_signals_added">尚未添加信号。点击 + 添加。</string>
     <string name="sim_ecu_gui_add_dtc_action">添加 DTC</string>
     <string name="sim_ecu_gui_dtc_title">DTC</string>
     <string name="sim_ecu_gui_no_dtcs">没有故障码</string>

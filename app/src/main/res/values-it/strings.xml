@@ -642,6 +642,7 @@
     <string name="sim_custom_serial_overlay_enabled">Overlay delle risposte gestite attivato</string>
     <string name="sim_custom_serial_overlay_disabled">Overlay delle risposte gestite disattivato</string>
     <string name="sim_ecu_gui_add_signal_action">Aggiungi segnale</string>
+    <string name="sim_ecu_gui_no_signals_added">Nessun segnale aggiunto. Tocca + per aggiungerne uno.</string>
     <string name="sim_ecu_gui_add_dtc_action">Aggiungi DTC</string>
     <string name="sim_ecu_gui_dtc_title">DTC</string>
     <string name="sim_ecu_gui_no_dtcs">Nessun DTC rilevato</string>
