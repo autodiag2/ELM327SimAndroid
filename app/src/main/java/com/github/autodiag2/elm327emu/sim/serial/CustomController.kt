@@ -62,6 +62,7 @@ class CustomController(
     private val listener: CustomController.Listener? = null,
     private val replayStateProvider: (() -> String?)? = null,
     private val replayClock: ReplayClock? = null,
+    replayOutput: StateMachine.ExecutionOutput? = null,
     private val replayBlockStateListener: ((Int, BlockController.State) -> Unit)? = null
 ) : CustomView.Listener,
     JsonConfigurable,
@@ -80,7 +81,8 @@ class CustomController(
             this,
             this,
             simulatorStateProvider = replayStateProvider ?: { libautodiag.simToJson() },
-            replayClock = replayClock
+            replayClock = replayClock,
+            executionOutput = replayOutput ?: this
         )
 
     private val scope =
@@ -95,6 +97,7 @@ class CustomController(
     val logReplay: LogReplayController = LogReplayController(
         service = service,
         scope = scope,
+        executionOutput = this,
         prepareScript = {
             withContext(Dispatchers.Main) {
                 liveScript.stopAndWait()
@@ -103,8 +106,8 @@ class CustomController(
         },
         onBlockStatesChanged = { view?.postInvalidateOnAnimation() }
     )
-    val logPanel = LogPanel(this)
-    private var scriptStatusWidget: ScriptStatusWidget? = null
+    @Volatile private var logPanel: LogPanel? = null
+    @Volatile private var scriptStatusWidget: ScriptStatusWidget? = null
     private val scriptDraftFile = File(service.filesDir, "custom_serial_script_autosave.json")
     private val scriptDraft = AtomicFile(scriptDraftFile)
     private var autosaveRestored = false
@@ -150,7 +153,7 @@ class CustomController(
                 }
             }
             replayToolbar.setupReplayToolbar()
-            logPanel.setup()
+            logPanel = LogPanel(view.parentView)
             scriptStatusWidget = ScriptStatusWidget(view.parentView).apply { setup() }
             view.parentView.findViewById<ImageButton>(R.id.custom_serial_script_toggle)
                 .apply {
@@ -200,6 +203,7 @@ class CustomController(
 
     fun detachView() {
         this.view = null
+        logPanel = null
         scriptStatusWidget = null
         overlayPreferences?.unregisterOnSharedPreferenceChangeListener(overlayPreferenceListener)
         overlayPreferences = null
@@ -408,6 +412,7 @@ class CustomController(
         for(block in blocks) {
             block.resetState()
         }
+        logReplay.clearBlockStates()
         validateEcuContainerNesting()
         view?.refresh()
         invalidateActionMenu()
@@ -1044,6 +1049,7 @@ class CustomController(
     }
     public fun clear() {
         if ( ! feedbackIfRunning() ) {
+            logReplay.clearBlockStates()
             blocks.clear()
             links.clear()
             sources = JSONArray()
@@ -1548,12 +1554,12 @@ class CustomController(
     }
 
     override fun onExecutionStarted() {
-        logPanel.clear()
+        logPanel?.clear()
         scriptStatusWidget?.clear()
     }
 
     override fun onExecutionLog(text: String, level: LogLevel) {
-        logPanel.appendLog(text, level)
+        logPanel?.appendLog(text, level)
     }
 
     override fun onExecutionStatus(
@@ -1562,7 +1568,7 @@ class CustomController(
         details: String?,
         level: LogLevel
     ) {
-        logPanel.appendLog(message, level)
+        onExecutionLog(message, level)
         scriptStatusWidget?.show(title, message, details, level)
     }
 
@@ -2476,6 +2482,7 @@ class CustomController(
          * Replace the current script only after all references are valid.
          */
         sources = copyScriptSources(desc.optJSONArray("sources"))
+        logReplay.clearBlockStates()
         blocks.clear()
         links.clear()
         onUnselectAll()

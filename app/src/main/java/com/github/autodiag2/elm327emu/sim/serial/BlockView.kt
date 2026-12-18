@@ -509,11 +509,6 @@ open class BlockView(
         return parentView.model!!.isBlockSelected(model!!)
     }
 
-    fun isRunning(): Boolean {
-        val controller = parentView.model!!
-        return controller.isRunning() || controller.logReplay.isPlaying()
-    }
-
     private fun drawExecutionIndicator(
         canvas: Canvas,
         nodeWorldPos: Coordinates
@@ -526,7 +521,7 @@ open class BlockView(
 
         if (
             state == BlockController.State.IN_PROGRESS &&
-            isRunning()
+            parentView.isExecutionAnimating()
         ) {
             val phase =
                 System.currentTimeMillis() % executionIndicatorFlashPeriod

@@ -1,48 +1,25 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
-import com.github.autodiag2.elm327emu.log.LogEntry
-import com.github.autodiag2.elm327emu.log.LogEntryType
-import com.github.autodiag2.elm327emu.log.LogLevel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import java.io.IOException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import com.github.autodiag2.elm327emu.R
-import android.util.Log
-import com.github.autodiag2.elm327emu.BuildConfig
-import android.widget.Toast
-import com.github.autodiag2.elm327emu.MainActivity
-import com.github.autodiag2.elm327emu.com.Bridge
-import com.github.autodiag2.elm327emu.sim.EmuInterface
-import kotlinx.coroutines.currentCoroutineContext
-import android.view.View
-import android.widget.TextView
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
+import android.view.View
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import android.widget.ScrollView
+import com.github.autodiag2.elm327emu.R
+import com.github.autodiag2.elm327emu.log.LogLevel
 
-class LogPanel(val custom: CustomController) {
+class LogPanel(private val container: View) {
 
     private var expanded = false
-    
-    private lateinit var panel: View
-    private lateinit var container: View
+    private val panel = container.findViewById<View>(R.id.custom_serial_log_panel)
+    private val logText = panel.findViewById<TextView>(R.id.custom_serial_log_text)
+    private val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
 
-    fun setup() {
-        container = custom.view!!.parentView
-        panel = container.findViewById(R.id.custom_serial_log_panel)
-        val logText = panel.findViewById<TextView>(R.id.custom_serial_log_text)
-        val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
-        val context = logText.context
+    init {
         val toggle = panel.findViewById<TextView>(R.id.custom_serial_log_toggle)
         updateToggleDescription(toggle)
         toggle.setOnClickListener {
@@ -51,10 +28,7 @@ class LogPanel(val custom: CustomController) {
     }
 
     fun clear() {
-        if (!::container.isInitialized || !::panel.isInitialized) return
         container.post {
-            val logText = panel.findViewById<TextView>(R.id.custom_serial_log_text)
-            val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
             logText.text = ""
             scroll.scrollTo(0, 0)
             panel.requestLayout()
@@ -65,11 +39,9 @@ class LogPanel(val custom: CustomController) {
 
     fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG) {
         container.post {
-            val logText = panel.findViewById<TextView>(R.id.custom_serial_log_text)
-            val scroll = panel.findViewById<ScrollView>(R.id.custom_serial_log_scroll)
             val context = logText.context
 
-            val primaryColor = android.util.TypedValue().let { value ->
+            val primaryColor = TypedValue().let { value ->
                 context.theme.resolveAttribute(
                     android.R.attr.textColorPrimary,
                     value,
@@ -87,21 +59,15 @@ class LogPanel(val custom: CustomController) {
                 LogLevel.ERROR -> ContextCompat.getColor(context, R.color.sol_red)
                 LogLevel.WARNING -> ContextCompat.getColor(context, R.color.sol_orange)
                 LogLevel.NONE -> ContextCompat.getColor(context, R.color.sol_magenta)
-                LogLevel.DEBUG -> androidx.core.graphics.ColorUtils
-                    .setAlphaComponent(primaryColor, 128)
+                LogLevel.DEBUG -> ColorUtils.setAlphaComponent(primaryColor, 128)
             }
 
-            val timestamp = java.text.SimpleDateFormat(
-                "HH:mm:ss.SSS",
-                java.util.Locale.getDefault()
-            ).format(java.util.Date())
-
-            val line = android.text.SpannableString("$text\n") // $timestamp [$level]
+            val line = SpannableString("$text\n")
             line.setSpan(
-                android.text.style.ForegroundColorSpan(color),
+                ForegroundColorSpan(color),
                 0,
                 line.length,
-                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
 
             logText.append(line)

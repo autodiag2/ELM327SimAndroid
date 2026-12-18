@@ -131,6 +131,7 @@ internal class ReplaySession private constructor(
     companion object {
         suspend fun create(
             service: EmulatorForegroundService, script: JSONObject, overlay: Boolean, clock: ReplayClock,
+            executionOutput: StateMachine.ExecutionOutput,
             onBlockStateChanged: (Int, BlockController.State) -> Unit
         ): ReplaySession {
             val native = if (overlay) ReplayNativeEmu(clock) else null
@@ -142,6 +143,7 @@ internal class ReplaySession private constructor(
                             .put("elm327", JSONObject().put("protocol", 6).put("eol", "\r\n"))).toString()
                     },
                     replayClock = clock,
+                    replayOutput = executionOutput,
                     replayBlockStateListener = onBlockStateChanged
                 )
             } catch (error: Throwable) {

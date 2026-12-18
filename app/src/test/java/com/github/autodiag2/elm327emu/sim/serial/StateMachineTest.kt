@@ -1539,6 +1539,48 @@ class StateMachineTest {
     }
 
     @Test
+    fun replayLogsToEditorAndSendsResponseWhenLogBlockWasAddedAfterRecording() = runBlocking {
+        val editor = TestHost()
+        host = TestHost().apply {
+            onStatus = { error("The replay script has no attached log panel") }
+        }
+        val start = StartBlockController(id = 49)
+        val receive = ReceiveBlockController(id = 50, text = "010C.*", match = "regex", timeoutMs = 0)
+        val log = LogBlockController(id = 89, text = "Engine RPM requested", logLevel = LogLevel.INFO)
+        val send = sendBlock(id = 51, text = "41 0C 1A F8\\r>")
+        host.blocks.addAll(listOf(start, receive, log, send))
+        host.links.addAll(listOf(
+            LinkController(start.id, receive.id),
+            LinkController(receive.id, log.id),
+            LinkController(log.id, send.id),
+            LinkController(send.id, receive.id)
+        ))
+
+        val clock = ReplayClock()
+        stateMachine = StateMachine(host, replayClock = clock, executionOutput = editor)
+        stateMachine.startAndWait()
+        clock.start()
+        val command = "010C\r".toByteArray()
+        val responses = java.util.concurrent.CopyOnWriteArrayList<String>()
+        repeat(2) {
+            awaitReceive("010C\r")
+            stateMachine.submit(command, command.size) { responses.add(it.toString(Charsets.ISO_8859_1)) }
+            awaitCondition { responses.size == it + 1 }
+        }
+        awaitReceive("010C\r")
+        stateMachine.close()
+
+        assertEquals(1, editor.executionStarts)
+        assertEquals(0, host.executionStarts)
+        assertEquals(List(2) { "Engine RPM requested" to LogLevel.INFO }, host.unfilteredLogs)
+        assertEquals(host.unfilteredLogs, editor.statuses.map { it.message to it.level })
+        assertTrue(host.statuses.isEmpty())
+        assertEquals(List(2) { "41 0C 1A F8\r>" }, responses)
+        assertEquals(BlockController.State.SUCCESS, log.state)
+        assertEquals(BlockController.State.SUCCESS, send.state)
+    }
+
+    @Test
     fun pausedReplayRetainsCurrentBlockAndContinuesWithQueuedInput() = runBlocking {
         host = TestHost()
         val receive = receiveBlock(id = 1, text = "PING\\r")

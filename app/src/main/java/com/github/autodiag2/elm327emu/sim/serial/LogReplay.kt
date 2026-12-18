@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class LogReplayController(
     private val service: EmulatorForegroundService,
     private val scope: CoroutineScope,
+    private val executionOutput: StateMachine.ExecutionOutput,
     private val prepareScript: suspend () -> JSONObject,
     private val onBlockStatesChanged: () -> Unit = {}
 ) {
@@ -72,6 +73,8 @@ class LogReplayController(
 
     internal fun blockState(id: Int): BlockController.State? = blockStates.stateFor(id)
 
+    internal fun clearBlockStates() = blockStates.clear()
+
     private fun onReplayBlockStateChanged(id: Int, state: BlockController.State) {
         if (blockStates.update(id, state)) onBlockStatesChanged()
     }
@@ -100,7 +103,9 @@ class LogReplayController(
                         onBlockStatesChanged()
                         timeline?.setEntries(entries)
                     }
-                    session = ReplaySession.create(service, script, overlay, clock, ::onReplayBlockStateChanged)
+                    session = ReplaySession.create(
+                        service, script, overlay, clock, executionOutput, ::onReplayBlockStateChanged
+                    )
                     val output = ReplayOutput()
                     val drained = AtomicBoolean(false)
                     clock.start()

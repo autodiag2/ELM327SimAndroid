@@ -34,25 +34,30 @@ class StateMachine(
     LOG_TAG: String = "sim.serial.StateMachine",
     private val maxBlockExecutionsPerSecond: Int = MAX_BLOCK_EXECUTIONS_PER_SECOND,
     private val simulatorStateProvider: () -> String? = { libautodiag.simToJson() },
-    private val replayClock: ReplayClock? = null
+    private val replayClock: ReplayClock? = null,
+    private val executionOutput: ExecutionOutput = controller
 ) : EmuInterface(LOG_TAG = LOG_TAG), EmuInterface.Provider {
 
     private fun executionTimeNanos() = replayClock?.positionNanos() ?: System.nanoTime()
 
-    interface Host {
+    /** Replay has its own script model but reports messages to the visible editor. */
+    interface ExecutionOutput {
+        fun onExecutionStarted() {}
+        fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO)
+        fun onExecutionStatus(title: String, message: String, details: String?, level: LogLevel) {
+            onExecutionLog(message, level)
+        }
+    }
+
+    interface Host : ExecutionOutput {
         val blocks: MutableList<BlockController>
         val links: MutableList<LinkController>
 
         fun getString(resId: Int, vararg formatArgs: Any?): String
         fun getEol(): String
-        fun onExecutionStarted() {}
         fun appendLog(text: String, level: LogLevel = LogLevel.DEBUG)
         fun appendLogUnfiltered(text: String, level: LogLevel = LogLevel.DEBUG) {
             appendLog(text, level)
-        }
-        fun onExecutionLog(text: String, level: LogLevel = LogLevel.INFO)
-        fun onExecutionStatus(title: String, message: String, details: String?, level: LogLevel) {
-            onExecutionLog(message, level)
         }
         fun resetBlockStates()
         fun showNoExecutionEntryError()
@@ -899,7 +904,7 @@ class StateMachine(
     ) {
         controller.appendLog(text, level)
         val title = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: text
-        controller.onExecutionStatus(title, text, null, level)
+        executionOutput.onExecutionStatus(title, text, null, level)
     }
 
     fun start() {
@@ -1266,7 +1271,7 @@ class StateMachine(
             return
         }
         handleStop(listenerEvent = false)
-        controller.onExecutionStarted()
+        executionOutput.onExecutionStarted()
 
         controller.resetBlockStates()
 
@@ -2098,7 +2103,7 @@ class StateMachine(
     fun appendLogToPanel(text: String, level: LogLevel) {
         controller.appendLogUnfiltered(text, level)
         val title = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: text
-        controller.onExecutionStatus(title, text, null, level)
+        executionOutput.onExecutionStatus(title, text, null, level)
     }
 
     private fun recordBlockExecution(block: BlockController): Int? {
@@ -2138,7 +2143,7 @@ class StateMachine(
         refreshReceiveMatchers()
         block.parent?.let(::setBlockStateBackPropagate)
         controller.appendLog(message, LogLevel.ERROR)
-        controller.onExecutionStatus(title, message, details, LogLevel.ERROR)
+        executionOutput.onExecutionStatus(title, message, details, LogLevel.ERROR)
         listener?.onExecutionFailure(block)
         logDebug("Execution rate exceeded for block ${block.id}: $observed/$maxBlockExecutionsPerSecond per second")
     }

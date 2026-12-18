@@ -900,10 +900,13 @@ class CustomView(
 
         canvas.restore()
 
-        if (model?.logReplay?.isPaused() != true && hasInProgressBlock()) {
+        if (isExecutionAnimating() && hasInProgressBlock()) {
             postInvalidateDelayed(250L)
         }
     }
+
+    internal fun isExecutionAnimating(): Boolean =
+        model?.let { it.isRunning() || it.logReplay.isPlaying() } == true
 
     private fun hasInProgressBlock(): Boolean {
         return model!!.blocks.any {
