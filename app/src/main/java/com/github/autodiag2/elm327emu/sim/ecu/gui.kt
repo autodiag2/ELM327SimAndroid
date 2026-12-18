@@ -225,7 +225,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         val unit = signal.displayUnit
         fun formatValue(value: Double): String = if (unit == null) "$value" else "$value $unit"
         val title = TextView(context).apply {
-            text = if (unit == null) getName(context, signal) else "${getName(context, signal)} ($unit)"
+            text = getName(context, signal)
             textSize = 14f
         }
 

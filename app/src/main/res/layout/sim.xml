@@ -318,27 +318,37 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <androidx.appcompat.widget.AppCompatImageButton
-                                android:id="@+id/custom_serial_script_select"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="@drawable/sim_overview_icon_button"
-                                android:contentDescription="@string/sim_custom_serial_script_select"
-                                android:padding="12dp"
-                                app:srcCompat="@drawable/ic_journal"
-                                app:tint="?attr/colorAccent" />
-
-                            <Spinner
-                                android:id="@+id/custom_serial_script_spinner"
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="52dp"
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/sim_overview_input_border"
                                 android:gravity="center_vertical"
-                                android:paddingStart="8dp"
-                                android:paddingEnd="4dp" />
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatImageButton
+                                    android:id="@+id/custom_serial_script_select"
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:layout_marginStart="2dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:background="@drawable/sim_overview_icon_button"
+                                    android:contentDescription="@string/sim_custom_serial_script_select"
+                                    android:padding="12dp"
+                                    app:srcCompat="@drawable/ic_journal"
+                                    app:tint="?attr/colorAccent" />
+
+                                <Spinner
+                                    android:id="@+id/custom_serial_script_spinner"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@null"
+                                    android:gravity="center_vertical"
+                                    android:paddingStart="4dp"
+                                    android:paddingEnd="4dp" />
+                            </LinearLayout>
 
                             <androidx.appcompat.widget.AppCompatImageButton
                                 android:id="@+id/custom_serial_script_edit"
@@ -348,6 +358,7 @@
                                 android:background="@drawable/sim_overview_icon_button"
                                 android:contentDescription="@string/sim_edit_serial_script"
                                 android:padding="12dp"
+                                android:visibility="gone"
                                 app:srcCompat="@drawable/ic_edit"
                                 app:tint="?attr/colorAccent" />
 
