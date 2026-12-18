@@ -250,6 +250,13 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
 
         if (controls.isNotEmpty()) {
+            val titleColors = context.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary)).let { attributes ->
+                try {
+                    attributes.getColorStateList(0)
+                } finally {
+                    attributes.recycle()
+                }
+            }
             val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
                 resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             ) 2 else 1
@@ -257,12 +264,15 @@ class SimView(private val context: Context): FrameLayout(context) {
                 val group = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                 }
-                group.addView(TextView(context).apply {
-                    text = container.name.ifBlank { getString(R.string.sim_custom_serial_controls_title) }
-                    textSize = 16f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setPadding(dp(8), dp(8), dp(8), dp(4))
-                })
+                if (container.name.isNotBlank()) {
+                    group.addView(TextView(context).apply {
+                        text = container.name
+                        textSize = 16f
+                        titleColors?.let { setTextColor(it) }
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        setPadding(dp(8), dp(8), dp(8), dp(4))
+                    })
+                }
 
                 val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
                 val shadows = container.children.mapNotNull { childId ->

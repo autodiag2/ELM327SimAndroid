@@ -392,21 +392,11 @@
                                 android:contentDescription="@string/sim_custom_serial_script_delete" />
                         </com.github.autodiag2.elm327emu.sim.WrappingFlowLayout>
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginTop="18dp"
-                            android:layout_marginBottom="4dp"
-                            android:text="@string/sim_custom_serial_controls_title"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-
                         <LinearLayout
                             android:id="@+id/custom_serial_controls"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
                             android:orientation="vertical" />
                     </LinearLayout>
                 </LinearLayout>
