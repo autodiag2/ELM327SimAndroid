@@ -10,10 +10,14 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
+        android:layout_height="44dp"
         android:background="?attr/colorPrimary"
-        app:titleMarginTop="4dp"
+        app:contentInsetStart="12dp"
+        app:contentInsetStartWithNavigation="56dp"
+        app:maxButtonHeight="44dp"
+        app:titleMarginStart="0dp"
+        app:titleMarginEnd="4dp"
+        app:titleMarginTop="0dp"
         app:titleMarginBottom="0dp"
         app:title="@string/app_title_emulator"
         app:titleTextColor="@color/solarized_title" />
