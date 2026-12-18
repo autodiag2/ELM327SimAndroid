@@ -325,10 +325,12 @@
                     android:title="@string/sim_custom_serial_script_auto_format" />
                 <item
                     android:id="@+id/sim_custom_serial_script_align_horizontally"
+                    android:icon="@drawable/ic_align_horizontal"
                     android:title="@string/sim_custom_serial_script_align_horizontally"
                     android:visible="false" />
                 <item
                     android:id="@+id/sim_custom_serial_script_align_vertically"
+                    android:icon="@drawable/ic_align_vertical"
                     android:title="@string/sim_custom_serial_script_align_vertically"
                     android:visible="false" />
             </menu>
