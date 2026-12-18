@@ -91,14 +91,22 @@ class CustomController(
                 SupervisorJob()
         )
 
-    val logReplay = LogReplayController(
+    private val liveScript by lazy {
+        LiveSerialScript(stateMachine, service.bridgeOrchestrator) { logReplay.isRunning() }
+    }
+    val logReplay: LogReplayController = LogReplayController(
         service = service,
         scope = scope,
+        prepareScript = {
+            withContext(Dispatchers.Main) {
+                liveScript.stopAndWait()
+                toJson()
+            }
+        },
         onBlockStatesChanged = { view?.postInvalidateOnAnimation() }
     )
     val logPanel = LogPanel(this)
     private var scriptStatusWidget: ScriptStatusWidget? = null
-    private var managedEmu: EmuInterface? = null
     private val scriptDraftFile = File(service.filesDir, "custom_serial_script_autosave.json")
     private val scriptDraft = AtomicFile(scriptDraftFile)
     private var autosaveRestored = false
@@ -221,18 +229,13 @@ class CustomController(
             fromJson(desc, parseErrorHandler)
             return
         }
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             if (stateMachine.isRunning()) {
-                stopAndWait()
+                logReplay.stop()
+                liveScript.stopAndWait()
             }
-
-            withContext(Dispatchers.Main) {
-                view?.prepareForScriptLoad()
-                fromJson(
-                    desc,
-                    parseErrorHandler
-                )
-            }
+            view?.prepareForScriptLoad()
+            fromJson(desc, parseErrorHandler)
         }
     }
 
@@ -565,34 +568,21 @@ class CustomController(
     // ------------ StateMachine ------------
 
     private fun start() {
-        scope.launch {
-            val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
-            if (managedEmu == null) {
-                managedEmu = emuProvider.getEmu()
-            }
-            updateEmuMode()
-            stateMachine.start()
-            replayToolbar.replayUpdatePlayPause()
+        scope.launch(Dispatchers.Main.immediate) {
+            liveScript.start(overlayEnabled())
         }
     }
 
     fun updateEmuMode() {
-        val managed = managedEmu ?: return
-        val emuProvider = service.bridgeOrchestrator as? EmuInterface.Provider ?: return
-        val overlayEnabled = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        liveScript.updateOverlay(overlayEnabled())
+    }
+
+    private fun overlayEnabled(): Boolean =
+        service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
             .getBoolean(
                 PREF_CUSTOM_SERIAL_OVERLAY,
                 service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
             )
-
-        emuProvider.setEmu(
-            if (overlayEnabled) {
-                SerialScriptOverlayEmu(stateMachine, managed)
-            } else {
-                stateMachine
-            }
-        )
-    }
 
     override fun showNoExecutionEntryError() {
         val activity = view?.context as? MainActivity ?: return
@@ -609,18 +599,9 @@ class CustomController(
     }
 
     private fun stop() {
-        scope.launch {
-            stopAndWait()
+        scope.launch(Dispatchers.Main.immediate) {
+            liveScript.stopAndWait()
         }
-    }
-
-    private suspend fun stopAndWait() {
-        logReplay.stop()
-        stateMachine.stopAndWait()
-        val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
-        emuProvider.resetEmu()
-        managedEmu = null
-        replayToolbar.replayUpdatePlayPause()
     }
 
     // ------------ End StateMachine ------------

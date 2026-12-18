@@ -2,6 +2,7 @@ package com.github.autodiag2.elm327emu.sim.serial
 
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.EmuInterface
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -1532,6 +1533,78 @@ class StateMachineTest {
         awaitCondition { !stateMachine.isRunning() }
 
         assertEquals(BlockController.State.SUCCESS, join.state)
+    }
+
+    @Test
+    fun replayStopsLiveScriptAndRestoresManagedResponsesBeforePlayback() = runBlocking {
+        host = TestHost()
+        host.blocks.add(receiveBlock(id = 1, text = "PING\\r"))
+        stateMachine = StateMachine(host)
+        val bridges = TestBridgeProvider()
+        var replaying = false
+        val live = LiveSerialScript(stateMachine, bridges) { replaying }
+
+        for (overlay in listOf(false, true)) {
+            live.start(overlay)
+            awaitReceive("PING\r")
+            if (overlay) assertTrue(bridges.current is SerialScriptOverlayEmu)
+            else assertTrue(bridges.current === stateMachine)
+
+            replaying = true
+            live.stopAndWait()
+            assertFalse(stateMachine.isRunning())
+            assertTrue(bridges.current === bridges.managed)
+
+            live.start(overlay)
+            live.updateOverlay(!overlay)
+            assertTrue(bridges.current === bridges.managed)
+            replaying = false
+        }
+    }
+
+    @Test
+    fun cancellingReplayDuringLiveShutdownStillRestoresTheBridge() = runBlocking {
+        host = TestHost()
+        host.blocks.add(receiveBlock(id = 1, text = "PING\\r"))
+        val stopping = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        stateMachine = StateMachine(host, object : StateMachine.Listener {
+            override fun onBlockStateChanged(block: BlockController, state: BlockController.State) = Unit
+            override fun onRunStateChanged(newState: Boolean) {
+                if (!newState) {
+                    stopping.countDown()
+                    release.await(3, TimeUnit.SECONDS)
+                }
+            }
+        })
+        val bridges = TestBridgeProvider()
+        val live = LiveSerialScript(stateMachine, bridges) { false }
+        live.start(overlay = false)
+        awaitReceive("PING\r")
+
+        val shutdown = async(Dispatchers.IO) { live.stopAndWait() }
+        try {
+            assertTrue(stopping.await(3, TimeUnit.SECONDS))
+            assertFalse(shutdown.isCompleted)
+            shutdown.cancel()
+        } finally {
+            release.countDown()
+        }
+        shutdown.join()
+        assertTrue(bridges.current === bridges.managed)
+        assertFalse(stateMachine.isRunning())
+    }
+
+    private class TestBridgeProvider : EmuInterface.Provider {
+        val managed = object : EmuInterface() {
+            override fun send(buffer: ByteArray, size: Int, timeoutMs: Long) = Unit
+            override fun submit(buffer: ByteArray, size: Int, timeoutMs: Long, onOutput: (ByteArray) -> Unit) = Unit
+            override fun recv(buffer: ByteArray, timeoutMs: Long) = 0
+        }
+        var current: EmuInterface = managed
+        override fun getEmu() = current
+        override fun setEmu(emu: EmuInterface) { current = emu }
+        override fun resetEmu() { current = managed }
     }
 
     @Test

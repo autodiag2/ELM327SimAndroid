@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class LogReplayController(
     private val service: EmulatorForegroundService,
     private val scope: CoroutineScope,
+    private val prepareScript: suspend () -> JSONObject,
     private val onBlockStatesChanged: () -> Unit = {}
 ) {
     var logEntriesProvider: (suspend () -> List<LogEntry>)? = null
@@ -58,11 +59,9 @@ class LogReplayController(
         if (blockStates.update(id, state)) onBlockStatesChanged()
     }
 
-    fun start(script: JSONObject, overlay: Boolean, onFinished: () -> Unit, onError: (Throwable) -> Unit) {
+    fun start(overlay: Boolean, onFinished: () -> Unit, onError: (Throwable) -> Unit) {
         if (running) return
         running = true
-        blockStates.start()
-        onBlockStatesChanged()
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var session: ReplaySession? = null
             val played = AtomicInteger(0)
@@ -76,8 +75,13 @@ class LogReplayController(
                         }
                         return@withContext
                     }
+                    val script = prepareScript()
                     val offsets = replayOffsets(entries.map { it.ts })
-                    withContext(Dispatchers.Main) { timeline?.setEntries(entries) }
+                    withContext(Dispatchers.Main) {
+                        blockStates.start()
+                        onBlockStatesChanged()
+                        timeline?.setEntries(entries)
+                    }
                     clock.reset()
                     session = ReplaySession.create(service, script, overlay, clock, ::onReplayBlockStateChanged)
                     val output = ReplayOutput()

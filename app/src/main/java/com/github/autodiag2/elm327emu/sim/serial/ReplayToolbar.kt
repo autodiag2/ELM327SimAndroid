@@ -186,10 +186,6 @@ class ReplayToolbar(
             R.id.custom_serial_replay_toolbar_content
         )
 
-        content.setOnTouchListener { _, _ ->
-            true
-        }
-
         val replayTimeline: ReplayTimelineView =
             content.findViewById(R.id.custom_serial_replay_timeline)
 
@@ -203,6 +199,10 @@ class ReplayToolbar(
             R.id.custom_serial_replay_toolbar_arrow_container
         )
 
+        // Android 4.4 uses sibling order for drawing and touch dispatch.
+        root.bringToFront()
+        arrowContainer.bringToFront()
+
         speed = customController.view!!.parentView.findViewById(
             R.id.custom_serial_replay_speed
         )
@@ -214,6 +214,7 @@ class ReplayToolbar(
         startButton = customController.view!!.parentView.findViewById(
             R.id.custom_serial_replay_start
         )
+        replayUpdatePlayPause()
 
         // Keep the arrow at the bottom as the container height changes.
         root.addOnLayoutChangeListener {
@@ -268,9 +269,7 @@ class ReplayToolbar(
 
             val overlay = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
                 .getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default))
-            val script = customController.toJson()
             customController.logReplay.start(
-                script = script,
                 overlay = overlay,
                 onFinished = { replayUpdatePlayPause() },
                 onError = { error ->
@@ -285,7 +284,7 @@ class ReplayToolbar(
         }
     }
 
-    fun replayUpdatePlayPause() {
+    private fun replayUpdatePlayPause() {
         Handler(Looper.getMainLooper()).post {
             if (customController.logReplay.isRunning()) {
                 startButton.setImageResource(R.drawable.ic_pause)

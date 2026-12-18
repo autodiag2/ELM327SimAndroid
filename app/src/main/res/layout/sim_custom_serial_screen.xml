@@ -46,7 +46,8 @@
         android:padding="4dp"
         android:visibility="gone"
         android:background="@drawable/custom_serial_replay_toolbar_background"
-        android:elevation="6dp">
+        android:clickable="true"
+        android:elevation="12dp">
 
         <LinearLayout
             android:id="@+id/custom_serial_replay_toolbar_content"
@@ -130,6 +131,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/custom_serial_replay_arrow_background"
+        android:elevation="12dp"
         android:layout_gravity="top|center_horizontal">
 
         <TextView
@@ -143,7 +145,6 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:paddingTop="2dp"
-            android:elevation="7dp"
             android:text="@string/custom_serial_toolbar_arrow_down"
             android:textSize="25sp" 
             android:paddingBottom="2dp" />
