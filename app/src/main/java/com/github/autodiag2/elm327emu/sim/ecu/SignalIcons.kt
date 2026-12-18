@@ -10,7 +10,7 @@ object SignalIcons {
         val name = signal.path.lowercase(Locale.ROOT).replace('-', '_')
         val unit = signal.unit.orEmpty().lowercase(Locale.ROOT)
         return when {
-            unit == "bool" || (signal.min == 0.0 && signal.max == 1.0 && signal.step >= 1.0) ->
+            signal.isBooleanSignal ->
                 R.drawable.ic_signal_switch
             name.contains("temperature") || name.contains("temp") || unit in setOf("°c", "°f", "celsius", "fahrenheit") ->
                 R.drawable.ic_signal_temperature

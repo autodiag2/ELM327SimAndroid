@@ -221,8 +221,11 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         } else {
             return
         }
+        val isBooleanSignal = signal.isBooleanSignal
+        val unit = signal.displayUnit
+        fun formatValue(value: Double): String = if (unit == null) "$value" else "$value $unit"
         val title = TextView(context).apply {
-            text = if (signal.unit.isNullOrBlank()) getName(context, signal) else "${getName(context, signal)} (${signal.unit})"
+            text = if (unit == null) getName(context, signal) else "${getName(context, signal)} ($unit)"
             textSize = 14f
         }
 
@@ -234,22 +237,20 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
 
         val valueText = TextView(context).apply {
             val shown = initialI.toDouble() / scale
-            text = if (signal.unit.isNullOrBlank()) "$shown" else "$shown ${signal.unit}"
+            text = formatValue(shown)
             textSize = 14f
             gravity = Gravity.CENTER
             setPadding(dp(6), dp(3), dp(6), dp(3))
             setBackgroundResource(R.drawable.sim_signal_value_badge)
         }
 
-        val isBooleanSignal = signal.unit.equals("bool", ignoreCase = true) ||
-            (signal.min == 0.0 && signal.max == 1.0 && signal.step >= 1.0)
         val valueControl: View = if (isBooleanSignal) {
             Switch(context).apply {
                 contentDescription = getName(context, signal)
                 isChecked = initialI >= 1
                 setOnCheckedChangeListener { _, checked ->
                     val v = if (checked) 1.0 else 0.0
-                    valueText.text = if (signal.unit.isNullOrBlank()) "$v" else "$v ${signal.unit}"
+                    valueText.text = formatValue(v)
                     onSignalValueChanged.invoke(signal, v)
                 }
             }
@@ -261,7 +262,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
                         val v = (p + minI).toDouble() / scale
-                        valueText.text = if (signal.unit.isNullOrBlank()) "$v" else "$v ${signal.unit}"
+                        valueText.text = formatValue(v)
                         onSignalValueChanged.invoke(signal, v)
                     }
                     override fun onStartTrackingTouch(s: SeekBar) {}
