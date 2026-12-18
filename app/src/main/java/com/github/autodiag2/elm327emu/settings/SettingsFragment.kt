@@ -550,12 +550,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>("settings_about_version")?.summary =
             BuildConfig.VERSION_NAME.ifBlank { unavailable }
 
+        val buildType = when (BuildConfig.BUILD_TYPE) {
+            "debug" -> getString(R.string.settings_about_build_type_debug)
+            "release" -> getString(R.string.settings_about_build_type_release)
+            else -> unavailable
+        }
         findPreference<Preference>("settings_about_build_type")?.summary =
-            when (BuildConfig.BUILD_TYPE) {
-                "debug" -> getString(R.string.settings_about_build_type_debug)
-                "release" -> getString(R.string.settings_about_build_type_release)
-                else -> unavailable
-            }
+            if (BuildConfig.FLAVOR.isNotBlank()) "$buildType (${BuildConfig.FLAVOR})" else buildType
 
         findPreference<Preference>("settings_about_git_branch")?.summary =
             BuildConfig.GIT_BRANCH.takeIf { it.isNotBlank() && it != "unknown" } ?: unavailable
