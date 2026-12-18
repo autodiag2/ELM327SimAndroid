@@ -7,9 +7,9 @@
 [![License](https://img.shields.io/github/license/autodiag2/ELM327SimAndroid)](https://github.com/autodiag2/ELM327SimAndroid/blob/main/LICENSE)
 [![Release](https://img.shields.io/github/v/release/autodiag2/ELM327SimAndroid)](https://github.com/autodiag2/ELM327SimAndroid/releases)
 ![Downloads](https://img.shields.io/github/downloads/autodiag2/ELM327SimAndroid/total)
-![com.github.autodiag2.elm327emu-compat.apk](https://img.shields.io/badge/App%20compat-4.4.2%2B%20(API%2019%2B)-3DDC84?logo=android&logoColor=white)
-![com.github.autodiag2.elm327emu-lite.apk](https://img.shields.io/badge/App%20lite-5.1%2B%20(API%2022%2B)-3DDC84?logo=android&logoColor=white)
-![com.github.autodiag2.elm327emu-full.apk](https://img.shields.io/badge/App%20full-7.0%2B%20(API%2024%2B)-478CBF?logo=godot-engine&logoColor=white)  
+![Compat](https://img.shields.io/badge/App%20compat-4.4.2%20(API%2019)%2B-3DDC84?logo=android&logoColor=white)
+![Lite](https://img.shields.io/badge/App%20lite-5.1%20(API%2022)%2B-3DDC84?logo=android&logoColor=white)
+![Full](https://img.shields.io/badge/App%20full-7.0%20(API%2024)%2B-478CBF?logo=godotengine&logoColor=white)
 
 Android app to simulate, emulate an ELM327 (Wifi, Bluetooth BLE, Bluetooth) connected to a car (0-n ECUs) for testing OBD-II, UDS applications.  
 You can plug in or plug out ECUs of simulation, change default protocol, inspect logs, share your config with other devs.  
@@ -55,17 +55,13 @@ Compile the app
 ```
 **Note:** this app need ndk to build
 
-### Android 4.4 compatibility build
+### Android 4.4.2+ compatibility build
 
-Install NDK `25.2.9519653` (r25c) in the Android SDK, then run
+Install NDK `25.2.9519653` (r25c) in the Android SDK
 
 ```bash
 ./gradlew assembleCompatDebug
 ```
-
-The APK is written under `app/build/outputs/apk/compat/debug/`. The edition has the application ID `com.github.autodiag2.elm327emu.compat`, so it can be installed alongside the other editions. To use an NDK installed outside the SDK, pass `-PcompatNdkPath=/path/to/ndk/25.2.9519653`.
-
-The legacy NDK is selected for compat and aggregate builds. Modern-only builds use the existing NDK version. Compat drawable fallbacks can be regenerated with `python3 devscript/generate_kitkat_drawables.py` when `rsvg-convert` is installed.
 
 ## Contributing
 This app is open to contributions, also if you want to help the app to grow you can participate to internal tests for google play (send a mail at autodiag@netcourrier.com with your google account mail).  

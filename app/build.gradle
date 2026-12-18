@@ -130,7 +130,7 @@ android {
             minSdk 19
             targetSdk 28
             multiDexEnabled true
-            ndk { abiFilters "armeabi-v7a", "x86" }
+            ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86", "x86_64" }
         }
     }
 
@@ -183,6 +183,8 @@ android {
                     "NDK_PROJECT_PATH=${projectDir}/autodiag",
                     "APP_BUILD_SCRIPT=${projectDir}/autodiag/jni/Android.mk",
                     "APP_CFLAGS=-include \"${projectDir}/native/kitkat_compat.h\"",
+                    // Align native ELF segments for devices using 16 KB pages.
+                    "APP_LDFLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384",
                 )
             }
         }
