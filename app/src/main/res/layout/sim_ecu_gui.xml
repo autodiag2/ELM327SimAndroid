@@ -48,7 +48,8 @@
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:importantForAccessibility="no"
-                            app:srcCompat="@drawable/ic_signal_engine" />
+                            app:srcCompat="@drawable/ic_signal_wave"
+                            app:tint="?attr/colorAccent" />
 
                         <TextView
                             android:id="@+id/signal_section_title"
@@ -56,9 +57,9 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
+                            android:text="@string/sim_ecu_gui_signals"
                             android:textAppearance="?android:attr/textAppearanceMedium"
-                            android:textStyle="bold"
-                            tools:text="ECU: Engine" />
+                            android:textStyle="bold" />
 
                         <androidx.appcompat.widget.AppCompatImageButton
                             android:id="@+id/signal_section_add"
@@ -74,7 +75,7 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="@string/sim_ecu_gui_collapse_signals"
+                            android:contentDescription="@string/sim_ecu_gui_expand_signals"
                             android:padding="12dp"
                             app:srcCompat="@drawable/ic_signal_chevron" />
                     </LinearLayout>
@@ -83,6 +84,7 @@
                         android:id="@+id/signal_section_content"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:visibility="gone"
                         android:orientation="vertical">
 
                     <LinearLayout

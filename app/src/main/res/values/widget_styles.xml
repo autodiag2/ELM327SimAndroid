@@ -8,7 +8,7 @@
     <style name="Widget.Solarized.TrashButton" parent="@android:style/Widget.ImageButton">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
-        <item name="android:background">@drawable/sim_overview_control_border</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:padding">12dp</item>
         <item name="android:scaleType">centerInside</item>
         <item name="android:src">@drawable/ic_delete</item>

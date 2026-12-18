@@ -164,7 +164,7 @@ class Sim(
                 EcuType.cycle -> EcuCycleView(context)
                 EcuType.gui -> {
                     val ecuGui = ecu as EcuGui
-                    EcuGuiView(context, ecuGui.allSignals.toTypedArray())
+                    EcuGuiView(context, ecuGui.allSignals.toTypedArray(), ecuGui.address)
                 }
                 EcuType.random -> EcuRandomView(context)
                 EcuType.replay -> EcuReplayView(context)

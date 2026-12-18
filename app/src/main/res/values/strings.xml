@@ -326,7 +326,7 @@
     <string name="sim_ecu_gui_vin">VIN : </string>
     <string name="sim_ecu_gui_ecu_name_label">ECU name : </string>
     <string name="sim_ecu_gui_ecu_name">ECU from GUI</string>
-    <string name="sim_ecu_gui_signal_section_title">ECU: %1$s</string>
+    <string name="sim_ecu_gui_signals">Signals</string>
     <string name="sim_ecu_gui_expand_signals">Expand signals</string>
     <string name="sim_ecu_gui_collapse_signals">Collapse signals</string>
     <string name="sim_ecu_gui_vin_entry">VF7RD5FV8FL507366</string>
