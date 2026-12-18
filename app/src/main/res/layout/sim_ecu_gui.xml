@@ -39,7 +39,59 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
+                        android:background="@drawable/sim_overview_section_header"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="4dp"
                         android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/ic_signal_engine" />
+
+                        <TextView
+                            android:id="@+id/signal_section_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:textAppearance="?android:attr/textAppearanceMedium"
+                            android:textStyle="bold"
+                            tools:text="ECU: Engine" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/signal_section_add"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/sim_ecu_gui_add_signal_action"
+                            android:padding="12dp"
+                            app:srcCompat="@drawable/ic_signal_plus" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/signal_section_toggle"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/sim_ecu_gui_collapse_signals"
+                            android:padding="12dp"
+                            app:srcCompat="@drawable/ic_signal_chevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/signal_section_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/signal_chooser"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
 
                         <Spinner
                             android:id="@+id/signal_choice"
@@ -52,10 +104,10 @@
                             android:id="@+id/signal_add"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="@drawable/sim_overview_icon_button"
+                            android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/sim_ecu_gui_add_signal_action"
                             android:padding="12dp"
-                            app:srcCompat="@drawable/ic_add"
+                            app:srcCompat="@drawable/ic_signal_plus"
                             app:tint="?attr/colorAccent" />
                     </LinearLayout>
 
@@ -63,8 +115,8 @@
                         android:id="@+id/signal_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/border"
                         android:orientation="vertical" />
+                    </LinearLayout>
                 </LinearLayout>
 
             </LinearLayout>

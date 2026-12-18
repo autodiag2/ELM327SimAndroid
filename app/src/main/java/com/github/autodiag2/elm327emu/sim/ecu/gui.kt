@@ -28,6 +28,7 @@ import org.json.JSONObject
 import com.github.autodiag2.elm327emu.libautodiag.SignalReceivedHandler
 import com.github.autodiag2.elm327emu.sim.ecu.Ecu
 import android.util.Log
+import androidx.appcompat.widget.AppCompatImageView
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
 
 fun getName(context: Context, signal: SimSignal): String {
@@ -39,7 +40,7 @@ fun getName(context: Context, signal: SimSignal): String {
         context.packageName
     )
 
-    return if (resId != 0) context.getString(resId) else signal.path
+    return if (resId != 0) context.getString(resId) else signal.name.ifBlank { signal.path }
 }
 
 fun getString(context: Context,resId: Int, vararg formatArgs: Any?): String {
@@ -81,7 +82,28 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
         settingsScroll = findViewById(R.id.sim_settings)
         dynamicSignalsContainer = findViewById(R.id.signal_container)
         dtcContainer = findViewById(R.id.dtc_list)
+        val signalSectionTitle = findViewById<TextView>(R.id.signal_section_title)
+        val signalSectionContent = findViewById<View>(R.id.signal_section_content)
+        val signalChooser = findViewById<View>(R.id.signal_chooser)
+        val signalSectionToggle = findViewById<ImageButton>(R.id.signal_section_toggle)
+        fun updateSignalSection(expanded: Boolean) {
+            signalSectionContent.visibility = if (expanded) View.VISIBLE else View.GONE
+            if (!expanded) signalChooser.visibility = View.GONE
+            signalSectionToggle.rotation = if (expanded) 180f else 0f
+            signalSectionToggle.contentDescription = context.getString(
+                if (expanded) R.string.sim_ecu_gui_collapse_signals else R.string.sim_ecu_gui_expand_signals
+            )
+        }
+        updateSignalSection(true)
+        signalSectionToggle.setOnClickListener {
+            updateSignalSection(signalSectionContent.visibility != View.VISIBLE)
+        }
+        findViewById<ImageButton>(R.id.signal_section_add).setOnClickListener {
+            updateSignalSection(true)
+            signalChooser.visibility = if (signalChooser.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
         ecuName = findViewById(R.id.ecu_name)
+        signalSectionTitle.text = context.getString(R.string.sim_ecu_gui_signal_section_title, ecuName.text)
         ecuName.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
@@ -89,6 +111,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
             }
 
             override fun afterTextChanged(s: Editable?) {
+                signalSectionTitle.text = context.getString(R.string.sim_ecu_gui_signal_section_title, s.toString())
                 onEcuNameChanged.invoke(s.toString())
             }
         })
@@ -129,6 +152,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
                 }
                 val signal = allSignals[index]
                 onSignalAdd.invoke(signal)
+                signalChooser.visibility = View.GONE
             }
         }
 
@@ -197,6 +221,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
         }
         val title = TextView(context).apply {
             text = if (signal.unit.isNullOrBlank()) getName(context, signal) else "${getName(context, signal)} (${signal.unit})"
+            textSize = 14f
         }
 
         val step = if (signal.step <= 0.0) 1.0 else signal.step
@@ -208,9 +233,14 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
         val valueText = TextView(context).apply {
             val shown = initialI.toDouble() / scale
             text = if (signal.unit.isNullOrBlank()) "$shown" else "$shown ${signal.unit}"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+            setBackgroundResource(R.drawable.sim_signal_value_badge)
         }
 
-        val isBooleanSignal = signal.min == 0.0 && signal.max == 1.0 && signal.step >= 1.0
+        val isBooleanSignal = signal.unit.equals("bool", ignoreCase = true) ||
+            (signal.min == 0.0 && signal.max == 1.0 && signal.step >= 1.0)
         val valueControl: View = if (isBooleanSignal) {
             Switch(context).apply {
                 contentDescription = getName(context, signal)
@@ -223,6 +253,7 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
             }
         } else {
             SeekBar(context).apply {
+                contentDescription = getName(context, signal)
                 max = (maxI - minI).coerceAtLeast(0)
                 progress = (initialI - minI).coerceIn(0, max)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -241,17 +272,30 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
 
         val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(removeBtn)
+            addView(if (isBooleanSignal) valueControl else valueText)
         }
 
-        val block = LinearLayout(context).apply {
+        val signalIcon = AppCompatImageView(context).apply {
+            setImageResource(SignalIcons.forSignal(signal))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val controls = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            setBackgroundResource(R.drawable.sim_overview_control_border)
             addView(headerRow)
-            addView(valueText)
-            addView(valueControl)
+            if (!isBooleanSignal) addView(valueControl)
+        }
+        val block = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(4), dp(4), dp(4))
+            setBackgroundResource(R.drawable.sim_overview_control_border)
+            addView(signalIcon, LinearLayout.LayoutParams(dp(32), dp(32)).apply {
+                marginEnd = dp(8)
+            })
+            addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(removeBtn)
         }
 
         removeBtn.setOnClickListener {
@@ -356,6 +400,11 @@ class EcuGuiView(context: Context, allSignals:  Array<SimSignal>): EcuView(conte
 
     private fun createTrashButton(descriptionRes: Int): ImageButton =
         (LayoutInflater.from(context).inflate(R.layout.trash_button, null) as ImageButton).apply {
+            val background = context.obtainStyledAttributes(
+                intArrayOf(androidx.appcompat.R.attr.selectableItemBackgroundBorderless)
+            )
+            setBackgroundResource(background.getResourceId(0, 0))
+            background.recycle()
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             contentDescription = context.getString(descriptionRes)
         }
