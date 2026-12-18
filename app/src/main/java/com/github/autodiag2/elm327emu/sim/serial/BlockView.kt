@@ -104,7 +104,7 @@ open class BlockView(
     private fun getExecutionColor(
         block: BlockController
     ): Int? {
-        return when (block.state) {
+        return when (parentView.blockExecutionState(block)) {
             BlockController.State.IDLE ->
                 null
 
@@ -510,7 +510,8 @@ open class BlockView(
     }
 
     fun isRunning(): Boolean {
-        return parentView.model!!.isRunning()
+        val controller = parentView.model!!
+        return controller.isRunning() || controller.logReplay.isRunning()
     }
 
     private fun drawExecutionIndicator(
@@ -518,7 +519,7 @@ open class BlockView(
         nodeWorldPos: Coordinates
     ) {
         if (model is ShadowBlockController || model is ControlsContainerBlockController) return
-        val state = contentModel().state
+        val state = parentView.blockExecutionState(contentModel())
         if (state == BlockController.State.IDLE) {
             return
         }
@@ -667,7 +668,7 @@ open class BlockView(
 
         paint.style = Paint.Style.STROKE
 
-        val executionFailed = contentModel().state == BlockController.State.FAILED
+        val executionFailed = parentView.blockExecutionState(contentModel()) == BlockController.State.FAILED
         paint.strokeWidth = if (selected || executionFailed) {
             blockBorderWidthSelected
         } else {

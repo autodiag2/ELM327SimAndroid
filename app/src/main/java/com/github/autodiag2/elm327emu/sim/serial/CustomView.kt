@@ -907,10 +907,13 @@ class CustomView(
 
     private fun hasInProgressBlock(): Boolean {
         return model!!.blocks.any {
-            it.state ==
+            blockExecutionState(it) ==
                 BlockController.State.IN_PROGRESS
         }
     }
+
+    internal fun blockExecutionState(block: BlockController): BlockController.State =
+        model?.logReplay?.blockState(block.id) ?: block.state
 
     private fun updateAllContainerBounds() {
         for (block in model!!.blocks) {

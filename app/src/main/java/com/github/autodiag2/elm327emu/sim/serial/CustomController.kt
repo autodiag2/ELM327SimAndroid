@@ -62,7 +62,8 @@ class CustomController(
     private val listener: CustomController.Listener? = null,
     private val replayStateProvider: (() -> String?)? = null,
     private val replayTimeNanos: (() -> Long)? = null,
-    private val replayTickDelayMs: (() -> Long)? = null
+    private val replayTickDelayMs: (() -> Long)? = null,
+    private val replayBlockStateListener: ((Int, BlockController.State) -> Unit)? = null
 ) : CustomView.Listener,
     JsonConfigurable,
     StateMachine.Listener,
@@ -73,7 +74,7 @@ class CustomController(
         fun customSerialOnScriptChanged() {}
     }
 
-    public var view: CustomView? = null
+    @Volatile public var view: CustomView? = null
 
     val stateMachine =
         StateMachine(
@@ -90,7 +91,11 @@ class CustomController(
                 SupervisorJob()
         )
 
-    val logReplay = LogReplayController(service = service, scope = scope)
+    val logReplay = LogReplayController(
+        service = service,
+        scope = scope,
+        onBlockStatesChanged = { view?.postInvalidateOnAnimation() }
+    )
     val logPanel = LogPanel(this)
     private var scriptStatusWidget: ScriptStatusWidget? = null
     private var managedEmu: EmuInterface? = null
@@ -380,6 +385,10 @@ class CustomController(
         block: BlockController,
         state: BlockController.State
     ) {
+        replayBlockStateListener?.let {
+            it(block.id, state)
+            return
+        }
         Handler(Looper.getMainLooper()).post {
             view?.refresh()
             invalidateActionMenu()

@@ -23,7 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Schedules inputs against recorded time. Recorded outputs never delay dispatch. */
 class LogReplayController(
     private val service: EmulatorForegroundService,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val onBlockStatesChanged: () -> Unit = {}
 ) {
     var logEntriesProvider: (suspend () -> List<LogEntry>)? = null
     private var timeline: ReplayTimelineView? = null
@@ -32,6 +33,7 @@ class LogReplayController(
     private var timelinePosition: (() -> Long)? = null
     private var timelinePlayed = 0
     private val clock = ReplayClock()
+    private val blockStates = ReplayBlockStates()
     @Volatile private var job: Job? = null
     @Volatile private var running = false
     @Volatile var skipGaps = true
@@ -50,9 +52,17 @@ class LogReplayController(
 
     fun isRunning(): Boolean = running
 
+    internal fun blockState(id: Int): BlockController.State? = blockStates.stateFor(id)
+
+    private fun onReplayBlockStateChanged(id: Int, state: BlockController.State) {
+        if (blockStates.update(id, state)) onBlockStatesChanged()
+    }
+
     fun start(script: JSONObject, overlay: Boolean, onFinished: () -> Unit, onError: (Throwable) -> Unit) {
         if (running) return
         running = true
+        blockStates.start()
+        onBlockStatesChanged()
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var session: ReplaySession? = null
             val played = AtomicInteger(0)
@@ -69,7 +79,7 @@ class LogReplayController(
                     val offsets = replayOffsets(entries.map { it.ts })
                     withContext(Dispatchers.Main) { timeline?.setEntries(entries) }
                     clock.reset()
-                    session = ReplaySession.create(service, script, overlay, clock)
+                    session = ReplaySession.create(service, script, overlay, clock, ::onReplayBlockStateChanged)
                     val output = ReplayOutput()
                     val drained = AtomicBoolean(false)
                     clock.start()
@@ -116,6 +126,8 @@ class LogReplayController(
                         session?.close()
                     } finally {
                         withContext(Dispatchers.Main) {
+                            blockStates.stop()
+                            onBlockStatesChanged()
                             timeline?.stopPlayback()
                             timeline?.setPlayedEntries(played.get())
                             timelinePlayed = played.get()
