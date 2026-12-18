@@ -82,6 +82,8 @@
     <string name="custom_serial_toolbar_arrow_up">▲</string>
     <string name="custom_serial_replay_speed">播放速度：</string>
     <string name="custom_serial_replay_start">开始重放</string>
+    <string name="custom_serial_replay_pause">暂停重放</string>
+    <string name="custom_serial_replay_resume">继续重放</string>
     <string name="custom_serial_replay_stop">停止重放</string>
     <string name="custom_serial_replay_script_not_running">请先启动自定义串行脚本</string>
     <string name="custom_serial_replay_no_log">没有可重放的日志条目</string>

@@ -170,13 +170,13 @@ class ReplayTimelineView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun startPlayback(positionProvider: () -> Long) {
+    fun startPlayback(positionProvider: () -> Long, paused: Boolean = false) {
         if (timestamps.isEmpty()) return
         this.positionProvider = positionProvider
-        replayPositionMs = 0L
-        replayRunning = true
+        updatePosition()
+        replayRunning = !paused
         removeCallbacks(updateRunnable)
-        post(updateRunnable)
+        if (replayRunning) post(updateRunnable)
         invalidate()
     }
 

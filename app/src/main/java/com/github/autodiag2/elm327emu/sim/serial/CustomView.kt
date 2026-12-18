@@ -900,7 +900,7 @@ class CustomView(
 
         canvas.restore()
 
-        if (hasInProgressBlock()) {
+        if (model?.logReplay?.isPaused() != true && hasInProgressBlock()) {
             postInvalidateDelayed(250L)
         }
     }

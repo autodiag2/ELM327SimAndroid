@@ -95,6 +95,8 @@
     <string name="custom_serial_replay_speed">Vitesse de lecture :</string>
     <string name="custom_serial_replay_skip_gaps">Ignorer les pauses de plus d’une seconde</string>
     <string name="custom_serial_replay_start">Démarrer la relecture</string>
+    <string name="custom_serial_replay_pause">Mettre la relecture en pause</string>
+    <string name="custom_serial_replay_resume">Reprendre la relecture</string>
     <string name="custom_serial_replay_stop">Arrêter la relecture</string>
     <string name="custom_serial_replay_script_not_running">Démarrez d’abord le script série personnalisé</string>
     <string name="custom_serial_replay_no_log">Aucune entrée de journal à relire</string>

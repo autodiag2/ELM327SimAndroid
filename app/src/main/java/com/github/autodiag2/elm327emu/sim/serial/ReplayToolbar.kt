@@ -39,8 +39,6 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import com.github.autodiag2.elm327emu.EmulatorForegroundService
-import android.os.Handler
-import android.os.Looper
 
 class ReplayToolbar(
     private val service: EmulatorForegroundService,
@@ -53,6 +51,7 @@ class ReplayToolbar(
     private lateinit var speed: SeekBar
     private lateinit var speedValue: TextView
     private lateinit var startButton: ImageButton
+    private lateinit var stopButton: ImageButton
     private lateinit var root: View
 
     private var toolbarExpanded = false
@@ -214,7 +213,9 @@ class ReplayToolbar(
         startButton = customController.view!!.parentView.findViewById(
             R.id.custom_serial_replay_start
         )
-        replayUpdatePlayPause()
+        stopButton = content.findViewById(R.id.custom_serial_replay_stop)
+        stopButton.setOnClickListener { customController.logReplay.stop() }
+        updatePlaybackButtons()
 
         // Keep the arrow at the bottom as the container height changes.
         root.addOnLayoutChangeListener {
@@ -262,16 +263,18 @@ class ReplayToolbar(
         }
 
         startButton.setOnClickListener {
-            if (customController.logReplay.isRunning()) {
-                customController.logReplay.stop()
+            val replay = customController.logReplay
+            if (replay.isRunning()) {
+                if (replay.isPaused()) replay.resume() else replay.pause()
+                updatePlaybackButtons()
                 return@setOnClickListener
             }
 
             val overlay = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
                 .getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default))
-            customController.logReplay.start(
+            replay.start(
                 overlay = overlay,
-                onFinished = { replayUpdatePlayPause() },
+                onFinished = ::updatePlaybackButtons,
                 onError = { error ->
                     Toast.makeText(
                         service,
@@ -280,21 +283,19 @@ class ReplayToolbar(
                     ).show()
                 }
             )
-            replayUpdatePlayPause()
+            updatePlaybackButtons()
         }
     }
 
-    private fun replayUpdatePlayPause() {
-        Handler(Looper.getMainLooper()).post {
-            if (customController.logReplay.isRunning()) {
-                startButton.setImageResource(R.drawable.ic_pause)
-                startButton.contentDescription =
-                    getString(R.string.custom_serial_replay_stop)
-            } else {
-                startButton.setImageResource(R.drawable.ic_play)
-                startButton.contentDescription =
-                    getString(R.string.custom_serial_replay_start)
-            }
+    private fun updatePlaybackButtons() {
+        val replay = customController.logReplay
+        val playing = replay.isPlaying()
+        stopButton.visibility = if (playing) View.VISIBLE else View.GONE
+        startButton.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        startButton.contentDescription = when {
+            playing -> getString(R.string.custom_serial_replay_pause)
+            replay.isPaused() -> getString(R.string.custom_serial_replay_resume)
+            else -> getString(R.string.custom_serial_replay_start)
         }
     }
 

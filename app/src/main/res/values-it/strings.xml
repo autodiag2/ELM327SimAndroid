@@ -82,6 +82,8 @@
     <string name="custom_serial_toolbar_arrow_up">▲</string>
     <string name="custom_serial_replay_speed">Velocità di riproduzione:</string>
     <string name="custom_serial_replay_start">Avvia riproduzione</string>
+    <string name="custom_serial_replay_pause">Metti in pausa la riproduzione</string>
+    <string name="custom_serial_replay_resume">Riprendi riproduzione</string>
     <string name="custom_serial_replay_stop">Ferma riproduzione</string>
     <string name="custom_serial_replay_script_not_running">Avvia prima lo script seriale personalizzato</string>
     <string name="custom_serial_replay_no_log">Nessuna voce di registro da riprodurre</string>

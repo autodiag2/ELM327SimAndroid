@@ -61,8 +61,7 @@ class CustomController(
     public val service: EmulatorForegroundService,
     private val listener: CustomController.Listener? = null,
     private val replayStateProvider: (() -> String?)? = null,
-    private val replayTimeNanos: (() -> Long)? = null,
-    private val replayTickDelayMs: (() -> Long)? = null,
+    private val replayClock: ReplayClock? = null,
     private val replayBlockStateListener: ((Int, BlockController.State) -> Unit)? = null
 ) : CustomView.Listener,
     JsonConfigurable,
@@ -81,8 +80,7 @@ class CustomController(
             this,
             this,
             simulatorStateProvider = replayStateProvider ?: { libautodiag.simToJson() },
-            executionTimeNanos = replayTimeNanos ?: System::nanoTime,
-            tickDelayMs = replayTickDelayMs ?: { 10L }
+            replayClock = replayClock
         )
 
     private val scope =
@@ -92,7 +90,7 @@ class CustomController(
         )
 
     private val liveScript by lazy {
-        LiveSerialScript(stateMachine, service.bridgeOrchestrator) { logReplay.isRunning() }
+        LiveSerialScript(stateMachine, service.bridgeOrchestrator, logReplay::stopAndWait)
     }
     val logReplay: LogReplayController = LogReplayController(
         service = service,

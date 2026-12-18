@@ -34,9 +34,10 @@ class StateMachine(
     LOG_TAG: String = "sim.serial.StateMachine",
     private val maxBlockExecutionsPerSecond: Int = MAX_BLOCK_EXECUTIONS_PER_SECOND,
     private val simulatorStateProvider: () -> String? = { libautodiag.simToJson() },
-    private val executionTimeNanos: () -> Long = System::nanoTime,
-    private val tickDelayMs: () -> Long = { 10L }
+    private val replayClock: ReplayClock? = null
 ) : EmuInterface(LOG_TAG = LOG_TAG), EmuInterface.Provider {
+
+    private fun executionTimeNanos() = replayClock?.positionNanos() ?: System.nanoTime()
 
     interface Host {
         val blocks: MutableList<BlockController>
@@ -943,6 +944,7 @@ class StateMachine(
 
     suspend fun stopAndWait() {
         val receiveGeneration = advanceReceiveGeneration(enabled = false, stopRunning = true)
+        replayClock?.stop()
         val completion = CompletableDeferred<Unit>()
         events.send(Event.StopAndWait(completion, receiveGeneration))
         completion.await()
@@ -1022,7 +1024,9 @@ class StateMachine(
                 generation == executionGeneration &&
                 isCurrentReceiveGenerationEnabled(receiveGeneration)
             ) {
-                delay(tickDelayMs().coerceAtLeast(1L))
+                replayClock?.awaitPlaying()
+                val tickMs = replayClock?.let { (10.0 / it.speed()).toLong().coerceIn(1L, 10L) } ?: 10L
+                delay(tickMs)
                 if (
                     running &&
                     generation == executionGeneration &&
@@ -1088,6 +1092,8 @@ class StateMachine(
 
     private suspend fun stateLoop() {
         for (event in events) {
+            // Freeze queued inputs and ready blocks as well as time-based waits.
+            if (event !is Event.Stop && event !is Event.StopAndWait) replayClock?.awaitPlaying()
             val receiveGenerationAtEvent = recvGeneration
             try {
                 when (event) {

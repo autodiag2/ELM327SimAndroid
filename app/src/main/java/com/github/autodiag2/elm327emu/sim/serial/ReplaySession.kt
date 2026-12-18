@@ -20,7 +20,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /** An in-process native simulator with no bridge, socket or persistent memory. */
-internal class ReplayNativeEmu : EmuInterface("sim.serial.ReplayNative") {
+internal class ReplayNativeEmu(private val clock: ReplayClock) : EmuInterface("sim.serial.ReplayNative") {
     private var handle = libautodiag.createReplayEmu().also { check(it != 0L) }
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private data class Request(
@@ -37,6 +37,7 @@ internal class ReplayNativeEmu : EmuInterface("sim.serial.ReplayNative") {
     private val worker = scope.launch {
         try {
             for (request in requests) {
+                clock.awaitPlaying()
                 if (request.barrier != null) {
                     request.barrier.complete(Unit)
                     continue
@@ -132,7 +133,7 @@ internal class ReplaySession private constructor(
             service: EmulatorForegroundService, script: JSONObject, overlay: Boolean, clock: ReplayClock,
             onBlockStateChanged: (Int, BlockController.State) -> Unit
         ): ReplaySession {
-            val native = if (overlay) ReplayNativeEmu() else null
+            val native = if (overlay) ReplayNativeEmu(clock) else null
             val controller = try {
                 CustomController(
                     service,
@@ -140,8 +141,7 @@ internal class ReplaySession private constructor(
                         native?.state() ?: JSONObject().put("content", JSONObject()
                             .put("elm327", JSONObject().put("protocol", 6).put("eol", "\r\n"))).toString()
                     },
-                    replayTimeNanos = clock::positionNanos,
-                    replayTickDelayMs = { (10.0 / clock.speed()).toLong().coerceIn(1L, 10L) },
+                    replayClock = clock,
                     replayBlockStateListener = onBlockStateChanged
                 )
             } catch (error: Throwable) {

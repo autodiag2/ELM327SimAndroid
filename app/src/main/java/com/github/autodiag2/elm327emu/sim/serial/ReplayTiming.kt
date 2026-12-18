@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -31,19 +32,17 @@ internal suspend fun playReplayTimeline(
     dispatch: (Int) -> Unit
 ) {
     for (index in offsets.indices) {
-        currentCoroutineContext().ensureActive()
         val target = offsets[index]
-        if (index > 0) {
-            while (true) {
-                if (shouldSkipReplayGap(offsets[index - 1], target, skipGaps())) {
-                    clock.skipTo(target)
-                    break
-                }
-                val remaining = target - clock.positionMs()
-                if (remaining <= 0L) break
-                wait(ceil(remaining / clock.speed()).toLong().coerceIn(1L, 16L))
-                currentCoroutineContext().ensureActive()
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            clock.awaitPlaying()
+            if (index > 0 && shouldSkipReplayGap(offsets[index - 1], target, skipGaps())) {
+                clock.skipTo(target)
+                break
             }
+            val remaining = target - clock.positionMs()
+            if (remaining <= 0L) break
+            wait(ceil(remaining / clock.speed()).toLong().coerceIn(1L, 16L))
         }
         dispatch(index)
     }
@@ -53,16 +52,21 @@ internal suspend fun playReplayTimeline(
  * One monotonic clock drives both dispatch and the timeline. Time spent processing
  * an exchange counts towards the next deadline.
  */
-internal class ReplayClock(private val nowNanos: () -> Long = System::nanoTime) {
+class ReplayClock internal constructor(private val nowNanos: () -> Long = System::nanoTime) {
     private var lastNanos = nowNanos()
     private var position = 0.0
     private var speed = 1.0
     private var running = false
+    private var finished = false
+    @Volatile private var resumeSignal: CompletableDeferred<Unit>? = null
+
+    val isPaused: Boolean get() = resumeSignal != null
 
     @Synchronized
     fun reset() {
         position = 0.0
         running = false
+        finished = false
         lastNanos = nowNanos()
     }
 
@@ -73,9 +77,31 @@ internal class ReplayClock(private val nowNanos: () -> Long = System::nanoTime) 
         running = true
     }
 
+    @Synchronized
+    fun pause() {
+        if (finished || isPaused) return
+        advance()
+        resumeSignal = CompletableDeferred()
+    }
+
+    @Synchronized
+    fun resume() {
+        val signal = resumeSignal ?: return
+        lastNanos = nowNanos()
+        resumeSignal = null
+        signal.complete(Unit)
+    }
+
+    suspend fun awaitPlaying() {
+        while (true) {
+            val signal = resumeSignal ?: return
+            signal.await()
+        }
+    }
+
     private fun advance() {
         val now = nowNanos()
-        if (running) position += (now - lastNanos).coerceAtLeast(0L) / 1_000_000.0 * speed
+        if (running && !isPaused) position += (now - lastNanos).coerceAtLeast(0L) / 1_000_000.0 * speed
         lastNanos = now
     }
 
@@ -109,7 +135,14 @@ internal class ReplayClock(private val nowNanos: () -> Long = System::nanoTime) 
     @Synchronized
     fun finishAt(offset: Long) {
         position = offset.toDouble()
+        stop()
+    }
+
+    @Synchronized
+    fun stop() {
         running = false
-        lastNanos = nowNanos()
+        finished = true
+        // Release any state-machine event already waiting when the session is closed.
+        resume()
     }
 }

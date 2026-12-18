@@ -82,6 +82,8 @@
     <string name="custom_serial_toolbar_arrow_up">▲</string>
     <string name="custom_serial_replay_speed">Wiedergabegeschwindigkeit:</string>
     <string name="custom_serial_replay_start">Wiedergabe starten</string>
+    <string name="custom_serial_replay_pause">Wiedergabe pausieren</string>
+    <string name="custom_serial_replay_resume">Wiedergabe fortsetzen</string>
     <string name="custom_serial_replay_stop">Wiedergabe stoppen</string>
     <string name="custom_serial_replay_script_not_running">Starten Sie zuerst das benutzerdefinierte serielle Skript</string>
     <string name="custom_serial_replay_no_log">Keine Protokolleinträge zur Wiedergabe vorhanden</string>

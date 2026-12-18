@@ -511,7 +511,7 @@ open class BlockView(
 
     fun isRunning(): Boolean {
         val controller = parentView.model!!
-        return controller.isRunning() || controller.logReplay.isRunning()
+        return controller.isRunning() || controller.logReplay.isPlaying()
     }
 
     private fun drawExecutionIndicator(

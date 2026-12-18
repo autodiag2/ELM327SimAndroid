@@ -4,12 +4,15 @@ import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -1536,13 +1539,62 @@ class StateMachineTest {
     }
 
     @Test
+    fun pausedReplayRetainsCurrentBlockAndContinuesWithQueuedInput() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 1, text = "PING\\r")
+        val send = sendBlock(id = 2, text = "OK")
+        host.blocks.addAll(listOf(receive, send))
+        host.links.add(LinkController(receive.id, send.id))
+        val clock = ReplayClock()
+        val states = ReplayBlockStates()
+        states.start()
+        stateMachine = StateMachine(host, object : StateMachine.Listener {
+            override fun onBlockStateChanged(block: BlockController, state: BlockController.State) {
+                states.update(block.id, state)
+            }
+            override fun onRunStateChanged(newState: Boolean) = Unit
+        }, replayClock = clock)
+        clock.start()
+        stateMachine.startAndWait()
+        awaitReceive("PING\r")
+        clock.pause()
+        sendCommand("PING\r")
+        val drained = withTimeoutOrNull(100) { stateMachine.awaitInputsDrained() }
+        assertEquals(null, drained)
+        assertEquals(BlockController.State.IN_PROGRESS, states.stateFor(receive.id))
+        assertEquals(BlockController.State.IDLE, states.stateFor(send.id))
+
+        clock.resume()
+        assertEquals("OK", receiveReply())
+        awaitCondition { states.stateFor(send.id) == BlockController.State.SUCCESS }
+        assertEquals(1, host.executionStarts)
+    }
+
+    @Test
+    fun stoppingPausedReplayReleasesWaitingEventsWithoutResumingPlayback() = runBlocking {
+        host = TestHost()
+        val receive = receiveBlock(id = 1, text = "PING\\r")
+        host.blocks.add(receive)
+        val clock = ReplayClock()
+        stateMachine = StateMachine(host, replayClock = clock)
+        clock.start()
+        stateMachine.startAndWait()
+        awaitReceive("PING\r")
+        clock.pause()
+        sendCommand("PING\r")
+        withTimeout(1_000) { stateMachine.close() }
+        assertFalse(stateMachine.isRunning())
+        assertFalse(clock.isPaused)
+        assertEquals(BlockController.State.IN_PROGRESS, receive.state)
+    }
+
+    @Test
     fun replayStopsLiveScriptAndRestoresManagedResponsesBeforePlayback() = runBlocking {
         host = TestHost()
         host.blocks.add(receiveBlock(id = 1, text = "PING\\r"))
         stateMachine = StateMachine(host)
         val bridges = TestBridgeProvider()
-        var replaying = false
-        val live = LiveSerialScript(stateMachine, bridges) { replaying }
+        val live = LiveSerialScript(stateMachine, bridges) {}
 
         for (overlay in listOf(false, true)) {
             live.start(overlay)
@@ -1550,16 +1602,33 @@ class StateMachineTest {
             if (overlay) assertTrue(bridges.current is SerialScriptOverlayEmu)
             else assertTrue(bridges.current === stateMachine)
 
-            replaying = true
             live.stopAndWait()
             assertFalse(stateMachine.isRunning())
             assertTrue(bridges.current === bridges.managed)
 
-            live.start(overlay)
             live.updateOverlay(!overlay)
             assertTrue(bridges.current === bridges.managed)
-            replaying = false
         }
+    }
+
+    @Test
+    fun scriptPlayWaitsForReplayCleanupBeforeAttachingToBridges() = runBlocking {
+        host = TestHost()
+        host.blocks.add(receiveBlock(id = 1, text = "PING\\r"))
+        stateMachine = StateMachine(host)
+        val bridges = TestBridgeProvider()
+        val replayClosed = CompletableDeferred<Unit>()
+        val live = LiveSerialScript(stateMachine, bridges) { replayClosed.await() }
+        val starting = async(start = CoroutineStart.UNDISPATCHED) { live.start(overlay = false) }
+        assertFalse(starting.isCompleted)
+        assertTrue(bridges.current === bridges.managed)
+        assertFalse(stateMachine.isRunning())
+
+        replayClosed.complete(Unit)
+        starting.await()
+        awaitReceive("PING\r")
+        assertTrue(bridges.current === stateMachine)
+        live.stopAndWait()
     }
 
     @Test
@@ -1578,7 +1647,7 @@ class StateMachineTest {
             }
         })
         val bridges = TestBridgeProvider()
-        val live = LiveSerialScript(stateMachine, bridges) { false }
+        val live = LiveSerialScript(stateMachine, bridges) {}
         live.start(overlay = false)
         awaitReceive("PING\r")
 

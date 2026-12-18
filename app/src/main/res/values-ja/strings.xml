@@ -82,6 +82,8 @@
     <string name="custom_serial_toolbar_arrow_up">▲</string>
     <string name="custom_serial_replay_speed">再生速度:</string>
     <string name="custom_serial_replay_start">再生開始</string>
+    <string name="custom_serial_replay_pause">再生を一時停止</string>
+    <string name="custom_serial_replay_resume">再生を再開</string>
     <string name="custom_serial_replay_stop">再生停止</string>
     <string name="custom_serial_replay_script_not_running">先にカスタムシリアルスクリプトを開始してください</string>
     <string name="custom_serial_replay_no_log">再生するログエントリがありません</string>

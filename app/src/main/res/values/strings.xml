@@ -120,6 +120,8 @@
     <string name="custom_serial_replay_speed">Playback speed:</string>
     <string name="custom_serial_replay_skip_gaps">Skip gaps over 1 second</string>
     <string name="custom_serial_replay_start">Start replay</string>
+    <string name="custom_serial_replay_pause">Pause replay</string>
+    <string name="custom_serial_replay_resume">Resume replay</string>
     <string name="custom_serial_replay_stop">Stop replay</string>
     <string name="custom_serial_replay_script_not_running">Start the custom serial script first</string>
     <string name="custom_serial_replay_no_log">No log entries to replay</string>

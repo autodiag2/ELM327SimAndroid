@@ -10,16 +10,19 @@ import kotlinx.coroutines.withContext
 internal class LiveSerialScript(
     private val machine: StateMachine,
     private val provider: EmuInterface.Provider,
-    private val isReplaying: () -> Boolean
+    private val stopReplayAndWait: suspend () -> Unit
 ) {
     private val transition = Mutex()
     private var managedEmu: EmuInterface? = null
 
-    suspend fun start(overlay: Boolean) = transition.withLock {
-        if (isReplaying()) return@withLock
-        if (managedEmu == null) managedEmu = provider.getEmu()
-        updateOverlay(overlay)
-        machine.start()
+    suspend fun start(overlay: Boolean) {
+        // Replay preparation may itself be waiting for this lock to stop the live script.
+        stopReplayAndWait()
+        transition.withLock {
+            if (managedEmu == null) managedEmu = provider.getEmu()
+            updateOverlay(overlay)
+            machine.start()
+        }
     }
 
     fun updateOverlay(enabled: Boolean) {
