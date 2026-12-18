@@ -40,8 +40,6 @@ Available with [releases](https://github.com/autodiag2/ELM327SimAndroid/releases
 <br />
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-en.png" width="250">](https://f-droid.org/fr/packages/com.github.autodiag2.elm327emu/)
 
-**Compatibility**: The standard edition supports Android 5.1 (API 22) and newer. The Godot edition requires Android 7.0 (API 24) or later. The `compat` edition supports Android 4.4 (API 19) and newer. It omits Godot and disables BLE peripheral mode on devices below Android 5.0. Classic Bluetooth and network connections remain available.
-
 ## Dev
 Retrieve the app
 ```bash
@@ -54,14 +52,6 @@ Compile the app
 ./gradlew assembleDebug
 ```
 **Note:** this app need ndk to build
-
-### Android 4.4.2+ compatibility build
-
-Install NDK `25.2.9519653` (r25c) in the Android SDK
-
-```bash
-./gradlew assembleCompatDebug
-```
 
 ## Contributing
 This app is open to contributions, also if you want to help the app to grow you can participate to internal tests for google play (send a mail at autodiag@netcourrier.com with your google account mail).  
