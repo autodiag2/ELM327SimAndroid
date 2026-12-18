@@ -164,18 +164,18 @@ class SimView(private val context: Context): FrameLayout(context) {
             setCustomSerialScriptEditMode(!customSerialScriptEditMode)
         }
 
-        findViewById<ImageButton>(R.id.custom_serial_script_edit).setOnClickListener {
+        findViewById<ImageButton>(R.id.custom_serial_script_select).setOnClickListener {
             if (::customSerialScriptSpinner.isInitialized) {
                 customSerialScriptSpinner.performClick()
             }
+        }
+        findViewById<ImageButton>(R.id.custom_serial_script_edit).setOnClickListener {
+            if (::onScriptOpen.isInitialized) onScriptOpen.invoke()
         }
         applyManagedResponsesEditMode()
         applyCustomSerialScriptEditMode()
         updateConnectedClientsButton()
 
-        findViewById<Button>(R.id.sim_custom_serial_script_open).setOnClickListener {
-            onScriptOpen.invoke()
-        }
         findViewById<Button>(
             R.id.sim_custom_serial_script_save
         ).setOnClickListener {
@@ -365,8 +365,6 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     private fun applyCustomSerialScriptEditMode() {
         findViewById<View>(R.id.custom_serial_script_edit_actions).visibility =
-            if (customSerialScriptEditMode) View.VISIBLE else View.GONE
-        findViewById<ImageButton>(R.id.custom_serial_script_edit).visibility =
             if (customSerialScriptEditMode) View.VISIBLE else View.GONE
         findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).apply {
             isSelected = customSerialScriptEditMode
@@ -1095,7 +1093,6 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         customSerialScriptSpinner.adapter = customSerialScriptAdapter
         customSerialScriptSpinner.isFocusable = false
-        customSerialScriptSpinner.setOnTouchListener { _, _ -> true }
         customSerialScriptSpinner.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
 

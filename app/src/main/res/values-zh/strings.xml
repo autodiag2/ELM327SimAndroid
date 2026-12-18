@@ -146,6 +146,7 @@
     <string name="sim_custom_serial_script">自定义串行脚本</string>
     <string name="sim_custom_serial_script_edit_mode">编辑自定义串行脚本</string>
     <string name="sim_custom_serial_script_finish_editing">结束编辑自定义串行脚本</string>
+    <string name="sim_custom_serial_script_select">选择脚本</string>
     <string name="sim_custom_serial_script_open">打开</string>
     <string name="sim_edit_ecu_type">编辑 ECU 类型</string>
     <string name="sim_edit_serial_script">编辑所选脚本</string>

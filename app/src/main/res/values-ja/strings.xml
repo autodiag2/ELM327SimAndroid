@@ -146,6 +146,7 @@
     <string name="sim_custom_serial_script">カスタムシリアルスクリプト</string>
     <string name="sim_custom_serial_script_edit_mode">カスタムシリアルスクリプトを編集</string>
     <string name="sim_custom_serial_script_finish_editing">カスタムシリアルスクリプトの編集を終了</string>
+    <string name="sim_custom_serial_script_select">スクリプトを選択</string>
     <string name="sim_custom_serial_script_open">開く</string>
     <string name="sim_edit_ecu_type">ECU の種類を編集</string>
     <string name="sim_edit_serial_script">選択したスクリプトを編集</string>

@@ -146,6 +146,7 @@
     <string name="sim_custom_serial_script">Benutzerdefiniertes serielles Skript</string>
     <string name="sim_custom_serial_script_edit_mode">Benutzerdefiniertes serielles Skript bearbeiten</string>
     <string name="sim_custom_serial_script_finish_editing">Bearbeitung des benutzerdefinierten seriellen Skripts beenden</string>
+    <string name="sim_custom_serial_script_select">Skript auswählen</string>
     <string name="sim_custom_serial_script_open">Öffnen</string>
     <string name="sim_edit_ecu_type">ECU-Typ bearbeiten</string>
     <string name="sim_edit_serial_script">Ausgewähltes Skript bearbeiten</string>

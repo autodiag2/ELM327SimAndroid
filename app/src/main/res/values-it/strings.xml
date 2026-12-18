@@ -146,6 +146,7 @@
     <string name="sim_custom_serial_script">Script seriale personalizzato</string>
     <string name="sim_custom_serial_script_edit_mode">Modifica lo script seriale personalizzato</string>
     <string name="sim_custom_serial_script_finish_editing">Termina la modifica dello script seriale personalizzato</string>
+    <string name="sim_custom_serial_script_select">Seleziona uno script</string>
     <string name="sim_custom_serial_script_open">Apri</string>
     <string name="sim_edit_ecu_type">Modifica il tipo di ECU</string>
     <string name="sim_edit_serial_script">Modifica lo script selezionato</string>
