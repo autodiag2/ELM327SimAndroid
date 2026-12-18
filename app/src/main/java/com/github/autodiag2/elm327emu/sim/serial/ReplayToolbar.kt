@@ -47,11 +47,6 @@ class ReplayToolbar(
     private val customController: CustomController,
     private val scope: CoroutineScope
 ) {
-    @Volatile
-    private var starting = false
-
-    private var startJob: Job? = null
-
     private lateinit var content: View
     private lateinit var arrow: TextView
     private lateinit var arrowContainer: View
@@ -239,9 +234,9 @@ class ReplayToolbar(
                     progress: Int,
                     fromUser: Boolean
                 ) {
-                    speedValue.text = formatspeed(
-                        speedToValue(progress)
-                    )
+                    val value = speedToValue(progress)
+                    customController.logReplay.setSpeed(value)
+                    speedValue.text = formatspeed(value)
                 }
 
                 override fun onStartTrackingTouch(
@@ -256,96 +251,50 @@ class ReplayToolbar(
             }
         )
 
-        speedValue.text = formatspeed(
-            speedToValue(speed.progress)
-        )
+        val initialSpeed = speedToValue(speed.progress)
+        customController.logReplay.setSpeed(initialSpeed)
+        speedValue.text = formatspeed(initialSpeed)
+
+        content.findViewById<CheckBox>(R.id.custom_serial_replay_skip_gaps).apply {
+            isChecked = customController.logReplay.skipGaps
+            setOnCheckedChangeListener { _, checked -> customController.logReplay.skipGaps = checked }
+        }
 
         startButton.setOnClickListener {
-            if (customController.logReplay.isRunning() || starting) {
-                startJob?.cancel()
-                startJob = null
-                starting = false
-
+            if (customController.logReplay.isRunning()) {
                 customController.logReplay.stop()
-                customController.stateMachine.stop()
-
-                val emuProvider =
-                    service.bridgeOrchestrator as EmuInterface.Provider
-
-                emuProvider.resetEmu()
-
-                replayUpdatePlayPause()
                 return@setOnClickListener
             }
 
-            starting = true
-            replayUpdatePlayPause()
-
-            startJob = scope.launch {
-                try {
-                    val emuProvider = service.bridgeOrchestrator as EmuInterface.Provider
-
-                    emuProvider.resetEmu()
-
-                    val scriptEmu =
-                        customController.stateMachine as EmuInterface
-
-                    emuProvider.setEmu(scriptEmu)
-
-                    customController.stateMachine.start()
-
-                    if (!isActive || !starting) {
-                        return@launch
-                    }
-
-                    customController.logReplay.start(
-                        playSpeedProvider = {
-                            speedToValue(speed.progress)
-                        },
-                        onFinished = {
-                            starting = false
-                            replayUpdatePlayPause()
-                            customController.stateMachine.stop()
-                        },
-                        onError = { error ->
-                            starting = false
-
-                            logDebug("Replay error: ${error.message}")
-
-                            Handler(Looper.getMainLooper()).post {
-                                replayUpdatePlayPause()
-
-                                Toast.makeText(
-                                    service,
-                                    getString(
-                                        R.string.custom_serial_replay_error,
-                                        error.message ?: ""
-                                    ),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-                    )
-
-                    starting = false
-                    replayUpdatePlayPause()
-                } finally {
-                    startJob = null
+            val overlay = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                .getBoolean(PREF_CUSTOM_SERIAL_OVERLAY, service.resources.getBoolean(R.bool.elm_custom_serial_overlay_default))
+            val script = customController.toJson()
+            customController.logReplay.start(
+                script = script,
+                overlay = overlay,
+                onFinished = { replayUpdatePlayPause() },
+                onError = { error ->
+                    Toast.makeText(
+                        service,
+                        getString(R.string.custom_serial_replay_error, error.message ?: ""),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
-            }
+            )
+            replayUpdatePlayPause()
         }
     }
 
     fun replayUpdatePlayPause() {
         Handler(Looper.getMainLooper()).post {
-            if (customController.logReplay.isRunning() || starting) {
+            if (customController.logReplay.isRunning()) {
                 startButton.setImageResource(R.drawable.ic_pause)
                 startButton.contentDescription =
-                    getString(R.string.custom_serial_replay_start)
+                    getString(R.string.custom_serial_replay_stop)
             } else {
                 startButton.setImageResource(R.drawable.ic_play)
                 startButton.contentDescription =
-                    getString(R.string.custom_serial_replay_stop)
+                    getString(R.string.custom_serial_replay_start)
             }
         }
     }

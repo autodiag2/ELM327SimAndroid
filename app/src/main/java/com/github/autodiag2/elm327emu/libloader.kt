@@ -110,6 +110,14 @@ object libautodiag {
     @JvmStatic
     external fun launchEmu(tmpDirPath: String, kind: String = "socket"): String
     @JvmStatic
+    external fun createReplayEmu(): Long
+    @JvmStatic
+    external fun exchangeReplayEmu(handle: Long, request: ByteArray): ByteArray?
+    @JvmStatic
+    external fun replayEmuState(handle: Long): String?
+    @JvmStatic
+    external fun destroyReplayEmu(handle: Long)
+    @JvmStatic
     external fun getProtocols(): Array<String>
     @JvmStatic
     external fun setProtocol(protocol: Int)

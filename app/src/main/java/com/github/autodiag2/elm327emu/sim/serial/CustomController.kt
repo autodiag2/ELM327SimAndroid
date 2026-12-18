@@ -35,6 +35,7 @@ import com.github.autodiag2.elm327emu.sim.SELECTED_SCRIPT_KEY
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,7 +59,10 @@ const val VERSION = 1.0
 
 class CustomController(
     public val service: EmulatorForegroundService,
-    private val listener: CustomController.Listener? = null
+    private val listener: CustomController.Listener? = null,
+    private val replayStateProvider: (() -> String?)? = null,
+    private val replayTimeNanos: (() -> Long)? = null,
+    private val replayTickDelayMs: (() -> Long)? = null
 ) : CustomView.Listener,
     JsonConfigurable,
     StateMachine.Listener,
@@ -74,7 +78,10 @@ class CustomController(
     val stateMachine =
         StateMachine(
             this,
-            this
+            this,
+            simulatorStateProvider = replayStateProvider ?: { libautodiag.simToJson() },
+            executionTimeNanos = replayTimeNanos ?: System::nanoTime,
+            tickDelayMs = replayTickDelayMs ?: { 10L }
         )
 
     private val scope =
@@ -83,7 +90,7 @@ class CustomController(
                 SupervisorJob()
         )
 
-    val logReplay = LogReplayController(emuProvider = stateMachine, service = service, scope = scope)
+    val logReplay = LogReplayController(service = service, scope = scope)
     val logPanel = LogPanel(this)
     private var scriptStatusWidget: ScriptStatusWidget? = null
     private var managedEmu: EmuInterface? = null
@@ -227,7 +234,7 @@ class CustomController(
     // ------------ Replay ------------
 
     fun setReplayEntriesProvider(
-        provider: () -> List<LogEntry>
+        provider: suspend () -> List<LogEntry>
     ) {
         logReplay.logEntriesProvider = provider
     }
@@ -302,7 +309,7 @@ class CustomController(
         view?.refresh()
         listener?.customSerialOnScriptChanged()
         invalidateActionMenu()
-        persistDraft()
+        if (replayStateProvider == null) persistDraft()
     }
 
     override fun onPathRouterTargetsChanged() {
@@ -1001,6 +1008,13 @@ class CustomController(
     }
 
     override fun getEol(): String {
+        replayStateProvider?.let { provider ->
+            return runCatching {
+                JSONObject(provider() ?: "{}")
+                    .optJSONObject("content")?.optJSONObject("elm327")?.optString("eol")
+                    ?.takeIf { it.isNotEmpty() } ?: "\r\n"
+            }.getOrDefault("\r\n")
+        }
         val overlayEnabled = service.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
             .getBoolean(
                 PREF_CUSTOM_SERIAL_OVERLAY,
@@ -1011,6 +1025,14 @@ class CustomController(
             libautodiag.getEol().ifEmpty { "\r\n" }
         } else {
             "\r\n"
+        }
+    }
+
+    internal suspend fun closeReplay() {
+        try {
+            stateMachine.close()
+        } finally {
+            scope.cancel()
         }
     }
 
@@ -2676,7 +2698,7 @@ class CustomController(
     }
 }
 
-private class SerialScriptOverlayEmu(
+internal class SerialScriptOverlayEmu(
     private val scriptEmu: StateMachine,
     private val managedEmu: EmuInterface
 ) : EmuInterface(LOG_TAG = "sim.serial.Overlay") {

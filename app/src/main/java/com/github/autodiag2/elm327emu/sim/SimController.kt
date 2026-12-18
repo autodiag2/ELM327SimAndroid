@@ -92,7 +92,7 @@ class Sim(
         customSerialScreen = CustomController(service, listener = this)
         buildAddECU(Ecu.DEFAULT_ADDRESS, getString(EcuType.gui.label_id), EcuType.gui)
         customSerialScreen.setReplayEntriesProvider {
-            service.log.model.buffer
+            service.log.model.replayEntries()
         }
     }
 

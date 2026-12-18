@@ -15,6 +15,7 @@ import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressing
 import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.selects.select
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingDeque
@@ -32,7 +33,9 @@ class StateMachine(
     private val listener: Listener? = null,
     LOG_TAG: String = "sim.serial.StateMachine",
     private val maxBlockExecutionsPerSecond: Int = MAX_BLOCK_EXECUTIONS_PER_SECOND,
-    private val simulatorStateProvider: () -> String? = { libautodiag.simToJson() }
+    private val simulatorStateProvider: () -> String? = { libautodiag.simToJson() },
+    private val executionTimeNanos: () -> Long = System::nanoTime,
+    private val tickDelayMs: () -> Long = { 10L }
 ) : EmuInterface(LOG_TAG = LOG_TAG), EmuInterface.Provider {
 
     interface Host {
@@ -99,7 +102,10 @@ class StateMachine(
     )
 
     private sealed class Event {
-        data class Start(val receiveGeneration: Long) : Event()
+        data class Start(
+            val receiveGeneration: Long,
+            val completion: CompletableDeferred<Boolean>? = null
+        ) : Event()
         data class Stop(
             val executionGeneration: Long? = null,
             val receiveGeneration: Long? = null
@@ -116,6 +122,7 @@ class StateMachine(
             val executionGeneration: Long,
             val receiveGeneration: Long
         ) : Event()
+        data class InputBarrier(val completion: CompletableDeferred<Unit>) : Event()
         data class Timeout(
             val pathId: Int,
             val blockId: Int,
@@ -185,7 +192,8 @@ class StateMachine(
      */
     private data class InputPacket(
         val bytes: ByteArray,
-        val onOutput: ((ByteArray) -> Unit)?
+        val onOutput: ((ByteArray) -> Unit)?,
+        val barrier: CompletableDeferred<Unit>? = null
     )
 
     private val sendQueue =
@@ -754,6 +762,10 @@ class StateMachine(
 
                         val chunk = sendQueue.receiveCatching().getOrNull() ?: break
                         if (!running) break
+                        if (chunk.barrier != null) {
+                            events.send(Event.InputBarrier(chunk.barrier))
+                            continue
+                        }
 
                         var chunkBytes = chunk.bytes
                         if (skipLeadingLineFeed) {
@@ -894,6 +906,32 @@ class StateMachine(
         events.trySend(Event.Start(generation))
     }
 
+    suspend fun startAndWait() {
+        val generation = advanceReceiveGeneration(enabled = true, stopRunning = true)
+        val completion = CompletableDeferred<Boolean>()
+        events.send(Event.Start(generation, completion))
+        check(completion.await()) { "The script could not be started" }
+    }
+
+    suspend fun close() {
+        try {
+            stopAndWait()
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    suspend fun awaitInputsDrained() {
+        val reader = inputJob ?: return
+        val completion = CompletableDeferred<Unit>()
+        sendQueue.send(InputPacket(ByteArray(0), null, completion))
+        select<Unit> {
+            completion.onAwait { }
+            reader.onJoin { }
+            stateJob?.onJoin { error("The replay state machine stopped") }
+        }
+    }
+
     fun stop() {
         logDebug("STOPPING")
         val receiveGeneration = advanceReceiveGeneration(enabled = false, stopRunning = true)
@@ -984,7 +1022,7 @@ class StateMachine(
                 generation == executionGeneration &&
                 isCurrentReceiveGenerationEnabled(receiveGeneration)
             ) {
-                delay(10L)
+                delay(tickDelayMs().coerceAtLeast(1L))
                 if (
                     running &&
                     generation == executionGeneration &&
@@ -1068,6 +1106,7 @@ class StateMachine(
                         if (isCurrentReceiveGenerationEnabled(event.receiveGeneration)) {
                             handleStart(event.receiveGeneration)
                         }
+                        event.completion?.complete(running && activeReceiveGeneration == event.receiveGeneration)
                     }
 
                     is Event.Stop -> {
@@ -1109,6 +1148,8 @@ class StateMachine(
                             )
                         }
                     }
+
+                    is Event.InputBarrier -> event.completion.complete(Unit)
 
                     is Event.Timeout -> {
                         if (running && event.receiveGeneration == recvGeneration) {
@@ -1158,6 +1199,9 @@ class StateMachine(
 
                 if (event is Event.StopAndWait) {
                     event.completion.completeExceptionally(error)
+                }
+                if (event is Event.Start) {
+                    event.completion?.completeExceptionally(error)
                 }
             }
         }
@@ -1529,7 +1573,7 @@ class StateMachine(
          * the block executes, so no state change is necessary.
          */
         val now =
-            System.nanoTime()
+            executionTimeNanos()
 
         for (path in paths.toList()) {
             if (
@@ -1627,7 +1671,7 @@ class StateMachine(
         }
 
         val now =
-            System.nanoTime()
+            executionTimeNanos()
 
         for (path in paths.toList()) {
             if (!running) break
@@ -2025,7 +2069,7 @@ class StateMachine(
     }
 
     private fun deadlineAfter(timeoutMs: Int): Long =
-        System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
+        executionTimeNanos() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
 
     private fun enterWait(path: Path, wakeTime: Long = 0L) {
         path.waitGeneration++

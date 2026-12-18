@@ -47,14 +47,10 @@ class ReplayTimelineView @JvmOverloads constructor(
     private var timestamps = LongArray(0)
 
     private var playedEntries = 0
-
-    private var speedProvider: (() -> Double)? = null
-
+    private var positionProvider: (() -> Long)? = null
     private var replayRunning = false
-
-    private var indicatorPosition = 0f
-    private var replayTimestamp = 0.0
-    private var replayLastUpdateTime = 0L
+    private var replayPositionMs = 0L
+    private var cachedCurve: Path? = null
 
     /**
      * Exponential decay time in milliseconds.
@@ -68,63 +64,28 @@ class ReplayTimelineView @JvmOverloads constructor(
             field = value.coerceAtLeast(1.0)
         }
 
-    private var colorAccentInProgress = 0
-    private var colorAccentSuccess = 0
-    private var colorAccent = 0
-
+    private var playedColor = 0
+    private var unplayedColor = 0
     private val updateRunnable = object : Runnable {
-
         override fun run() {
-
-            if (!replayRunning) {
-                return
-            }
-
-            updateIndicator()
-
-            if (replayRunning) {
-                postDelayed(this, 16L)
-            }
+            if (!replayRunning) return
+            updatePosition()
+            invalidate()
+            postDelayed(this, 16L)
         }
     }
 
     init {
         val attributes = context.theme.obtainStyledAttributes(
-            intArrayOf(
-                R.attr.colorAccentInProgress,
-                R.attr.colorAccentSuccess,
-                android.R.attr.textColor,
-                androidx.appcompat.R.attr.colorAccent
-            )
+            intArrayOf(android.R.attr.textColor, android.R.attr.textColorSecondary,
+                androidx.appcompat.R.attr.colorAccent)
         )
-
-        colorAccentInProgress =
-            attributes.getColor(
-                0,
-                0xff009688.toInt()
-            )
-
-        colorAccentSuccess =
-            attributes.getColor(
-                1,
-                0xff009688.toInt()
-            )
-
-        val textColor =
-            attributes.getColor(
-                2,
-                0xff000000.toInt()
-            )
-
-        colorAccent =
-            attributes.getColor(
-                3,
-                0xff009688.toInt()
-            )
-
+        val textColor = attributes.getColor(0, 0xff000000.toInt())
+        unplayedColor = attributes.getColor(1, textColor)
+        val colorAccent = attributes.getColor(2, 0xff009688.toInt())
         attributes.recycle()
-
-        curvePaint.color = colorAccentInProgress
+        playedColor = androidx.core.content.ContextCompat.getColor(context, R.color.sol_blue)
+        curvePaint.color = unplayedColor
         borderPaint.color = textColor
         positionPaint.color = colorAccent
         axisPaint.color = textColor
@@ -133,14 +94,10 @@ class ReplayTimelineView @JvmOverloads constructor(
 
     fun setEntries(entries: List<LogEntry>) {
 
-        replayTimestamp = 0.0
-        replayLastUpdateTime = 0L
-        timestamps =
-            if (entries.isEmpty()) {
-                LongArray(0)
-            } else {
-                entries.map { it.ts }.toLongArray()
-            }
+        replayPositionMs = 0L
+        positionProvider = null
+        timestamps = replayOffsets(entries.map { it.ts })
+        cachedCurve = null
 
         rates =
             FloatArray(timestamps.size)
@@ -196,7 +153,6 @@ class ReplayTimelineView @JvmOverloads constructor(
 
         playedEntries = 0
 
-        indicatorPosition = 0f
 
         replayRunning = false
 
@@ -206,148 +162,38 @@ class ReplayTimelineView @JvmOverloads constructor(
     }
 
     fun setPlayedEntries(count: Int) {
-
-        playedEntries =
-            count.coerceIn(
-                0,
-                timestamps.size
-            )
-
-        if (!replayRunning) {
-
-            indicatorPosition =
-                if (timestamps.isEmpty()) {
-                    0f
-                } else {
-                    (playedEntries - 1)
-                        .coerceIn(
-                            0,
-                            timestamps.lastIndex
-                        )
-                        .toFloat()
-                }
+        playedEntries = count.coerceIn(0, timestamps.size)
+        if (!replayRunning && timestamps.isNotEmpty()) {
+            replayPositionMs = if (playedEntries == 0) 0L else
+                (timestamps[playedEntries - 1] - timestamps.first()).coerceAtLeast(0L)
         }
-
-        refresh()
+        invalidate()
     }
 
-    fun startPlayback(speedProvider: (() -> Double)? = null) {
-
-        if (timestamps.isEmpty()) {
-            return
-        }
-
-        this.speedProvider = speedProvider
-
-        replayTimestamp = timestamps.first().toDouble()
-
-        replayLastUpdateTime =
-            System.currentTimeMillis()
-
+    fun startPlayback(positionProvider: () -> Long) {
+        if (timestamps.isEmpty()) return
+        this.positionProvider = positionProvider
+        replayPositionMs = 0L
         replayRunning = true
-
         removeCallbacks(updateRunnable)
-
         post(updateRunnable)
+        invalidate()
+    }
 
-        refresh()
+    private fun updatePosition() {
+        replayPositionMs = positionProvider?.invoke()?.coerceAtLeast(0L) ?: replayPositionMs
     }
 
     fun stopPlayback() {
-
+        if (replayRunning) updatePosition()
         replayRunning = false
-
+        positionProvider = null
         removeCallbacks(updateRunnable)
-
-        refresh()
+        invalidate()
     }
 
     fun refresh() {
-        post {
-            invalidate()
-        }
-    }
-
-    private fun getSpeed(): Double {
-        return speedProvider?.invoke() ?: 1.0
-    }
-
-    private fun updateIndicator() {
-
-        if (timestamps.isEmpty()) {
-            indicatorPosition = 0f
-            refresh()
-            return
-        }
-
-        if (timestamps.size == 1) {
-            indicatorPosition = 0f
-            refresh()
-            return
-        }
-
-        val now =
-            System.currentTimeMillis()
-
-        if (replayRunning) {
-
-            val elapsed =
-                (
-                    now -
-                        replayLastUpdateTime
-                    ).coerceAtLeast(0L)
-
-            replayTimestamp +=
-                elapsed * getSpeed()
-
-            replayLastUpdateTime = now
-        }
-
-        val firstTimestamp =
-            timestamps.first()
-
-        val targetTimestamp =
-            replayTimestamp
-
-        if (targetTimestamp >= timestamps.last()) {
-
-            indicatorPosition =
-                timestamps.lastIndex.toFloat()
-
-            refresh()
-
-            return
-        }
-
-        var index = 0
-
-        while (
-            index < timestamps.lastIndex &&
-            timestamps[index + 1] <= targetTimestamp
-        ) {
-            index++
-        }
-
-        val t1 =
-            timestamps[index]
-
-        val t2 =
-            timestamps[index + 1]
-
-        indicatorPosition =
-            if (t2 <= t1) {
-                index.toFloat()
-            } else {
-                index +
-                    (
-                        targetTimestamp - t1
-                    ).toFloat() /
-                    (
-                        t2 - t1
-                    ).toFloat()
-            }
-
-        refresh()
+        post { invalidate() }
     }
 
     private fun calculateMonotonicTangents(
@@ -537,12 +383,77 @@ class ReplayTimelineView @JvmOverloads constructor(
             return
         }
 
+        val timestampRange = timestamps.last() - timestamps.first()
+        val path = cachedCurve ?: buildCurve(left, chartWidth, chartHeight, bottom)
+            ?.also { cachedCurve = it } ?: return
+
+        val indicatorX = if (timestampRange <= 0L) left else
+            left + chartWidth * replayPositionMs.toFloat() / timestampRange.toFloat()
+
+        val clippedIndicatorX =
+            indicatorX.coerceIn(
+                left,
+                right
+            )
+
+        canvas.save()
+
+        curvePaint.alpha = 255
+
+        canvas.clipRect(
+            left,
+            top,
+            clippedIndicatorX,
+            bottom
+        )
+
+        curvePaint.color = playedColor
+        curvePaint.strokeWidth = dp(3f)
+
+        canvas.drawPath(
+            path,
+            curvePaint
+        )
+
+        canvas.restore()
+
+        canvas.save()
+
+        canvas.clipRect(
+            clippedIndicatorX,
+            top,
+            right,
+            bottom
+        )
+
+        curvePaint.color = unplayedColor
+        curvePaint.strokeWidth = dp(1.5f)
+
+        canvas.drawPath(
+            path,
+            curvePaint
+        )
+
+        canvas.restore()
+
+        positionPaint.alpha = 220
+
+        canvas.drawLine(
+            clippedIndicatorX,
+            top,
+            clippedIndicatorX,
+            bottom,
+            positionPaint
+        )
+    }
+
+    private fun buildCurve(
+        left: Float, chartWidth: Float, chartHeight: Float, bottom: Float
+    ): Path? {
         val maxValue =
             rates.maxOrNull() ?: 0f
 
-        if (maxValue <= 0f) {
-            return
-        }
+        if (maxValue <= 0f) return null
 
         val firstTimestamp =
             timestamps.first()
@@ -656,129 +567,18 @@ class ReplayTimelineView @JvmOverloads constructor(
             }
         }
 
-        val indicatorX =
-            if (timestamps.size == 1) {
+        return path
+    }
 
-                left
-
-            } else if (timestampRange <= 0L) {
-
-                left
-
-            } else {
-
-                val elapsed =
-                    if (replayRunning) {
-
-                        replayTimestamp -
-                            firstTimestamp
-
-                    } else {
-
-                        val index =
-                            indicatorPosition.coerceIn(
-                                0f,
-                                timestamps.lastIndex.toFloat()
-                            )
-
-                        val lower =
-                            index.toInt()
-
-                        val upper =
-                            (lower + 1).coerceAtMost(
-                                timestamps.lastIndex
-                            )
-
-                        if (lower == upper) {
-
-                            (
-                                timestamps[lower] -
-                                    firstTimestamp
-                            ).toDouble()
-
-                        } else {
-
-                            val fraction =
-                                index - lower
-
-                            val t1 =
-                                timestamps[lower]
-
-                            val t2 =
-                                timestamps[upper]
-
-                            t1 +
-                                (
-                                    t2 - t1
-                                ) * fraction
-                        }
-                    }
-
-                left +
-                    chartWidth *
-                    elapsed.toFloat() /
-                    timestampRange.toFloat()
-            }
-
-        val clippedIndicatorX =
-            indicatorX.coerceIn(
-                left,
-                right
-            )
-
-        canvas.save()
-
-        curvePaint.alpha = 255
-
-        canvas.clipRect(
-            left,
-            top,
-            clippedIndicatorX,
-            bottom
-        )
-
-        curvePaint.color = colorAccentSuccess
-
-        canvas.drawPath(
-            path,
-            curvePaint
-        )
-
-        canvas.restore()
-
-        canvas.save()
-
-        canvas.clipRect(
-            clippedIndicatorX,
-            top,
-            right,
-            bottom
-        )
-
-        curvePaint.color = colorAccentInProgress
-
-        canvas.drawPath(
-            path,
-            curvePaint
-        )
-
-        canvas.restore()
-
-        positionPaint.alpha = 220
-
-        canvas.drawLine(
-            clippedIndicatorX,
-            top,
-            clippedIndicatorX,
-            bottom,
-            positionPaint
-        )
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        cachedCurve = null
     }
 
     override fun onDetachedFromWindow() {
 
         replayRunning = false
-
+        positionProvider = null
         removeCallbacks(updateRunnable)
 
         super.onDetachedFromWindow()

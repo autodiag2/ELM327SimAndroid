@@ -262,6 +262,23 @@ class LogRepository(private val context: Context) {
         }
     }
 
+    /** Expand grouped exchanges so replay retains the time of every occurrence. */
+    suspend fun replayEntries(): List<LogEntry> = mutex.withLock {
+        val exchanges = ArrayList<LogEntry>()
+        for (entry in buffer) {
+            if (entry.type == LogEntryType.NONE) continue
+            for (occurrence in entry.occurrencesInRange(Long.MIN_VALUE, Long.MAX_VALUE)) {
+                exchanges.add(entry.copy(
+                    id = occurrence.id,
+                    ts = occurrence.timestampMs,
+                    serial = entry.serial.copyOf()
+                ))
+            }
+        }
+        exchanges.sortBy { it.id }
+        exchanges
+    }
+
     fun snapshotUnsafe(): List<LogEntry> {
         return if (mutex.tryLock()) {
             try {

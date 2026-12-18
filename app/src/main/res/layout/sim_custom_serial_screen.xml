@@ -90,6 +90,13 @@
 
             </LinearLayout>
 
+            <CheckBox
+                android:id="@+id/custom_serial_replay_skip_gaps"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/custom_serial_replay_skip_gaps" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
