@@ -240,9 +240,21 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
             text = formatValue(shown)
             textSize = 14f
             gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(6), dp(3), dp(6), dp(3))
             setBackgroundResource(R.drawable.sim_signal_value_badge)
         }
+        // Keep the badge width stable as the slider moves, including signed and fractional values.
+        val widthSamples = listOf(
+            formatValue(signal.min), formatValue(signal.max),
+            formatValue(minI.toDouble() / scale), formatValue(maxI.toDouble() / scale),
+            formatValue((if (minI < maxI) minI + 1 else minI).toDouble() / scale),
+            formatValue((if (minI < maxI) maxI - 1 else maxI).toDouble() / scale),
+            valueText.text.toString()
+        )
+        val valueWidth = kotlin.math.ceil(widthSamples.maxOf { valueText.paint.measureText(it) }).toInt() +
+            valueText.paddingLeft + valueText.paddingRight
 
         val valueControl: View = if (isBooleanSignal) {
             Switch(context).apply {
@@ -257,6 +269,8 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         } else {
             SeekBar(context).apply {
                 contentDescription = getName(context, signal)
+                setPadding(0, paddingTop, 0, paddingBottom)
+                thumbOffset = 0
                 max = (maxI - minI).coerceAtLeast(0)
                 progress = (initialI - minI).coerceIn(0, max)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -273,15 +287,25 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         
         val removeBtn = createTrashButton(R.string.sim_ecu_gui_remove_signal)
 
-        val headerRow: View = if (isBooleanSignal) {
-            LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
+        val headerRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+            addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            })
+            addView(removeBtn)
+        }
+        val valueRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            if (isBooleanSignal) {
                 addView(valueControl)
+            } else {
+                addView(valueControl, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(valueText, LinearLayout.LayoutParams(
+                    valueWidth, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(6) })
             }
-        } else {
-            SignalValueHeader(context, title, valueText, dp(6))
         }
 
         val signalIcon = AppCompatImageView(context).apply {
@@ -291,7 +315,7 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
         val controls = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(headerRow)
-            if (!isBooleanSignal) addView(valueControl)
+            addView(valueRow)
         }
         val block = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -302,7 +326,6 @@ class EcuGuiView(context: Context, allSignals: Array<SimSignal>, address: EcuAdd
                 marginEnd = dp(8)
             })
             addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(removeBtn)
         }
 
         removeBtn.setOnClickListener {
