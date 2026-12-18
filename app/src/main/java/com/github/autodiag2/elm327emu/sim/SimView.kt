@@ -417,7 +417,11 @@ class SimView(private val context: Context): FrameLayout(context) {
                         ecuView,
                         ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            if (guiView != null) ViewGroup.LayoutParams.WRAP_CONTENT else embeddedEcuViewHeight()
+                            when (ecu.type) {
+                                EcuType.gui, EcuType.random, EcuType.cycle, EcuType.citroen_c5_x7 ->
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                else -> embeddedEcuViewHeight()
+                            }
                         )
                     )
                 }
