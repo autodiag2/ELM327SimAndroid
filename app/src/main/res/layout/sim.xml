@@ -156,13 +156,15 @@
                                 android:id="@+id/ecu_id_input"
                                 android:layout_width="72dp"
                                 android:layout_height="72dp"
-                                android:background="@drawable/sim_overview_ecu_address"
+                                android:background="@drawable/sim_overview_ecu_address_input"
+                                android:contentDescription="@string/sim_ecu_address"
                                 android:ems="2"
                                 android:gravity="center"
                                 android:hint="E8"
                                 android:inputType="textCapCharacters|textNoSuggestions"
                                 android:maxLength="2"
                                 android:padding="10dp"
+                                android:selectAllOnFocus="true"
                                 android:textSize="20sp"
                                 android:textColor="@color/sol_base3"
                                 android:textColorHint="@color/sol_base2"
@@ -171,14 +173,15 @@
                             <Spinner
                                 android:id="@+id/ecu_type_spinner"
                                 android:layout_width="0dp"
-                                android:layout_height="52dp"
-                                android:layout_marginStart="10dp"
-                                android:layout_marginEnd="8dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_marginEnd="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/sim_overview_input_border"
                                 android:gravity="center_vertical"
-                                android:paddingStart="12dp"
-                                android:paddingEnd="12dp" />
+                                android:minHeight="52dp"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp" />
 
                             <androidx.appcompat.widget.AppCompatImageButton
                                 android:id="@+id/ecu_type_edit"
@@ -188,6 +191,17 @@
                                 android:contentDescription="@string/sim_edit_ecu_type"
                                 android:padding="12dp"
                                 app:srcCompat="@drawable/ic_edit"
+                                app:tint="?attr/colorAccent" />
+
+                            <androidx.appcompat.widget.AppCompatImageButton
+                                android:id="@+id/add_ecu"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/sim_overview_icon_button"
+                                android:contentDescription="@string/sim_add_ecu"
+                                android:padding="12dp"
+                                app:srcCompat="@drawable/ic_add"
                                 app:tint="?attr/colorAccent" />
                         </LinearLayout>
 
@@ -201,17 +215,6 @@
                             android:textColor="?attr/colorAccentFailed"
                             android:textSize="12sp"
                             android:visibility="gone" />
-
-                        <Button
-                            android:id="@+id/add_ecu"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="10dp"
-                            android:drawableStart="@drawable/ic_add"
-                            android:drawablePadding="8dp"
-                            android:minHeight="48dp"
-                            android:text="@string/sim_add_ecu" />
 
                         </LinearLayout>
 

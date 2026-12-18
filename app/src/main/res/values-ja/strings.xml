@@ -216,7 +216,7 @@
     <string name="sim_ecu_gui_mil_state">MIL 状態</string>
     <string name="sim_ecu_gui_dtcs_cleared">DTC を消去しました</string>
     <string name="sim_ecu_gui_vin">VIN : </string>
-    <string name="sim_ecu_gui_ecu_name_label">ECU 名 : </string>
+    <string name="sim_ecu_gui_ecu_name_label">名前：</string>
     <string name="sim_ecu_gui_ecu_name">GUI からの ECU</string>
     <string name="sim_ecu_gui_vin_entry">VF7RD5FV8FL507366</string>
     <string name="sim_ecu_gui_dtc_entry">P0103</string>
@@ -247,6 +247,7 @@
     <string name="sim_ecu_type_replay">リプレイ</string>
     <string name="sim_ecu_type_citroen_c5_x7">Citroën C5 X7</string>
     <string name="sim_ecu_type_bytearray">スクリプト</string>
+    <string name="sim_ecu_address">ECU アドレス</string>
     <string name="sim_add_ecu">ECU を追加</string>
     <string name="sim_start_sim">シミュレーション開始</string>
     <string name="sim_stop_sim">シミュレーション停止</string>

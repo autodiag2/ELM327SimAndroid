@@ -254,7 +254,7 @@
                     android:imeOptions="flagNoPersonalizedLearning"
                     android:importantForAutofill="no"
                     android:autofillHints=""
-                    android:text="@string/sim_ecu_gui_ecu_name" />
+                    android:text="@string/sim_ecu_type_gui" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

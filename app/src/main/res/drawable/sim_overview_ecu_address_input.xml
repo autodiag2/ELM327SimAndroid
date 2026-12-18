@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/sim_overview_ecu_address" />
+    <item
+        android:left="20dp"
+        android:top="51dp"
+        android:right="20dp"
+        android:bottom="19dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sol_base2" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+</layer-list>

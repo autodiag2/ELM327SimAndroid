@@ -216,7 +216,7 @@
     <string name="sim_ecu_gui_mil_state">Stato MIL</string>
     <string name="sim_ecu_gui_dtcs_cleared">DTC cancellati</string>
     <string name="sim_ecu_gui_vin">VIN: </string>
-    <string name="sim_ecu_gui_ecu_name_label">Nome ECU: </string>
+    <string name="sim_ecu_gui_ecu_name_label">Nome:</string>
     <string name="sim_ecu_gui_ecu_name">ECU dall’interfaccia grafica</string>
     <string name="sim_ecu_gui_vin_entry">VF7RD5FV8FL507366</string>
     <string name="sim_ecu_gui_dtc_entry">P0103</string>
@@ -247,6 +247,7 @@
     <string name="sim_ecu_type_replay">Riproduzione</string>
     <string name="sim_ecu_type_citroen_c5_x7">Citroën C5 X7</string>
     <string name="sim_ecu_type_bytearray">Script</string>
+    <string name="sim_ecu_address">Indirizzo ECU</string>
     <string name="sim_add_ecu">Aggiungi ECU</string>
     <string name="sim_start_sim">Avvia simulazione</string>
     <string name="sim_stop_sim">Ferma simulazione</string>

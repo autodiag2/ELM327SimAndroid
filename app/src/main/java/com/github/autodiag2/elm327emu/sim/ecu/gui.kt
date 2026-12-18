@@ -404,7 +404,7 @@ class EcuGui(
     val signals: MutableMap<String, Double> = linkedMapOf()
 
     var dtcClearedChecked: Boolean = false
-    var ecuName: String = getString(R.string.sim_ecu_gui_ecu_name)
+    var ecuName: String = getString(EcuType.gui.label_id)
     var vin: String = getString(R.string.sim_ecu_gui_vin_entry)
     var milState: Boolean = false
 
@@ -616,7 +616,9 @@ class EcuGui(
     }
 
     override fun fromJsonInternal(content: JSONObject) {
-        set_EcuName(content.optString("ecuName", ""))
+        set_EcuName(EcuType.gui.normalizeLegacyDefaultName(
+            service, content.optString("ecuName", getString(EcuType.gui.label_id))
+        ))
         setVIN(content.optString("vin", ""))
         setMILChecked(content.optBoolean("mil", false))
         setDTCsCleared(content.optBoolean("dtcCleared", false))

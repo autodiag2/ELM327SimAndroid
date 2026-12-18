@@ -103,7 +103,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         this.activity = context as MainActivity
         LayoutInflater.from(context).inflate(R.layout.sim, this, true)
         ecuListView = findViewById(R.id.ecu_list)
-        val addEcuBtn = findViewById<Button>(R.id.add_ecu)
+        val addEcuBtn = findViewById<ImageButton>(R.id.add_ecu)
         val ecuIdInput = findViewById<EditText>(R.id.ecu_id_input)
         val ecuAddressError = findViewById<TextView>(R.id.ecu_address_error)
         ecuAddSelect = findViewById(R.id.ecu_type_spinner)
@@ -113,7 +113,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
         val adapter = ArrayAdapter(
             activity,
-            android.R.layout.simple_spinner_item,
+            R.layout.sim_ecu_type_selected,
             labels
         )
 
@@ -147,7 +147,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 return@setOnClickListener
             }
 
-            onAddEcu.invoke(address.toByte(), getString(R.string.sim_ecu_config_ecu_name, getString(type.label_id)), type)
+            onAddEcu.invoke(address.toByte(), getString(type.label_id), type)
         }
         findViewById<ImageButton>(R.id.ecu_type_edit).setOnClickListener {
             ecuAddSelect.performClick()

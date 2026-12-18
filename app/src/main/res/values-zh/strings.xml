@@ -216,7 +216,7 @@
     <string name="sim_ecu_gui_mil_state">MIL 状态</string>
     <string name="sim_ecu_gui_dtcs_cleared">DTC 已清除</string>
     <string name="sim_ecu_gui_vin">VIN： </string>
-    <string name="sim_ecu_gui_ecu_name_label">ECU 名称： </string>
+    <string name="sim_ecu_gui_ecu_name_label">名称：</string>
     <string name="sim_ecu_gui_ecu_name">来自 GUI 的 ECU</string>
     <string name="sim_ecu_gui_vin_entry">VF7RD5FV8FL507366</string>
     <string name="sim_ecu_gui_dtc_entry">P0103</string>
@@ -247,6 +247,7 @@
     <string name="sim_ecu_type_replay">重放</string>
     <string name="sim_ecu_type_citroen_c5_x7">Citroën C5 X7</string>
     <string name="sim_ecu_type_bytearray">脚本</string>
+    <string name="sim_ecu_address">ECU 地址</string>
     <string name="sim_add_ecu">添加 ECU</string>
     <string name="sim_start_sim">启动模拟</string>
     <string name="sim_stop_sim">停止模拟</string>
