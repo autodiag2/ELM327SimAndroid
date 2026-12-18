@@ -125,7 +125,6 @@ android {
 
         compat {
             dimension "edition"
-            applicationIdSuffix ".compat"
             versionNameSuffix "-compat"
             minSdk 19
             targetSdk 28
