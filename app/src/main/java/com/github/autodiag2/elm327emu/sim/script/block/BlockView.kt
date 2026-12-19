@@ -6,44 +6,24 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
-import android.text.InputType
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
-import android.util.Log
-import android.widget.ArrayAdapter
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Spinner
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
-import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.script.ElementView
 import com.github.autodiag2.elm327emu.sim.script.ScriptView
 import com.github.autodiag2.elm327emu.sim.script.ScriptView.Coordinates
 import com.github.autodiag2.elm327emu.sim.script.VERSION
-import com.github.autodiag2.elm327emu.sim.script.block.DelayBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.SignalSliderController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.logic.StartBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.VariableControllerBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.logic.VariableWriteBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.misc.ContainerBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.misc.ControlsContainerBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.misc.EcuContainerBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.misc.LogBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.network.receive.ReceiveBlockBaseController
-import com.github.autodiag2.elm327emu.sim.script.block.network.receive.ReceiveBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.network.receive.VehicleCommandsReceiveBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.network.send.CustomSignalBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.network.send.SendBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalMultiplexerBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalSendBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.network.send.VehicleCommandSendBlockController
 import com.github.autodiag2.elm327emu.ui.CodeTypeface
 import kotlin.math.ceil
 import kotlin.math.max
@@ -150,13 +130,7 @@ open class BlockView(
             cachedBlockIconDrawable = ContextCompat.getDrawable(context, iconResource)?.mutate()
         }
         val icon = cachedBlockIconDrawable ?: return
-        val color = when {
-            block is EcuContainerBlockController -> getThemeColor(androidx.appcompat.R.attr.colorAccent)
-            block is StartBlockController -> getThemeColor(R.attr.colorAccentSuccess)
-            block.category == BlockController.Category.SEND -> ContextCompat.getColor(context, R.color.sol_violet)
-            block.category == BlockController.Category.RECEIVE -> ContextCompat.getColor(context, R.color.sol_blue)
-            else -> getThemeColor(android.R.attr.textColorSecondary)
-        }
+        val color = BlockPresentation.iconColor(context, block, ::getThemeColor)
         DrawableCompat.setTint(icon, color)
         icon.setBounds(
             left.toInt(),
@@ -217,7 +191,7 @@ open class BlockView(
             if (childBlock is ContainerBlockController) childBlock.view!!.updateContainerBounds()
         }
 
-        val title = getDisplayTitle().replace(Regex("[\\r\\n]+"), " ")
+        val title = BlockPresentation.containerTitle(model ?: return).replace(Regex("[\\r\\n]+"), " ")
         containerTitlePaint.set(textPaint)
         containerTitlePaint.color = getThemeColor(android.R.attr.textColor)
         containerTitlePaint.typeface = android.graphics.Typeface.create(
@@ -324,129 +298,22 @@ open class BlockView(
         )
     }
 
-    private fun getBlockTitle(content: BlockController = contentModel()): String =
-        if (content is CustomSignalBlockController) {
-            content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
-        } else {
-            content.name
+    /** Get absolute position from the node and its container-relative positions. */
+    public fun getWorldCoords(): Coordinates = getWorldCoordsRecurse(this)
+
+    private fun contentModel(): BlockController = model!!.contentBlock()
+
+    private fun getSummary(): List<String> =
+        BlockPresentation.summary(context, contentModel()) { id ->
+            parentView.model?.links?.count { it.to == id } ?: 0
         }
-
-    /**
-     * Get absolute position from the node contained relative ones
-     */
-    public fun getWorldCoords(): Coordinates {
-        return getWorldCoordsRecurse(this)
-    }
-
-    private fun contentModel(): BlockController {
-        return model!!.contentBlock()
-    }
-
-    private fun getDisplayTitle(): String {
-        val block = model ?: return ""
-        val ecu = block as? EcuContainerBlockController ?: return block.name
-        val responseAddressExpression = ecu.configurationExpressions["responseAddress"]?.expression
-            ?.takeIf { it.isNotBlank() }
-        val responseAddress = responseAddressExpression ?: ecu.responseAddress.uppercase()
-        return responseAddress.trim().takeIf { it.isNotEmpty() }
-            ?.let { block.name + " - " + it } ?: block.name
-    }
-
-    private fun isBinarySignalSlider(content: BlockController): Boolean {
-        if (content !is CustomSignalBlockController && content !is SignalSendBlockController) return false
-        val minimum = content.getSignalMin() ?: return false
-        val maximum = content.getSignalMax() ?: return false
-        val step = content.getSignalStep() ?: return false
-        return minimum == 0.0 && maximum == 1.0 && step >= maximum - minimum
-    }
-
-    private fun usesCommandSummaryStyle(content: BlockController): Boolean =
-        content !is SignalSendBlockController &&
-            content !is CustomSignalBlockController &&
-            (content is SendBlockController ||
-                content is VehicleCommandSendBlockController ||
-                content is ReceiveBlockController ||
-                content is VehicleCommandsReceiveBlockController)
-
-    private fun getSummary(): List<String> {
-        val content = contentModel()
-        val summary = when (content) {
-            is StartBlockController -> ""
-            is DelayBlockController -> {
-                val timeoutExpression = content.configurationExpressions["timeoutMs"]?.expression
-                    ?.takeIf { it.isNotBlank() }
-                context.getString(
-                    R.string.sim_custom_serial_script_delay_summary,
-                    timeoutExpression ?: content.timeoutMs.toString()
-                )
-            }
-            is SendBlockController -> content.text
-            is SignalSendBlockController -> {
-                val signal = content.getSignal()
-                if (signal == null) {
-                    content.signalPath
-                } else {
-                    if (isBinarySignalSlider(content)) {
-                        content.getSignalDisplayName(context)
-                    } else {
-                        val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
-                        val value = content.signalValue.let {
-                            if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
-                        }
-                        content.getSignalDisplayName(context) + "\n" + value + unit
-                    }
-                }
-            }
-            is CustomSignalBlockController -> {
-                val config = content.customSignal
-                if (config == null) {
-                    ""
-                } else if (isBinarySignalSlider(content)) {
-                    ""
-                } else {
-                    val value = content.signalValue.let {
-                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
-                    }
-                    value + config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-                }
-            }
-            is VehicleCommandSendBlockController -> {
-                val config = content.customSignal
-                if (config == null) {
-                    content.text
-                } else {
-                    val value = content.signalValue.let {
-                        if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
-                    }
-                    content.text + "\n" + config.name + "\n" + value +
-                        config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-                }
-            }
-            is VehicleCommandsReceiveBlockController -> content.commands.joinToString("\n") { it.command }
-            is ReceiveBlockBaseController -> content.text
-            is LogBlockController -> content.text
-            is VariableWriteBlockController -> content.variableName + " = " + content.valueExpression
-            is SignalMultiplexerBlockController ->
-                if (content.linkValidationError.isNullOrBlank()) {
-                    context.getString(
-                        R.string.sim_custom_serial_script_signal_multiplexer_summary,
-                        parentView.model?.links?.count { it.to == content.id } ?: 0
-                    )
-                } else {
-                    context.getString(R.string.sim_custom_serial_script_signal_multiplexer_invalid_links)
-                }
-            else -> ""
-        }
-
-        return if (summary.isBlank()) emptyList() else summary
-            .split(Regex("\\\\\\r\\\\\\n|\\\\\\r|\\\\\\n|\\r\\n|\\r|\\n"))
-    }
 
     internal fun updateBlockContentSize() {
         updateTextPaint()
         val block = model!!
         val content = contentModel()
-        if (block is ContainerBlockController) return
+        val layout = BlockPresentation.layout(block)
+        if (layout == BlockPresentation.Layout.CONTAINER) return
 
         val vehicleCommandsReceive = content as? VehicleCommandsReceiveBlockController
         titleTextPaint.set(textPaint)
@@ -457,31 +324,19 @@ open class BlockView(
         )
         summaryTextPaint.set(textPaint)
         summaryTextPaint.color = getThemeColor(android.R.attr.textColorSecondary)
-        summaryTextPaint.typeface = if (usesCommandSummaryStyle(content)) {
+        summaryTextPaint.typeface = if (BlockPresentation.usesCommandSummaryStyle(content)) {
             CodeTypeface.regular(context)
         } else {
             textPaint.typeface
         }
 
-        if (content is PathRouterBlockController) {
-            val labels = getPathRouterButtonLabels()
-            width = getButtonGridWidth(labels, content.name)
-            cachedTitleLayout = createWrappedTextLayout(
-                content.name,
-                titleTextPaint,
-                width - blockStandardContentPadding * 2f - blockCategoryIconSlot
-            )
-            cachedSummaryLayout = null
-            height = max(
-                164f,
-                max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize) +
-                    72f + getButtonGridContentHeight(labels)
-            )
-            return
+        val choiceLabels = when (layout) {
+            BlockPresentation.Layout.PATH_ROUTER -> getPathRouterButtonLabels()
+            BlockPresentation.Layout.COMMAND_CHOICES -> vehicleCommandsReceive?.let(::vehicleCommandsReceiveButtonLabels)
+            else -> null
         }
-        if (vehicleCommandsReceive != null && vehicleCommandsReceive.commands.size > 1) {
-            val labels = vehicleCommandsReceiveButtonLabels(vehicleCommandsReceive)
-            width = getButtonGridWidth(labels, content.name)
+        if (choiceLabels != null) {
+            width = getButtonGridWidth(choiceLabels, content.name)
             cachedTitleLayout = createWrappedTextLayout(
                 content.name,
                 titleTextPaint,
@@ -491,36 +346,32 @@ open class BlockView(
             height = max(
                 164f,
                 max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize) +
-                    72f + getButtonGridContentHeight(labels)
+                    72f + getButtonGridContentHeight(choiceLabels)
             )
             return
         }
 
-        val title = getBlockTitle(content)
+        val title = BlockPresentation.title(content)
         val summaryLines = getSummary()
         val summary = summaryLines.joinToString("\n")
         val naturalTextWidth = max(
             titleTextPaint.measureText(title),
             summaryLines.maxOfOrNull { summaryTextPaint.measureText(it) } ?: 0f
         )
-        width = max(
-            if (content.hasSignalSlider()) 300f else 260f,
-            minOf(
-                maxBlockWidth,
-                naturalTextWidth + blockStandardContentPadding * 2f + blockCategoryIconSlot
-            )
+        val hasSlider = content.hasSignalSlider()
+        width = BlockPresentation.standardWidth(
+            naturalTextWidth, hasSlider, blockStandardContentPadding, blockCategoryIconSlot
         )
-
         val contentWidth = width - blockStandardContentPadding * 2f - blockCategoryIconSlot
         cachedTitleLayout = createWrappedTextLayout(title, titleTextPaint, contentWidth)
         cachedSummaryLayout = createWrappedTextLayout(summary, summaryTextPaint, contentWidth)
-        val signalSliderHeight = if (content.hasSignalSlider()) 64f * SIGNAL_SLIDER_SCALE else 0f
-        val requiredHeight = (cachedTitleLayout?.height ?: 0) +
-            (cachedSummaryLayout?.height ?: 0) +
-            (if (cachedSummaryLayout == null) 0 else 4) +
-            blockStandardContentPadding * 2f +
-            signalSliderHeight
-        height = max(if (content.hasSignalSlider()) 180f + 32f else 100f, requiredHeight.toFloat())
+        height = BlockPresentation.standardHeight(
+            cachedTitleLayout?.height ?: 0,
+            cachedSummaryLayout?.height,
+            hasSlider,
+            blockStandardContentPadding,
+            64f * SIGNAL_SLIDER_SCALE
+        )
     }
 
     public fun isSelected(): Boolean {
@@ -629,8 +480,8 @@ open class BlockView(
                 androidx.appcompat.R.attr.colorAccent
             )
 
-        val isContainer =
-            model is ContainerBlockController
+        val layout = BlockPresentation.layout(blockModel)
+        val isContainer = layout == BlockPresentation.Layout.CONTAINER
 
         /*
          * ------------------------------------------------------------
@@ -760,95 +611,87 @@ open class BlockView(
              * Non-container blocks have a title and multiple summary lines.
              */
 
-            if (contentModel() is PathRouterBlockController) {
+            if (layout == BlockPresentation.Layout.PATH_ROUTER) {
                 drawPathRouterContent(canvas, nodeWorldPos, textColor)
-            } else if (
-                (contentModel() as? VehicleCommandsReceiveBlockController)?.commands?.size?.let { it > 1 } == true
-            ) {
+            } else if (layout == BlockPresentation.Layout.COMMAND_CHOICES) {
                 drawVehicleCommandsReceiveContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
-                val title = if (content is CustomSignalBlockController) {
-                    content.customSignal?.name?.takeIf { it.isNotBlank() } ?: content.name
-                } else {
-                    content.name
-                }
-                val contentLeft =
-                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot
+                val contentLeft = nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot
 
-            val contentRight =
-                nodeWorldPos.x +
-                    width -
-                    blockStandardContentPadding
+                val contentRight =
+                    nodeWorldPos.x +
+                        width -
+                        blockStandardContentPadding
 
-            val contentTop =
-                nodeWorldPos.y + blockStandardContentPadding
+                val contentTop =
+                    nodeWorldPos.y + blockStandardContentPadding
 
-            val contentBottom =
-                nodeWorldPos.y +
-                    height -
-                    blockStandardContentPadding -
-                    if (content.hasSignalSlider()) 64f else 0f
+                val contentBottom =
+                    nodeWorldPos.y +
+                        height -
+                        blockStandardContentPadding -
+                        if (content.hasSignalSlider()) 64f else 0f
 
-            val contentWidth =
-                max(
-                    0f,
-                    contentRight - contentLeft
-                )
-
-            val contentHeight =
-                max(
-                    0f,
-                    contentBottom - contentTop
-                )
-
-            val titleLayout = cachedTitleLayout
-            val summaryLayout = cachedSummaryLayout
-            val totalHeight = (titleLayout?.height ?: 0) +
-                (if (summaryLayout == null) 0 else 4 + summaryLayout.height)
-            var currentTop = contentTop + max(0f, (contentHeight - totalHeight) / 2f)
-
-            drawBlockIcon(
-                canvas,
-                nodeWorldPos.x + blockStandardContentPadding,
-                iconTopAtFirstTitleLine(titleLayout, currentTop),
-                content
-            )
-            if (titleLayout != null) {
-                canvas.save()
-                canvas.translate(contentLeft, currentTop)
-                titleLayout.draw(canvas)
-                canvas.restore()
-                currentTop += titleLayout.height + 4f
-            }
-            if (summaryLayout != null) {
-                if (usesCommandSummaryStyle(content)) {
-                    var summaryWidth = 0f
-                    for (line in 0 until summaryLayout.lineCount) {
-                        summaryWidth = max(summaryWidth, summaryLayout.getLineWidth(line))
-                    }
-                    val summaryPadding = 5f
-                    val visibleSummaryWidth = minOf(contentWidth, summaryWidth)
-                    val summaryLeft = contentLeft + (contentWidth - visibleSummaryWidth) / 2f
-                    summaryBackgroundPaint.style = Paint.Style.FILL
-                    summaryBackgroundPaint.color = getThemeColor(androidx.appcompat.R.attr.colorPrimary)
-                    canvas.drawRoundRect(
-                        RectF(
-                            summaryLeft - summaryPadding,
-                            currentTop - 3f,
-                            summaryLeft + visibleSummaryWidth + summaryPadding,
-                            currentTop + summaryLayout.height + 3f
-                        ),
-                        9f,
-                        9f,
-                        summaryBackgroundPaint
+                val contentWidth =
+                    max(
+                        0f,
+                        contentRight - contentLeft
                     )
+
+                val contentHeight =
+                    max(
+                        0f,
+                        contentBottom - contentTop
+                    )
+
+                val titleLayout = cachedTitleLayout
+                val summaryLayout = cachedSummaryLayout
+                val totalHeight = (titleLayout?.height ?: 0) +
+                    (if (summaryLayout == null) 0 else 4 + summaryLayout.height)
+                var currentTop = contentTop + max(0f, (contentHeight - totalHeight) / 2f)
+
+                drawBlockIcon(
+                    canvas,
+                    nodeWorldPos.x + blockStandardContentPadding,
+                    iconTopAtFirstTitleLine(titleLayout, currentTop),
+                    content
+                )
+                if (titleLayout != null) {
+                    canvas.save()
+                    canvas.translate(contentLeft, currentTop)
+                    titleLayout.draw(canvas)
+                    canvas.restore()
+                    currentTop += titleLayout.height + 4f
                 }
-                canvas.save()
-                canvas.translate(contentLeft, currentTop)
-                summaryLayout.draw(canvas)
-                canvas.restore()
-            }
+                if (summaryLayout != null) {
+                    if (BlockPresentation.usesCommandSummaryStyle(content)) {
+                        var summaryWidth = 0f
+                        for (line in 0 until summaryLayout.lineCount) {
+                            summaryWidth = max(summaryWidth, summaryLayout.getLineWidth(line))
+                        }
+                        val summaryPadding = 5f
+                        val visibleSummaryWidth = minOf(contentWidth, summaryWidth)
+                        val summaryLeft = contentLeft + (contentWidth - visibleSummaryWidth) / 2f
+                        summaryBackgroundPaint.style = Paint.Style.FILL
+                        summaryBackgroundPaint.color = getThemeColor(androidx.appcompat.R.attr.colorPrimary)
+                        canvas.drawRoundRect(
+                            RectF(
+                                summaryLeft - summaryPadding,
+                                currentTop - 3f,
+                                summaryLeft + visibleSummaryWidth + summaryPadding,
+                                currentTop + summaryLayout.height + 3f
+                            ),
+                            9f,
+                            9f,
+                            summaryBackgroundPaint
+                        )
+                    }
+                    canvas.save()
+                    canvas.translate(contentLeft, currentTop)
+                    summaryLayout.draw(canvas)
+                    canvas.restore()
+                }
 
                 if (content.hasSignalSlider()) {
                     drawSignalSlider(canvas, nodeWorldPos)
@@ -1212,7 +1055,7 @@ open class BlockView(
     }
 
     fun hasBinarySignalSlider(): Boolean =
-        model?.contentBlock()?.let(::isBinarySignalSlider) == true
+        model?.contentBlock()?.let(BlockPresentation::isBinarySignalSlider) == true
 
     fun containsInteractiveWidget(worldX: Float, worldY: Float): Boolean =
         containsSignalSlider(worldX, worldY) || findPathRouterButtonIndex(worldX, worldY) != null
@@ -1225,7 +1068,7 @@ open class BlockView(
 
     fun toggleBinarySignalValue() {
         val content = model?.contentBlock() ?: return
-        if (!isBinarySignalSlider(content)) return
+        if (!BlockPresentation.isBinarySignalSlider(content)) return
         val current = (content as? SignalSliderController)?.signalValue ?: 0.0
         content.updateSignalValue(if (current >= 0.5) 0.0 else 1.0)
         if (content is VariableControllerBlockController) {
@@ -1238,13 +1081,13 @@ open class BlockView(
         val content = model?.contentBlock() ?: return
         val minValue = content.getSignalMin() ?: return
         val maxValue = content.getSignalMax() ?: return
-        val bounds = if (isBinarySignalSlider(content)) {
+        val bounds = if (BlockPresentation.isBinarySignalSlider(content)) {
             getBinarySwitchBounds()
         } else {
             getSignalSliderBounds()
         }
         val fraction = ((worldX - bounds.left) / bounds.width()).coerceIn(0f, 1f)
-        if (isBinarySignalSlider(content)) {
+        if (BlockPresentation.isBinarySignalSlider(content)) {
             content.updateSignalValue(if (fraction >= 0.5f) 1.0 else 0.0)
         } else {
             content.updateSignalValue(minValue + (maxValue - minValue) * fraction)
@@ -1271,7 +1114,7 @@ open class BlockView(
         val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
 
-        if (isBinarySignalSlider(content)) {
+        if (BlockPresentation.isBinarySignalSlider(content)) {
             val track = getBinarySwitchBounds(nodeWorldPos)
             paint.style = Paint.Style.FILL
             paint.color = if (signalValue >= 0.5) accentColor else secondaryColor
@@ -1340,12 +1183,12 @@ open class BlockView(
         )
     }
 
-    fun controlsDisplayTitle(): String = getBlockTitle()
+    fun controlsDisplayTitle(): String = BlockPresentation.title(contentModel())
 
     fun controlsDisplaySummary(): String = getSummary().joinToString("\n")
 
     fun hasBinaryControlsWidget(): Boolean =
-        model?.contentBlock()?.let(::isBinarySignalSlider) == true
+        model?.contentBlock()?.let(BlockPresentation::isBinarySignalSlider) == true
 
     private fun containerGetUsableArea(
         container: BlockView

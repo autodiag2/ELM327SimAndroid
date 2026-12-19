@@ -5,22 +5,17 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.Log
 import android.util.TypedValue
-import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
-import android.view.ScaleGestureDetector
 import android.view.View
-import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
-import com.github.autodiag2.elm327emu.MainActivity
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.script.block.BlockController
 import com.github.autodiag2.elm327emu.sim.script.block.BlockView
@@ -36,7 +31,6 @@ import com.github.autodiag2.elm327emu.sim.script.link.LinkController
 import com.github.autodiag2.elm327emu.sim.script.link.LinkRouteExecutor
 import com.github.autodiag2.elm327emu.sim.script.link.LinkRouter
 import com.github.autodiag2.elm327emu.sim.script.link.LinkView
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -106,8 +100,6 @@ class ScriptView(
     public val blockStandardContentPadding: Float = 40f
     private val autoPlacementMargin: Float = 80f
     private val linkSelectionSensitivity = 60f
-    private val autoScrollSensitivityPx = 200f
-    private val autoScrollMaxSpeedPxPerSecond = 900f
     // --------- End Customization settings ---------
 
     private val linkPreviewPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -139,8 +131,6 @@ class ScriptView(
     private var cachedLinkPreviewRoute: List<LinkRouter.Point>? = null
     private val linkPreviewPath = Path()
 
-    private val gestureDetector: GestureDetector
-    private val scaleDetector: ScaleGestureDetector
 
     private var offsetX = 0f
     private var offsetY = 0f
@@ -152,22 +142,7 @@ class ScriptView(
         context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     }
 
-    private var draggingBlock: BlockView? = null
-    private var draggingBlocks: List<BlockView> = emptyList()
-    private var autoScrollPointerX = 0f
-    private var autoScrollPointerY = 0f
-    private var autoScrollLastFrameTime = 0L
-    private var autoScrollRunning = false
-    private var signalSliderBlock: BlockView? = null
-    private var signalSliderDownX = 0f
-    private var signalSliderDownY = 0f
-    private var signalSliderMoved = false
-    private var pendingLinkFrom: BlockView? = null
-    private var pendingLinkDownX = 0f
-    private var pendingLinkDownY = 0f
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    private var pathRouterButtonBlock: BlockView? = null
-    private var pathRouterButtonIndex = -1
+    private val touchController by lazy { ScriptTouchController(this) }
     private var pathRouterState = PathRouterGraph.State(emptySet(), emptySet())
     public var linkingFrom: BlockView? = null
     public var hoveredDestination: BlockView? = null
@@ -175,168 +150,14 @@ class ScriptView(
     private var linkX = 0f
     private var linkY = 0f
 
-    private var lastX = 0f
-    private var lastY = 0f
-    private var lastPointerCount = 0
-
-    private var movedDuringGesture = false
-    private val activity: MainActivity
     init {
 
         setWillNotDraw(false)
-        activity = context as MainActivity
         orientation = VERTICAL
 
         linkPreviewPaint.style = Paint.Style.STROKE
         linkPreviewPaint.strokeWidth = 5f
         linkPreviewPaint.strokeCap = Paint.Cap.ROUND
-
-        gestureDetector = GestureDetector(
-            context,
-            object : GestureDetector.SimpleOnGestureListener() {
-
-                override fun onDown(
-                    event: MotionEvent
-                ): Boolean {
-                    return true
-                }
-
-                override fun onSingleTapUp(
-                    event: MotionEvent
-                ): Boolean {
-                    if (movedDuringGesture ||
-                        linkingFrom != null ||
-                        pendingLinkFrom != null ||
-                        signalSliderBlock != null
-                    ) {
-                        return true
-                    }
-                    if (toggleFoldAt(event.x, event.y)) {
-                        invalidate()
-                        return true
-                    }
-
-                    val link = findLink(
-                        event.x,
-                        event.y
-                    )
-
-                    if (link != null) {
-                        model?.onElementClicked(link)
-
-                        invalidate()
-                        return true
-                    }
-
-                    val block = findBlock(
-                        event.x,
-                        event.y
-                    )
-
-                    if (block != null) {
-                        bringBlockToFront(block)
-                        model?.onElementClicked(block)
-
-                        invalidate()
-                        return true
-                    }
-
-                    model?.onUnselectAll()
-
-                    invalidate()
-
-                    return true
-                }
-
-                override fun onLongPress(
-                    event: MotionEvent
-                ) {
-                    if (signalSliderBlock != null || pendingLinkFrom != null) return
-
-                    val point = screenToWorld(event.x, event.y)
-                    if (model?.blocks.orEmpty().asReversed().any { block ->
-                            !isBlockHidden(block) && block.view?.containsInteractiveWidget(point.first, point.second) == true
-                        }
-                    ) return
-
-                    val source = findSourcePort(event.x, event.y)
-                    if (source != null) {
-                        pendingLinkFrom = source
-                        pendingLinkDownX = event.x
-                        pendingLinkDownY = event.y
-                        return
-                    }
-
-                    val link = findLink(
-                        event.x,
-                        event.y
-                    )
-
-                    if (link != null) {
-                        model?.onElementLongPress(link)
-
-                        invalidate()
-                        return
-                    }
-
-                    val block = findBlock(
-                        event.x,
-                        event.y
-                    )
-
-                    if (block != null) {
-                        bringBlockToFront(block)
-                        model?.onElementLongPress(block)
-
-                        invalidate()
-                        return
-                    }
-
-                    model?.onUnselectAll()
-
-                    invalidate()
-                }
-            }
-        )
-
-        scaleDetector = ScaleGestureDetector(
-            context,
-            object :
-                ScaleGestureDetector.SimpleOnScaleGestureListener() {
-
-                override fun onScale(
-                    detector: ScaleGestureDetector
-                ): Boolean {
-                    val oldScale = scale
-
-                    val newScale =
-                        (scale * detector.scaleFactor)
-                            .coerceIn(0.35f, 2.5f)
-
-                    val focusX = detector.focusX
-                    val focusY = detector.focusY
-
-                    val worldX =
-                        (focusX - offsetX) / oldScale
-
-                    val worldY =
-                        (focusY - offsetY) / oldScale
-
-                    scale = newScale
-
-                    offsetX =
-                        focusX - worldX * newScale
-
-                    offsetY =
-                        focusY - worldY * newScale
-
-                    viewportInitialized = true
-                    invalidate()
-
-                    return true
-                }
-            }
-        )
     }
     
     public fun dp(
@@ -348,7 +169,7 @@ class ScriptView(
             ).toInt()
     }
 
-    private fun bringBlockToFront(block: BlockView) {
+    internal fun bringBlockToFront(block: BlockView) {
 
         val blockModel = block.model ?: return
         val parent = blockModel.parent
@@ -473,7 +294,7 @@ class ScriptView(
         return null
     }
 
-    private fun notifyInvalidControlsDropIfNeeded(blocks: List<BlockView>) {
+    internal fun notifyInvalidControlsDropIfNeeded(blocks: List<BlockView>) {
         val invalidDrop = blocks.firstNotNullOfOrNull { block ->
             val target = findOverlappingContainer(block)
             if (target?.model is ControlsContainerBlockController &&
@@ -526,7 +347,7 @@ class ScriptView(
         model!!.logDebug(message)
     }
 
-    private fun screenToWorld(
+    internal fun screenToWorld(
         screenX: Float,
         screenY: Float
     ): Pair<Float, Float> {
@@ -1262,7 +1083,7 @@ class ScriptView(
         }
     }
 
-    private fun findBlock(
+    internal fun findBlock(
         screenX: Float,
         screenY: Float
     ): BlockView? {
@@ -1319,7 +1140,7 @@ class ScriptView(
         }
     }
 
-    private fun findSourcePort(
+    internal fun findSourcePort(
         screenX: Float,
         screenY: Float
     ): BlockView? {
@@ -1359,7 +1180,7 @@ class ScriptView(
         return closest
     }
 
-    private fun findDestinationPort(
+    internal fun findDestinationPort(
         screenX: Float,
         screenY: Float
     ): BlockView? {
@@ -1402,7 +1223,7 @@ class ScriptView(
         return closest
     }
 
-    private fun findLink(
+    internal fun findLink(
         screenX: Float,
         screenY: Float
     ): LinkView? {
@@ -1497,7 +1318,7 @@ class ScriptView(
         )
     }
 
-    private fun moveBlocks(
+    internal fun moveBlocks(
         blocks: List<BlockView>,
         dx: Float,
         dy: Float
@@ -1515,7 +1336,7 @@ class ScriptView(
         invalidate()
     }
 
-    private fun getDraggedBlocks(block: BlockView): List<BlockView> {
+    internal fun getDraggedBlocks(block: BlockView): List<BlockView> {
         val controller = model ?: return listOf(block)
         if (!controller.isBlockSelected(block.model)) return listOf(block)
 
@@ -1532,384 +1353,39 @@ class ScriptView(
         }.ifEmpty { listOf(block) }
     }
 
-    private fun autoScrollAxisDelta(position: Float, size: Int, elapsedSeconds: Float): Float {
-        val sensitivity = min(autoScrollSensitivityPx, size / 2f)
-        if (sensitivity <= 0f) return 0f
-        val direction = when {
-            position < sensitivity -> -((sensitivity - position) / sensitivity).coerceIn(0f, 1f)
-            position > size - sensitivity ->
-                ((position - (size - sensitivity)) / sensitivity).coerceIn(0f, 1f)
-            else -> 0f
-        }
-        return -direction * autoScrollMaxSpeedPxPerSecond * elapsedSeconds
-    }
-
-    private fun isNearAutoScrollEdge(x: Float, y: Float): Boolean {
-        val horizontalSensitivity = min(autoScrollSensitivityPx, width / 2f)
-        val verticalSensitivity = min(autoScrollSensitivityPx, height / 2f)
-        return x < horizontalSensitivity ||
-            x > width - horizontalSensitivity ||
-            y < verticalSensitivity ||
-            y > height - verticalSensitivity
-    }
-
-    private fun updateLinkPointer(x: Float, y: Float) {
+    internal fun updateLinkPointer(x: Float, y: Float) {
         val point = screenToWorld(x, y)
         linkX = point.first
         linkY = point.second
         hoveredDestination = findDestinationPort(x, y)
     }
 
-    private fun updateAutoScrollPointer(x: Float, y: Float) {
-        autoScrollPointerX = x
-        autoScrollPointerY = y
-        if ((linkingFrom == null && draggingBlocks.isEmpty()) ||
-            !isNearAutoScrollEdge(x, y)
-        ) {
-            stopAutoScroll()
-            return
-        }
-        if (!autoScrollRunning) {
-            autoScrollRunning = true
-            autoScrollLastFrameTime = SystemClock.uptimeMillis()
-            postOnAnimation(autoScrollRunnable)
-        }
+    internal fun panViewportBy(dx: Float, dy: Float) {
+        offsetX += dx
+        offsetY += dy
+        viewportInitialized = true
+        invalidate()
     }
 
-    private fun stopAutoScroll() {
-        autoScrollRunning = false
-        removeCallbacks(autoScrollRunnable)
+    internal fun zoomViewportAt(focusX: Float, focusY: Float, scaleFactor: Float) {
+        val newScale = (scale * scaleFactor).coerceIn(0.35f, 2.5f)
+        val worldX = (focusX - offsetX) / scale
+        val worldY = (focusY - offsetY) / scale
+        scale = newScale
+        offsetX = focusX - worldX * newScale
+        offsetY = focusY - worldY * newScale
+        viewportInitialized = true
+        invalidate()
     }
 
-    private val autoScrollRunnable = object : Runnable {
-        override fun run() {
-            if (!autoScrollRunning) return
-            val now = SystemClock.uptimeMillis()
-            val elapsedSeconds = ((now - autoScrollLastFrameTime).coerceIn(0L, 50L)) / 1000f
-            autoScrollLastFrameTime = now
-            if (!isNearAutoScrollEdge(autoScrollPointerX, autoScrollPointerY)) {
-                stopAutoScroll()
-                return
-            }
-
-            val dx = autoScrollAxisDelta(autoScrollPointerX, width, elapsedSeconds)
-            val dy = autoScrollAxisDelta(autoScrollPointerY, height, elapsedSeconds)
-            if (dx != 0f || dy != 0f) {
-                offsetX += dx
-                offsetY += dy
-                viewportInitialized = true
-                if (draggingBlocks.isNotEmpty()) {
-                    moveBlocks(draggingBlocks, -dx, -dy)
-                }
-                if (linkingFrom != null) {
-                    updateLinkPointer(autoScrollPointerX, autoScrollPointerY)
-                }
-                invalidate()
-            }
-            postOnAnimation(this)
-        }
+    internal fun clearLinkPreview() {
+        linkingFrom = null
+        hoveredDestination = null
+        invalidate()
     }
 
-    override fun onTouchEvent(
-        event: MotionEvent
-    ): Boolean {
-        scaleDetector.onTouchEvent(event)
-        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-            persistViewport()
-        }
-
-        val pointerCount = event.pointerCount
-
-        if (pointerCount != lastPointerCount) {
-            lastPointerCount = pointerCount
-
-            lastX = event.x
-            lastY = event.y
-
-            if (pointerCount > 1) {
-                stopAutoScroll()
-                draggingBlock = null
-                draggingBlocks = emptyList()
-                signalSliderBlock = null
-                signalSliderMoved = false
-                pendingLinkFrom = null
-                pathRouterButtonBlock = null
-                pathRouterButtonIndex = -1
-                movedDuringGesture = true
-                return true
-            }
-
-            if (event.actionMasked != MotionEvent.ACTION_DOWN) {
-                return true
-            }
-        }
-
-        if (linkingFrom != null) {
-            when (event.actionMasked) {
-
-                MotionEvent.ACTION_MOVE -> {
-                    if ( !scaleDetector.isInProgress ) {
-                        updateAutoScrollPointer(event.x, event.y)
-                        updateLinkPointer(event.x, event.y)
-                        invalidate()
-                        return true
-                    }
-                }
-
-                MotionEvent.ACTION_UP -> {
-                    stopAutoScroll()
-                    val target =
-                        findDestinationPort(
-                            event.x,
-                            event.y
-                        )
-
-                    val source =
-                        linkingFrom
-
-                    linkingFrom = null
-                    hoveredDestination = null
-                    if (source != null && target != null) {
-                        model?.onLinkToBlock(
-                            source,
-                            target
-                        )
-                    }
-
-                    invalidate()
-
-                    return true
-                }
-
-                MotionEvent.ACTION_CANCEL -> {
-                    stopAutoScroll()
-                    linkingFrom = null
-                    pendingLinkFrom = null
-                    hoveredDestination = null
-                    invalidate()
-                    return true
-                }
-            }
-
-            return true
-        }
-
-        if (signalSliderBlock != null) {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_MOVE -> {
-                    if (abs(event.x - signalSliderDownX) > touchSlop ||
-                        abs(event.y - signalSliderDownY) > touchSlop
-                    ) {
-                        signalSliderMoved = true
-                        movedDuringGesture = true
-                    }
-                    if (signalSliderMoved) {
-                        val point = screenToWorld(event.x, event.y)
-                        signalSliderBlock?.setSignalValueFromWorldX(point.first)
-                    }
-                    invalidate()
-                    return true
-                }
-                MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_CANCEL -> {
-                    val block = signalSliderBlock
-                    if (event.actionMasked == MotionEvent.ACTION_UP) {
-                        if (block?.hasBinarySignalSlider() == true && !signalSliderMoved) {
-                            block.toggleBinarySignalValue()
-                        } else {
-                            val point = screenToWorld(event.x, event.y)
-                            block?.setSignalValueFromWorldX(point.first)
-                        }
-                        block?.model?.onDataChanged()
-                    }
-                    signalSliderBlock = null
-                    signalSliderMoved = false
-                    invalidate()
-                    return true
-                }
-            }
-        }
-
-        if (pathRouterButtonBlock != null) {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_MOVE -> return true
-                MotionEvent.ACTION_UP -> {
-                    val point = screenToWorld(event.x, event.y)
-                    val block = pathRouterButtonBlock
-                    if (block?.findPathRouterButtonIndex(point.first, point.second) == pathRouterButtonIndex) {
-                        block.togglePathRouterButton(pathRouterButtonIndex)
-                    }
-                    pathRouterButtonBlock = null
-                    pathRouterButtonIndex = -1
-                    invalidate()
-                    return true
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    pathRouterButtonBlock = null
-                    pathRouterButtonIndex = -1
-                    invalidate()
-                    return true
-                }
-            }
-            return true
-        }
-
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            val point = screenToWorld(event.x, event.y)
-            val button = model?.blocks
-                ?.asReversed()
-                ?.firstNotNullOfOrNull { block ->
-                    if (isBlockHidden(block)) null else block.view?.findPathRouterButtonIndex(point.first, point.second)
-                        ?.let { index -> Pair(block.view!!, index) }
-                }
-            if (button != null) {
-                pathRouterButtonBlock = button.first
-                pathRouterButtonIndex = button.second
-                draggingBlock = null
-                movedDuringGesture = true
-                return true
-            }
-
-            val widgetBlock = model?.blocks?.asReversed()?.firstOrNull { block ->
-                !isBlockHidden(block) && block.view?.containsSignalSlider(point.first, point.second) == true
-            }?.view
-            if (widgetBlock != null) {
-                signalSliderBlock = widgetBlock
-                signalSliderDownX = event.x
-                signalSliderDownY = event.y
-                signalSliderMoved = false
-                movedDuringGesture = false
-                if (!widgetBlock.hasBinarySignalSlider()) widgetBlock.setSignalValueFromWorldX(point.first)
-                draggingBlock = null
-                draggingBlocks = emptyList()
-                invalidate()
-                return true
-            }
-        }
-
-        gestureDetector.onTouchEvent(event)
-        if (pendingLinkFrom != null) {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_MOVE -> {
-                    val deltaX = event.x - pendingLinkDownX
-                    val deltaY = event.y - pendingLinkDownY
-                    if (sqrt(deltaX * deltaX + deltaY * deltaY) > touchSlop) {
-                        linkingFrom = pendingLinkFrom
-                        pendingLinkFrom = null
-                        draggingBlock = null
-                        draggingBlocks = emptyList()
-                        updateAutoScrollPointer(event.x, event.y)
-                        model?.onUnselectAll()
-                        updateLinkPointer(event.x, event.y)
-                        invalidate()
-                        return true
-                    }
-                }
-                MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_CANCEL -> pendingLinkFrom = null
-            }
-        }
-        if (linkingFrom != null) return true
-
-        when (event.actionMasked) {
-
-            MotionEvent.ACTION_DOWN -> {
-                lastX = event.x
-                lastY = event.y
-                movedDuringGesture = false
-
-                val block =
-                    findBlock(
-                        event.x,
-                        event.y
-                    )
-
-                if ( block != null ) {
-                    bringBlockToFront(block)
-                }
-
-                logDebug(
-                    "DOWN x=${event.x} y=${event.y} block=${block?.model?.id} type=${block?.model?.type}"
-                )
-
-                draggingBlock = block
-                draggingBlocks = block?.let { listOf(it) } ?: emptyList()
-
-                return true
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                if (event.pointerCount > 1) {
-                    return true
-                }
-                val dx =
-                    event.x - lastX
-
-                val dy =
-                    event.y - lastY
-
-                logDebug(
-                    "MOVE dx=$dx dy=$dy " +
-                        "block=${draggingBlock?.model?.id} " +
-                        "scaleInProgress=${scaleDetector.isInProgress}"
-                )
-
-
-                if (abs(dx) > 3f ||
-                    abs(dy) > 3f
-                ) {
-                    movedDuringGesture = true
-                }
-
-                if (!scaleDetector.isInProgress) {
-                    val block =
-                        draggingBlock
-
-
-                    if (block != null) {
-                        if (model?.isBlockSelected(block.model) == true) {
-                            draggingBlocks = getDraggedBlocks(block)
-                        }
-                        updateAutoScrollPointer(event.x, event.y)
-                        moveBlocks(
-                            draggingBlocks.ifEmpty { listOf(block) },
-                            dx,
-                            dy
-                        )
-                    } else {
-                        offsetX += dx
-                        offsetY += dy
-                        viewportInitialized = true
-                        invalidate()
-                    }
-
-                    lastX = event.x
-                    lastY = event.y
-                }
-
-                return true
-            }
-
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> {
-                stopAutoScroll()
-                if (event.actionMasked == MotionEvent.ACTION_UP &&
-                    draggingBlock != null && movedDuringGesture
-                ) {
-                    notifyInvalidControlsDropIfNeeded(
-                        draggingBlocks.ifEmpty { listOfNotNull(draggingBlock) }
-                    )
-                    model?.onDataChanged()
-                }
-                draggingBlock = null
-                draggingBlocks = emptyList()
-
-                return true
-            }
-        }
-
-        return true
-    }
+    override fun onTouchEvent(event: MotionEvent): Boolean =
+        touchController.onTouchEvent(event)
 
     internal fun markDescendantsDrawn(
         block: BlockController,
@@ -1926,7 +1402,7 @@ class ScriptView(
         }
     }
 
-    private fun isBlockHidden(
+    internal fun isBlockHidden(
         block: BlockController
     ): Boolean {
         var parent = block.parent
@@ -1945,7 +1421,7 @@ class ScriptView(
         return false
     }
 
-    private fun toggleFoldAt(
+    internal fun toggleFoldAt(
         screenX: Float,
         screenY: Float
     ): Boolean {
@@ -2077,13 +1553,13 @@ class ScriptView(
     }
 
     override fun onDetachedFromWindow() {
-        stopAutoScroll()
+        touchController.stopAutoScroll()
         persistViewport()
         super.onDetachedFromWindow()
     }
 
     fun resetView() {
-        stopAutoScroll()
+        touchController.stopAutoScroll()
         pendingFocusBlock = null
         pendingViewport = null
         scale = 1f
