@@ -65,9 +65,6 @@ open class BlockView(
         private val blockTextMaxLines = 10
         private val maxBlockWidth = 420f
         private val foldIndicatorSize = 10f
-        private const val PATH_ROUTER_BUTTON_SCALE = 1.5f
-        private const val PATH_ROUTER_BUTTON_GAP = 18f
-        private const val PATH_ROUTER_TITLE_BUTTON_GAP = 24f
         private const val SIGNAL_SLIDER_SCALE = 1.5f
 
         init {
@@ -86,6 +83,16 @@ open class BlockView(
     private var cachedTitleLayout: StaticLayout? = null
     private var cachedSummaryLayout: StaticLayout? = null
     private var cachedContainerTitleLayout: StaticLayout? = null
+    private data class ButtonGridKey(
+        val labels: List<String>,
+        val width: Float,
+        val textSize: Float,
+        val typeface: android.graphics.Typeface?,
+        val ascent: Float,
+        val descent: Float
+    )
+    private var cachedButtonGridKey: ButtonGridKey? = null
+    private var cachedButtonGrid: ButtonGridLayout? = null
     private val foldIndicatorPath = Path()
 
     init {
@@ -336,7 +343,11 @@ open class BlockView(
             else -> null
         }
         if (choiceLabels != null) {
-            width = getButtonGridWidth(choiceLabels, content.name)
+            val labelPaint = pathRouterLabelPaint()
+            val titleWidth = getTextWidth(content.name) + blockStandardContentPadding * 2f + blockCategoryIconSlot
+            width = ButtonGridLayout.preferredWidth(
+                choiceLabels, titleWidth, maxBlockWidth, blockStandardContentPadding, labelPaint::measureText
+            )
             cachedTitleLayout = createWrappedTextLayout(
                 content.name,
                 titleTextPaint,
@@ -346,7 +357,7 @@ open class BlockView(
             height = max(
                 164f,
                 max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize) +
-                    72f + getButtonGridContentHeight(choiceLabels)
+                    72f + buttonGridLayout(choiceLabels).contentHeight
             )
             return
         }
@@ -611,10 +622,10 @@ open class BlockView(
              * Non-container blocks have a title and multiple summary lines.
              */
 
-            if (layout == BlockPresentation.Layout.PATH_ROUTER) {
-                drawPathRouterContent(canvas, nodeWorldPos, textColor)
-            } else if (layout == BlockPresentation.Layout.COMMAND_CHOICES) {
-                drawVehicleCommandsReceiveContent(canvas, nodeWorldPos, textColor)
+            if (layout == BlockPresentation.Layout.PATH_ROUTER ||
+                layout == BlockPresentation.Layout.COMMAND_CHOICES
+            ) {
+                drawChoiceContent(canvas, nodeWorldPos, textColor)
             } else {
                 val content = contentModel()
                 val contentLeft = nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot
@@ -772,7 +783,7 @@ open class BlockView(
     }
 
     private fun pathRouterLabelPaint(): TextPaint = TextPaint(textPaint).apply {
-        textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
+        textSize = getTextSize() * 1.15f * ButtonGridLayout.BUTTON_SCALE
         if (model?.contentBlock() is VehicleCommandsReceiveBlockController) {
             typeface = CodeTypeface.regular(context)
         }
@@ -802,101 +813,37 @@ open class BlockView(
     private fun vehicleCommandsReceiveButtonLabels(receive: VehicleCommandsReceiveBlockController): List<String> =
         receive.commands.map { trigger -> trigger.buttonLabel.ifBlank { trigger.command } }
 
-    private fun getButtonGridColumnCount(buttonCount: Int): Int =
-        minOf(4, buttonCount).coerceAtLeast(1)
-
-    private fun getButtonGridWidth(labels: List<String>, title: String): Float {
-        if (labels.isEmpty()) return 260f
-        val paint = pathRouterLabelPaint()
-        val columns = getButtonGridColumnCount(labels.size)
-        val desiredButtonWidth = labels.maxOf { (paint.measureText(it) + 24f) * PATH_ROUTER_BUTTON_SCALE }
-        val buttonsWidth = desiredButtonWidth * columns +
-            PATH_ROUTER_BUTTON_GAP * (columns - 1)
-        val titleWidth = getTextWidth(title) + blockStandardContentPadding * 2f + blockCategoryIconSlot
-        return max(
-            260f,
-            minOf(maxBlockWidth, max(titleWidth, buttonsWidth + blockStandardContentPadding * 2f))
+    private fun buttonGridLayout(labels: List<String>): ButtonGridLayout {
+        val labelPaint = pathRouterLabelPaint()
+        val metrics = labelPaint.fontMetrics
+        val key = ButtonGridKey(
+            labels, width, labelPaint.textSize, labelPaint.typeface, metrics.ascent, metrics.descent
         )
+        if (key == cachedButtonGridKey) return cachedButtonGrid!!
+        val grid = ButtonGridLayout.create(
+            labels, width, blockStandardContentPadding, metrics.descent - metrics.ascent + 2f
+        ) { label, maxWidth -> wrapPathRouterLabel(label, labelPaint, maxWidth) }
+        cachedButtonGridKey = key
+        cachedButtonGrid = grid
+        return grid
     }
 
-    private fun getButtonGridCellWidth(buttonCount: Int): Float {
-        val columns = getButtonGridColumnCount(buttonCount)
-        return (width - blockStandardContentPadding * 2f -
-            PATH_ROUTER_BUTTON_GAP * (columns - 1)) / columns
-    }
-
-    private fun getButtonGridRowHeights(labels: List<String>): List<Float> {
-        if (labels.isEmpty()) return emptyList()
-        val paint = pathRouterLabelPaint()
-        val columns = getButtonGridColumnCount(labels.size)
-        val cellWidth = getButtonGridCellWidth(labels.size)
-        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent + 2f
-        return labels.chunked(columns).map { rowLabels ->
-            val maxLines = rowLabels.maxOf { label ->
-                wrapPathRouterLabel(
-                    label,
-                    paint,
-                    cellWidth - 24f * PATH_ROUTER_BUTTON_SCALE
-                ).size
-            }
-            max(44f * PATH_ROUTER_BUTTON_SCALE, maxLines * lineHeight + 16f * PATH_ROUTER_BUTTON_SCALE)
-        }
-    }
-
-    private fun getButtonGridContentHeight(labels: List<String>): Float {
-        val rowHeights = getButtonGridRowHeights(labels)
-        return rowHeights.sum() + PATH_ROUTER_BUTTON_GAP * (rowHeights.size - 1).coerceAtLeast(0)
-    }
-
-    private fun getButtonGridButtonBounds(index: Int, labels: List<String>, top: Float): RectF? {
-        if (index !in labels.indices) return null
-        val columns = getButtonGridColumnCount(labels.size)
-        val row = index / columns
-        val column = index % columns
-        val rowCount = minOf(columns, labels.size - row * columns)
-        val cellWidth = getButtonGridCellWidth(labels.size)
-        val rowWidth = rowCount * cellWidth + PATH_ROUTER_BUTTON_GAP * (rowCount - 1)
-        val left = getWorldCoords().x + (width - rowWidth) / 2f +
-            column * (cellWidth + PATH_ROUTER_BUTTON_GAP)
-        val rowHeights = getButtonGridRowHeights(labels)
-        val rowTop = top + rowHeights.take(row).sum() + PATH_ROUTER_BUTTON_GAP * row
-        val rowHeight = rowHeights[row]
-        return RectF(left, rowTop, left + cellWidth, rowTop + rowHeight)
-    }
-
-    private fun getVehicleCommandReceiveButtonBounds(index: Int): RectF? {
-        val receive = contentModel() as? VehicleCommandsReceiveBlockController ?: return null
-        val labels = vehicleCommandsReceiveButtonLabels(receive)
-        if (labels.size <= 1) return null
-        val nodeWorldPos = getWorldCoords()
+    private fun choiceGridTop(nodeWorldPos: Coordinates): Float {
         val titleHeight = max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
-        val top = nodeWorldPos.y + 24f + titleHeight + PATH_ROUTER_TITLE_BUTTON_GAP
-        return getButtonGridButtonBounds(index, labels, top)
-    }
-
-    private fun getPathRouterButtonBounds(index: Int): RectF? {
-        if (model?.contentBlock() !is PathRouterBlockController) return null
-        val labels = getPathRouterButtonLabels()
-        val nodeWorldPos = getWorldCoords()
-        val titleHeight = max(cachedTitleLayout?.height?.toFloat() ?: 0f, blockCategoryIconSize)
-        val top = nodeWorldPos.y + 24f + titleHeight + PATH_ROUTER_TITLE_BUTTON_GAP
-        return getButtonGridButtonBounds(index, labels, top)
+        return nodeWorldPos.y + 24f + titleHeight + ButtonGridLayout.TITLE_GAP
     }
 
     fun findPathRouterButtonIndex(worldX: Float, worldY: Float): Int? {
-        when (val content = model?.contentBlock()) {
-            is PathRouterBlockController -> {
-                for (index in getPathRouterTargets().indices) {
-                    if (getPathRouterButtonBounds(index)?.contains(worldX, worldY) == true) return index
-                }
-            }
-            is VehicleCommandsReceiveBlockController -> {
-                for (index in content.commands.indices) {
-                    if (getVehicleCommandReceiveButtonBounds(index)?.contains(worldX, worldY) == true) return index
-                }
-            }
+        val labels = when (val content = model?.contentBlock()) {
+            is PathRouterBlockController -> getPathRouterButtonLabels()
+            is VehicleCommandsReceiveBlockController ->
+                if (content.commands.size > 1) vehicleCommandsReceiveButtonLabels(content) else return null
+            else -> return null
         }
-        return null
+        val position = getWorldCoords()
+        return buttonGridLayout(labels).cellAt(
+            worldX - position.x, worldY - choiceGridTop(position)
+        )?.index
     }
 
     fun togglePathRouterButton(index: Int) {
@@ -911,124 +858,64 @@ open class BlockView(
         }
     }
 
-    private fun drawVehicleCommandsReceiveContent(
+    private fun drawChoiceContent(
         canvas: Canvas,
         nodeWorldPos: Coordinates,
         textColor: Int
     ) {
-        val receive = contentModel() as? VehicleCommandsReceiveBlockController ?: return
-        val labels = vehicleCommandsReceiveButtonLabels(receive)
-        if (labels.size <= 1) return
-        val commandTextPaint = TextPaint(textPaint).apply {
-            color = textColor
-            textSize = getTextSize()
-            typeface = CodeTypeface.regular(context)
-        }
-        val titleLayout = cachedTitleLayout
-        val titleTop = nodeWorldPos.y + 24f
-        drawBlockIcon(
-            canvas,
-            nodeWorldPos.x + blockStandardContentPadding,
-            iconTopAtFirstTitleLine(titleLayout, titleTop),
-            receive
-        )
-        if (titleLayout != null) {
-            canvas.save()
-            canvas.translate(
-                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot,
-                nodeWorldPos.y + 24f
-            )
-            titleLayout.draw(canvas)
-            canvas.restore()
-        }
-        val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
-        for ((index, label) in labels.withIndex()) {
-            val bounds = getVehicleCommandReceiveButtonBounds(index) ?: continue
-            val enabled = receive.commands[index].enabled
-            paint.style = Paint.Style.FILL
-            paint.color = if (enabled) accentColor else getThemeColor(android.R.attr.textColorSecondary)
-            paint.alpha = if (enabled) 255 else 110
-            canvas.drawRoundRect(bounds, 12f, 12f, paint)
-            paint.alpha = 255
-            commandTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
-            commandTextPaint.textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
-            val wrapped = wrapPathRouterLabel(
-                label,
-                commandTextPaint,
-                bounds.width() - 24f * PATH_ROUTER_BUTTON_SCALE
-            )
-            val metrics = commandTextPaint.fontMetrics
-            val lineHeight = metrics.descent - metrics.ascent + 2f
-            val totalTextHeight = lineHeight * wrapped.size
-            val firstBaseline = bounds.centerY() - totalTextHeight / 2f - metrics.ascent
-            wrapped.forEachIndexed { lineIndex, line ->
-                canvas.drawText(
-                    line,
-                    bounds.centerX() - commandTextPaint.measureText(line) / 2f,
-                    firstBaseline + lineIndex * lineHeight,
-                    commandTextPaint
-                )
+        val content = contentModel()
+        val targets = if (content is PathRouterBlockController) getPathRouterTargets() else emptyList()
+        val labels = when (content) {
+            is PathRouterBlockController -> targets.mapIndexed { index, target ->
+                pathRouterButtonLabel(target, index)
             }
+            is VehicleCommandsReceiveBlockController -> vehicleCommandsReceiveButtonLabels(content)
+            else -> return
         }
-    }
-
-    private fun drawPathRouterContent(
-        canvas: Canvas,
-        nodeWorldPos: Coordinates,
-        textColor: Int
-    ) {
-        val router = contentModel() as? PathRouterBlockController ?: return
-        val routerTextPaint = TextPaint(textPaint).apply {
-            color = textColor
-            textSize = getTextSize()
-        }
+        if (content is VehicleCommandsReceiveBlockController && labels.size <= 1) return
         val titleLayout = cachedTitleLayout
         val titleTop = nodeWorldPos.y + 24f
         drawBlockIcon(
-            canvas,
-            nodeWorldPos.x + blockStandardContentPadding,
-            iconTopAtFirstTitleLine(titleLayout, titleTop),
-            router
+            canvas, nodeWorldPos.x + blockStandardContentPadding,
+            iconTopAtFirstTitleLine(titleLayout, titleTop), content
         )
         if (titleLayout != null) {
             canvas.save()
             canvas.translate(
-                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot,
-                nodeWorldPos.y + 24f
+                nodeWorldPos.x + blockStandardContentPadding + blockCategoryIconSlot, titleTop
             )
             titleLayout.draw(canvas)
             canvas.restore()
         }
 
+        val grid = buttonGridLayout(labels)
+        val gridTop = choiceGridTop(nodeWorldPos)
         val accentColor = getThemeColor(androidx.appcompat.R.attr.colorAccent)
         val secondaryColor = getThemeColor(android.R.attr.textColorSecondary)
-        for ((index, target) in getPathRouterTargets().withIndex()) {
-            val bounds = getPathRouterButtonBounds(index) ?: continue
-            val enabled = target.id !in router.disabledPathTargets
+        val labelPaint = pathRouterLabelPaint()
+        val metrics = labelPaint.fontMetrics
+        val lineHeight = metrics.descent - metrics.ascent + 2f
+        for (cell in grid.cells) {
+            val enabled = when (content) {
+                is PathRouterBlockController -> targets[cell.index].id !in content.disabledPathTargets
+                is VehicleCommandsReceiveBlockController -> content.commands[cell.index].enabled
+                else -> false
+            }
+            val bounds = RectF(
+                nodeWorldPos.x + cell.left, gridTop + cell.top,
+                nodeWorldPos.x + cell.right, gridTop + cell.bottom
+            )
             paint.style = Paint.Style.FILL
             paint.color = if (enabled) accentColor else secondaryColor
             paint.alpha = if (enabled) 255 else 110
             canvas.drawRoundRect(bounds, 12f, 12f, paint)
             paint.alpha = 255
-
-            val label = pathRouterButtonLabel(target, index)
-            routerTextPaint.color = if (enabled) 0xffffffff.toInt() else textColor
-            routerTextPaint.textSize = getTextSize() * 1.15f * PATH_ROUTER_BUTTON_SCALE
-            val lines = wrapPathRouterLabel(
-                label,
-                routerTextPaint,
-                bounds.width() - 24f * PATH_ROUTER_BUTTON_SCALE
-            )
-            val metrics = routerTextPaint.fontMetrics
-            val lineHeight = metrics.descent - metrics.ascent + 2f
-            val totalTextHeight = lineHeight * lines.size
-            val firstBaseline = bounds.centerY() - totalTextHeight / 2f - metrics.ascent
-            lines.forEachIndexed { lineIndex, line ->
+            labelPaint.color = if (enabled) 0xffffffff.toInt() else textColor
+            val firstBaseline = bounds.centerY() - lineHeight * cell.lines.size / 2f - metrics.ascent
+            cell.lines.forEachIndexed { index, line ->
                 canvas.drawText(
-                    line,
-                    bounds.centerX() - routerTextPaint.measureText(line) / 2f,
-                    firstBaseline + lineIndex * lineHeight,
-                    routerTextPaint
+                    line, bounds.centerX() - labelPaint.measureText(line) / 2f,
+                    firstBaseline + index * lineHeight, labelPaint
                 )
             }
         }
