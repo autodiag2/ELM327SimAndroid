@@ -16,19 +16,11 @@ You can plug in or plug out ECUs of simulation, change default protocol, inspect
 Turn your phone into a virtual car with ELM327 connected.  
 For user guide check the [wiki](https://github.com/autodiag2/ELM327SimAndroid/wiki)
 
-<table>
-  <tr>
-    <td width="50%"><img src="./media/main.png"></td>
-    <td width="50%"><img src="./media/side.png"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="./media/settings.png"></td>
-    <td width="50%"><img src="./media/log.png"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="./media/godot.png"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="./media/main.png" width="32%" alt="Simulation overview">
+  <img src="./media/stats.png" width="32%" alt="Statistics">
+  <img src="./media/scripts.png" width="32%" alt="Scripts">
+</p>
 
 ## Use cases
 Test your scantool software before going into production ? Use of custom script to implement the wanted vehicle behaviour.  
@@ -52,6 +44,13 @@ Compile the app
 ./gradlew assembleDebug
 ```
 Generic `assembleDebug`, `assembleRelease`, and `bundle` tasks select Full. Use an explicit task such as `assembleLiteDebug` or `assembleCompatDebug` for another edition.
+
+To refresh the screenshots with a connected Android device, run the following and navigate to each screen when prompted.
+
+```bash
+./devscript/capture_screenshots.sh
+./media/update_fastlane.sh
+```
 
 **Note:** this app need ndk to build
 

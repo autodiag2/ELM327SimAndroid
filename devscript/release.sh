@@ -23,6 +23,8 @@ log "Checking repository root"
 [[ -f "./gradlew" ]] || fail "gradlew not found. Run this script from the repository root."
 [[ -f "./release_notes.txt" ]] || fail "release_notes.txt not found in repository root."
 [[ -f "$ORIGIN/update_fastlane.sh" ]] || fail "media/update_fastlane.sh not found."
+[[ -f "$ORIGIN/screenshots.sh" ]] || fail "media/screenshots.sh not found."
+[[ -x "./devscript/capture_screenshots.sh" ]] || fail "devscript/capture_screenshots.sh not found or not executable."
 
 echo "Repository root: $(pwd)"
 echo "media/: OK"
@@ -34,43 +36,9 @@ echo "media/update_fastlane.sh: OK"
 # 2. Take release screenshots
 # ----------------------------------------------------------------------
 
-screenshots=(
-    "main.png"
-    "log.png"
-    "settings.png"
-    "side.png"
-    "godot.png"
-)
-
-for screenshot in "${screenshots[@]}"; do
-    read -r -p "navigate to ${screenshot%.png} [Y/i/n]: " answer
-    answer="${answer:-Y}"
-
-    case "$answer" in
-        Y|y)
-            log "Taking screenshot: $screenshot"
-
-            adb exec-out screencap -p > "$ORIGIN/$screenshot"
-
-            [[ -s "$ORIGIN/$screenshot" ]] ||
-                fail "Screenshot failed: $ORIGIN/$screenshot"
-
-            echo "Saved: $ORIGIN/$screenshot"
-            ;;
-
-        i|I)
-            echo "Skipping $screenshot"
-            ;;
-
-        n|N|"")
-            fail "Release cancelled."
-            ;;
-
-        *)
-            fail "Invalid answer: $answer"
-            ;;
-    esac
-done
+source "$ORIGIN/screenshots.sh"
+log "Capturing release screenshots"
+./devscript/capture_screenshots.sh || fail "Screenshot capture cancelled or failed."
 
 # ----------------------------------------------------------------------
 # 3. Copy release notes to the next changelog number
@@ -102,7 +70,7 @@ echo "Created: $changelog_file"
 
 log "Running media/update_fastlane.sh"
 
-./media/update_fastlane.sh
+./media/update_fastlane.sh || fail "Fastlane update failed."
 
 # 4.1. Saving changes
 git add .
