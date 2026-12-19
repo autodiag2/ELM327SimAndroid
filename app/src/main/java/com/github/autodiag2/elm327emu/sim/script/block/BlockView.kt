@@ -811,7 +811,7 @@ open class BlockView(
         getPathRouterTargets().mapIndexed { index, target -> pathRouterButtonLabel(target, index) }
 
     private fun vehicleCommandsReceiveButtonLabels(receive: VehicleCommandsReceiveBlockController): List<String> =
-        receive.commands.map { trigger -> trigger.buttonLabel.ifBlank { trigger.command } }
+        receive.commandButtonLabels()
 
     private fun buttonGridLayout(labels: List<String>): ButtonGridLayout {
         val labelPaint = pathRouterLabelPaint()

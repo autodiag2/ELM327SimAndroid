@@ -360,6 +360,12 @@ class ScriptController(
         }
     }
 
+    override fun onVehicleCommandsChanged() {
+        Handler(Looper.getMainLooper()).post {
+            onDataChanged()
+        }
+    }
+
     fun persistDraft() {
         if (!hasInitializedScript) return
         synchronized(scriptDraft) {
@@ -1513,12 +1519,13 @@ class ScriptController(
     fun toggleVehicleCommandsReceive(
         receive: VehicleCommandsReceiveBlockController,
         commandIndex: Int
-    ) {
-        if (feedbackIfRunning()) return
-        if (blocks.none { it === receive } || commandIndex !in receive.commands.indices) return
+    ): Boolean {
+        if (blocks.none { it === receive } || commandIndex !in receive.commands.indices) return false
+        if (scriptEngine.isRunning()) return scriptEngine.toggleVehicleCommand(receive.id, commandIndex)
         val trigger = receive.commands[commandIndex]
         receive.commands[commandIndex] = trigger.copy(enabled = !trigger.enabled)
         onDataChanged()
+        return true
     }
 
     fun togglePathRouterPath(

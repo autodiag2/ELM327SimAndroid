@@ -49,6 +49,8 @@ import com.github.autodiag2.elm327emu.sim.script.block.BlockController
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.misc.ControlsContainerBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.network.receive.VehicleCommandsReceiveBlockController
+import com.github.autodiag2.elm327emu.ui.CodeTypeface
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.CustomSignalBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalSendBlockController
 import android.util.Log
@@ -97,6 +99,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     public lateinit var onShowConnectedClients: (() -> Unit)
     public var onControlValueChanged: ((block: BlockController, value: Double, committed: Boolean) -> Unit) = { _, _, _ -> }
     public var onPathRouterTargetToggle: ((router: PathRouterBlockController, targetId: Int) -> Boolean) = { _, _ -> false }
+    public var onVehicleCommandToggle: ((receive: VehicleCommandsReceiveBlockController, index: Int) -> Boolean) = { _, _ -> false }
     public var isScriptBlockInactive: ((block: BlockController) -> Boolean) = { false }
     // -- End Controller events --
 
@@ -240,9 +243,14 @@ class SimView(private val context: Context): FrameLayout(context) {
         val controlsArea = findViewById<LinearLayout>(R.id.custom_serial_controls)
         controlsArea.removeAllViews()
         val controls = blocks.filterIsInstance<ControlsContainerBlockController>()
-        val hasConfiguredPathRouters = blocks.filterIsInstance<PathRouterBlockController>()
-            .any { it.view?.getPathRouterTargets()?.isNotEmpty() == true }
-        if (controls.isEmpty() && !hasConfiguredPathRouters) {
+        val hasStandaloneChoices = blocks.any {
+            when (it) {
+                is PathRouterBlockController -> it.view?.getPathRouterTargets()?.isNotEmpty() == true
+                is VehicleCommandsReceiveBlockController -> it.commands.size > 1
+                else -> false
+            }
+        }
+        if (controls.isEmpty() && !hasStandaloneChoices) {
             controlsArea.addView(TextView(context).apply {
                 setText(R.string.sim_custom_serial_controls_empty)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -311,7 +319,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 })
             }
         }
-        refreshPathRouters(blocks, controlsArea)
+        refreshStandaloneChoices(blocks, controlsArea)
     }
 
     fun setManagedResponseEcus(ecus: List<Ecu>) {
@@ -452,26 +460,28 @@ class SimView(private val context: Context): FrameLayout(context) {
         return maxOf(height.takeIf { it > dp(200) } ?: dp(fallbackHeightDp), dp(520))
     }
 
-    private fun refreshPathRouters(blocks: List<BlockController>, controlsArea: LinearLayout) {
-        val controlsRouterIds = blocks.filterIsInstance<ControlsContainerBlockController>()
+    private fun refreshStandaloneChoices(blocks: List<BlockController>, controlsArea: LinearLayout) {
+        val controlsTargetIds = blocks.filterIsInstance<ControlsContainerBlockController>()
             .flatMap { container -> container.children }
             .mapNotNull { childId ->
                 (blocks.find { it.id == childId } as? ShadowBlockController)
                     ?.resolveShadowTarget()?.id
             }
             .toSet()
-        val routers = blocks.filterIsInstance<PathRouterBlockController>().mapNotNull { router ->
-            val targets = router.view?.getPathRouterTargets().orEmpty()
-            router.takeIf { targets.isNotEmpty() && it.id !in controlsRouterIds }?.let { it to targets }
-        }
-        routers.forEach { (router, targets) ->
-            val routerActive = !isScriptBlockInactive(router)
+        blocks.filter { block ->
+            block.id !in controlsTargetIds && when (block) {
+                is PathRouterBlockController -> block.view?.getPathRouterTargets()?.isNotEmpty() == true
+                is VehicleCommandsReceiveBlockController -> block.commands.size > 1
+                else -> false
+            }
+        }.forEach { block ->
+            val active = !isScriptBlockInactive(block)
             val card = CardView(context).apply {
                 radius = dp(8).toFloat()
                 cardElevation = 0f
                 useCompatPadding = false
                 preventCornerOverlap = false
-                alpha = if (routerActive) 1f else 0.45f
+                alpha = if (active) 1f else 0.45f
                 setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
             }
             val content = LinearLayout(context).apply {
@@ -480,11 +490,11 @@ class SimView(private val context: Context): FrameLayout(context) {
                 setBackgroundResource(R.drawable.sim_overview_control_border)
             }
             content.addView(TextView(context).apply {
-                text = router.name
+                text = block.name
                 textSize = 15f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             })
-            appendPathRouterControls(content, router, routerActive, targets)
+            appendBlockChoices(content, block, active)
             card.addView(content)
             controlsArea.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -522,15 +532,12 @@ class SimView(private val context: Context): FrameLayout(context) {
             text = shadowView?.controlsDisplaySummary().orEmpty()
             textSize = 13f
         }
-        if (details.text.isNotBlank()) content.addView(details)
+        if (details.text.isNotBlank() &&
+            !(target is VehicleCommandsReceiveBlockController && target.commands.size > 1)
+        ) content.addView(details)
 
-        if (target is PathRouterBlockController) {
-            appendPathRouterControls(
-                content,
-                target,
-                controlActive,
-                target.view?.getPathRouterTargets().orEmpty()
-            )
+        if (target is PathRouterBlockController || target is VehicleCommandsReceiveBlockController) {
+            appendBlockChoices(content, target, controlActive)
         } else if (target != null && target.hasSignalSlider()) {
             val minimum = target.getSignalMin()
             val maximum = target.getSignalMax()
@@ -576,20 +583,41 @@ class SimView(private val context: Context): FrameLayout(context) {
         return card
     }
 
-    private fun appendPathRouterControls(
-        content: LinearLayout,
-        router: PathRouterBlockController,
-        routerActive: Boolean,
-        targets: List<BlockController>
-    ) {
-        val screenWidthDp = resources.configuration.screenWidthDp
+    private data class BlockChoice(
+        val label: String,
+        val checked: Boolean,
+        val toggle: () -> Boolean
+    )
+
+    private fun appendBlockChoices(content: LinearLayout, block: BlockController, active: Boolean) {
+        val choices = when (block) {
+            is PathRouterBlockController -> block.view?.getPathRouterTargets().orEmpty()
+                .mapIndexed { index, target ->
+                    BlockChoice(
+                        block.view?.getPathRouterButtonLabel(index)?.takeIf { it.isNotBlank() }
+                            ?: (index + 1).toString(),
+                        target.id !in block.disabledPathTargets
+                    ) { onPathRouterTargetToggle(block, target.id) }
+                }
+            is VehicleCommandsReceiveBlockController -> {
+                if (block.commands.size <= 1) return
+                block.commandButtonLabels().mapIndexed { index, label ->
+                    BlockChoice(label, block.commands[index].enabled) {
+                        onVehicleCommandToggle(block, index)
+                    }
+                }
+            }
+            else -> return
+        }
+        if (choices.isEmpty()) return
+
         val columns = when {
-            screenWidthDp >= 720 -> 3
-            screenWidthDp >= 320 -> 2
+            resources.configuration.screenWidthDp >= 720 -> 3
+            resources.configuration.screenWidthDp >= 320 -> 2
             else -> 1
         }
         val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val rows = List((targets.size + columns - 1) / columns) {
+        val rows = List((choices.size + columns - 1) / columns) {
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 weightSum = columns.toFloat()
@@ -599,34 +627,33 @@ class SimView(private val context: Context): FrameLayout(context) {
             }
         }
 
-        targets.forEachIndexed { index, target ->
-            val label = router.view?.getPathRouterButtonLabel(index)
-                ?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
-            var acceptedState = target.id !in router.disabledPathTargets
+        choices.forEachIndexed { index, choice ->
+            var acceptedState = choice.checked
             val button = AppCompatToggleButton(context).apply {
-                textOn = label
-                textOff = label
+                textOn = choice.label
+                textOff = choice.label
                 isSingleLine = false
                 gravity = android.view.Gravity.CENTER
                 minWidth = 0
                 minHeight = dp(48)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 textSize = 14f
+                if (block is VehicleCommandsReceiveBlockController) typeface = CodeTypeface.regular(context)
                 isChecked = acceptedState
-                isEnabled = routerActive
-                contentDescription = label
+                isEnabled = active
+                contentDescription = choice.label
             }
-            updatePathRouterButtonStyle(button, acceptedState, routerActive)
+            updateChoiceButtonStyle(button, acceptedState, active)
 
             lateinit var listener: android.widget.CompoundButton.OnCheckedChangeListener
             listener = android.widget.CompoundButton.OnCheckedChangeListener { _, checked ->
-                if (onPathRouterTargetToggle(router, target.id)) {
+                if (choice.toggle()) {
                     acceptedState = checked
-                    updatePathRouterButtonStyle(button, acceptedState, routerActive)
+                    updateChoiceButtonStyle(button, acceptedState, active)
                 } else {
                     button.setOnCheckedChangeListener(null)
                     button.isChecked = acceptedState
-                    updatePathRouterButtonStyle(button, acceptedState, routerActive)
+                    updateChoiceButtonStyle(button, acceptedState, active)
                     button.setOnCheckedChangeListener(listener)
                 }
             }
@@ -638,8 +665,7 @@ class SimView(private val context: Context): FrameLayout(context) {
             rows[index / columns].addView(button, params)
         }
         content.addView(grid, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
     }
 
@@ -651,12 +677,12 @@ class SimView(private val context: Context): FrameLayout(context) {
         return minimum == 0.0 && maximum == 1.0 && step >= 1.0
     }
 
-    private fun updatePathRouterButtonStyle(
+    private fun updateChoiceButtonStyle(
         button: ToggleButton,
         checked: Boolean,
-        routerActive: Boolean
+        active: Boolean
     ) {
-        val isEnabledRoute = checked && routerActive
+        val isEnabledRoute = checked && active
         val backgroundColor = if (isEnabledRoute) {
             ContextCompat.getColor(context, R.color.sol_blue)
         } else {

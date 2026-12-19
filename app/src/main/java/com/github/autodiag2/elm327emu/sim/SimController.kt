@@ -130,6 +130,9 @@ class Sim(
             view.onPathRouterTargetToggle = { router, targetId ->
                 scriptController.togglePathRouterPath(router, targetId)
             }
+            view.onVehicleCommandToggle = { receive, index ->
+                scriptController.toggleVehicleCommandsReceive(receive, index)
+            }
             view.isScriptBlockInactive = scriptController::isBlockInactive
             view.getJson = {
                 scriptController

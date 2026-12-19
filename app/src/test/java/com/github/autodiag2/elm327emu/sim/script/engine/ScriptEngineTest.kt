@@ -1020,6 +1020,43 @@ class ScriptEngineTest {
     }
 
     @Test
+    fun vehicleCommandChoicesCanBeToggledWhileRunning() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 865)
+        val first = sendBlock(id = 866, text = "FIRST")
+        val second = sendBlock(id = 867, text = "SECOND")
+        val receive = VehicleCommandsReceiveBlockController(
+            id = 868,
+            timeoutMs = 5000,
+            commands = mutableListOf(
+                VehicleCommandReceiveTrigger("010C", first.id, buttonLabel = "RPM"),
+                VehicleCommandReceiveTrigger("010D", second.id, enabled = false)
+            )
+        )
+        host.blocks.addAll(listOf(start, receive, first, second))
+        host.links.addAll(listOf(
+            LinkController(start.id, receive.id),
+            LinkController(receive.id, first.id),
+            LinkController(receive.id, second.id)
+        ))
+        assertEquals(listOf("RPM", "010D"), receive.commandButtonLabels())
+
+        scriptEngine = ScriptEngine(host)
+        scriptEngine.start()
+        awaitReceive("010C\r")
+        assertTrue(scriptEngine.toggleVehicleCommand(receive.id, 0))
+        assertTrue(scriptEngine.toggleVehicleCommand(receive.id, 1))
+        awaitCondition { !receive.commands[0].enabled && receive.commands[1].enabled }
+        val disabled = "010C\r".toByteArray()
+        assertFalse(scriptEngine.canHandle(disabled, disabled.size))
+        awaitReceive("010D\r")
+        sendCommand("010D\r")
+        assertEquals("SECOND", receiveReply())
+        awaitCondition { !scriptEngine.isRunning() }
+        assertEquals(BlockController.State.IDLE, first.state)
+    }
+
+    @Test
     fun vehicleCommandsReceiveSingleCommandContinuesToEveryLinkedPath() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 851)

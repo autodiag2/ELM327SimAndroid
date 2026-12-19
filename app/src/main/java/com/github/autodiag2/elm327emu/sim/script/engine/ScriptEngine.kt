@@ -93,6 +93,7 @@ class ScriptEngine(
         fun resetBlockStates()
         fun showNoExecutionEntryError()
         fun onPathRouterTargetsChanged() {}
+        fun onVehicleCommandsChanged() {}
     }
 
     internal data class RouterPathEdge(val routerId: Int, val targetId: Int)
@@ -153,6 +154,7 @@ class ScriptEngine(
         ) : Event()
         data class ModelChanged(val receiveGeneration: Long) : Event()
         data class TogglePathRouterTarget(val routerId: Int, val targetId: Int) : Event()
+        data class ToggleVehicleCommand(val blockId: Int, val commandIndex: Int) : Event()
         data class Receive(
             val bytes: ByteArray,
             val onOutput: ((ByteArray) -> Unit)?,
@@ -964,6 +966,9 @@ class ScriptEngine(
     fun togglePathRouterTarget(routerId: Int, targetId: Int): Boolean =
         events.trySend(Event.TogglePathRouterTarget(routerId, targetId)).isSuccess
 
+    fun toggleVehicleCommand(blockId: Int, commandIndex: Int): Boolean =
+        events.trySend(Event.ToggleVehicleCommand(blockId, commandIndex)).isSuccess
+
     private fun processClientConnectionEvents() {
         val iterator = clientEventQueue.iterator()
 
@@ -1054,6 +1059,15 @@ class ScriptEngine(
 
                     is Event.TogglePathRouterTarget -> {
                         handlePathRouterTargetToggle(event.routerId, event.targetId)
+                    }
+
+                    is Event.ToggleVehicleCommand -> {
+                        val receive = graph.block(event.blockId) as? VehicleCommandsReceiveBlockController
+                        val command = receive?.commands?.getOrNull(event.commandIndex)
+                        if (receive != null && command != null) {
+                            receive.commands[event.commandIndex] = command.copy(enabled = !command.enabled)
+                            controller.onVehicleCommandsChanged()
+                        }
                     }
 
                     is Event.Receive -> {

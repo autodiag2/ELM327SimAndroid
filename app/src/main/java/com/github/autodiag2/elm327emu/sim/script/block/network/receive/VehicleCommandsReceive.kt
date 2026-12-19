@@ -55,7 +55,10 @@ class VehicleCommandsReceiveBlockController(
     parent = parent,
     id = id,
     restartOnUnmatch = restartOnUnmatch
-)
+) {
+    fun commandButtonLabels(): List<String> =
+        commands.map { it.buttonLabel.ifBlank { it.command } }
+}
 
 internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
     override val typeName = "recv_vehicle_commands"
