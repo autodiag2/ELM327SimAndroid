@@ -38,14 +38,14 @@ import com.github.autodiag2.elm327emu.sim.ecu.EcuAddress
 import com.github.autodiag2.elm327emu.sim.ecu.EcuType
 import com.github.autodiag2.elm327emu.sim.ecu.EcuGuiView
 import com.github.autodiag2.elm327emu.ui.JsonConfigurable
-import com.github.autodiag2.elm327emu.sim.Sim.CustomSerialExample
+import com.github.autodiag2.elm327emu.sim.Sim.ScriptExample
 import com.github.autodiag2.elm327emu.IgnitionState
 import android.widget.FrameLayout
 import android.widget.ImageView
 import com.github.autodiag2.elm327emu.com.Bridge
-import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
-import com.github.autodiag2.elm327emu.sim.serial.CustomView
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.ScriptViewContainer
+import com.github.autodiag2.elm327emu.sim.serial.ScriptView
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
@@ -60,21 +60,21 @@ const val SELECTED_SCRIPT_NAME = "elm327 basic"
 
 class SimView(private val context: Context): FrameLayout(context) {
 
-    lateinit var customViewContainer: CustomViewContainer
+    lateinit var scriptViewContainer: ScriptViewContainer
     val prefs by lazy { context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE) }
 
     public val ecuListView: ViewGroup
     private val ecuAddSelect: Spinner
-    private lateinit var customSerialScriptSpinner: Spinner
-    private lateinit var customSerialScriptAdapter: ArrayAdapter<String>
-    private var customSerialExamples = emptyList<CustomSerialExample>()
-    private var customSerialScriptsSetup = false
-    private var initializingCustomSerialScripts = false
-    private var loadedCustomSerialScriptSelector: String? = null
+    private lateinit var scriptSpinner: Spinner
+    private lateinit var scriptAdapter: ArrayAdapter<String>
+    private var scriptExamples = emptyList<ScriptExample>()
+    private var scriptsSetup = false
+    private var initializingScripts = false
+    private var loadedScriptSelector: String? = null
     private var managedResponseEcus: List<Ecu> = emptyList()
     private var managedResponsesEditMode =
         prefs.getBoolean("sim_managed_responses_edit_mode", false)
-    private var customSerialScriptEditMode =
+    private var scriptEditMode =
         prefs.getBoolean("sim_custom_serial_script_edit_mode", false)
     private var connectedClientCount = 0
     val connectedClientsActionDescription: String
@@ -85,8 +85,8 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     // -- Controller events --
     public lateinit var onAddEcu: ((address: EcuAddress, name: String, type: EcuType) -> Unit)
-    public lateinit var getCustomSerialExamples: (() -> List<CustomSerialExample>)
-    public lateinit var loadCustomSerialExample: ((example: CustomSerialExample) -> Unit)
+    public lateinit var getScriptExamples: (() -> List<ScriptExample>)
+    public lateinit var loadScriptExample: ((example: ScriptExample) -> Unit)
     public lateinit var onToggleStart: (() -> Unit)
     public lateinit var onScriptOpen: (() -> Unit)
     public lateinit var isRunning: (() -> Boolean)
@@ -162,28 +162,28 @@ class SimView(private val context: Context): FrameLayout(context) {
             renderManagedResponseEcus()
         }
         findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).setOnClickListener {
-            setCustomSerialScriptEditMode(!customSerialScriptEditMode)
+            setScriptEditMode(!scriptEditMode)
         }
 
         findViewById<ImageButton>(R.id.custom_serial_script_select).setOnClickListener {
-            if (::customSerialScriptSpinner.isInitialized) {
-                customSerialScriptSpinner.performClick()
+            if (::scriptSpinner.isInitialized) {
+                scriptSpinner.performClick()
             }
         }
         findViewById<ImageButton>(R.id.custom_serial_script_edit).setOnClickListener {
             if (::onScriptOpen.isInitialized) onScriptOpen.invoke()
         }
         applyManagedResponsesEditMode()
-        applyCustomSerialScriptEditMode()
+        applyScriptEditMode()
         updateConnectedClientsButton()
 
         findViewById<Button>(
             R.id.sim_custom_serial_script_save
         ).setOnClickListener {
-            showSaveCustomSerialDialog(getJson.invoke())
+            showSaveScriptDialog(getJson.invoke())
         }
         findViewById<ImageButton>(R.id.sim_custom_serial_script_delete).setOnClickListener {
-            deleteSelectedCustomSerialScript()
+            deleteSelectedScript()
         }
         
         findViewById<ImageButton>(
@@ -232,7 +232,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 )
             }
         }
-        customViewContainer = CustomViewContainer(context)
+        scriptViewContainer = ScriptViewContainer(context)
         refreshScriptControls(emptyList())
     }
 
@@ -367,28 +367,28 @@ class SimView(private val context: Context): FrameLayout(context) {
         )
     }
 
-    private fun setCustomSerialScriptEditMode(enabled: Boolean) {
-        if (customSerialScriptEditMode == enabled) return
-        customSerialScriptEditMode = enabled
+    private fun setScriptEditMode(enabled: Boolean) {
+        if (scriptEditMode == enabled) return
+        scriptEditMode = enabled
         prefs.edit().putBoolean("sim_custom_serial_script_edit_mode", enabled).apply()
-        applyCustomSerialScriptEditMode()
+        applyScriptEditMode()
     }
 
-    private fun applyCustomSerialScriptEditMode() {
+    private fun applyScriptEditMode() {
         findViewById<View>(R.id.custom_serial_script_edit_actions).visibility =
-            if (customSerialScriptEditMode) View.VISIBLE else View.GONE
+            if (scriptEditMode) View.VISIBLE else View.GONE
         findViewById<ImageButton>(R.id.custom_serial_script_edit).visibility =
-            if (customSerialScriptEditMode) View.VISIBLE else View.GONE
+            if (scriptEditMode) View.VISIBLE else View.GONE
         findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).apply {
-            isSelected = customSerialScriptEditMode
+            isSelected = scriptEditMode
             contentDescription = getString(
-                if (customSerialScriptEditMode) R.string.sim_custom_serial_script_finish_editing
+                if (scriptEditMode) R.string.sim_custom_serial_script_finish_editing
                 else R.string.sim_custom_serial_script_edit_mode
             )
             ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(
                 ContextCompat.getColor(
                     context,
-                    if (customSerialScriptEditMode) R.color.sol_base3 else R.color.sol_blue
+                    if (scriptEditMode) R.color.sol_base3 else R.color.sol_blue
                 )
             ))
         }
@@ -742,16 +742,16 @@ class SimView(private val context: Context): FrameLayout(context) {
         return context.getString(resId, *formatArgs.map { it ?: "" }.toTypedArray())
     }
 
-    fun doOnScriptOpen(view: CustomViewContainer?) {
+    fun doOnScriptOpen(view: ScriptViewContainer?) {
         if ( view != null) {
             activity.showNestedScreen(view)
         }
     }
 
-    private fun showSaveCustomSerialDialog(json: String) {
+    private fun showSaveScriptDialog(json: String) {
         val currentName =
-            customSerialExamples
-                .getOrNull(customSerialScriptSpinner.selectedItemPosition)
+            scriptExamples
+                .getOrNull(scriptSpinner.selectedItemPosition)
                 ?.name
                 ?: ""
 
@@ -815,8 +815,8 @@ class SimView(private val context: Context): FrameLayout(context) {
 
             fun updateValidation() {
                 val name = input.text.toString()
-                val isFactoryName = isFactoryCustomSerialScriptName(name)
-                val existingScript = findExistingCustomSerialScript(name)
+                val isFactoryName = isFactoryScriptName(name)
+                val existingScript = findExistingScript(name)
 
                 factoryNameError.visibility = if (isFactoryName) View.VISIBLE else View.GONE
                 overwriteWarning.visibility =
@@ -848,11 +848,11 @@ class SimView(private val context: Context): FrameLayout(context) {
 
             positiveButton.setOnClickListener {
                 val name = input.text.toString()
-                if (isFactoryCustomSerialScriptName(name)) {
+                if (isFactoryScriptName(name)) {
                     updateValidation()
                     return@setOnClickListener
                 }
-                saveCustomSerialScript(name, json)
+                saveScript(name, json)
                 dialog.dismiss()
             }
 
@@ -862,7 +862,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         dialog.show()
     }
 
-    private fun normalizeCustomSerialScriptName(name: String): String {
+    private fun normalizeScriptName(name: String): String {
         val trimmedName = name.trim()
         val withoutExtension = if (trimmedName.endsWith(".json", ignoreCase = true)) {
             trimmedName.dropLast(5)
@@ -877,23 +877,23 @@ class SimView(private val context: Context): FrameLayout(context) {
             .lowercase(Locale.ROOT)
     }
 
-    private fun isFactoryCustomSerialScriptName(name: String): Boolean {
-        val normalizedName = normalizeCustomSerialScriptName(name)
-        return normalizedName.isNotEmpty() && customSerialExamples.any { example ->
+    private fun isFactoryScriptName(name: String): Boolean {
+        val normalizedName = normalizeScriptName(name)
+        return normalizedName.isNotEmpty() && scriptExamples.any { example ->
             example.resourceId != null &&
-                normalizeCustomSerialScriptName(example.name) == normalizedName
+                normalizeScriptName(example.name) == normalizedName
         }
     }
 
-    private fun findExistingCustomSerialScript(name: String): File? {
-        val normalizedName = normalizeCustomSerialScriptName(name)
+    private fun findExistingScript(name: String): File? {
+        val normalizedName = normalizeScriptName(name)
         if (normalizedName.isEmpty()) return null
 
         val directory = File(activity.filesDir, "sim/elm327/serialscript")
         return directory.listFiles { file ->
             file.isFile &&
                 file.extension.equals("json", ignoreCase = true) &&
-                normalizeCustomSerialScriptName(file.nameWithoutExtension) == normalizedName
+                normalizeScriptName(file.nameWithoutExtension) == normalizedName
         }?.firstOrNull()
     }
 
@@ -909,7 +909,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
     }
 
-    private fun saveCustomSerialScript(
+    private fun saveScript(
         name: String,
         json: String
     ) {
@@ -922,12 +922,12 @@ class SimView(private val context: Context): FrameLayout(context) {
             return
         }
 
-        if (isFactoryCustomSerialScriptName(name)) {
+        if (isFactoryScriptName(name)) {
             toast(R.string.sim_custom_serial_script_save_factory_name_error)
             return
         }
 
-        val existingScript = findExistingCustomSerialScript(name)
+        val existingScript = findExistingScript(name)
 
         if (!filename.endsWith(".json", ignoreCase = true)) {
             filename += ".json"
@@ -965,13 +965,13 @@ class SimView(private val context: Context): FrameLayout(context) {
             )
 
             val savedExample =
-                CustomSerialExample(
+                ScriptExample(
                     name = file.nameWithoutExtension
                         .replace('_', ' '),
                     file = file
                 )
 
-            refreshCustomSerialScripts(
+            refreshScripts(
                 preferredExample = savedExample
             )
 
@@ -1079,31 +1079,31 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
     }
 
-    public fun setupCustomSerialScripts(keepCurrentScript: Boolean = false) {
-        if (customSerialScriptsSetup) return
-        customSerialScriptsSetup = true
-        initializingCustomSerialScripts = true
+    public fun setupScripts(keepCurrentScript: Boolean = false) {
+        if (scriptsSetup) return
+        scriptsSetup = true
+        initializingScripts = true
 
-        customSerialScriptSpinner =
+        scriptSpinner =
             findViewById(
                 R.id.custom_serial_script_spinner
             )
 
-        customSerialScriptAdapter =
+        scriptAdapter =
             ArrayAdapter(
                 context,
                 R.layout.sim_script_spinner_item,
                 mutableListOf()
             )
 
-        customSerialScriptAdapter.setDropDownViewResource(
+        scriptAdapter.setDropDownViewResource(
             android.R.layout.simple_spinner_dropdown_item
         )
 
-        customSerialScriptSpinner.adapter = customSerialScriptAdapter
-        customSerialScriptSpinner.isFocusable = false
-        customSerialScriptSpinner.setOnTouchListener { _, _ -> true }
-        customSerialScriptSpinner.onItemSelectedListener =
+        scriptSpinner.adapter = scriptAdapter
+        scriptSpinner.isFocusable = false
+        scriptSpinner.setOnTouchListener { _, _ -> true }
+        scriptSpinner.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
 
                 override fun onItemSelected(
@@ -1112,12 +1112,12 @@ class SimView(private val context: Context): FrameLayout(context) {
                     position: Int,
                     id: Long
                 ) {
-                    if (initializingCustomSerialScripts) return
+                    if (initializingScripts) return
                     val example =
-                        customSerialExamples.getOrNull(position)
+                        scriptExamples.getOrNull(position)
                             ?: return
 
-                    loadCustomSerialScript(example)
+                    loadScript(example)
                 }
 
                 override fun onNothingSelected(
@@ -1126,27 +1126,27 @@ class SimView(private val context: Context): FrameLayout(context) {
                 }
             }
 
-        val selected = refreshCustomSerialScripts(
-            preferredExample = getCustomSerialScriptByPathOrName(prefs.getString(SELECTED_SCRIPT_KEY, SELECTED_SCRIPT_NAME) ?: SELECTED_SCRIPT_NAME)
+        val selected = refreshScripts(
+            preferredExample = getScriptByPathOrName(prefs.getString(SELECTED_SCRIPT_KEY, SELECTED_SCRIPT_NAME) ?: SELECTED_SCRIPT_NAME)
         )
-        initializingCustomSerialScripts = false
+        initializingScripts = false
         selected?.let {
             if (keepCurrentScript) {
-                loadedCustomSerialScriptSelector = it.file?.absolutePath ?: it.name
+                loadedScriptSelector = it.file?.absolutePath ?: it.name
             }
-            loadCustomSerialScript(it)
+            loadScript(it)
         }
     }
 
-    private fun loadCustomSerialScript(example: CustomSerialExample) {
+    private fun loadScript(example: ScriptExample) {
         val selector = example.file?.absolutePath ?: example.name
         prefs.edit().putString(SELECTED_SCRIPT_KEY, selector).apply()
-        if (loadedCustomSerialScriptSelector == selector) return
-        loadedCustomSerialScriptSelector = selector
-        loadCustomSerialExample.invoke(example)
+        if (loadedScriptSelector == selector) return
+        loadedScriptSelector = selector
+        loadScriptExample.invoke(example)
     }
 
-    private fun showCustomSerialScriptDeleteError(messageRes: Int) {
+    private fun showScriptDeleteError(messageRes: Int) {
         AlertDialog.Builder(context)
             .setTitle(R.string.sim_custom_serial_script_delete_error_title)
             .setMessage(messageRes)
@@ -1154,13 +1154,13 @@ class SimView(private val context: Context): FrameLayout(context) {
             .show()
     }
 
-    private fun deleteSelectedCustomSerialScript() {
-        val selectedPosition = customSerialScriptSpinner.selectedItemPosition
-        val selectedExample = customSerialExamples.getOrNull(selectedPosition) ?: return
+    private fun deleteSelectedScript() {
+        val selectedPosition = scriptSpinner.selectedItemPosition
+        val selectedExample = scriptExamples.getOrNull(selectedPosition) ?: return
 
         val file = selectedExample.file
         if (selectedExample.resourceId != null || file == null) {
-            showCustomSerialScriptDeleteError(
+            showScriptDeleteError(
                 R.string.sim_custom_serial_script_delete_system_error
             )
             return
@@ -1171,71 +1171,71 @@ class SimView(private val context: Context): FrameLayout(context) {
             .setMessage(R.string.sim_custom_serial_script_delete_confirm_message)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.sim_custom_serial_script_delete) { _, _ ->
-                deleteCustomSerialScript(selectedPosition, file)
+                deleteScript(selectedPosition, file)
             }
             .show()
     }
 
-    private fun deleteCustomSerialScript(selectedPosition: Int, file: File) {
+    private fun deleteScript(selectedPosition: Int, file: File) {
         if (!file.delete()) {
-            showCustomSerialScriptDeleteError(
+            showScriptDeleteError(
                 R.string.sim_custom_serial_script_delete_error
             )
             return
         }
 
-        val nextExample = customSerialExamples.getOrNull(selectedPosition + 1)
-            ?: customSerialExamples.getOrNull(selectedPosition - 1)
-        refreshCustomSerialScripts(nextExample)?.let(::loadCustomSerialScript)
+        val nextExample = scriptExamples.getOrNull(selectedPosition + 1)
+            ?: scriptExamples.getOrNull(selectedPosition - 1)
+        refreshScripts(nextExample)?.let(::loadScript)
     }
 
-    private fun getCustomSerialScriptByPathOrName(selector: String): CustomSerialExample? {
-        val customSerialExamples = getCustomSerialExamples.invoke()
-        var res = customSerialExamples.firstOrNull {
+    private fun getScriptByPathOrName(selector: String): ScriptExample? {
+        val scriptExamples = getScriptExamples.invoke()
+        var res = scriptExamples.firstOrNull {
             it.file?.absolutePath == selector
         }
         if ( res == null ) {
-            res = customSerialExamples.firstOrNull {
+            res = scriptExamples.firstOrNull {
                 it.name == selector
             }
         }
         return res
     }
 
-    private fun refreshCustomSerialScripts(
-        preferredExample: CustomSerialExample?
-    ): CustomSerialExample? {
-        customSerialExamples = getCustomSerialExamples.invoke()
+    private fun refreshScripts(
+        preferredExample: ScriptExample?
+    ): ScriptExample? {
+        scriptExamples = getScriptExamples.invoke()
 
-        customSerialScriptAdapter.clear()
+        scriptAdapter.clear()
 
-        customSerialScriptAdapter.addAll(
-            customSerialExamples.map {
+        scriptAdapter.addAll(
+            scriptExamples.map {
                 it.name
             }
         )
 
-        customSerialScriptAdapter.notifyDataSetChanged()
+        scriptAdapter.notifyDataSetChanged()
 
         val preferredIndex =
             if (preferredExample != null) {
-                customSerialExamples.indexOfFirst {
+                scriptExamples.indexOfFirst {
                     it.resourceId == preferredExample.resourceId &&
                         it.file?.absolutePath ==
                         preferredExample.file?.absolutePath
                 }
             } else -1
         val selectedIndex = preferredIndex.takeIf { it >= 0 }
-            ?: customSerialExamples.indexOfFirst { it.name == SELECTED_SCRIPT_NAME }.takeIf { it >= 0 }
-            ?: if (customSerialExamples.isNotEmpty()) 0 else -1
+            ?: scriptExamples.indexOfFirst { it.name == SELECTED_SCRIPT_NAME }.takeIf { it >= 0 }
+            ?: if (scriptExamples.isNotEmpty()) 0 else -1
 
         if (selectedIndex >= 0) {
-            customSerialScriptSpinner.setSelection(
+            scriptSpinner.setSelection(
                 selectedIndex,
                 false
             )
         }
-        return customSerialExamples.getOrNull(selectedIndex)
+        return scriptExamples.getOrNull(selectedIndex)
     }
 
     fun addEcuRow(ecu: Ecu) {

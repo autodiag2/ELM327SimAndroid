@@ -1,7 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial.block.logic
 
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.GateBlockController
 import org.json.JSONObject

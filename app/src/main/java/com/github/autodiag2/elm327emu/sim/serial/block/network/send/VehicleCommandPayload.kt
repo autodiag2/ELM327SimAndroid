@@ -1,6 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
 
 interface VehicleCommandPayload {
     fun buildResponsePayload(

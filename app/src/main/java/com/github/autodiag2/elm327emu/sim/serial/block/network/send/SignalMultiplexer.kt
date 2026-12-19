@@ -4,15 +4,15 @@ import android.text.InputType
 import android.widget.*
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
-import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.engine.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.block.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.serial.engine.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
-import com.github.autodiag2.elm327emu.sim.serial.configurationInput
-import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
+import com.github.autodiag2.elm327emu.sim.serial.engine.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.engine.setConfigurationExpression
 import org.json.JSONObject
 
 class SignalMultiplexerBlockController(name: String = "Signal multiplexer", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
@@ -94,13 +94,13 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             setTextIsSelectable(true)
         }
         fun refreshPreview() {
-            val stateMachine = controller.stateMachine
+            val scriptEngine = controller.scriptEngine
             val evaluator: SignalValueExpressionEvaluator = { expression, input ->
-                stateMachine.evaluateSignalValueExpression(expression, input)
+                scriptEngine.evaluateSignalValueExpression(expression, input)
             }
             val result = runCatching {
                 val mergeSources = sources.map {
-                    it.toSignalMergeSource(stateMachine::evaluateDisplayExpression, evaluator)
+                    it.toSignalMergeSource(scriptEngine::evaluateDisplayExpression, evaluator)
                 }
                 SignalResponseMerger.merge(
                     mergeSources,

@@ -3,10 +3,10 @@ package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 import android.content.Context
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.libautodiag
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.expressionVariableReferences
-import com.github.autodiag2.elm327emu.sim.serial.invertMonotonicInput
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.engine.ScriptExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.engine.expressionVariableReferences
+import com.github.autodiag2.elm327emu.sim.serial.engine.invertMonotonicInput
 import kotlin.math.roundToLong
 
 data class SignalMergeIssue(
@@ -44,7 +44,7 @@ internal fun evaluateSignalValueExpression(
     evaluator: SignalValueExpressionEvaluator? = null
 ): Double {
     return evaluator?.invoke(expression, input)
-        ?: SerialExpressionEngine(mutableMapOf<String, Any?>("input" to input)) { "" }
+        ?: ScriptExpressionEngine(mutableMapOf<String, Any?>("input" to input)) { "" }
             .evaluateDoubleWithInput(expression, input)
 }
 

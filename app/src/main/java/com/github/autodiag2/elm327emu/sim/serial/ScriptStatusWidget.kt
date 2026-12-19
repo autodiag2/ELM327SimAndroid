@@ -2,6 +2,7 @@ package com.github.autodiag2.elm327emu.sim.serial
 
 import android.app.AlertDialog
 import android.content.Context
+
 import android.graphics.Color
 import android.util.TypedValue
 import android.view.View

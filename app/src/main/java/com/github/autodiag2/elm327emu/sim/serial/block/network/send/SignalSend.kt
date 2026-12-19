@@ -10,16 +10,16 @@ import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.SimSignal
 import com.github.autodiag2.elm327emu.libautodiag
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
-import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
-import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.engine.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.engine.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.engine.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
-import com.github.autodiag2.elm327emu.sim.serial.configurationInput
-import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
-import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
-import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
+import com.github.autodiag2.elm327emu.sim.serial.engine.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.engine.hasConfigurationVariableReference
+import com.github.autodiag2.elm327emu.sim.serial.engine.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.engine.setConfigurationExpression
 import org.json.JSONObject
 
 class SignalSendBlockController(name: String = "Send signal", view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalPath: String = "", signalValue: Double = 0.0, signalMinOverride: Double? = null, signalMaxOverride: Double? = null) :

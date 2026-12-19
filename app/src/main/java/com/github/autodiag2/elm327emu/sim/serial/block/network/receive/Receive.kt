@@ -3,17 +3,17 @@ package com.github.autodiag2.elm327emu.sim.serial.block.network.receive
 import android.text.InputType
 import android.widget.*
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
-import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
-import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.engine.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.block.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.serial.engine.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.engine.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
-import com.github.autodiag2.elm327emu.sim.serial.configurationInput
-import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
-import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
+import com.github.autodiag2.elm327emu.sim.serial.engine.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.engine.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.engine.setConfigurationExpression
 import com.github.autodiag2.elm327emu.ui.CodeTypeface
 import org.json.JSONObject
 

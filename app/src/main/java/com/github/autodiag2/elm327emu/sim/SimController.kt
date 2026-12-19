@@ -35,8 +35,8 @@ import java.io.File
 import com.github.autodiag2.elm327emu.IgnitionState
 import android.content.Context
 
-import com.github.autodiag2.elm327emu.sim.serial.CustomController
-import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
+import com.github.autodiag2.elm327emu.sim.serial.ScriptController
+import com.github.autodiag2.elm327emu.sim.serial.ScriptViewContainer
 import android.widget.AdapterView
 import android.view.View
 import android.util.Log
@@ -70,10 +70,10 @@ import com.github.autodiag2.elm327emu.EmulatorForegroundService
 
 class Sim(
     private val service: EmulatorForegroundService
-) : JsonConfigurable, CustomController.Listener {
+) : JsonConfigurable, ScriptController.Listener {
 
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    public val customSerialScreen: CustomController
+    public val scriptController: ScriptController
     val ecus = mutableListOf<Ecu>()
     @Volatile private var running: Boolean = false
     @Volatile public var view: SimView? = null
@@ -83,16 +83,16 @@ class Sim(
         const val SCHEMA_VERSION: Double = 1.0
     }
 
-    public data class CustomSerialExample(
+    public data class ScriptExample(
         val name: String,
         val resourceId: Int? = null,
         val file: File? = null
     )
 
     init {
-        customSerialScreen = CustomController(service, listener = this)
+        scriptController = ScriptController(service, listener = this)
         buildAddECU(Ecu.DEFAULT_ADDRESS, getString(EcuType.gui.label_id), EcuType.gui)
-        customSerialScreen.setReplayEntriesProvider {
+        scriptController.setReplayEntriesProvider {
             service.log.model.replayEntries()
         }
     }
@@ -102,7 +102,7 @@ class Sim(
         for(ecu in ecus) {
             ecu.detachView()
         }
-        customSerialScreen.detachView()
+        scriptController.detachView()
     }
 
     fun attachView(view: SimView?) {
@@ -114,25 +114,25 @@ class Sim(
             view.isRunning = ::isRunning
             // The view may be detached from the window when the service reconnects.
             view.refreshRunState()
-            view.loadCustomSerialExample = ::loadCustomSerialExample
+            view.loadScriptExample = ::loadScriptExample
             view.onAddEcu = ::buildAddECU
-            view.getCustomSerialExamples = ::getCustomSerialExamples
+            view.getScriptExamples = ::getScriptExamples
             view.onEcuRemoveByAddress = ::ecuRemoveByAddress
             view.onShowConnectedClients = ::onShowConnectedClients
             view.onScriptOpen = ::onScriptOpen
             view.onControlValueChanged = { block, value, committed ->
                 block.updateSignalValue(value)
                 if (block is VariableControllerBlockController) {
-                    customSerialScreen.updateVariableControllerValue(block)
+                    scriptController.updateVariableControllerValue(block)
                 }
-                if (committed) customSerialScreen.onDataChanged()
+                if (committed) scriptController.onDataChanged()
             }
             view.onPathRouterTargetToggle = { router, targetId ->
-                customSerialScreen.togglePathRouterPath(router, targetId)
+                scriptController.togglePathRouterPath(router, targetId)
             }
-            view.isScriptBlockInactive = customSerialScreen::isBlockInactive
+            view.isScriptBlockInactive = scriptController::isBlockInactive
             view.getJson = {
-                customSerialScreen
+                scriptController
                     .toJson()
                     .toString(2)
             }
@@ -142,12 +142,12 @@ class Sim(
                     createAttachEcuView(ecu, view.context)
                 }
                 view.setManagedResponseEcus(ecus)
-                view.refreshScriptControls(customSerialScreen.blocks)
-                view.setupCustomSerialScripts(keepCurrentScript = customSerialScreen.hasInitializedScript)
+                view.refreshScriptControls(scriptController.blocks)
+                view.setupScripts(keepCurrentScript = scriptController.hasInitializedScript)
             }
-            view.customViewContainer.customView.model = customSerialScreen
-            customSerialScreen.attachView(view.customViewContainer.customView)
-            customSerialOnRunStateChange(customSerialScreen.isRunning())
+            view.scriptViewContainer.scriptView.model = scriptController
+            scriptController.attachView(view.scriptViewContainer.scriptView)
+            onScriptRunStateChange(scriptController.isRunning())
         }
     }
 
@@ -214,12 +214,12 @@ class Sim(
     fun onScriptOpen() {
         val view = this.view
         if ( view != null ) {
-            view.doOnScriptOpen(customSerialScreen.view!!.parentView)
+            view.doOnScriptOpen(scriptController.view!!.parentView)
         }
     }
 
     fun onToggleStart() {
-        customSerialScreen.toggleStart()
+        scriptController.toggleStart()
     }
 
     fun onStart() {
@@ -241,8 +241,8 @@ class Sim(
         }
     }
 
-    private fun getCustomSerialExamples(): List<CustomSerialExample> {
-        val examples = mutableListOf<CustomSerialExample>()
+    private fun getScriptExamples(): List<ScriptExample> {
+        val examples = mutableListOf<ScriptExample>()
 
         val fields = R.raw::class.java.fields
 
@@ -253,7 +253,7 @@ class Sim(
             .forEach { field ->
                 try {
                     examples.add(
-                        CustomSerialExample(
+                        ScriptExample(
                             name = field.name
                                 .removePrefix("customserial_")
                                 .removeSuffix("_json")
@@ -282,7 +282,7 @@ class Sim(
                 }
                 ?.forEach { file ->
                     examples.add(
-                        CustomSerialExample(
+                        ScriptExample(
                             name = file.nameWithoutExtension
                                 .replace('_', ' '),
                             file = file
@@ -296,8 +296,8 @@ class Sim(
         }
     }
 
-    private fun loadCustomSerialExample(
-        example: CustomSerialExample
+    private fun loadScriptExample(
+        example: ScriptExample
     ) {
         try {
             val text =
@@ -315,7 +315,7 @@ class Sim(
             val json =
                 JSONObject(text)
 
-            customSerialScreen.loadScript(json) { error ->
+            scriptController.loadScript(json) { error ->
                 appendLog(
                     getString(R.string.log_sim_custom_serial_script_error, error),
                     LogLevel.ERROR
@@ -456,16 +456,16 @@ class Sim(
             view?.post { view?.setManagedResponseEcus(ecus) }
         }
     }
-    override fun customSerialOnRunStateChange(newState: Boolean) {
+    override fun onScriptRunStateChange(newState: Boolean) {
         val view = this.view
         if ( view != null ) {
             view.onRunStateChanged(newState)
         }
     }
 
-    override fun customSerialOnScriptChanged() {
+    override fun onScriptChanged() {
         view?.post {
-            view?.refreshScriptControls(customSerialScreen.blocks)
+            view?.refreshScriptControls(scriptController.blocks)
         }
     }
 }

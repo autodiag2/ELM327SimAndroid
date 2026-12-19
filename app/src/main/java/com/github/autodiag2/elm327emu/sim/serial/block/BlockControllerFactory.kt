@@ -24,8 +24,6 @@ import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBl
 import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandSendBlockController
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockBehavior
@@ -195,12 +193,12 @@ internal object BlockControllerFactory {
                 val value = expressions.optJSONObject(key) ?: continue
                 val expression = value.optString("expression", "")
                 val expressionType = runCatching {
-                    com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType.valueOf(
+                    com.github.autodiag2.elm327emu.sim.serial.engine.ConfigurationExpressionType.valueOf(
                         value.optString("type", "")
                     )
                 }.getOrNull() ?: continue
                 block.configurationExpressions[key] =
-                    com.github.autodiag2.elm327emu.sim.serial.BlockConfigurationExpression(
+                    com.github.autodiag2.elm327emu.sim.serial.engine.BlockConfigurationExpression(
                         expression = expression,
                         type = expressionType,
                         fallback = value.optString("fallback", "")

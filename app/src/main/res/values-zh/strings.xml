@@ -76,7 +76,7 @@
     <string name="sim_managed_responses_edit_mode">编辑受管理的响应</string>
     <string name="sim_managed_responses_finish_editing">结束编辑受管理的响应</string>
     <string name="sim_overview_title">仿真概览</string>
-    <string name="sim_overview_subtitle">配置 ECU 和自定义串行脚本</string>
+    <string name="sim_overview_subtitle">配置 ECU 和脚本</string>
     <string name="custom_serial_toolbar_title">重放日志</string>
     <string name="custom_serial_toolbar_arrow_down">▼</string>
     <string name="custom_serial_toolbar_arrow_up">▲</string>
@@ -85,7 +85,7 @@
     <string name="custom_serial_replay_pause">暂停重放</string>
     <string name="custom_serial_replay_resume">继续重放</string>
     <string name="custom_serial_replay_stop">停止重放</string>
-    <string name="custom_serial_replay_script_not_running">请先启动自定义串行脚本</string>
+    <string name="custom_serial_replay_script_not_running">请先启动脚本</string>
     <string name="custom_serial_replay_no_log">没有可重放的日志条目</string>
     <string name="custom_serial_replay_error">重放错误：%1$s</string>
     <string name="sim_custom_serial_script_import_clipboard_empty">剪贴板为空</string>
@@ -143,11 +143,11 @@
     <string name="sim_custom_serial_script_dup">克隆</string>
     <string name="sim_custom_serial_script_start">开始</string>
     <string name="sim_custom_serial_script_stop">停止</string>
-    <string name="sim_custom_serial_script_play">播放自定义串行脚本</string>
-    <string name="sim_custom_serial_script_pause">暂停自定义串行脚本</string>
-    <string name="sim_custom_serial_script">自定义串行脚本</string>
-    <string name="sim_custom_serial_script_edit_mode">编辑自定义串行脚本</string>
-    <string name="sim_custom_serial_script_finish_editing">结束编辑自定义串行脚本</string>
+    <string name="sim_custom_serial_script_play">播放脚本</string>
+    <string name="sim_custom_serial_script_pause">暂停脚本</string>
+    <string name="sim_custom_serial_script">脚本</string>
+    <string name="sim_custom_serial_script_edit_mode">编辑脚本</string>
+    <string name="sim_custom_serial_script_finish_editing">结束编辑脚本</string>
     <string name="sim_custom_serial_script_select">选择脚本</string>
     <string name="sim_custom_serial_script_open">打开</string>
     <string name="sim_edit_ecu_type">编辑 ECU 类型</string>
@@ -441,7 +441,7 @@
     <string name="settings_wifi_hotspot_gatewayIp_error_no_root">未安装 root</string>
     <string name="settings_wifi_hotspot_gatewayIp_error_root_denied">root 权限被拒绝</string>
     <string name="settings_bluetooth_le_name_too_large_warning">蓝牙名称对于 BLE 扫描响应而言过长（最多 %1$d 个 UTF-8 字节）</string>
-    <string name="settings_elm_custom_serial_overlay">将自定义串口脚本作为覆盖层</string>
+    <string name="settings_elm_custom_serial_overlay">将脚本作为覆盖层</string>
     <string name="settings_elm_custom_serial_overlay_summary">匹配的请求使用脚本；未匹配的请求仍使用托管响应。</string>
     <string name="settings_bt_factory_reset">恢复蓝牙设备出厂名称</string>
     <string name="settings_bt_factory_reset_failed">无法重置蓝牙设备名称</string>
@@ -487,8 +487,8 @@
     <string name="sim_custom_serial_script_add_client_disconnected">已断开</string>
     <string name="sim_menu_export_clipboard_content_title">ECU 配置</string>
     <string name="sim_list_share_config">分享配置</string>
-    <string name="log_sim_custom_serial_script_error">自定义串口脚本：%1$s</string>
-    <string name="log_sim_custom_serial_script_load_failed">无法加载自定义串口脚本：%1$s</string>
+    <string name="log_sim_custom_serial_script_error">脚本：%1$s</string>
+    <string name="log_sim_custom_serial_script_load_failed">无法加载脚本：%1$s</string>
     <string name="log_sim_custom_serial_script_input_reader_error">输入读取器错误：%1$s</string>
     <string name="log_sim_custom_serial_script_timeout">块 %2$d 的 %1$s 超时</string>
     <string name="log_ble_tpms_unsupported_protocol">%1$s 使用了不支持的 TPMS 协议：%2$s</string>
@@ -651,7 +651,7 @@
     <string name="sim_ecu_gui_remove_dtc_action">删除 DTC %1$s</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">请输入 DTC，例如 P0133。</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">SAE J1979 格式：P、C、B 或 U；0–3；后接三位十六进制数字。</string>
-    <string name="sim_custom_serial_script_toggle_hint">点按以启动或停止串行脚本。</string>
+    <string name="sim_custom_serial_script_toggle_hint">点按以启动或停止脚本。</string>
     <string name="sim_custom_serial_overlay_toggle_hint">启用后，匹配的请求由此脚本处理，其余请求使用托管响应。</string>
     <string name="emulator_status_failed">%1$s 不可用</string>
     <string name="emulator_status_partial_failure">%1$s，部分传输方式不可用</string>

@@ -1,6 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial.block.logic
 
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandReceiveTrigger
 import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandsReceiveBlockController

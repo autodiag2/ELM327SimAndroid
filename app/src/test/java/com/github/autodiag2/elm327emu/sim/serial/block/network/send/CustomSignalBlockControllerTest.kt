@@ -1,7 +1,7 @@
 package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

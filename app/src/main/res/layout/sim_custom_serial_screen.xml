@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.github.autodiag2.elm327emu.sim.serial.CustomView
+    <com.github.autodiag2.elm327emu.sim.serial.ScriptView
         android:id="@+id/custom_serial_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
@@ -105,7 +105,7 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp">
 
-                <com.github.autodiag2.elm327emu.sim.serial.ReplayTimelineView
+                <com.github.autodiag2.elm327emu.sim.serial.replay.ReplayTimelineView
                     android:id="@+id/custom_serial_replay_timeline"
                     android:layout_width="match_parent"
                     android:layout_height="70dp" />

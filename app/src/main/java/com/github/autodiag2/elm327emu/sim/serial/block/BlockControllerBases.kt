@@ -2,9 +2,6 @@ package com.github.autodiag2.elm327emu.sim.serial.block
 
 import android.content.Context
 import com.github.autodiag2.elm327emu.SimSignal
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
 
 abstract class TimedBlockController(
     name: String = "",

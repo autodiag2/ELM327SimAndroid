@@ -88,7 +88,7 @@
     <string name="sim_managed_responses_edit_mode">Modifier les réponses gérées</string>
     <string name="sim_managed_responses_finish_editing">Terminer la modification des réponses gérées</string>
     <string name="sim_overview_title">Vue d’ensemble de la simulation</string>
-    <string name="sim_overview_subtitle">Configurez les calculateurs et les scripts série personnalisés</string>
+    <string name="sim_overview_subtitle">Configurez les calculateurs et les scripts</string>
     <string name="custom_serial_toolbar_title">Relecture du journal</string>
     <string name="custom_serial_toolbar_arrow_down">▼</string>
     <string name="custom_serial_toolbar_arrow_up">▲</string>
@@ -98,7 +98,7 @@
     <string name="custom_serial_replay_pause">Mettre la relecture en pause</string>
     <string name="custom_serial_replay_resume">Reprendre la relecture</string>
     <string name="custom_serial_replay_stop">Arrêter la relecture</string>
-    <string name="custom_serial_replay_script_not_running">Démarrez d’abord le script série personnalisé</string>
+    <string name="custom_serial_replay_script_not_running">Démarrez d’abord le script</string>
     <string name="custom_serial_replay_no_log">Aucune entrée de journal à relire</string>
     <string name="custom_serial_replay_error">Erreur de relecture : %1$s</string>
     <string name="sim_custom_serial_script_import_clipboard_empty">Le presse-papiers est vide</string>
@@ -162,11 +162,11 @@
     <string name="sim_custom_serial_script_dup">Cloner</string>
     <string name="sim_custom_serial_script_start">Démarrer</string>
     <string name="sim_custom_serial_script_stop">Arrêter</string>
-    <string name="sim_custom_serial_script_play">Lire le script série personnalisé</string>
-    <string name="sim_custom_serial_script_pause">Mettre en pause le script série personnalisé</string>
-    <string name="sim_custom_serial_script">Script série personnalisé</string>
-    <string name="sim_custom_serial_script_edit_mode">Modifier le script série personnalisé</string>
-    <string name="sim_custom_serial_script_finish_editing">Terminer la modification du script série personnalisé</string>
+    <string name="sim_custom_serial_script_play">Lire le script</string>
+    <string name="sim_custom_serial_script_pause">Mettre en pause le script</string>
+    <string name="sim_custom_serial_script">Script</string>
+    <string name="sim_custom_serial_script_edit_mode">Modifier le script</string>
+    <string name="sim_custom_serial_script_finish_editing">Terminer la modification du script</string>
     <string name="sim_custom_serial_script_select">Sélectionner un script</string>
     <string name="sim_custom_serial_script_open">Ouvrir</string>
     <string name="sim_edit_ecu_type">Modifier le type de calculateur</string>
@@ -493,7 +493,7 @@
     <string name="settings_wifi_hotspot_gatewayIp_error_no_root">Aucun accès root installé</string>
     <string name="settings_wifi_hotspot_gatewayIp_error_root_denied">Permission root refusée</string>
     <string name="settings_bluetooth_le_name_too_large_warning">Le nom Bluetooth est trop long pour la réponse de scan BLE (maximum %1$d octets UTF-8)</string>
-    <string name="settings_elm_custom_serial_overlay">Superposition du script série personnalisé</string>
+    <string name="settings_elm_custom_serial_overlay">Superposition du script</string>
     <string name="settings_elm_custom_serial_overlay_summary">Les requêtes correspondantes utilisent le script ; les autres restent traitées par les réponses gérées.</string>
     <string name="settings_bt_factory_reset">Rétablir le nom Bluetooth d’usine</string>
     <string name="settings_bt_factory_reset_failed">Impossible de rétablir le nom Bluetooth</string>
@@ -533,8 +533,8 @@
     <string name="sim_custom_serial_script_add_client_disconnected">Déconnecté</string>
     <string name="sim_menu_export_clipboard_content_title">Configuration ECU</string>
     <string name="sim_list_share_config">Partager la configuration</string>
-    <string name="log_sim_custom_serial_script_error">Script série personnalisé : %1$s</string>
-    <string name="log_sim_custom_serial_script_load_failed">Impossible de charger le script série personnalisé : %1$s</string>
+    <string name="log_sim_custom_serial_script_error">Script : %1$s</string>
+    <string name="log_sim_custom_serial_script_load_failed">Impossible de charger le script : %1$s</string>
     <string name="log_sim_custom_serial_script_input_reader_error">Erreur du lecteur d’entrée : %1$s</string>
     <string name="log_sim_custom_serial_script_timeout">Délai d’attente dépassé pour %1$s au bloc %2$d</string>
     <string name="log_ble_tpms_unsupported_protocol">Protocole TPMS non pris en charge pour %1$s : %2$s</string>
@@ -742,7 +742,7 @@
     <string name="sim_ecu_gui_remove_dtc_action">Supprimer le DTC %1$s</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">Saisissez un DTC, par exemple P0133.</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">Format SAE J1979 attendu : P, C, B ou U ; 0–3 ; puis trois chiffres hexadécimaux.</string>
-    <string name="sim_custom_serial_script_toggle_hint">Touchez pour démarrer ou arrêter le script série.</string>
+    <string name="sim_custom_serial_script_toggle_hint">Touchez pour démarrer ou arrêter le script.</string>
     <string name="sim_custom_serial_overlay_toggle_hint">Activé, le script traite les requêtes correspondantes et les réponses gérées traitent les autres.</string>
     <string name="sim_ecu_gui_signals">Signaux</string>
     <string name="sim_ecu_gui_expand_signals">Développer les signaux</string>

@@ -76,7 +76,7 @@
     <string name="sim_managed_responses_edit_mode">Verwaltete Antworten bearbeiten</string>
     <string name="sim_managed_responses_finish_editing">Bearbeitung der verwalteten Antworten beenden</string>
     <string name="sim_overview_title">Simulationsübersicht</string>
-    <string name="sim_overview_subtitle">ECUs und benutzerdefinierte serielle Skripte konfigurieren</string>
+    <string name="sim_overview_subtitle">ECUs und Skripte konfigurieren</string>
     <string name="custom_serial_toolbar_title">Protokoll wiedergeben</string>
     <string name="custom_serial_toolbar_arrow_down">▼</string>
     <string name="custom_serial_toolbar_arrow_up">▲</string>
@@ -85,7 +85,7 @@
     <string name="custom_serial_replay_pause">Wiedergabe pausieren</string>
     <string name="custom_serial_replay_resume">Wiedergabe fortsetzen</string>
     <string name="custom_serial_replay_stop">Wiedergabe stoppen</string>
-    <string name="custom_serial_replay_script_not_running">Starten Sie zuerst das benutzerdefinierte serielle Skript</string>
+    <string name="custom_serial_replay_script_not_running">Starten Sie zuerst das Skript</string>
     <string name="custom_serial_replay_no_log">Keine Protokolleinträge zur Wiedergabe vorhanden</string>
     <string name="custom_serial_replay_error">Fehler bei der Wiedergabe: %1$s</string>
     <string name="sim_custom_serial_script_import_clipboard_empty">Zwischenablage ist leer</string>
@@ -121,7 +121,7 @@
     <string name="sim_customserial_edit_recv_match_regex">Regulärer Ausdruck</string>
     <string name="sim_custom_serial_script_share_script_title">Skript teilen</string>
     <string name="sim_custom_serial_script_export_share">Teilen</string>
-    <string name="sim_custom_serial_script_clear_emu_running">Serielles Skript wird ausgeführt. Bitte zuerst stoppen.</string>
+    <string name="sim_custom_serial_script_clear_emu_running">Das Skript wird ausgeführt. Bitte zuerst stoppen.</string>
     <string name="sim_custom_serial_script_no_entry_title">Kein Einstiegspunkt im Skript</string>
     <string name="sim_custom_serial_script_no_entry_message">Dieses Skript hat keinen Einstiegspunkt. Fügen Sie einen Start-Block hinzu und verbinden Sie ihn mit der Schleife, oder lassen Sie mindestens einen Block ohne eingehenden Link.</string>
     <string name="sim_custom_serial_script_clear_confirm">Ihr Skript wird vollständig gelöscht. Sind Sie sicher?</string>
@@ -143,11 +143,11 @@
     <string name="sim_custom_serial_script_dup">Klonen</string>
     <string name="sim_custom_serial_script_start">Start</string>
     <string name="sim_custom_serial_script_stop">Stopp</string>
-    <string name="sim_custom_serial_script_play">Benutzerdefiniertes serielles Skript abspielen</string>
-    <string name="sim_custom_serial_script_pause">Benutzerdefiniertes serielles Skript pausieren</string>
-    <string name="sim_custom_serial_script">Benutzerdefiniertes serielles Skript</string>
-    <string name="sim_custom_serial_script_edit_mode">Benutzerdefiniertes serielles Skript bearbeiten</string>
-    <string name="sim_custom_serial_script_finish_editing">Bearbeitung des benutzerdefinierten seriellen Skripts beenden</string>
+    <string name="sim_custom_serial_script_play">Skript abspielen</string>
+    <string name="sim_custom_serial_script_pause">Skript pausieren</string>
+    <string name="sim_custom_serial_script">Skript</string>
+    <string name="sim_custom_serial_script_edit_mode">Skript bearbeiten</string>
+    <string name="sim_custom_serial_script_finish_editing">Bearbeitung des Skripts beenden</string>
     <string name="sim_custom_serial_script_select">Skript auswählen</string>
     <string name="sim_custom_serial_script_open">Öffnen</string>
     <string name="sim_edit_ecu_type">ECU-Typ bearbeiten</string>
@@ -441,7 +441,7 @@
     <string name="settings_wifi_hotspot_gatewayIp_error_no_root">Kein Root installiert</string>
     <string name="settings_wifi_hotspot_gatewayIp_error_root_denied">Root-Berechtigung verweigert</string>
     <string name="settings_bluetooth_le_name_too_large_warning">Bluetooth-Name ist zu lang für die BLE-Scan-Antwort (maximal %1$d UTF-8-Bytes)</string>
-    <string name="settings_elm_custom_serial_overlay">Benutzerdefiniertes serielles Skript als Overlay</string>
+    <string name="settings_elm_custom_serial_overlay">Skript als Overlay</string>
     <string name="settings_elm_custom_serial_overlay_summary">Passende Anfragen verwenden das Skript; alle anderen verwenden weiterhin die verwalteten Antworten.</string>
     <string name="settings_bt_factory_reset">Bluetooth-Gerätenamen auf Werkseinstellung zurücksetzen</string>
     <string name="settings_bt_factory_reset_failed">Bluetooth-Gerätename konnte nicht zurückgesetzt werden</string>
@@ -487,8 +487,8 @@
     <string name="sim_custom_serial_script_add_client_disconnected">Getrennt</string>
     <string name="sim_menu_export_clipboard_content_title">ECU-Konfiguration</string>
     <string name="sim_list_share_config">Konfiguration teilen</string>
-    <string name="log_sim_custom_serial_script_error">Benutzerdefiniertes serielles Skript: %1$s</string>
-    <string name="log_sim_custom_serial_script_load_failed">Benutzerdefiniertes serielles Skript kann nicht geladen werden: %1$s</string>
+    <string name="log_sim_custom_serial_script_error">Skript: %1$s</string>
+    <string name="log_sim_custom_serial_script_load_failed">Das Skript kann nicht geladen werden: %1$s</string>
     <string name="log_sim_custom_serial_script_input_reader_error">Fehler beim Einlesen der Eingabe: %1$s</string>
     <string name="log_sim_custom_serial_script_timeout">Zeitüberschreitung bei %1$s für Block %2$d</string>
     <string name="log_ble_tpms_unsupported_protocol">Nicht unterstütztes TPMS-Protokoll für %1$s: %2$s</string>
@@ -651,7 +651,7 @@
     <string name="sim_ecu_gui_remove_dtc_action">DTC %1$s entfernen</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">Geben Sie einen DTC ein, z. B. P0133.</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">SAE-J1979-Format: P, C, B oder U; 0–3; danach drei Hexadezimalziffern.</string>
-    <string name="sim_custom_serial_script_toggle_hint">Tippen, um das serielle Skript zu starten oder anzuhalten.</string>
+    <string name="sim_custom_serial_script_toggle_hint">Tippen, um das Skript zu starten oder anzuhalten.</string>
     <string name="sim_custom_serial_overlay_toggle_hint">Aktiviert verwendet das Skript passende Anfragen und verwaltete Antworten die übrigen.</string>
     <string name="emulator_status_failed">%1$s nicht verfügbar</string>
     <string name="emulator_status_partial_failure">%1$s, einige Übertragungswege nicht verfügbar</string>

@@ -135,7 +135,7 @@ class EmulatorForegroundService : Service(),
                     it.clientIdentifier == client.clientIdentifier
                 }
             ) {
-                sim.customSerialScreen.onClientConnected(
+                sim.scriptController.onClientConnected(
                     client.clientIdentifier
                 )
             }
@@ -147,7 +147,7 @@ class EmulatorForegroundService : Service(),
                     it.clientIdentifier == client.clientIdentifier
                 }
             ) {
-                sim.customSerialScreen.onClientDisconnected(
+                sim.scriptController.onClientDisconnected(
                     client.clientIdentifier
                 )
             }

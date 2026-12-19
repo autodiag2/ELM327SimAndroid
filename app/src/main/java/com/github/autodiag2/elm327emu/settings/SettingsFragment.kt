@@ -63,7 +63,7 @@ import androidx.core.app.ActivityCompat
 import android.os.Handler
 import android.os.Looper
 import com.github.autodiag2.elm327emu.com.tpms.TeslaTpmsEncoder
-import com.github.autodiag2.elm327emu.sim.serial.PREF_CUSTOM_SERIAL_OVERLAY
+import com.github.autodiag2.elm327emu.sim.serial.PREF_SCRIPT_OVERLAY
 
 private const val PREFS = "app_prefs"
 
@@ -145,14 +145,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private lateinit var activityMain: MainActivity
     private lateinit var prefs: android.content.SharedPreferences
-    private val customSerialOverlayPreferenceListener =
+    private val scriptOverlayPreferenceListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
-            if (key == PREF_CUSTOM_SERIAL_OVERLAY) {
+            if (key == PREF_SCRIPT_OVERLAY) {
                 val value = preferences.getBoolean(
-                    PREF_CUSTOM_SERIAL_OVERLAY,
+                    PREF_SCRIPT_OVERLAY,
                     requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
                 )
-                findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)?.let { preference ->
+                findPreference<SwitchPreferenceCompat>(PREF_SCRIPT_OVERLAY)?.let { preference ->
                     if (preference.isChecked != value) preference.isChecked = value
                 }
             }
@@ -187,9 +187,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
 
-        findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)?.isChecked =
+        findPreference<SwitchPreferenceCompat>(PREF_SCRIPT_OVERLAY)?.isChecked =
             prefs.getBoolean(
-                PREF_CUSTOM_SERIAL_OVERLAY,
+                PREF_SCRIPT_OVERLAY,
                 requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
             )
 
@@ -198,11 +198,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onStart() {
         super.onStart()
-        prefs.registerOnSharedPreferenceChangeListener(customSerialOverlayPreferenceListener)
+        prefs.registerOnSharedPreferenceChangeListener(scriptOverlayPreferenceListener)
     }
 
     override fun onStop() {
-        prefs.unregisterOnSharedPreferenceChangeListener(customSerialOverlayPreferenceListener)
+        prefs.unregisterOnSharedPreferenceChangeListener(scriptOverlayPreferenceListener)
         super.onStop()
     }
 
@@ -809,20 +809,20 @@ class SettingsFragment : PreferenceFragmentCompat() {
             true
         }
 
-        val customSerialOverlay =
-            findPreference<SwitchPreferenceCompat>(PREF_CUSTOM_SERIAL_OVERLAY)!!
-        customSerialOverlay.isPersistent = false
-        customSerialOverlay.isChecked =
+        val scriptOverlay =
+            findPreference<SwitchPreferenceCompat>(PREF_SCRIPT_OVERLAY)!!
+        scriptOverlay.isPersistent = false
+        scriptOverlay.isChecked =
             prefs.getBoolean(
-                PREF_CUSTOM_SERIAL_OVERLAY,
+                PREF_SCRIPT_OVERLAY,
                 requireContext().resources.getBoolean(R.bool.elm_custom_serial_overlay_default)
             )
-        customSerialOverlay.setOnPreferenceChangeListener { _, newValue ->
+        scriptOverlay.setOnPreferenceChangeListener { _, newValue ->
             if (newValue is Boolean) {
                 prefs.edit()
-                    .putBoolean(PREF_CUSTOM_SERIAL_OVERLAY, newValue)
+                    .putBoolean(PREF_SCRIPT_OVERLAY, newValue)
                     .apply()
-                activityMain.service?.sim?.customSerialScreen?.updateEmuMode()
+                activityMain.service?.sim?.scriptController?.updateEmuMode()
             }
             true
         }

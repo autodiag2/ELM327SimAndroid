@@ -26,18 +26,18 @@ import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
-import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
-import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.engine.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.engine.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.engine.ScriptExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.engine.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
-import com.github.autodiag2.elm327emu.sim.serial.configurationInput
-import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
-import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
-import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
+import com.github.autodiag2.elm327emu.sim.serial.engine.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.engine.hasConfigurationVariableReference
+import com.github.autodiag2.elm327emu.sim.serial.engine.saveNameConfiguration
+import com.github.autodiag2.elm327emu.sim.serial.engine.setConfigurationExpression
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DecimalFormat
@@ -60,7 +60,7 @@ internal fun evaluateVariableDrivePreviews(
     initialVariables: Map<String, Any?>,
     eolProvider: () -> String
 ): Map<String, VariableDrivePreview> {
-    val engine = SerialExpressionEngine(initialVariables.toMutableMap(), eolProvider)
+    val engine = ScriptExpressionEngine(initialVariables.toMutableMap(), eolProvider)
     engine.setVariable("input", input)
     val previews = linkedMapOf<String, VariableDrivePreview>()
 
@@ -70,7 +70,7 @@ internal fun evaluateVariableDrivePreviews(
         }
         val value = result.getOrNull()
         if (result.isSuccess &&
-            !SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
+            !ScriptExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
         ) {
             engine.setVariable(drive.targetVariable, value)
         }
@@ -101,7 +101,7 @@ internal fun evaluateVariableDrivePreviews(
 
 private fun evaluatePreviewDisplayExpression(
     expression: String,
-    engine: SerialExpressionEngine
+    engine: ScriptExpressionEngine
 ): String? {
     if (expression.isBlank()) return null
     val evaluated = runCatching {
@@ -114,14 +114,14 @@ private fun evaluatePreviewDisplayExpression(
 
 sealed class VariableDrive(open var targetVariable: String) {
     abstract val type: VariableDriveType
-    internal abstract fun evaluate(input: Double, engine: SerialExpressionEngine): Any?
+    internal abstract fun evaluate(input: Double, engine: ScriptExpressionEngine): Any?
     abstract fun copyDrive(): VariableDrive
     abstract fun toJson(): JSONObject
 
     companion object {
         fun fromJson(json: JSONObject): VariableDrive? {
             val target = json.optString("target", "")
-            if (!target.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || SerialExpressionEngine.isManagedSpecialVariable(target)) return null
+            if (!target.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || ScriptExpressionEngine.isManagedSpecialVariable(target)) return null
             return when (runCatching { VariableDriveType.valueOf(json.optString("type")) }.getOrNull()) {
                 VariableDriveType.CURVE -> {
                     val points = mutableListOf<VariableCurvePoint>()
@@ -222,7 +222,7 @@ class CurveVariableDrive(
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.CURVE
 
-    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
+    internal override fun evaluate(input: Double, engine: ScriptExpressionEngine): Any? {
         val sorted = points.sortedBy { it.x }
         if (sorted.isEmpty()) return 0.0
         val relativeValue = if (input <= sorted.first().x) {
@@ -290,7 +290,7 @@ internal fun filterCurvePointsToRange(
 private fun evaluateDriveRangeValue(
     expression: String?,
     fallback: Double,
-    engine: SerialExpressionEngine
+    engine: ScriptExpressionEngine
 ): Double {
     if (expression.isNullOrBlank()) return fallback
     val value = runCatching { engine.evaluate(expression) }.getOrNull()
@@ -316,7 +316,7 @@ class RandomVariableDrive(
         }
     private var random = Random(seed)
 
-    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? =
+    internal override fun evaluate(input: Double, engine: ScriptExpressionEngine): Any? =
         minimum + random.nextDouble() * (maximum - minimum)
 
     override fun copyDrive() = RandomVariableDrive(targetVariable, minimum, maximum, seed)
@@ -346,7 +346,7 @@ class CyclicVariableDrive(
     constructor(targetVariable: String, values: MutableList<String>, index: Int = 0) :
         this(targetVariable, index = index, legacyValues = values)
 
-    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
+    internal override fun evaluate(input: Double, engine: ScriptExpressionEngine): Any? {
         val oldValues = legacyValues
         if (!oldValues.isNullOrEmpty()) {
             val count = oldValues.size
@@ -403,7 +403,7 @@ class ExpressionVariableDrive(
 ) : VariableDrive(targetVariable) {
     override val type = VariableDriveType.EXPRESSION
 
-    internal override fun evaluate(input: Double, engine: SerialExpressionEngine): Any? {
+    internal override fun evaluate(input: Double, engine: ScriptExpressionEngine): Any? {
         val assignment = Regex("^\\s*\\$" + Regex.escape(targetVariable) + "\\s*=\\s*")
         return engine.evaluate(assignment.replaceFirst(expression.trim(), ""))
     }
@@ -447,7 +447,7 @@ class VariableControllerBlockController(
     }
 
     internal fun evaluateDrives(
-        engine: SerialExpressionEngine,
+        engine: ScriptExpressionEngine,
         advanceDiscreteDrives: Boolean = true
     ) {
         engine.setVariable("input", inputValue)
@@ -459,7 +459,7 @@ class VariableControllerBlockController(
             }
             val isDiscrete = drive is RandomVariableDrive || drive is CyclicVariableDrive
             if ((!isDiscrete || advanceDiscreteDrives) &&
-                !SerialExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
+                !ScriptExpressionEngine.isManagedSpecialVariable(drive.targetVariable)
             ) {
                 engine.setVariable(drive.targetVariable, drive.evaluate(inputValue, engine))
             }
@@ -1138,7 +1138,7 @@ internal object VariableControllerBlockBehavior : BlockControllerBehavior {
             editor.setOnShowListener {
                 okButton.setOnClickListener {
                     val variable = target.text.toString().trim()
-                    if (!variable.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || SerialExpressionEngine.isManagedSpecialVariable(variable)) {
+                    if (!variable.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || ScriptExpressionEngine.isManagedSpecialVariable(variable)) {
                         target.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_target)
                         return@setOnClickListener
                     }

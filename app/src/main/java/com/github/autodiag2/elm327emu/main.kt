@@ -41,10 +41,10 @@ import com.github.autodiag2.elm327emu.ui.NestedScreen
 import com.github.autodiag2.elm327emu.ui.EmulatorStatusBar
 import com.github.autodiag2.elm327emu.settings.SettingsFragment
 import com.github.autodiag2.elm327emu.settings.SETTING_DEFAULT_APP_EMU_AUTOSTART
-import com.github.autodiag2.elm327emu.sim.serial.CustomController
-import com.github.autodiag2.elm327emu.sim.serial.CustomView
-import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
-import com.github.autodiag2.elm327emu.sim.serial.BlockIconResources
+import com.github.autodiag2.elm327emu.sim.serial.ScriptController
+import com.github.autodiag2.elm327emu.sim.serial.ScriptView
+import com.github.autodiag2.elm327emu.sim.serial.ScriptViewContainer
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockIconResources
 import com.github.autodiag2.elm327emu.log.LogController
 import com.github.autodiag2.elm327emu.log.LogEntryType
 import com.github.autodiag2.elm327emu.log.LogView
@@ -350,7 +350,7 @@ class MainActivity : AppCompatActivity() {
     private fun simulationScreenKey(screen: View?): String? {
         return when {
             screen === simView -> "overview"
-            screen === simView.customViewContainer -> "custom-script"
+            screen === simView.scriptViewContainer -> "custom-script"
             screen === simListView -> "vehicle-config-list"
             screen is EcuView -> {
                 val ecu = service?.sim?.ecus?.firstOrNull { it.view === screen } ?: return null
@@ -371,7 +371,7 @@ class MainActivity : AppCompatActivity() {
     private fun resolveSimulationScreen(key: String): View? {
         return when {
             key == "overview" -> simView
-            key == "custom-script" -> simView.customViewContainer
+            key == "custom-script" -> simView.scriptViewContainer
             key == "vehicle-config-list" -> simListView
             key.startsWith("ecu:") -> {
                 val address = key.substringAfter(':').toIntOrNull(16)?.toByte() ?: return null
@@ -542,7 +542,7 @@ class MainActivity : AppCompatActivity() {
             activeScreen is EcuGuiView
         )
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script,
-            activeScreen is CustomViewContainer
+            activeScreen is ScriptViewContainer
         )
         menu.setGroupVisible(R.id.action_menu_group_logview,
             activeScreen is LogView
@@ -554,68 +554,68 @@ class MainActivity : AppCompatActivity() {
             R.id.action_menu_group_stats,
             ::statsView.isInitialized && activeScreen === statsView
         )
-        var simCustomSerialScreenIsSomeSelection = false
-        var simCustomSerialScreenCanShadowCopy = false
-        var simCustomSerialScreenCanAlignBlocks = false
-        var simCustomSerialScreenCanExplainFailure = false
-        var simCustomSerialScreenCanConvertContainer = false
-        var simCustomSerialScreenCanConvertGate = false
-        var selectedGateType: com.github.autodiag2.elm327emu.sim.serial.BlockController.Type? = null
+        var scriptEditorIsSomeSelection = false
+        var scriptEditorCanShadowCopy = false
+        var scriptEditorCanAlignBlocks = false
+        var scriptEditorCanExplainFailure = false
+        var scriptEditorCanConvertContainer = false
+        var scriptEditorCanConvertGate = false
+        var selectedGateType: com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type? = null
         var selectedContainerIsEcu = false
         var selectedContainerIsControls = false
-        if ( activeScreen is CustomViewContainer ) {
-            val simCustomSerialScreenContainer = activeScreen as CustomViewContainer
-            val simCustomSerialScreen = simCustomSerialScreenContainer.customView
-            val customController = simCustomSerialScreen.model!!
-            simCustomSerialScreenIsSomeSelection = customController.isSomeSelection()
-            val selectedBlock = customController.selectedBlocks.singleOrNull()?.let { id ->
-                customController.blocks.find { it.id == id }
+        if ( activeScreen is ScriptViewContainer ) {
+            val scriptEditorContainer = activeScreen as ScriptViewContainer
+            val scriptEditor = scriptEditorContainer.scriptView
+            val scriptController = scriptEditor.model!!
+            scriptEditorIsSomeSelection = scriptController.isSomeSelection()
+            val selectedBlock = scriptController.selectedBlocks.singleOrNull()?.let { id ->
+                scriptController.blocks.find { it.id == id }
             }
-            simCustomSerialScreenCanShadowCopy =
+            scriptEditorCanShadowCopy =
                 selectedBlock != null &&
                     selectedBlock !is ShadowBlockController &&
-                    customController.selectedLinks.isEmpty()
-            simCustomSerialScreenCanAlignBlocks = customController.canAlignSelectedBlocks()
-            simCustomSerialScreenCanExplainFailure = customController.canExplainFailureForSelectedBlock()
-            simCustomSerialScreenCanConvertContainer = customController.canConvertSelectedContainer()
-            simCustomSerialScreenCanConvertGate = customController.canConvertSelectedGate()
+                    scriptController.selectedLinks.isEmpty()
+            scriptEditorCanAlignBlocks = scriptController.canAlignSelectedBlocks()
+            scriptEditorCanExplainFailure = scriptController.canExplainFailureForSelectedBlock()
+            scriptEditorCanConvertContainer = scriptController.canConvertSelectedContainer()
+            scriptEditorCanConvertGate = scriptController.canConvertSelectedGate()
             selectedGateType = selectedBlock
                 ?.takeIf { it is GateBlockController }
                 ?.type
-            val selectedContainer = customController.selectedBlocks.singleOrNull()?.let { id ->
-                customController.blocks.find { it.id == id } as? ContainerBlockController
+            val selectedContainer = scriptController.selectedBlocks.singleOrNull()?.let { id ->
+                scriptController.blocks.find { it.id == id } as? ContainerBlockController
             }
             selectedContainerIsEcu = selectedContainer is EcuContainerBlockController
             selectedContainerIsControls = selectedContainer is ControlsContainerBlockController
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
-            activeScreen is CustomViewContainer && simCustomSerialScreenIsSomeSelection
+            activeScreen is ScriptViewContainer && scriptEditorIsSomeSelection
         )
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_block_selected,
-            activeScreen is CustomViewContainer && simCustomSerialScreenCanShadowCopy
+            activeScreen is ScriptViewContainer && scriptEditorCanShadowCopy
         )
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_convertible_selected,
-            activeScreen is CustomViewContainer &&
-                (simCustomSerialScreenCanConvertContainer || simCustomSerialScreenCanConvertGate)
+            activeScreen is ScriptViewContainer &&
+                (scriptEditorCanConvertContainer || scriptEditorCanConvertGate)
         )
         menu.findItem(R.id.sim_custom_serial_script_convert_to_ecu)?.isVisible =
-            simCustomSerialScreenCanConvertContainer && !selectedContainerIsEcu
+            scriptEditorCanConvertContainer && !selectedContainerIsEcu
         menu.findItem(R.id.sim_custom_serial_script_convert_to_controls)?.isVisible =
-            simCustomSerialScreenCanConvertContainer && !selectedContainerIsControls
+            scriptEditorCanConvertContainer && !selectedContainerIsControls
         menu.findItem(R.id.sim_custom_serial_script_convert_to_and)?.isVisible =
-            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.AND
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.AND
         menu.findItem(R.id.sim_custom_serial_script_convert_to_or)?.isVisible =
-            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.OR
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.OR
         menu.findItem(R.id.sim_custom_serial_script_convert_to_xor)?.isVisible =
-            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.XOR
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.XOR
         menu.findItem(R.id.sim_custom_serial_script_convert_to_not)?.isVisible =
-            simCustomSerialScreenCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.NOT
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.NOT
         menu.findItem(R.id.sim_custom_serial_script_align_horizontally)?.isVisible =
-            activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
+            activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
         menu.findItem(R.id.sim_custom_serial_script_align_vertically)?.isVisible =
-            activeScreen is CustomViewContainer && simCustomSerialScreenCanAlignBlocks
+            activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_failed_block_selected,
-            activeScreen is CustomViewContainer && simCustomSerialScreenCanExplainFailure
+            activeScreen is ScriptViewContainer && scriptEditorCanExplainFailure
         )
 
         return super.onPrepareOptionsMenu(menu)
@@ -661,8 +661,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         if (emulatorService != null) {
-            emulatorService?.sim?.customSerialScreen?.view?.persistViewport()
-            emulatorService?.sim?.customSerialScreen?.persistDraft()
+            emulatorService?.sim?.scriptController?.view?.persistViewport()
+            emulatorService?.sim?.scriptController?.persistDraft()
             emulatorService?.log?.detachView()
             emulatorService?.sim?.detachView()
             emulatorService?.stats?.detachView()
@@ -846,7 +846,7 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean(
             STATE_CUSTOM_SERIAL_SCRIPT_OPEN,
             ::simView.isInitialized &&
-                activeScreen === simView.customViewContainer
+                activeScreen === simView.scriptViewContainer
         )
         outState.putStringArrayList(
             STATE_SIM_NAVIGATION_PATH,
@@ -1076,195 +1076,195 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.sim_custom_serial_script_export_clipboard -> {
-                service!!.sim.customSerialScreen.onExportClipboard()
+                service!!.sim.scriptController.onExportClipboard()
                 true
             }
             R.id.sim_custom_serial_script_import_clipboard -> {
-                service!!.sim.customSerialScreen.onImportClipboard()
+                service!!.sim.scriptController.onImportClipboard()
                 true
             }
             R.id.sim_custom_serial_script_import_file -> {
-                service!!.sim.customSerialScreen.onImportFile()
+                service!!.sim.scriptController.onImportFile()
                 true
             }
             R.id.sim_custom_serial_script_export_file -> {
-                service!!.sim.customSerialScreen.onExportFile()
+                service!!.sim.scriptController.onExportFile()
                 true
             }
             R.id.sim_custom_serial_script_export_share -> {
-                service!!.sim.customSerialScreen.shareConfigAsText()
+                service!!.sim.scriptController.shareConfigAsText()
                 true
             }
             R.id.sim_custom_serial_script_add_start -> {
-                service!!.sim.customSerialScreen.onAddStart()
+                service!!.sim.scriptController.onAddStart()
                 true
             }
             R.id.sim_custom_serial_script_add_log -> {
-                service!!.sim.customSerialScreen.onAddLog()
+                service!!.sim.scriptController.onAddLog()
                 true
             }
             R.id.sim_custom_serial_script_add_delay -> {
-                service!!.sim.customSerialScreen.onAddDelay()
+                service!!.sim.scriptController.onAddDelay()
                 true
             }
             R.id.sim_custom_serial_script_add_receive_raw -> {
-                service!!.sim.customSerialScreen.onAddRecv()
+                service!!.sim.scriptController.onAddRecv()
                 true
             }
             R.id.sim_custom_serial_script_add_vehicle_commands_receive -> {
-                service!!.sim.customSerialScreen.onAddVehicleCommandsReceive()
+                service!!.sim.scriptController.onAddVehicleCommandsReceive()
                 true
             }
             R.id.sim_custom_serial_script_add_send_raw -> {
-                service!!.sim.customSerialScreen.onAddSend()
+                service!!.sim.scriptController.onAddSend()
                 true
             }
             R.id.sim_custom_serial_script_add_vehicle_command_send -> {
-                service!!.sim.customSerialScreen.onAddVehicleCommandSend()
+                service!!.sim.scriptController.onAddVehicleCommandSend()
                 true
             }
             R.id.sim_custom_serial_script_add_custom_signal -> {
-                service!!.sim.customSerialScreen.onAddCustomSignal()
+                service!!.sim.scriptController.onAddCustomSignal()
                 true
             }
             R.id.sim_custom_serial_script_add_send_signal -> {
-                service!!.sim.customSerialScreen.onAddSendSignal()
+                service!!.sim.scriptController.onAddSendSignal()
                 true
             }
             R.id.sim_custom_serial_script_add_signal_multiplexer -> {
-                service!!.sim.customSerialScreen.onAddSignalMultiplexer()
+                service!!.sim.scriptController.onAddSignalMultiplexer()
                 true
             }
             R.id.sim_custom_serial_script_add_variable_write -> {
-                service!!.sim.customSerialScreen.onAddVariableWrite()
+                service!!.sim.scriptController.onAddVariableWrite()
                 true
             }
             R.id.sim_custom_serial_script_add_variable_controller -> {
-                service!!.sim.customSerialScreen.onAddVariableController()
+                service!!.sim.scriptController.onAddVariableController()
                 true
             }
             R.id.sim_custom_serial_script_add_ecu -> {
-                service!!.sim.customSerialScreen.onAddEcu()
+                service!!.sim.scriptController.onAddEcu()
                 true
             }
             R.id.sim_custom_serial_script_add_container -> {
-                service!!.sim.customSerialScreen.onAddContainer()
+                service!!.sim.scriptController.onAddContainer()
                 true
             }
             R.id.sim_custom_serial_script_add_controls -> {
-                service!!.sim.customSerialScreen.onAddControls()
+                service!!.sim.scriptController.onAddControls()
                 true
             }
             R.id.sim_custom_serial_script_add_and -> {
-                service!!.sim.customSerialScreen.onAddAnd()
+                service!!.sim.scriptController.onAddAnd()
                 true
             }
             R.id.sim_custom_serial_script_add_or -> {
-                service!!.sim.customSerialScreen.onAddOr()
+                service!!.sim.scriptController.onAddOr()
                 true
             }
             R.id.sim_custom_serial_script_add_xor -> {
-                service!!.sim.customSerialScreen.onAddXor()
+                service!!.sim.scriptController.onAddXor()
                 true
             }
             R.id.sim_custom_serial_script_add_not -> {
-                service!!.sim.customSerialScreen.onAddNot()
+                service!!.sim.scriptController.onAddNot()
                 true
             }
             R.id.sim_custom_serial_script_add_path_router -> {
-                service!!.sim.customSerialScreen.onAddPathRouter()
+                service!!.sim.scriptController.onAddPathRouter()
                 true
             }
             R.id.sim_custom_serial_script_add_join -> {
-                service!!.sim.customSerialScreen.onAddJoin()
+                service!!.sim.scriptController.onAddJoin()
                 true
             }
             R.id.sim_custom_serial_script_add_client_connected -> {
-                service!!.sim.customSerialScreen.onAddClientConnected()
+                service!!.sim.scriptController.onAddClientConnected()
                 true
             }
             R.id.sim_custom_serial_script_add_client_disconnected -> {
-                service!!.sim.customSerialScreen.onAddClientDisconnected()
+                service!!.sim.scriptController.onAddClientDisconnected()
                 true
             }
             R.id.sim_custom_serial_script_clear -> {
-                service!!.sim.customSerialScreen.clearWithDialog()
+                service!!.sim.scriptController.clearWithDialog()
                 true
             }
             R.id.sim_custom_serial_script_del -> {
-                service!!.sim.customSerialScreen.onDelete()
+                service!!.sim.scriptController.onDelete()
                 true
             }
             R.id.sim_custom_serial_script_dup -> {
-                service!!.sim.customSerialScreen.onDuplicate()
+                service!!.sim.scriptController.onDuplicate()
                 true
             }
             R.id.sim_custom_serial_script_shadow_copy -> {
-                service!!.sim.customSerialScreen.onShadowCopy()
+                service!!.sim.scriptController.onShadowCopy()
                 true
             }
             R.id.sim_custom_serial_script_convert_to_ecu -> {
-                service!!.sim.customSerialScreen.onConvertSelectedContainerToEcu()
+                service!!.sim.scriptController.onConvertSelectedContainerToEcu()
                 true
             }
             R.id.sim_custom_serial_script_convert_to_controls -> {
-                service!!.sim.customSerialScreen.onConvertSelectedContainerToControls()
+                service!!.sim.scriptController.onConvertSelectedContainerToControls()
                 true
             }
             R.id.sim_custom_serial_script_convert_to_and -> {
-                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.AND
+                service!!.sim.scriptController.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.AND
                 )
                 true
             }
             R.id.sim_custom_serial_script_convert_to_or -> {
-                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.OR
+                service!!.sim.scriptController.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.OR
                 )
                 true
             }
             R.id.sim_custom_serial_script_convert_to_xor -> {
-                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.XOR
+                service!!.sim.scriptController.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.XOR
                 )
                 true
             }
             R.id.sim_custom_serial_script_convert_to_not -> {
-                service!!.sim.customSerialScreen.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.BlockController.Type.NOT
+                service!!.sim.scriptController.onConvertSelectedGateTo(
+                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.NOT
                 )
                 true
             }
             R.id.sim_custom_serial_script_explain_failure -> {
-                service!!.sim.customSerialScreen.onExplainFailure()
+                service!!.sim.scriptController.onExplainFailure()
                 true
             }
             R.id.sim_custom_serial_script_start -> {
-                service!!.sim.customSerialScreen.onStart()
+                service!!.sim.scriptController.onStart()
                 true
             }
             R.id.sim_custom_serial_script_stop -> {
-                service!!.sim.customSerialScreen.onStop()
+                service!!.sim.scriptController.onStop()
                 true
             }
             R.id.sim_custom_serial_script_show_variables -> {
-                service!!.sim.customSerialScreen.onShowVariables()
+                service!!.sim.scriptController.onShowVariables()
                 true
             }
             R.id.sim_custom_serial_script_show_sources -> {
-                service!!.sim.customSerialScreen.onShowSources()
+                service!!.sim.scriptController.onShowSources()
                 true
             }
             R.id.sim_custom_serial_script_auto_format -> {
-                service!!.sim.customSerialScreen.autoFormatScript()
+                service!!.sim.scriptController.autoFormatScript()
                 true
             }
             R.id.sim_custom_serial_script_align_horizontally -> {
-                service!!.sim.customSerialScreen.alignSelectedBlocksHorizontally()
+                service!!.sim.scriptController.alignSelectedBlocksHorizontally()
                 true
             }
             R.id.sim_custom_serial_script_align_vertically -> {
-                service!!.sim.customSerialScreen.alignSelectedBlocksVertically()
+                service!!.sim.scriptController.alignSelectedBlocksVertically()
                 true
             }
             R.id.logview_search -> {

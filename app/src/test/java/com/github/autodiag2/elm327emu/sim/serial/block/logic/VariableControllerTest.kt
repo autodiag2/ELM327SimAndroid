@@ -1,13 +1,13 @@
 package com.github.autodiag2.elm327emu.sim.serial.block.logic
 
-import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.engine.ScriptExpressionEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VariableControllerTest {
 
-    private fun engine() = SerialExpressionEngine(mutableMapOf(), { "\r\n" })
+    private fun engine() = ScriptExpressionEngine(mutableMapOf(), { "\r\n" })
 
     @Test
     fun curveInterpolatesNormalizedPointsAndClampsAtConfiguredOutputRange() {

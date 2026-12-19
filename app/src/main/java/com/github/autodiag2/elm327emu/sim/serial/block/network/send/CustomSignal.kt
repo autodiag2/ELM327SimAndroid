@@ -7,16 +7,16 @@ import android.widget.*
 import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
-import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.engine.ConfigurationExpressionType
+import com.github.autodiag2.elm327emu.sim.serial.block.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.serial.engine.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
-import com.github.autodiag2.elm327emu.sim.serial.configurationInput
-import com.github.autodiag2.elm327emu.sim.serial.expressionVariableReferences
-import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
-import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
+import com.github.autodiag2.elm327emu.sim.serial.engine.configurationInput
+import com.github.autodiag2.elm327emu.sim.serial.engine.expressionVariableReferences
+import com.github.autodiag2.elm327emu.sim.serial.engine.hasConfigurationVariableReference
+import com.github.autodiag2.elm327emu.sim.serial.engine.setConfigurationExpression
 import org.json.JSONObject
 
 class CustomSignalBlockController(
@@ -320,7 +320,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
 
         fun transformSignalValue(input: Double): Double {
             val expression = valueExpressionInput.text.toString().ifBlank { "\$input" }
-            return view?.parentView?.model?.stateMachine?.evaluateSignalValueExpression(expression, input)
+            return view?.parentView?.model?.scriptEngine?.evaluateSignalValueExpression(expression, input)
                 ?: evaluateSignalValueExpression(expression, input)
         }
 
@@ -416,7 +416,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
 
         fun evaluateExpression(expression: String, input: Double): Double =
-            view?.parentView?.model?.stateMachine?.evaluateSignalValueExpression(expression, input)
+            view?.parentView?.model?.scriptEngine?.evaluateSignalValueExpression(expression, input)
                 ?: evaluateSignalValueExpression(expression, input)
 
         fun updateExpressionRange() {

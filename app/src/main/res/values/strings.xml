@@ -113,7 +113,7 @@
     <string name="sim_managed_responses_show_controls">Show ECU controls</string>
     <string name="sim_managed_responses_show_list">Show ECU list</string>
     <string name="sim_overview_title">Simulation overview</string>
-    <string name="sim_overview_subtitle">Configure ECUs and custom serial scripts</string>
+    <string name="sim_overview_subtitle">Configure ECUs and scripts</string>
     <string name="custom_serial_toolbar_title">Replay log</string>
     <string name="custom_serial_toolbar_arrow_down">▼</string>
     <string name="custom_serial_toolbar_arrow_up">▲</string>
@@ -123,7 +123,7 @@
     <string name="custom_serial_replay_pause">Pause replay</string>
     <string name="custom_serial_replay_resume">Resume replay</string>
     <string name="custom_serial_replay_stop">Stop replay</string>
-    <string name="custom_serial_replay_script_not_running">Start the custom serial script first</string>
+    <string name="custom_serial_replay_script_not_running">Start the script first</string>
     <string name="custom_serial_replay_no_log">No log entries to replay</string>
     <string name="custom_serial_replay_error">Replay error: %1$s</string>
     <string name="custom_serial_replay_tap_start">Tap start</string>
@@ -173,7 +173,7 @@
     <string name="custom_serial_log_hint">Logs will appear here...</string>
     <string name="sim_custom_serial_script_share_script_title">Share script</string>
     <string name="sim_custom_serial_script_export_share">Share</string>
-    <string name="sim_custom_serial_script_clear_emu_running">Running serial script please stop it before</string>
+    <string name="sim_custom_serial_script_clear_emu_running">Stop the script first</string>
     <string name="sim_custom_serial_script_no_entry_title">No script entry point</string>
     <string name="sim_custom_serial_script_no_entry_message">This script has no entry point. Add a Start block and connect it to the loop, or leave at least one block without an incoming link.</string>
     <string name="sim_custom_serial_script_clear_confirm">This will delete completely your script, are you sure ?</string>
@@ -257,11 +257,11 @@
     <string name="sim_custom_serial_script_signal_unavailable_preview">Unavailable</string>
     <string name="sim_custom_serial_script_signal_value_format">%1$s%2$s</string>
     <string name="sim_custom_serial_script_signal_preview_error">Invalid: %1$s</string>
-    <string name="sim_custom_serial_script_play">Play custom serial script</string>
-    <string name="sim_custom_serial_script_pause">Pause custom serial script</string>
-    <string name="sim_custom_serial_script">Custom serial script</string>
-    <string name="sim_custom_serial_script_edit_mode">Edit custom serial script</string>
-    <string name="sim_custom_serial_script_finish_editing">Finish editing custom serial script</string>
+    <string name="sim_custom_serial_script_play">Play script</string>
+    <string name="sim_custom_serial_script_pause">Pause script</string>
+    <string name="sim_custom_serial_script">Script</string>
+    <string name="sim_custom_serial_script_edit_mode">Edit script</string>
+    <string name="sim_custom_serial_script_finish_editing">Finish editing script</string>
     <string name="sim_custom_serial_script_select">Select a script</string>
     <string name="sim_custom_serial_script_open">Open</string>
     <string name="sim_edit_ecu_type">Edit ECU type</string>
@@ -392,8 +392,8 @@
     <string name="sim_list_save_validate">Validate</string>
     <string name="sim_list_save_cancel">Cancel</string>
     <string name="sim_list_log_save_success">Saved config: %1$s</string>
-    <string name="log_sim_custom_serial_script_error">Custom serial script: %1$s</string>
-    <string name="log_sim_custom_serial_script_load_failed">Cannot load custom serial script: %1$s</string>
+    <string name="log_sim_custom_serial_script_error">Script: %1$s</string>
+    <string name="log_sim_custom_serial_script_load_failed">Cannot load script: %1$s</string>
     <string name="log_sim_custom_serial_script_input_reader_error">Input reader error: %1$s</string>
     <string name="log_sim_custom_serial_script_timeout">%1$s timeout for block=%2$d</string>
     <string name="sim_list_error_invalid">Invalid config: %1$s</string>
@@ -612,7 +612,7 @@
     <string name="settings_ip_copied_clipboard">IP address copied to clipboard</string>
     <string name="settings_ip_title">IP address</string>
     <string name="settings_bluetooth_le_name_too_large_warning">Bluetooth name is too long for BLE scan response (maximum %1$d UTF-8 bytes)</string>
-    <string name="settings_elm_custom_serial_overlay">Custom serial script overlay</string>
+    <string name="settings_elm_custom_serial_overlay">Script overlay</string>
     <string name="settings_elm_custom_serial_overlay_summary">Matching requests use the custom script; unmatched requests keep managed responses.</string>
 
     <string name="sim_custom_serial_script_category_connection">Connection</string>
@@ -863,7 +863,7 @@
     <string name="sim_ecu_gui_remove_dtc_action">Remove DTC %1$s</string>
     <string name="sim_ecu_gui_dtc_feedback_empty">Enter a DTC such as P0133.</string>
     <string name="sim_ecu_gui_dtc_feedback_invalid">Use SAE J1979 format: P, C, B, or U; 0–3; then three hexadecimal digits.</string>
-    <string name="sim_custom_serial_script_toggle_hint">Tap to start or stop the serial script.</string>
+    <string name="sim_custom_serial_script_toggle_hint">Tap to start or stop the script.</string>
     <string name="sim_custom_serial_overlay_toggle_hint">When enabled, matching requests use this script and unmatched requests use managed responses.</string>
     <string name="emulator_status_failed">%1$s unavailable</string>
     <string name="emulator_status_partial_failure">%1$s, some transports unavailable</string>

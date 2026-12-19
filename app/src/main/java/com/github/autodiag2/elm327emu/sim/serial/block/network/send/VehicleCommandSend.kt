@@ -4,14 +4,14 @@ import android.content.Context
 import android.widget.*
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.SimSignal
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
-import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockView
+import com.github.autodiag2.elm327emu.sim.serial.block.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.serial.block.HexAsciiValidationError
 import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
 import com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
-import com.github.autodiag2.elm327emu.sim.serial.validateHexPayload
+import com.github.autodiag2.elm327emu.sim.serial.block.validateHexPayload
 import org.json.JSONObject
 
 open class VehicleCommandSendBlockController(
