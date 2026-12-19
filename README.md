@@ -45,13 +45,6 @@ Compile the app
 ```
 Generic `assembleDebug`, `assembleRelease`, and `bundle` tasks select Full. Use an explicit task such as `assembleLiteDebug` or `assembleCompatDebug` for another edition.
 
-To refresh the screenshots with a connected Android device, run the following and navigate to each screen when prompted.
-
-```bash
-./devscript/capture_screenshots.sh
-./media/update_fastlane.sh
-```
-
 **Note:** this app need ndk to build
 
 ## Contributing
