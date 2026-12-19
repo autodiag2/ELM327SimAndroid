@@ -327,6 +327,25 @@ class VariableControllerTest {
     }
 
     @Test
+    fun curveAndCycleUseConfiguredBoundsWhenExpressionsAreReversed() {
+        val engine = engine()
+        engine.setVariable("low", 80.0)
+        engine.setVariable("high", 20.0)
+        val curve = CurveVariableDrive(
+            "speed", minimum = 10.0, maximum = 30.0,
+            minimumExpression = "\$low", maximumExpression = "\$high"
+        )
+        val cycle = CyclicVariableDrive(
+            "gear", minimum = 10.0, maximum = 30.0, gearCount = 2,
+            minimumExpression = "\$low", maximumExpression = "\$high", reverse = false
+        )
+
+        assertEquals(20.0, curve.evaluate(50.0, engine) as Double, 0.000001)
+        assertEquals(10.0, cycle.evaluate(0.0, engine) as Double, 0.000001)
+        assertEquals(30.0, cycle.evaluate(0.0, engine) as Double, 0.000001)
+    }
+
+    @Test
     fun expressionUsesInputAndOtherVariablesAndAcceptsAssignmentSyntax() {
         val engine = engine()
         engine.setVariable("rpm", 100.0)
