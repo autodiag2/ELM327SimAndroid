@@ -1766,13 +1766,10 @@ class ScriptController(
         if ( feedbackIfRunning() ) {
             return
         }
+        val originalBlocksById = blocks.associateBy { it.id }
         val selected =
             selectedBlocks
-                .mapNotNull { id ->
-                    blocks.find {
-                        it.id == id
-                    }
-                }
+                .mapNotNull { id -> originalBlocksById[id] }
 
         if (selected.isEmpty()) {
             return
@@ -1862,10 +1859,7 @@ class ScriptController(
             * Rebuild the container hierarchy using the new IDs.
             */
             for (childId in (original as? ContainerBlockController)?.children.orEmpty()) {
-                val child =
-                    blocks.find {
-                        it.id == childId
-                    } ?: continue
+                val child = originalBlocksById[childId] ?: continue
 
                 val duplicateChild =
                     duplicateBlock(
@@ -1892,7 +1886,7 @@ class ScriptController(
         }
 
         for ((originalId, duplicate) in originalToDuplicate) {
-            val original = blocks.find { it.id == originalId } as? PathRouterBlockController ?: continue
+            val original = originalBlocksById[originalId] as? PathRouterBlockController ?: continue
             val duplicateRouter = duplicate as? PathRouterBlockController ?: continue
             duplicateRouter.disabledPathTargets.clear()
             duplicateRouter.pathButtonLabels.clear()
@@ -1909,7 +1903,7 @@ class ScriptController(
         }
 
         for ((originalId, duplicate) in originalToDuplicate) {
-            val original = blocks.find { it.id == originalId } as? VehicleCommandsReceiveBlockController ?: continue
+            val original = originalBlocksById[originalId] as? VehicleCommandsReceiveBlockController ?: continue
             val duplicateVehicleCommandsReceive = duplicate as? VehicleCommandsReceiveBlockController ?: continue
             duplicateVehicleCommandsReceive.commands = original.commands.map { trigger ->
                 trigger.copy(
@@ -1927,8 +1921,8 @@ class ScriptController(
         */
         val duplicatedLinks =
             links.filter { link ->
-                val source = blocks.find { it.id == link.from }
-                val destination = blocks.find { it.id == link.to }
+                val source = originalBlocksById[link.from]
+                val destination = originalBlocksById[link.to]
                 source !is ShadowBlockController &&
                     destination !is ShadowBlockController &&
                     originalToDuplicate.containsKey(link.from) &&
@@ -2408,8 +2402,9 @@ class ScriptController(
             }
         }
 
+        val importedBlocksById = importedBlocks.associateBy { it.id }
         for (shadow in importedBlocks.filterIsInstance<ShadowBlockController>()) {
-            val target = importedBlocks.find { it.id == shadow.shadowTargetId }
+            val target = importedBlocksById[shadow.shadowTargetId]
             if (target == null || target is ShadowBlockController) {
                 parseErrorHandler?.invoke(
                     getString(R.string.sim_custom_serial_script_import_invalid_shadow_target, shadow.id)
@@ -2423,10 +2418,7 @@ class ScriptController(
          */
         for (parent in importedBlocks) {
             for (childId in (parent as? ContainerBlockController)?.children.orEmpty()) {
-                val child =
-                    importedBlocks.find {
-                        it.id == childId
-                    }
+                val child = importedBlocksById[childId]
 
                 if (child == null) {
                     parseErrorHandler?.invoke(
@@ -2470,8 +2462,8 @@ class ScriptController(
             val jsonLink = jsonFlow.getJSONObject(i)
             val from = jsonLink.getInt("from")
             val to = jsonLink.getInt("to")
-            val source = importedBlocks.find { it.id == from }
-            val destination = importedBlocks.find { it.id == to }
+            val source = importedBlocksById[from]
+            val destination = importedBlocksById[to]
 
             if (source == null) {
                 parseErrorHandler?.invoke(
@@ -2552,10 +2544,7 @@ class ScriptController(
             val blockId =
                 jsonBlock.getInt("id")
 
-            val block =
-                blocks.find {
-                    it.id == blockId
-                } ?: continue
+            val block = importedBlocksById[blockId] ?: continue
 
             val jsonView =
                 jsonBlock.optJSONObject(

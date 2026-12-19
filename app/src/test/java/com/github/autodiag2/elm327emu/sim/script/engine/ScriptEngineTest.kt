@@ -1282,6 +1282,37 @@ class ScriptEngineTest {
     }
 
     @Test
+    fun modelChangeRefreshesLinksForTheNextReceive() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 1700)
+        val receive = receiveBlock(id = 1701, text = "PING\r")
+        val first = sendBlock(id = 1702, text = "FIRST")
+        val second = sendBlock(id = 1703, text = "SECOND")
+        host.blocks.addAll(listOf(start, receive, first))
+        host.links.addAll(listOf(
+            LinkController(start.id, receive.id),
+            LinkController(receive.id, first.id),
+            LinkController(first.id, receive.id)
+        ))
+
+        scriptEngine = ScriptEngine(host)
+        scriptEngine.start()
+        awaitReceive("PING\r")
+        sendCommand("PING\r")
+        assertEquals("FIRST", receiveReply())
+
+        awaitReceive("PING\r")
+        host.blocks.remove(first)
+        host.blocks.add(second)
+        host.links.removeAll { it.from == first.id || it.to == first.id }
+        host.links.add(LinkController(receive.id, second.id))
+        host.links.add(LinkController(second.id, receive.id))
+        scriptEngine.customModelChanged()
+        sendCommand("PING\r")
+        assertEquals("SECOND", receiveReply())
+    }
+
+    @Test
     fun nonRootReceiveTimesOutAndFailsItsPath() = runBlocking {
         host = TestHost()
         val start = StartBlockController(id = 10

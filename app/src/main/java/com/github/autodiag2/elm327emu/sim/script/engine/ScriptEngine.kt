@@ -281,6 +281,15 @@ class ScriptEngine(
     @Volatile
     private var running = false
 
+    // Rebuilt on start and on model changes in the state loop. The editor may
+    // mutate its lists while stopped, so never reuse this across starts.
+    @Volatile
+    private var graph = ScriptGraphIndex(emptyList(), emptyList())
+
+    private fun refreshGraph() {
+        graph = ScriptGraphIndex(controller.blocks, controller.links)
+    }
+
     @Volatile
     private var executionGeneration = 0L
 
@@ -472,12 +481,8 @@ class ScriptEngine(
                         paths.any { path ->
                             path.state != State.FINISHED &&
                                 path.block.parent == block &&
-                                controller.links.any { link ->
-                                    link.from == path.block.id &&
-                                        controller.blocks.any { target ->
-                                            target.id == link.to &&
-                                                target.parent == block
-                                        }
+                                graph.outgoing(path.block.id).any { link ->
+                                    graph.block(link.to)?.parent == block
                                 }
                         }
 
@@ -1255,8 +1260,18 @@ class ScriptEngine(
     fun containerGetRootBlocks(
         container: BlockController? = null
     ): List<BlockController> {
+        // Callers also use this before starting the engine, after editor
+        // changes that have not yet produced a ModelChanged event.
+        val currentGraph = if (running) graph else ScriptGraphIndex(controller.blocks, controller.links)
+        return rootBlocks(currentGraph, container)
+    }
+
+    private fun rootBlocks(
+        currentGraph: ScriptGraphIndex,
+        container: BlockController? = null
+    ): List<BlockController> {
         val scopedBlocks =
-            controller.blocks.filter {
+            currentGraph.blocks.filter {
                 it.parent == container &&
                     it !is ShadowBlockController
             }
@@ -1266,37 +1281,17 @@ class ScriptEngine(
                 it.id
             }.toSet()
 
-        val linkedBlockIds =
-            controller.links
-                .filter {
-                    it.from in scopedBlockIds &&
-                        it.to in scopedBlockIds
-                }
-                .map {
-                    it.to
-                }
-                .toSet()
-
         return scopedBlocks.filter {
-            it is StartBlockController || it.id !in linkedBlockIds
+            it is StartBlockController || currentGraph.incoming(it.id).none { link ->
+                link.from in scopedBlockIds
+            }
         }
     }
 
     private fun hasIncomingLink(block: BlockController): Boolean {
-        val siblingBlockIds =
-            controller.blocks
-                .filter {
-                    it.parent == block.parent &&
-                        it !is ShadowBlockController
-                }
-                .map {
-                    it.id
-                }
-                .toSet()
-
-        return controller.links.any {
-            it.to == block.id &&
-                it.from in siblingBlockIds
+        return graph.incoming(block.id).any { link ->
+            val source = graph.executableBlock(link.from)
+            source != null && source.parent == block.parent
         }
     }
 
@@ -1307,10 +1302,11 @@ class ScriptEngine(
         handleStop(listenerEvent = false)
         executionOutput.onExecutionStarted()
 
+        refreshGraph()
         controller.resetBlockStates()
 
         refreshEmulatorStateVariables()
-        val initialBlocks = containerGetRootBlocks()
+        val initialBlocks = rootBlocks(graph)
 
         logDebug(
             "Execution roots: " +
@@ -1371,9 +1367,10 @@ class ScriptEngine(
     }
 
     private suspend fun handlePathRouterTargetToggle(routerId: Int, targetId: Int) {
-        val router = controller.blocks.find { it.id == routerId } as? PathRouterBlockController
+        if (!running) refreshGraph()
+        val router = graph.block(routerId) as? PathRouterBlockController
             ?: return
-        if (controller.links.none { it.from == routerId && it.to == targetId }) return
+        if (!graph.hasLink(routerId, targetId)) return
 
         val edge = RouterPathEdge(routerId, targetId)
         val disabling = if (targetId in router.disabledPathTargets) {
@@ -1414,7 +1411,7 @@ class ScriptEngine(
             val protectedBlocks = protectedVisitedBlocks + reachableBlockIds(paths.map { it.block.id })
             val routeDescendants = reachableBlockIds(resetRoots)
             for (blockId in (routeDescendants + disabledVisitedBlocks) - protectedBlocks) {
-                val block = controller.blocks.find { it.id == blockId } ?: continue
+                val block = graph.block(blockId) ?: continue
                 if (block !is ShadowBlockController && block.state != BlockController.State.IDLE) {
                     setBlockState(block, BlockController.State.IDLE)
                 }
@@ -1422,7 +1419,7 @@ class ScriptEngine(
             pathsToStop.mapNotNull { it.block.parent }.distinct().forEach(::setBlockStateBackPropagate)
         } else if (running && !disabling && router.state == BlockController.State.SUCCESS) {
             val context = lastRouterExecutionContexts[routerId]
-            val target = controller.blocks.find { it.id == targetId && it !is ShadowBlockController }
+            val target = graph.executableBlock(targetId)
             if (context != null && target != null && context.receiveGeneration == activeReceiveGeneration) {
                 val routeAncestries = context.routeAncestries.mapTo(mutableSetOf()) {
                     it.copy(
@@ -1457,14 +1454,13 @@ class ScriptEngine(
         while (pending.isNotEmpty()) {
             val currentId = pending.removeFirst()
             if (!reached.add(currentId)) continue
-            val current = controller.blocks.find { it.id == currentId } ?: continue
-            controller.links.asSequence()
-                .filter { it.from == currentId }
+            val current = graph.block(currentId) ?: continue
+            graph.outgoing(currentId).asSequence()
                 .filterNot { link ->
                     (current as? PathRouterBlockController)?.disabledPathTargets?.contains(link.to) == true
                 }
                 .map { it.to }
-                .filter { targetId -> controller.blocks.any { it.id == targetId && it !is ShadowBlockController } }
+                .filter { targetId -> graph.executableBlock(targetId) != null }
                 .forEach(pending::addLast)
         }
         return reached
@@ -1486,11 +1482,8 @@ class ScriptEngine(
             "Custom model changed"
         )
 
-        val currentBlocks =
-            controller.blocks
-                .associateBy {
-                    it.id
-                }
+        refreshGraph()
+        val currentBlocks = graph.blocksById
 
         /*
          * Remove paths whose current block no longer exists.
@@ -1796,19 +1789,17 @@ class ScriptEngine(
     private fun isGate(block: BlockController): Boolean =
         block is GateBlockController || block is SignalMultiplexerBlockController
 
-        private fun gateInputs(gate: BlockController): List<BlockController> {
-        val inputs = controller.links
-            .filter { it.to == gate.id && it.from != gate.id }
+    private fun gateInputs(gate: BlockController): List<BlockController> {
+        val inputs = graph.incoming(gate.id)
+            .filter { it.from != gate.id }
             .mapNotNull { link ->
-                controller.blocks.find {
-                    it.id == link.from && it !is ShadowBlockController
-                }
+                graph.executableBlock(link.from)
             }
 
         return inputs.filterNot { input ->
-            controller.blocks.filterIsInstance<PathRouterBlockController>().any { router ->
-                val isRouterTarget = controller.links.any { it.from == router.id && it.to == input.id }
-                isRouterTarget && input.id in router.disabledPathTargets
+            graph.incoming(input.id).any { link ->
+                val router = graph.block(link.from) as? PathRouterBlockController
+                router != null && input.id in router.disabledPathTargets
             }
         }
     }
@@ -1823,9 +1814,8 @@ class ScriptEngine(
             if (currentId == gate.id) return true
             if (!visited.add(currentId)) continue
 
-            val current = controller.blocks.find { it.id == currentId } ?: continue
-            controller.links
-                .filter { it.from == currentId }
+            val current = graph.block(currentId) ?: continue
+            graph.outgoing(currentId)
                 .filterNot { link ->
                     (current as? PathRouterBlockController)
                         ?.disabledPathTargets
@@ -1839,7 +1829,7 @@ class ScriptEngine(
 
     private fun propagateFailureToGates(path: Path) {
         val failedBlock = path.block
-        val gate = controller.blocks
+        val gate = graph.blocks
             .filter { isGate(it) && failedPathCanReachGate(failedBlock, it) }
             .minByOrNull { candidate -> shortestPathDistance(failedBlock.id, candidate.id) }
 
@@ -1862,9 +1852,8 @@ class ScriptEngine(
         while (pending.isNotEmpty()) {
             val currentId = pending.removeFirst()
             if (currentId == targetId) return distances.getValue(currentId)
-            val current = controller.blocks.find { it.id == currentId } ?: continue
-            controller.links
-                .filter { it.from == currentId }
+            val current = graph.block(currentId) ?: continue
+            graph.outgoing(currentId)
                 .filterNot { link ->
                     (current as? PathRouterBlockController)
                         ?.disabledPathTargets
@@ -2091,12 +2080,9 @@ class ScriptEngine(
     }
 
     private fun hasGateAfter(block: BlockController): Boolean =
-        controller.links
-            .filter { it.from == block.id }
+        graph.outgoing(block.id)
             .mapNotNull { link ->
-                controller.blocks.find {
-                    it.id == link.to && it !is ShadowBlockController
-                }
+                graph.executableBlock(link.to)
             }
             .any { isGate(it) }
 
@@ -2704,10 +2690,8 @@ class ScriptEngine(
                 is VehicleCommandSendBlockController -> {
                     val isSignalSource = block is SignalSendBlockController ||
                         block is CustomSignalBlockController || block.customSignal != null
-                    val isConsumedByMultiplexer = isSignalSource && controller.links.any { link ->
-                        link.from == block.id && controller.blocks.any { target ->
-                            target.id == link.to && target is SignalMultiplexerBlockController
-                        }
+                    val isConsumedByMultiplexer = isSignalSource && graph.outgoing(block.id).any { link ->
+                        graph.block(link.to) is SignalMultiplexerBlockController
                     }
                     if (!isConsumedByMultiplexer) {
                         executeVehicleCommandSend(
@@ -2773,7 +2757,7 @@ class ScriptEngine(
                     )
 
                     val childBlocks =
-                        controller.blocks.filter {
+                        graph.blocks.filter {
                             it.parent == block &&
                                 it !is ShadowBlockController
                         }
@@ -3353,10 +3337,9 @@ class ScriptEngine(
             path.block.state == BlockController.State.FAILED
 
         val nextBlocks =
-            controller.links
+            graph.outgoing(fromId)
                 .filter {
-                    it.from == fromId &&
-                        (selectedTargetIds == null || it.to in selectedTargetIds) &&
+                    (selectedTargetIds == null || it.to in selectedTargetIds) &&
                         (
                             (path.block as? PathRouterBlockController)?.let { router ->
                                 it.to !in router.disabledPathTargets
@@ -3364,9 +3347,7 @@ class ScriptEngine(
                             )
                 }
                 .mapNotNull { link ->
-                    controller.blocks.find {
-                        it.id == link.to && it !is ShadowBlockController
-                    }
+                    graph.executableBlock(link.to)
                 }
 
         if (nextBlocks.isEmpty()) {
@@ -3484,9 +3465,7 @@ class ScriptEngine(
     private fun resolveBlockId(
         id: Int
     ): BlockController? {
-        return controller.blocks.find {
-            it.id == id
-        }
+        return graph.block(id)
     }
 
     private fun resolveBlock(blockAny: Any): BlockController {
