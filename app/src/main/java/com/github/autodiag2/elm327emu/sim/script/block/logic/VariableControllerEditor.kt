@@ -56,19 +56,19 @@ internal object VariableControllerEditor {
         }
 
         val (minimumLabel, minimumInput) = addField(
-            R.string.sim_custom_serial_script_variable_controller_input_minimum,
+            R.string.sim_script_variable_controller_input_minimum,
             controller.configurationInput("input.min", controller.inputMinimum),
-            context.getString(R.string.sim_custom_serial_script_variable_controller_input_hint)
+            context.getString(R.string.sim_script_variable_controller_input_hint)
         )
         val (maximumLabel, maximumInput) = addField(
-            R.string.sim_custom_serial_script_variable_controller_input_maximum,
+            R.string.sim_script_variable_controller_input_maximum,
             controller.configurationInput("input.max", controller.inputMaximum),
-            context.getString(R.string.sim_custom_serial_script_variable_controller_input_hint)
+            context.getString(R.string.sim_script_variable_controller_input_hint)
         )
         val (valueLabel, valueInput) = addField(
-            R.string.sim_custom_serial_script_variable_controller_input_value,
+            R.string.sim_script_variable_controller_input_value,
             controller.configurationInput("input.value", controller.inputValue),
-            context.getString(R.string.sim_custom_serial_script_variable_controller_input_hint)
+            context.getString(R.string.sim_script_variable_controller_input_hint)
         )
         controller.advancedModeEnabled = controller.advancedModeEnabled ||
             listOf("input.min", "input.max", "input.value").any {
@@ -102,7 +102,7 @@ internal object VariableControllerEditor {
 
         fun updateSliderValueLabel() {
             inputSliderValue.text = context.getString(
-                R.string.sim_custom_serial_script_variable_controller_input_value_slider,
+                R.string.sim_script_variable_controller_input_value_slider,
                 sliderValue
             )
         }
@@ -134,7 +134,7 @@ internal object VariableControllerEditor {
                     ).joinToString(" ")
                 } else {
                     context.getString(
-                        R.string.sim_custom_serial_script_variable_controller_preview_example,
+                        R.string.sim_script_variable_controller_preview_example,
                         preview?.example ?: "—"
                     ) + preview?.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 }
@@ -153,7 +153,7 @@ internal object VariableControllerEditor {
         })
 
         val addButton = Button(context).apply {
-            setText(R.string.sim_custom_serial_script_variable_controller_add_drive)
+            setText(R.string.sim_script_variable_controller_add_drive)
         }
         layout.addView(addButton)
 
@@ -173,33 +173,33 @@ internal object VariableControllerEditor {
                 setPadding(20)
             }
             detail.addView(TextView(context).apply {
-                setText(R.string.sim_custom_serial_script_variable_controller_target)
+                setText(R.string.sim_script_variable_controller_target)
             })
             val target = EditText(context).apply {
                 setSingleLine(true)
                 setText(current.targetVariable)
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_target_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_target_hint)
             }
             detail.addView(target)
             detail.addView(TextView(context).apply {
-                setText(R.string.sim_custom_serial_script_variable_controller_drive_type)
+                setText(R.string.sim_script_variable_controller_drive_type)
             })
             val spinner = Spinner(context).apply {
                 adapter = ArrayAdapter(
                     context,
                     android.R.layout.simple_spinner_item,
                     listOf(
-                        context.getString(R.string.sim_custom_serial_script_variable_controller_curve),
-                        context.getString(R.string.sim_custom_serial_script_variable_controller_random),
-                        context.getString(R.string.sim_custom_serial_script_variable_controller_cycle),
-                        context.getString(R.string.sim_custom_serial_script_variable_controller_expression)
+                        context.getString(R.string.sim_script_variable_controller_curve),
+                        context.getString(R.string.sim_script_variable_controller_random),
+                        context.getString(R.string.sim_script_variable_controller_cycle),
+                        context.getString(R.string.sim_script_variable_controller_expression)
                     )
                 ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
                 setSelection(current.type.ordinal)
             }
             detail.addView(spinner)
             val advancedMode = Switch(context).apply {
-                setText(R.string.sim_custom_serial_script_advanced)
+                setText(R.string.sim_script_advanced)
             }
             detail.addView(advancedMode)
 
@@ -268,7 +268,7 @@ internal object VariableControllerEditor {
                 it.x.toString() + ":" + it.y.toString()
             } ?: "${controller.inputMinimum}:0, ${controller.inputMaximum}:1"
             val defaultControllerNames = setOf(
-                context.getString(R.string.sim_custom_serial_script_block_name_variable_controller),
+                context.getString(R.string.sim_script_block_name_variable_controller),
                 "Variable controller"
             )
 
@@ -276,13 +276,13 @@ internal object VariableControllerEditor {
                 controller.name.trim().takeIf {
                     it.isNotBlank() && it !in defaultControllerNames
                 } ?: context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_input_axis_label
+                    R.string.sim_script_variable_controller_input_axis_label
                 )
 
             fun targetVariableAxisName(): String =
                 target.text.toString().trim().ifBlank {
                     context.getString(
-                        R.string.sim_custom_serial_script_variable_controller_target_axis_label
+                        R.string.sim_script_variable_controller_target_axis_label
                     )
                 }
 
@@ -290,33 +290,33 @@ internal object VariableControllerEditor {
                 orientation = LinearLayout.VERTICAL
             }
             val (curveLabel, curveInput) = field(
-                R.string.sim_custom_serial_script_variable_controller_curve_points,
+                R.string.sim_script_variable_controller_curve_points,
                 curveText,
                 true,
                 curveAdvancedFields,
-                context.getString(R.string.sim_custom_serial_script_variable_controller_curve_points_hint)
+                context.getString(R.string.sim_script_variable_controller_curve_points_hint)
             )
             val (xUnitLabel, xUnit) = field(
-                R.string.sim_custom_serial_script_variable_controller_x_axis_unit,
+                R.string.sim_script_variable_controller_x_axis_unit,
                 curveDrive?.xUnit.orEmpty(),
                 parent = curveAdvancedFields,
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_axis_unit_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_axis_unit_expression_hint)
             )
             val (yUnitLabel, yUnit) = field(
-                R.string.sim_custom_serial_script_variable_controller_y_axis_unit,
+                R.string.sim_script_variable_controller_y_axis_unit,
                 curveDrive?.yUnit.orEmpty(),
                 parent = curveAdvancedFields,
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_axis_unit_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_axis_unit_expression_hint)
             )
             val (curveMinimumLabel, curveMinimum) = field(
-                R.string.sim_custom_serial_script_variable_controller_y_minimum,
+                R.string.sim_script_variable_controller_y_minimum,
                 curveDrive?.minimumExpression ?: curveDrive?.minimum?.toString() ?: "0",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_range_expression_hint)
             )
             val (curveMaximumLabel, curveMaximum) = field(
-                R.string.sim_custom_serial_script_variable_controller_y_maximum,
+                R.string.sim_script_variable_controller_y_maximum,
                 curveDrive?.maximumExpression ?: curveDrive?.maximum?.toString() ?: "100",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_range_expression_hint)
             )
             val curveGraph = VariableCurveGraphView(context)
             detail.addView(
@@ -327,13 +327,13 @@ internal object VariableControllerEditor {
                 )
             )
             val (pointEntryLabel, pointEntry) = field(
-                R.string.sim_custom_serial_script_variable_controller_add_point_entry,
+                R.string.sim_script_variable_controller_add_point_entry,
                 "",
                 parent = curveAdvancedFields,
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_add_point_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_add_point_hint)
             )
             val addPointButton = Button(context).apply {
-                setText(R.string.sim_custom_serial_script_variable_controller_add_point)
+                setText(R.string.sim_script_variable_controller_add_point)
             }
             curveAdvancedFields.addView(addPointButton)
             var updatingCurveInput = false
@@ -454,7 +454,7 @@ internal object VariableControllerEditor {
                 val y = pair.getOrNull(1)?.trim()?.toDoubleOrNull()
                 if (pair.size != 2 || x == null || y == null || !x.isFinite() || !y.isFinite()) {
                     pointEntry.error = context.getString(
-                        R.string.sim_custom_serial_script_variable_controller_invalid_point_named,
+                        R.string.sim_script_variable_controller_invalid_point_named,
                         controllerInputAxisName(),
                         targetVariableAxisName()
                     )
@@ -463,7 +463,7 @@ internal object VariableControllerEditor {
                 val (xMinimum, xMaximum) = currentControllerInputRange()
                 if (x < xMinimum || x > xMaximum) {
                     pointEntry.error = context.getString(
-                        R.string.sim_custom_serial_script_variable_controller_point_outside_input_range,
+                        R.string.sim_script_variable_controller_point_outside_input_range,
                         xMinimum,
                         xMaximum
                     )
@@ -471,7 +471,7 @@ internal object VariableControllerEditor {
                 }
                 if (y < 0.0 || y > 1.0) {
                     pointEntry.error = context.getString(
-                        R.string.sim_custom_serial_script_variable_controller_invalid_output_factor
+                        R.string.sim_script_variable_controller_invalid_output_factor
                     )
                     return@setOnClickListener
                 }
@@ -488,47 +488,47 @@ internal object VariableControllerEditor {
 
             val random = current as? RandomVariableDrive
             val (randomMinLabel, randomMin) = field(
-                R.string.sim_custom_serial_script_variable_controller_random_minimum,
+                R.string.sim_script_variable_controller_random_minimum,
                 random?.minimum?.toString() ?: "0",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_random_minimum_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_random_minimum_hint)
             )
             val (randomMaxLabel, randomMax) = field(
-                R.string.sim_custom_serial_script_variable_controller_random_maximum,
+                R.string.sim_script_variable_controller_random_maximum,
                 random?.maximum?.toString() ?: "100",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_random_maximum_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_random_maximum_hint)
             )
             val (seedLabel, seed) = field(
-                R.string.sim_custom_serial_script_variable_controller_random_seed,
+                R.string.sim_script_variable_controller_random_seed,
                 random?.seed?.toString() ?: "0",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_random_seed_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_random_seed_hint)
             )
 
             val cycle = current as? CyclicVariableDrive
             val (cycleMinimumLabel, cycleMinimum) = field(
-                R.string.sim_custom_serial_script_variable_controller_y_minimum,
+                R.string.sim_script_variable_controller_y_minimum,
                 cycle?.minimumExpression ?: cycle?.minimum?.toString() ?: "0",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_range_expression_hint)
             )
             val (cycleMaximumLabel, cycleMaximum) = field(
-                R.string.sim_custom_serial_script_variable_controller_y_maximum,
+                R.string.sim_script_variable_controller_y_maximum,
                 cycle?.maximumExpression ?: cycle?.maximum?.toString() ?: "100",
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_range_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_range_expression_hint)
             )
             val (cycleGearsLabel, cycleGears) = field(
-                R.string.sim_custom_serial_script_variable_controller_cycle_gears,
+                R.string.sim_script_variable_controller_cycle_gears,
                 (cycle?.legacyValues?.size ?: cycle?.gearCount ?: 4).toString(),
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_cycle_gears_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_cycle_gears_hint)
             )
             val reverseCycle = CheckBox(context).apply {
-                setText(R.string.sim_custom_serial_script_variable_controller_reverse_cycle)
+                setText(R.string.sim_script_variable_controller_reverse_cycle)
                 isChecked = cycle?.reverse ?: true
             }
             detail.addView(reverseCycle)
             val (expressionLabel, expression) = field(
-                R.string.sim_custom_serial_script_variable_controller_expression,
+                R.string.sim_script_variable_controller_expression,
                 (current as? ExpressionVariableDrive)?.expression ?: "\$input",
                 true,
-                hint = context.getString(R.string.sim_custom_serial_script_variable_controller_expression_hint)
+                hint = context.getString(R.string.sim_script_variable_controller_expression_hint)
             )
             detail.addView(curveAdvancedFields)
 
@@ -536,29 +536,29 @@ internal object VariableControllerEditor {
                 val inputName = controllerInputAxisName()
                 val outputName = targetVariableAxisName()
                 curveLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_curve_points_named,
+                    R.string.sim_script_variable_controller_curve_points_named,
                     inputName,
                     outputName
                 )
                 pointEntryLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_add_point_entry_named,
+                    R.string.sim_script_variable_controller_add_point_entry_named,
                     inputName,
                     outputName
                 )
                 xUnitLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_axis_unit_named,
+                    R.string.sim_script_variable_controller_axis_unit_named,
                     inputName
                 )
                 yUnitLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_axis_unit_named,
+                    R.string.sim_script_variable_controller_axis_unit_named,
                     outputName
                 )
                 curveMinimumLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_axis_minimum_named,
+                    R.string.sim_script_variable_controller_axis_minimum_named,
                     outputName
                 )
                 curveMaximumLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_variable_controller_axis_maximum_named,
+                    R.string.sim_script_variable_controller_axis_maximum_named,
                     outputName
                 )
                 cycleMinimumLabel.text = curveMinimumLabel.text
@@ -637,7 +637,7 @@ internal object VariableControllerEditor {
                 val evaluated = evaluateNumericExpression(raw)
                 if (evaluated != null) return evaluated to raw
                 if (hasConfigurationVariableReference(raw)) return fallback to raw
-                input.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_y_range)
+                input.error = context.getString(R.string.sim_script_variable_controller_invalid_y_range)
                 return null
             }
 
@@ -653,7 +653,7 @@ internal object VariableControllerEditor {
                 setText(android.R.string.cancel)
             }
             val removeButton = Button(context).apply {
-                setText(R.string.sim_custom_serial_script_variable_controller_remove)
+                setText(R.string.sim_script_variable_controller_remove)
                 visibility = if (existingIndex != null) View.VISIBLE else View.GONE
             }
             actionRow.addView(okButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -662,27 +662,27 @@ internal object VariableControllerEditor {
             detail.addView(actionRow)
 
             val editor = AlertDialog.Builder(context)
-                .setTitle(R.string.sim_custom_serial_script_variable_controller_drive_title)
+                .setTitle(R.string.sim_script_variable_controller_drive_title)
                 .setView(ScrollView(context).apply { addView(detail) })
                 .create()
             editor.setOnShowListener {
                 okButton.setOnClickListener {
                     val variable = target.text.toString().trim()
                     if (!variable.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) || ScriptExpressionEngine.isManagedSpecialVariable(variable)) {
-                        target.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_target)
+                        target.error = context.getString(R.string.sim_script_variable_controller_invalid_target)
                         return@setOnClickListener
                     }
                     if (working.withIndex().any {
                         it.index != existingIndex && it.value.targetVariable == variable
                     }) {
-                        target.error = context.getString(R.string.sim_custom_serial_script_variable_controller_duplicate_target)
+                        target.error = context.getString(R.string.sim_script_variable_controller_duplicate_target)
                         return@setOnClickListener
                     }
                     val drive = when (spinner.selectedItemPosition) {
                         0 -> {
                             val rawPoints = curveInput.text.toString()
                             if (!hasOnlyCompletePoints(rawPoints)) {
-                                curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_curve)
+                                curveInput.error = context.getString(R.string.sim_script_variable_controller_invalid_curve)
                                 return@setOnClickListener
                             }
                             val (xMinimum, xMaximum) = currentControllerInputRange()
@@ -692,11 +692,11 @@ internal object VariableControllerEditor {
                                 xMaximum
                             )
                             if (points.size < 2 || points.zipWithNext().any { it.first.x == it.second.x }) {
-                                curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_curve)
+                                curveInput.error = context.getString(R.string.sim_script_variable_controller_invalid_curve)
                                 return@setOnClickListener
                             }
                             if (points.any { it.y < 0.0 || it.y > 1.0 }) {
-                                curveInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_output_factor)
+                                curveInput.error = context.getString(R.string.sim_script_variable_controller_invalid_output_factor)
                                 return@setOnClickListener
                             }
                             val minimum = parseRange(curveMinimum, curveDrive?.minimum ?: 0.0)
@@ -704,7 +704,7 @@ internal object VariableControllerEditor {
                             val maximum = parseRange(curveMaximum, curveDrive?.maximum ?: 100.0)
                             if (maximum == null) return@setOnClickListener
                             if (minimum.first > maximum.first) {
-                                curveMaximum.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_y_range)
+                                curveMaximum.error = context.getString(R.string.sim_script_variable_controller_invalid_y_range)
                                 return@setOnClickListener
                             }
                             CurveVariableDrive(
@@ -726,7 +726,7 @@ internal object VariableControllerEditor {
                             if (minimum == null || maximum == null || randomSeed == null ||
                                 !minimum.isFinite() || !maximum.isFinite() || minimum > maximum
                             ) {
-                                randomMax.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_random_range)
+                                randomMax.error = context.getString(R.string.sim_script_variable_controller_invalid_random_range)
                                 return@setOnClickListener
                             }
                             RandomVariableDrive(variable, minimum, maximum, randomSeed)
@@ -738,7 +738,7 @@ internal object VariableControllerEditor {
                             if (maximum == null) return@setOnClickListener
                             val gears = cycleGears.text.toString().trim().toIntOrNull()
                             if (minimum.first > maximum.first || gears == null || gears < 1) {
-                                cycleGears.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_cycle_gears)
+                                cycleGears.error = context.getString(R.string.sim_script_variable_controller_invalid_cycle_gears)
                                 return@setOnClickListener
                             }
                             CyclicVariableDrive(
@@ -754,7 +754,7 @@ internal object VariableControllerEditor {
                         else -> {
                             val formula = expression.text.toString().trim()
                             if (formula.isEmpty()) {
-                                expression.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_expression)
+                                expression.error = context.getString(R.string.sim_script_variable_controller_invalid_expression)
                                 return@setOnClickListener
                             }
                             ExpressionVariableDrive(variable, formula)
@@ -799,10 +799,10 @@ internal object VariableControllerEditor {
                 ))
                 titleColumn.addView(TextView(context).apply {
                     setText(when (drive.type) {
-                        VariableDriveType.CURVE -> R.string.sim_custom_serial_script_variable_controller_curve
-                        VariableDriveType.RANDOM -> R.string.sim_custom_serial_script_variable_controller_random
-                        VariableDriveType.CYCLE -> R.string.sim_custom_serial_script_variable_controller_cycle
-                        VariableDriveType.EXPRESSION -> R.string.sim_custom_serial_script_variable_controller_expression
+                        VariableDriveType.CURVE -> R.string.sim_script_variable_controller_curve
+                        VariableDriveType.RANDOM -> R.string.sim_script_variable_controller_random
+                        VariableDriveType.CYCLE -> R.string.sim_script_variable_controller_cycle
+                        VariableDriveType.EXPRESSION -> R.string.sim_script_variable_controller_expression
                     })
                     textSize = 12f
                     val value = TypedValue()
@@ -819,7 +819,7 @@ internal object VariableControllerEditor {
                     )
                 )
                 title.text = drive.targetVariable.ifBlank {
-                    context.getString(R.string.sim_custom_serial_script_variable_controller_unnamed_target)
+                    context.getString(R.string.sim_script_variable_controller_unnamed_target)
                 }
                 preview.apply {
                     text = ""
@@ -844,7 +844,7 @@ internal object VariableControllerEditor {
         addButton.setOnClickListener { openDriveEditor(null) }
 
         val dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_variable_controller)
+            .setTitle(R.string.sim_script_block_name_variable_controller)
             .setView(ScrollView(context).apply { addView(layout) })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
@@ -859,13 +859,13 @@ internal object VariableControllerEditor {
                     if ((minValue == null && !hasConfigurationVariableReference(minExpression)) ||
                         (maxValue == null && !hasConfigurationVariableReference(maxExpression))
                     ) {
-                        minimumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
+                        minimumInput.error = context.getString(R.string.sim_script_variable_controller_invalid_input_range)
                         return@setOnClickListener
                     }
                     val resolvedMin = minValue ?: controller.inputMinimum
                     val resolvedMax = maxValue ?: controller.inputMaximum
                     if (!resolvedMin.isFinite() || !resolvedMax.isFinite() || resolvedMin > resolvedMax) {
-                        maximumInput.error = context.getString(R.string.sim_custom_serial_script_variable_controller_invalid_input_range)
+                        maximumInput.error = context.getString(R.string.sim_script_variable_controller_invalid_input_range)
                         return@setOnClickListener
                     }
                     controller.setConfigurationExpression("input.min", minExpression, ConfigurationExpressionType.DOUBLE, controller.inputMinimum)

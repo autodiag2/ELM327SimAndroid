@@ -45,21 +45,21 @@ internal object VariableWriteBlockBehavior : BlockControllerBehavior {
             android.view.LayoutInflater
                 .from(view!!.context)
                 .inflate(
-                    R.layout.sim_customserial_edit_variable_write,
+                    R.layout.sim_script_edit_variable_write,
                     null
                 ) as LinearLayout
         val blockNameInput = addNameConfigurationEditor(layout)
 
         val variable =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_variable_write_name
+                R.id.sim_script_edit_variable_write_name
             )
 
         variable.setText(configurationInput("variableName", variableName))
 
         val warning =
             layout.findViewById<TextView>(
-                R.id.sim_customserial_edit_variable_write_warning
+                R.id.sim_script_edit_variable_write_warning
             )
 
         fun updateWarning() {
@@ -85,13 +85,13 @@ internal object VariableWriteBlockBehavior : BlockControllerBehavior {
 
         val value =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_variable_write_value
+                R.id.sim_script_edit_variable_write_value
             )
 
         value.setText(valueExpression)
 
         android.app.AlertDialog.Builder(view!!.context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_variable_write)
+            .setTitle(R.string.sim_script_block_name_variable_write)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 saveNameConfiguration(blockNameInput)

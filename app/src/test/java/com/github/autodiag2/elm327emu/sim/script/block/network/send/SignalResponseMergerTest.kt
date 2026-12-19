@@ -68,7 +68,7 @@ class SignalResponseMergerTest {
         val error = SignalResponseMerger.incompatibility(sources)
 
         assertNotNull(error)
-        assertEquals(R.string.sim_custom_serial_script_signal_merge_overlapping_bits, error!!.messageResId)
+        assertEquals(R.string.sim_script_signal_merge_overlapping_bits, error!!.messageResId)
         assertEquals(listOf("first", "second", 2, 1), error.formatArgs)
     }
 
@@ -106,7 +106,7 @@ class SignalResponseMergerTest {
         val error = SignalResponseMerger.incompatibility(sources)
 
         assertNotNull(error)
-        assertEquals(R.string.sim_custom_serial_script_signal_merge_baseline_mismatch, error!!.messageResId)
+        assertEquals(R.string.sim_script_signal_merge_baseline_mismatch, error!!.messageResId)
         assertEquals(listOf(1), error.formatArgs)
     }
 
@@ -158,7 +158,7 @@ class SignalResponseMergerTest {
 
         assertNotNull(error)
         assertEquals(
-            R.string.sim_custom_serial_script_signal_range_exceeds_response,
+            R.string.sim_script_signal_range_exceeds_response,
             (error as SignalMergeException).issue.messageResId
         )
     }
@@ -233,7 +233,7 @@ class SignalResponseMergerTest {
 
         assertNotNull(issue)
         assertEquals(
-            R.string.sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids,
+            R.string.sim_script_signal_multiplexer_optimized_too_many_pids,
             issue!!.messageResId
         )
     }
@@ -259,7 +259,7 @@ class SignalResponseMergerTest {
 
         assertNotNull(error)
         assertEquals(
-            R.string.sim_custom_serial_script_signal_multiplexer_optimized_request_mismatch,
+            R.string.sim_script_signal_multiplexer_optimized_request_mismatch,
             (error as SignalMergeException).issue.messageResId
         )
     }
@@ -302,7 +302,7 @@ class SignalResponseMergerTest {
 
         assertNotNull(issue)
         assertEquals(
-            R.string.sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids,
+            R.string.sim_script_signal_multiplexer_optimized_too_many_pids,
             issue!!.messageResId
         )
     }

@@ -40,7 +40,7 @@ class ScriptViewContainer(context: Context) : FrameLayout(context) {
 
     init {
         LayoutInflater.from(context).inflate(
-            R.layout.sim_custom_serial_screen,
+            R.layout.sim_script_screen,
             this,
             true
         )
@@ -55,8 +55,8 @@ class ScriptViewContainer(context: Context) : FrameLayout(context) {
             if (running) R.drawable.ic_stop else R.drawable.ic_play
         )
         button.contentDescription = context.getString(
-            if (running) R.string.sim_custom_serial_script_stop
-            else R.string.sim_custom_serial_script_start
+            if (running) R.string.sim_script_stop
+            else R.string.sim_script_start
         )
     }
 
@@ -64,8 +64,8 @@ class ScriptViewContainer(context: Context) : FrameLayout(context) {
         val button = findViewById<android.widget.ImageButton>(R.id.custom_serial_managed_overlay_toggle)
         button.alpha = if (enabled) 1f else 0.45f
         button.contentDescription = context.getString(
-            if (enabled) R.string.sim_custom_serial_overlay_enabled
-            else R.string.sim_custom_serial_overlay_disabled
+            if (enabled) R.string.sim_script_overlay_enabled
+            else R.string.sim_script_overlay_disabled
         )
     }
 

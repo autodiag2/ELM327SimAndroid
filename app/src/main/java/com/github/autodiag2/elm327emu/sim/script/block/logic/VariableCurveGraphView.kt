@@ -36,8 +36,8 @@ internal class VariableCurveGraphView(context: Context) : View(context) {
     private var points = emptyList<VariableCurvePoint>()
     private var xUnit = ""
     private var yUnit = ""
-    private var xAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_input_axis_label)
-    private var yAxisLabel = context.getString(R.string.sim_custom_serial_script_variable_controller_target_axis_label)
+    private var xAxisLabel = context.getString(R.string.sim_script_variable_controller_input_axis_label)
+    private var yAxisLabel = context.getString(R.string.sim_script_variable_controller_target_axis_label)
     private var xMinimum = 0.0
     private var xMaximum = 100.0
     private var yMinimum = 0.0

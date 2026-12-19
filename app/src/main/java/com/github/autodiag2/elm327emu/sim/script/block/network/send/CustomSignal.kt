@@ -44,7 +44,7 @@ class CustomSignalBlockController(
         requestedObdCommands: List<String>?
     ): ByteArray {
         val config = customSignal ?: throw SignalMergeException(
-            SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_configure_before_sending)
+            SignalMergeIssue(R.string.sim_script_signal_merge_configure_before_sending)
         )
         updateSignalValue(signalValue)
         return config.apply(buildBaseVehicleCommandPayload(interpolate), signalValue) { input ->
@@ -101,22 +101,22 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         val errors = editor.errors
 
         editor.addRow(
-            Triple("name", context.getString(R.string.sim_custom_serial_script_signal_name), configurationInput("signal.name", current.name)),
-            Triple("unit", context.getString(R.string.sim_custom_serial_script_signal_unit), configurationInput("signal.unit", current.unit))
+            Triple("name", context.getString(R.string.sim_script_signal_name), configurationInput("signal.name", current.name)),
+            Triple("unit", context.getString(R.string.sim_script_signal_unit), configurationInput("signal.unit", current.unit))
         )
-        editor.addRow(Triple("example", context.getString(R.string.sim_custom_serial_script_signal_example_response), text.ifBlank { "410000" }))
+        editor.addRow(Triple("example", context.getString(R.string.sim_script_signal_example_response), text.ifBlank { "410000" }))
         editor.addRow(
-            Triple("byteOffset", context.getString(R.string.sim_custom_serial_script_signal_byte_offset), configurationInput("signal.byteOffset", current.byteOffset)),
-            Triple("bitOffset", context.getString(R.string.sim_custom_serial_script_signal_bit_offset), configurationInput("signal.bitOffset", current.bitOffset)),
-            Triple("bitLength", context.getString(R.string.sim_custom_serial_script_signal_bit_length), configurationInput("signal.bitLength", current.bitLength))
+            Triple("byteOffset", context.getString(R.string.sim_script_signal_byte_offset), configurationInput("signal.byteOffset", current.byteOffset)),
+            Triple("bitOffset", context.getString(R.string.sim_script_signal_bit_offset), configurationInput("signal.bitOffset", current.bitOffset)),
+            Triple("bitLength", context.getString(R.string.sim_script_signal_bit_length), configurationInput("signal.bitLength", current.bitLength))
         )
         val valueExpressionLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_value_expression)
+            setText(R.string.sim_script_signal_value_expression)
         }
         val valueExpressionInput = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
-            hint = context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = context.getString(R.string.sim_script_variable_expression_hint)
             setText(signalValueExpression)
         }
         val valueExpressionError = TextView(context).apply {
@@ -134,8 +134,8 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 context,
                 android.R.layout.simple_spinner_item,
                 listOf(
-                    context.getString(R.string.sim_custom_serial_script_signal_byte_order_big),
-                    context.getString(R.string.sim_custom_serial_script_signal_byte_order_little)
+                    context.getString(R.string.sim_script_signal_byte_order_big),
+                    context.getString(R.string.sim_script_signal_byte_order_little)
                 )
             ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
             setSelection(byteOrderValues.indexOf(current.byteOrder).coerceAtLeast(0))
@@ -145,8 +145,8 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 context,
                 android.R.layout.simple_spinner_item,
                 listOf(
-                    context.getString(R.string.sim_custom_serial_script_signal_bit_order_msb0),
-                    context.getString(R.string.sim_custom_serial_script_signal_bit_order_lsb0)
+                    context.getString(R.string.sim_script_signal_bit_order_msb0),
+                    context.getString(R.string.sim_script_signal_bit_order_lsb0)
                 )
             ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
             setSelection(bitOrderValues.indexOf(current.bitOrder).coerceAtLeast(0))
@@ -155,12 +155,12 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             orientation = LinearLayout.HORIZONTAL
             val byteColumn = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(TextView(context).apply { setText(R.string.sim_custom_serial_script_signal_byte_order) })
+                addView(TextView(context).apply { setText(R.string.sim_script_signal_byte_order) })
                 addView(byteOrderSpinner)
             }
             val bitColumn = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(TextView(context).apply { setText(R.string.sim_custom_serial_script_signal_bit_order) })
+                addView(TextView(context).apply { setText(R.string.sim_script_signal_bit_order) })
                 addView(bitOrderSpinner)
             }
             addView(byteColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -174,7 +174,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         }
         layout.addView(headerWarning)
         val valueLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_value)
+            setText(R.string.sim_script_signal_value)
             textSize = 14f
         }
         val slider = SeekBar(context)
@@ -184,17 +184,17 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         layout.addView(valueLabel)
         layout.addView(slider)
         layout.addView(TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_preview)
+            setText(R.string.sim_script_signal_preview)
             textSize = 12f
         })
         layout.addView(preview)
         val rangeFields = editor.addRange(configurationInput("signal.min", current.min), configurationInput("signal.max", current.max))
         val minMaxRow = rangeFields.row
         val stepRow = editor.addRow(
-            Triple("step", context.getString(R.string.sim_custom_serial_script_signal_step), configurationInput("signal.step", current.step))
+            Triple("step", context.getString(R.string.sim_script_signal_step), configurationInput("signal.step", current.step))
         )
         val timeoutRow = editor.addRow(
-            Triple("timeout", context.getString(R.string.sim_custom_serial_script_signal_timeout), configurationInput("timeoutMs", timeoutMs))
+            Triple("timeout", context.getString(R.string.sim_script_signal_timeout), configurationInput("timeoutMs", timeoutMs))
         )
         var selectedValue = previousConfig?.let { signalValue } ?: current.min
         var manualRange = current.valueRangeManual ||
@@ -214,7 +214,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             fun number(key: String): Double? {
                 val raw = fields[key]?.text?.toString()?.trim().orEmpty()
                 return parseSignalNumber(raw, current.step) ?: run {
-                    validation[key] = context.getString(R.string.sim_custom_serial_script_signal_invalid_number)
+                    validation[key] = context.getString(R.string.sim_script_signal_invalid_number)
                     null
                 }
             }
@@ -228,17 +228,17 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     }
                 }
                 return raw.toIntOrNull() ?: run {
-                    validation[key] = context.getString(R.string.sim_custom_serial_script_signal_invalid_integer)
+                    validation[key] = context.getString(R.string.sim_script_signal_invalid_integer)
                     null
                 }
             }
             val range = rangeFields.read(current.min, current.max)
             val min = range.min ?: run {
-                validation["min"] = context.getString(R.string.sim_custom_serial_script_signal_invalid_number)
+                validation["min"] = context.getString(R.string.sim_script_signal_invalid_number)
                 null
             }
             val max = range.max ?: run {
-                validation["max"] = context.getString(R.string.sim_custom_serial_script_signal_invalid_number)
+                validation["max"] = context.getString(R.string.sim_script_signal_invalid_number)
                 null
             }
             val step = number("step")
@@ -249,7 +249,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 byteOffset == null || bitOffset == null || bitLength == null
             ) return Pair(null, validation)
             val config = CustomSignalConfig(
-                name = if (hasConfigurationVariableReference(fields.getValue("name").text.toString())) current.name else fields.getValue("name").text.toString().trim().ifBlank { context.getString(R.string.sim_custom_serial_script_signal_default_name) },
+                name = if (hasConfigurationVariableReference(fields.getValue("name").text.toString())) current.name else fields.getValue("name").text.toString().trim().ifBlank { context.getString(R.string.sim_script_signal_default_name) },
                 unit = if (hasConfigurationVariableReference(fields.getValue("unit").text.toString())) current.unit else fields.getValue("unit").text.toString().trim(),
                 min = min,
                 max = max,
@@ -263,11 +263,11 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 valueRangeManual = manualRange,
                 valueStepManual = manualStep
             )
-            if (!range.isOrdered) validation["max"] = context.getString(R.string.sim_custom_serial_script_signal_maximum_below_minimum)
-            if (step <= 0.0) validation["step"] = context.getString(R.string.sim_custom_serial_script_signal_step_invalid)
-            if (byteOffset < 0) validation["byteOffset"] = context.getString(R.string.sim_custom_serial_script_signal_byte_offset_invalid)
-            if (bitOffset !in 0..7) validation["bitOffset"] = context.getString(R.string.sim_custom_serial_script_signal_bit_offset_invalid)
-            if (bitLength !in 1..32) validation["bitLength"] = context.getString(R.string.sim_custom_serial_script_signal_bit_length_invalid)
+            if (!range.isOrdered) validation["max"] = context.getString(R.string.sim_script_signal_maximum_below_minimum)
+            if (step <= 0.0) validation["step"] = context.getString(R.string.sim_script_signal_step_invalid)
+            if (byteOffset < 0) validation["byteOffset"] = context.getString(R.string.sim_script_signal_byte_offset_invalid)
+            if (bitOffset !in 0..7) validation["bitOffset"] = context.getString(R.string.sim_script_signal_bit_offset_invalid)
+            if (bitLength !in 1..32) validation["bitLength"] = context.getString(R.string.sim_script_signal_bit_length_invalid)
             return Pair(config, validation)
         }
 
@@ -292,13 +292,13 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         fun refreshPreview(): Boolean {
             val (config, validation) = parsedConfig()
             val base = parseExample()
-            if (base == null) validation["example"] = context.getString(R.string.sim_custom_serial_script_signal_example_invalid)
+            if (base == null) validation["example"] = context.getString(R.string.sim_script_signal_example_invalid)
             headerWarning.text = ""
             headerWarning.visibility = android.view.View.GONE
             if (config != null && base != null && isObdServiceResponse(base)) {
                 val mask = runCatching { config.mask(base.size) }.getOrNull()
                 if (mask?.take(2)?.any { it.toInt() != 0 } == true) {
-                    headerWarning.setText(R.string.sim_custom_serial_script_signal_obd_header_warning)
+                    headerWarning.setText(R.string.sim_script_signal_obd_header_warning)
                     headerWarning.visibility = android.view.View.VISIBLE
                 }
             }
@@ -308,9 +308,9 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 } catch (error: Exception) {
                     val issue = (error as? SignalMergeException)?.issue
                     val message = error.localizedSignalMergeMessage(context)
-                        ?: context.getString(R.string.sim_custom_serial_script_signal_invalid_configuration)
+                        ?: context.getString(R.string.sim_script_signal_invalid_configuration)
                     val field = if (
-                        issue?.messageResId == R.string.sim_custom_serial_script_signal_range_exceeds_response
+                        issue?.messageResId == R.string.sim_script_signal_range_exceeds_response
                     ) "byteOffset" else "bitLength"
                     validation[field] = message
                 }
@@ -324,8 +324,8 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 activeBase = null
                 autoRangeActive = false
                 slider.isEnabled = false
-                valueLabel.setText(R.string.sim_custom_serial_script_signal_invalid_configuration)
-                preview.setText(R.string.sim_custom_serial_script_signal_unavailable_preview)
+                valueLabel.setText(R.string.sim_script_signal_invalid_configuration)
+                preview.setText(R.string.sim_script_signal_unavailable_preview)
                 return false
             }
             val validConfig = config ?: return false
@@ -357,7 +357,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             updatingSlider = false
             val shown = formatSignalNumber(selectedValue)
             valueLabel.text = context.getString(
-                R.string.sim_custom_serial_script_signal_value_format,
+                R.string.sim_script_signal_value_format,
                 shown,
                 validConfig.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
             )
@@ -366,7 +366,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     .joinToString("") { "%02X".format(it.toInt() and 0xFF) }
             } catch (error: Exception) {
                 error.localizedSignalMergeMessage(context)
-                    ?: context.getString(R.string.sim_custom_serial_script_signal_preview_error, "")
+                    ?: context.getString(R.string.sim_script_signal_preview_error, "")
             }
             return true
         }
@@ -384,7 +384,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             }?.takeIf { it in 1..32 }
             if (bitLength == null) {
                 expressionRange = null
-                valueExpressionError.setText(R.string.sim_custom_serial_script_signal_value_expression_manual_range_warning)
+                valueExpressionError.setText(R.string.sim_script_signal_value_expression_manual_range_warning)
                 valueExpressionError.visibility = android.view.View.VISIBLE
                 refreshPreview()
                 return
@@ -406,7 +406,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     valueExpressionError.text = ""
                     valueExpressionError.visibility = android.view.View.GONE
                 } else {
-                    valueExpressionError.setText(R.string.sim_custom_serial_script_signal_value_expression_manual_range_warning)
+                    valueExpressionError.setText(R.string.sim_script_signal_value_expression_manual_range_warning)
                     valueExpressionError.visibility = android.view.View.VISIBLE
                 }
             } else {
@@ -466,7 +466,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 }
                 val shown = formatSignalNumber(selectedValue)
                 valueLabel.text = context.getString(
-                    R.string.sim_custom_serial_script_signal_value_format,
+                    R.string.sim_script_signal_value_format,
                     shown,
                     config.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 )
@@ -475,7 +475,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                         .joinToString("") { "%02X".format(it.toInt() and 0xFF) }
                 } catch (error: Exception) {
                     error.localizedSignalMergeMessage(context)
-                        ?: context.getString(R.string.sim_custom_serial_script_signal_preview_error, "")
+                        ?: context.getString(R.string.sim_script_signal_preview_error, "")
                 }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
@@ -496,7 +496,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         )
 
         val dialog = android.app.AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_custom_signal)
+            .setTitle(R.string.sim_script_block_name_custom_signal)
             .setView(android.widget.ScrollView(context).apply { addView(layout) })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)

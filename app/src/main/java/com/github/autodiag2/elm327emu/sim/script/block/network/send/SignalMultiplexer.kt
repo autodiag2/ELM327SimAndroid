@@ -57,28 +57,28 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
         val nameInput = EditText(context).apply {
             setSingleLine(true)
             setText(name)
-            hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_name_hint)
+            hint = context.getString(R.string.sim_script_signal_multiplexer_name_hint)
         }
         val timeoutLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
+            setText(R.string.sim_script_signal_multiplexer_timeout_label)
         }
         val timeoutInput = EditText(context).apply {
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setText(configurationInput("timeoutMs", timeoutMs))
-            hint = context.getString(R.string.sim_custom_serial_script_signal_multiplexer_timeout_label)
+            hint = context.getString(R.string.sim_script_signal_multiplexer_timeout_label)
         }
         val optimizeMultipleObdPidsInput = CheckBox(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_multiplexer_optimize_multiple_pids)
+            setText(R.string.sim_script_signal_multiplexer_optimize_multiple_pids)
             isChecked = optimizeMultipleObdPids
         }
         val targetsLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_multiplexer_targets)
+            setText(R.string.sim_script_signal_multiplexer_targets)
         }
         val targets = TextView(context).apply {
             text = sources.takeIf { it.isNotEmpty() }?.joinToString("\n") {
-                it.name.ifBlank { context.getString(R.string.sim_custom_serial_script_signal_multiplexer_unnamed_source) }
-            } ?: context.getString(R.string.sim_custom_serial_script_signal_multiplexer_no_linked_signals)
+                it.name.ifBlank { context.getString(R.string.sim_script_signal_multiplexer_unnamed_source) }
+            } ?: context.getString(R.string.sim_script_signal_multiplexer_no_linked_signals)
         }
         val error = TextView(context).apply {
             text = linkValidationError.orEmpty()
@@ -86,7 +86,7 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             visibility = if (text.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
         }
         val previewLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_multiplexer_preview)
+            setText(R.string.sim_script_signal_multiplexer_preview)
         }
         val preview = TextView(context).apply {
             textSize = 13f
@@ -109,7 +109,7 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
             }
             preview.text = result.getOrElse { failure ->
                 failure.localizedSignalMergeMessage(context)
-                    ?: context.getString(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
+                    ?: context.getString(R.string.sim_script_signal_multiplexer_merge_failed)
             }
         }
         optimizeMultipleObdPidsInput.setOnCheckedChangeListener { _, _ -> refreshPreview() }
@@ -125,11 +125,11 @@ internal object SignalMultiplexerBlockBehavior : BlockControllerBehavior {
         layout.addView(error)
         refreshPreview()
         android.app.AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
+            .setTitle(R.string.sim_script_block_name_signal_multiplexer)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 name = nameInput.text.toString().trim().ifBlank {
-                    context.getString(R.string.sim_custom_serial_script_block_name_signal_multiplexer)
+                    context.getString(R.string.sim_script_block_name_signal_multiplexer)
                 }
                 val timeoutExpression = timeoutInput.text.toString()
                 if (!setConfigurationExpression(

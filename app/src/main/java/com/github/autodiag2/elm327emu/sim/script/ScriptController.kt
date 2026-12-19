@@ -192,7 +192,7 @@ class ScriptController(
                     setOnLongClickListener {
                         Toast.makeText(
                             context,
-                            R.string.sim_custom_serial_script_toggle_hint,
+                            R.string.sim_script_toggle_hint,
                             Toast.LENGTH_SHORT
                         ).show()
                         true
@@ -213,7 +213,7 @@ class ScriptController(
                     setOnLongClickListener {
                         Toast.makeText(
                             context,
-                            R.string.sim_custom_serial_overlay_toggle_hint,
+                            R.string.sim_script_overlay_toggle_hint,
                             Toast.LENGTH_SHORT
                         ).show()
                         true
@@ -287,7 +287,7 @@ class ScriptController(
      * state changes.
      */
     private fun validateEcuContainerNesting() {
-        val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
+        val reason = getString(R.string.sim_script_failure_reason_ecu_nested)
         for (ecu in blocks.filterIsInstance<EcuContainerBlockController>()) {
             if (ecu.hasEcuAncestor()) {
                 ecu.markNestingViolation(reason)
@@ -316,7 +316,7 @@ class ScriptController(
                     }
                     if (unsupported != null) {
                         SignalMergeIssue(
-                            R.string.sim_custom_serial_script_signal_multiplexer_unsupported_source,
+                            R.string.sim_script_signal_multiplexer_unsupported_source,
                             listOf(unsupported.name)
                         )
                     } else {
@@ -330,7 +330,7 @@ class ScriptController(
                     }
                 } catch (error: Exception) {
                     (error as? SignalMergeException)?.issue
-                        ?: SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
+                        ?: SignalMergeIssue(R.string.sim_script_signal_multiplexer_merge_failed)
                 }
             }
             if (issue != null) {
@@ -513,7 +513,7 @@ class ScriptController(
                 }
                 if (unsupported != null) {
                     SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_multiplexer_unsupported_source,
+                        R.string.sim_script_signal_multiplexer_unsupported_source,
                         listOf(unsupported.name)
                     )
                 } else {
@@ -527,13 +527,13 @@ class ScriptController(
                 }
             } catch (error: Exception) {
                 (error as? SignalMergeException)?.issue
-                    ?: SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
+                    ?: SignalMergeIssue(R.string.sim_script_signal_multiplexer_merge_failed)
             }
             if (issue != null) {
                 multiplexer.linkValidationError = null
                 multiplexer.linkValidationErrorFromAttempt = false
                 AlertDialog.Builder(view!!.context)
-                    .setTitle(R.string.sim_custom_serial_script_signal_multiplexer_incompatible_title)
+                    .setTitle(R.string.sim_script_signal_multiplexer_incompatible_title)
                     .setMessage(issue.localizedMessage(service))
                     .setPositiveButton(android.R.string.ok, null)
                     .show()
@@ -631,8 +631,8 @@ class ScriptController(
         Handler(Looper.getMainLooper()).post {
             if (!activity.isFinishing) {
                 AlertDialog.Builder(activity)
-                    .setTitle(R.string.sim_custom_serial_script_no_entry_title)
-                    .setMessage(R.string.sim_custom_serial_script_no_entry_message)
+                    .setTitle(R.string.sim_script_no_entry_title)
+                    .setMessage(R.string.sim_script_no_entry_message)
                     .setPositiveButton(android.R.string.ok, null)
                     .show()
             }
@@ -674,11 +674,11 @@ class ScriptController(
         val activity = view?.context as? MainActivity ?: return
         val variables = scriptEngine.getVariablesSnapshot()
         val message = if (variables.isEmpty()) {
-            activity.getString(R.string.sim_custom_serial_script_variables_empty)
+            activity.getString(R.string.sim_script_variables_empty)
         } else {
             variables.entries.joinToString("\n") { (name, value) ->
                 activity.getString(
-                    R.string.sim_custom_serial_script_variable_value,
+                    R.string.sim_script_variable_value,
                     name,
                     scriptEngine.formatVariableValue(value)
                 )
@@ -695,7 +695,7 @@ class ScriptController(
             addView(text)
         }
         AlertDialog.Builder(activity)
-            .setTitle(R.string.sim_custom_serial_script_variables_title)
+            .setTitle(R.string.sim_script_variables_title)
             .setView(scroll)
             .setPositiveButton(android.R.string.ok, null)
             .show()
@@ -712,7 +712,7 @@ class ScriptController(
 
         if (entries.isEmpty()) {
             content.addView(TextView(activity).apply {
-                setText(R.string.sim_custom_serial_script_sources_empty)
+                setText(R.string.sim_script_sources_empty)
                 textSize = 14f
             })
         } else {
@@ -758,7 +758,7 @@ class ScriptController(
             addView(content)
         }
         AlertDialog.Builder(activity)
-            .setTitle(R.string.sim_custom_serial_script_sources_title)
+            .setTitle(R.string.sim_script_sources_title)
             .setView(scroll)
             .setPositiveButton(android.R.string.ok, null)
             .show()
@@ -1070,7 +1070,7 @@ class ScriptController(
                 view!!.context as MainActivity
             )
                 .setTitle(
-                    R.string.sim_custom_serial_script_clear_emu_running
+                    R.string.sim_script_clear_emu_running
                 )
                 .setPositiveButton(
                     android.R.string.ok
@@ -1099,7 +1099,7 @@ class ScriptController(
             view!!.context as MainActivity
         )
             .setTitle(
-                R.string.sim_custom_serial_script_clear_confirm
+                R.string.sim_script_clear_confirm
             )
             .setPositiveButton(
                 android.R.string.ok
@@ -1251,7 +1251,7 @@ class ScriptController(
     }
 
     private fun getScriptName(): String {
-        return getString(R.string.sim_custom_serial_script_file_name)
+        return getString(R.string.sim_script_file_name)
     }
 
     fun onClientConnected(descriptor: String) {
@@ -1277,7 +1277,7 @@ class ScriptController(
             Toast.makeText(
                 service,
                 getString(
-                    R.string.sim_custom_serial_script_import_clipboard_empty
+                    R.string.sim_script_import_clipboard_empty
                 ),
                 Toast.LENGTH_SHORT
             ).show()
@@ -1294,7 +1294,7 @@ class ScriptController(
                 Toast.makeText(
                     service,
                     getString(
-                        R.string.sim_custom_serial_script_import_clipboard_empty
+                        R.string.sim_script_import_clipboard_empty
                     ),
                     Toast.LENGTH_SHORT
                 ).show()
@@ -1313,7 +1313,7 @@ class ScriptController(
                 Toast.makeText(
                     service,
                     getString(
-                        R.string.sim_custom_serial_script_import_clipboard_empty
+                        R.string.sim_script_import_clipboard_empty
                     ),
                     Toast.LENGTH_SHORT
                 ).show()
@@ -1324,8 +1324,8 @@ class ScriptController(
 
         importScriptText(
             text,
-            R.string.sim_custom_serial_script_import_clipboard_success,
-            R.string.sim_custom_serial_script_import_clipboard_error
+            R.string.sim_script_import_clipboard_success,
+            R.string.sim_script_import_clipboard_error
         )
     }
 
@@ -1350,7 +1350,7 @@ class ScriptController(
             Toast.makeText(
                 service,
                 getString(
-                    R.string.sim_custom_serial_script_export_clipboard_success
+                    R.string.sim_script_export_clipboard_success
                 ),
                 Toast.LENGTH_SHORT
             ).show()
@@ -1365,8 +1365,8 @@ class ScriptController(
                     if (!feedbackIfRunning()) {
                         importScriptText(
                             text,
-                            R.string.sim_custom_serial_script_import_file_success,
-                            R.string.sim_custom_serial_script_import_file_error
+                            R.string.sim_script_import_file_success,
+                            R.string.sim_script_import_file_error
                         )
                     }
                 },
@@ -1376,7 +1376,7 @@ class ScriptController(
                         Toast.makeText(
                             service,
                             getString(
-                                R.string.sim_custom_serial_script_import_file_error,
+                                R.string.sim_script_import_file_error,
                                 error.message ?: error.javaClass.simpleName
                             ),
                             Toast.LENGTH_LONG
@@ -1483,7 +1483,7 @@ class ScriptController(
             Intent.createChooser(
                 intent,
                 getString(
-                    R.string.sim_custom_serial_script_share_script_title
+                    R.string.sim_script_share_script_title
                 )
             )
         )
@@ -1600,12 +1600,12 @@ class ScriptController(
         val displayName = block.name.ifBlank { block.type.name }
         val reason = block.failureReason
             ?.takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.sim_custom_serial_script_failure_reason_missing)
+            ?: context.getString(R.string.sim_script_failure_reason_missing)
 
         AlertDialog.Builder(context)
             .setTitle(
                 context.getString(
-                    R.string.sim_custom_serial_script_failure_dialog_title,
+                    R.string.sim_script_failure_dialog_title,
                     displayName,
                     block.id
                 )
@@ -1687,10 +1687,10 @@ class ScriptController(
     }
 
     private fun gateNameResource(type: BlockController.Type): Int = when (type) {
-        BlockController.Type.AND -> R.string.sim_custom_serial_script_block_name_and
-        BlockController.Type.OR -> R.string.sim_custom_serial_script_block_name_or
-        BlockController.Type.XOR -> R.string.sim_custom_serial_script_block_name_xor
-        BlockController.Type.NOT -> R.string.sim_custom_serial_script_block_name_not
+        BlockController.Type.AND -> R.string.sim_script_block_name_and
+        BlockController.Type.OR -> R.string.sim_script_block_name_or
+        BlockController.Type.XOR -> R.string.sim_script_block_name_xor
+        BlockController.Type.NOT -> R.string.sim_script_block_name_not
         else -> 0
     }
 
@@ -1719,9 +1719,9 @@ class ScriptController(
         if (nonShadowChild != null) {
             val context = view?.context ?: return
             AlertDialog.Builder(context)
-                .setTitle(R.string.sim_custom_serial_script_convert_controls_error_title)
+                .setTitle(R.string.sim_script_convert_controls_error_title)
                 .setMessage(context.getString(
-                    R.string.sim_custom_serial_script_convert_controls_error_message,
+                    R.string.sim_script_convert_controls_error_message,
                     nonShadowChild.name.ifBlank { nonShadowChild.type.name }
                 ))
                 .setPositiveButton(android.R.string.ok, null)
@@ -1778,8 +1778,8 @@ class ScriptController(
     private fun showControlsChildError() {
         val context = view?.context ?: return
         AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_controls_child_error_title)
-            .setMessage(R.string.sim_custom_serial_script_controls_child_error_message)
+            .setTitle(R.string.sim_script_controls_child_error_title)
+            .setMessage(R.string.sim_script_controls_child_error_message)
             .setPositiveButton(android.R.string.ok, null)
             .show()
     }

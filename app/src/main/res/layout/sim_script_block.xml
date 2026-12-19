@@ -25,13 +25,13 @@
             android:id="@+id/block_edit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/sim_custom_serial_script_edit" />
+            android:text="@string/sim_script_edit" />
 
         <Button
             android:id="@+id/block_link"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/sim_custom_serial_script_link" />
+            android:text="@string/sim_script_link" />
 
     </LinearLayout>
 

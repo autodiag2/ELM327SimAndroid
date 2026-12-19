@@ -35,13 +35,13 @@ internal object DelayBlockBehavior : BlockControllerBehavior {
             android.view.LayoutInflater
                 .from(view!!.context)
                 .inflate(
-                    R.layout.sim_customserial_edit_delay,
+                    R.layout.sim_script_edit_delay,
                     null
                 )
 
         val input =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_delay_timeout
+                R.id.sim_script_edit_delay_timeout
             )
 
         val nameInput = addNameConfigurationEditor(layout as LinearLayout)
@@ -52,7 +52,7 @@ internal object DelayBlockBehavior : BlockControllerBehavior {
             view!!.context
         )
             .setTitle(
-                R.string.sim_custom_serial_script_delay
+                R.string.sim_script_delay
             )
             .setView(layout)
             .setPositiveButton(

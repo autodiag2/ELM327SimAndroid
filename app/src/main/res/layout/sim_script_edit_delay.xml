@@ -6,13 +6,13 @@
     android:padding="16dp">
 
     <TextView
-        android:id="@+id/sim_customserial_edit_delay_timeout_label"
+        android:id="@+id/sim_script_edit_delay_timeout_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/sim_customserial_edit_delay_timeout_label" />
+        android:text="@string/sim_script_edit_delay_timeout_label" />
 
     <EditText
-        android:id="@+id/sim_customserial_edit_delay_timeout"
+        android:id="@+id/sim_script_edit_delay_timeout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:inputType="number" />

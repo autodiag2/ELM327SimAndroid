@@ -232,7 +232,7 @@ class ScriptEngineTest {
         assertEquals(BlockController.State.IDLE, nestedStart.state)
         assertTrue(
             nestedEcu.failureReason.orEmpty().contains(
-                R.string.sim_custom_serial_script_failure_reason_ecu_nested.toString()
+                R.string.sim_script_failure_reason_ecu_nested.toString()
             )
         )
     }

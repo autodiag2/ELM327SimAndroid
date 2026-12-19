@@ -143,7 +143,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         val nameInput = receive.addNameConfigurationEditor(root)
 
         root.addView(TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_receive_vehicle_commands_commands)
+            setText(R.string.sim_script_receive_vehicle_commands_commands)
         })
 
         val rowsContainer = LinearLayout(context).apply {
@@ -167,7 +167,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         val rows = mutableListOf<CommandRow>()
         val advancedCommandViews = mutableListOf<android.view.View>()
         val routeLabels = routeTargets.map { "#${it.id} · ${it.name.ifBlank { it.type.name }}" }
-            .ifEmpty { listOf(context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_unassigned)) }
+            .ifEmpty { listOf(context.getString(R.string.sim_script_receive_vehicle_commands_unassigned)) }
 
         fun updateCommandRowsVisibility() {
             val multiple = rows.size > 1
@@ -190,7 +190,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 setSingleLine(true)
                 typeface = CodeTypeface.regular(context)
-                hint = context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_command_hint)
+                hint = context.getString(R.string.sim_script_receive_vehicle_commands_command_hint)
                 setText(trigger?.command.orEmpty())
             }
             fields.addView(
@@ -223,13 +223,13 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
             val buttonLabelInput = EditText(context).apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 setSingleLine(true)
-                hint = context.getString(R.string.sim_custom_serial_script_receive_vehicle_commands_button_label_hint)
+                hint = context.getString(R.string.sim_script_receive_vehicle_commands_button_label_hint)
                 setText(trigger?.buttonLabel.orEmpty())
                 visibility = if (receive.advancedModeEnabled) android.view.View.VISIBLE else android.view.View.GONE
             }
 
             val remove = Button(context).apply {
-                setText(R.string.sim_custom_serial_script_receive_vehicle_commands_remove)
+                setText(R.string.sim_script_receive_vehicle_commands_remove)
                 setOnClickListener {
                     if (rows.size > 1) {
                         rows.find { it.view === row }?.let {
@@ -258,7 +258,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         receive.commands.ifEmpty { mutableListOf(VehicleCommandReceiveTrigger("010C")) }.forEach(::addCommandRow)
 
         val addCommand = Button(context).apply {
-            setText(R.string.sim_custom_serial_script_receive_vehicle_commands_add)
+            setText(R.string.sim_script_receive_vehicle_commands_add)
             setOnClickListener {
                 addCommandRow(null)
                 updateCommandRowsVisibility()
@@ -267,15 +267,15 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         root.addView(addCommand)
 
         val matchLabel = TextView(context).apply {
-            setText(R.string.sim_customserial_edit_recv_match_label)
+            setText(R.string.sim_script_edit_recv_match_label)
         }
         val matchMode = Spinner(context).apply {
             adapter = ArrayAdapter.createFromResource(
                 context,
-                R.array.sim_customserial_edit_recv_match_choices,
-                R.layout.sim_customserial_edit_recv_match_item
+                R.array.sim_script_edit_recv_match_choices,
+                R.layout.sim_script_edit_recv_match_item
             ).apply {
-                setDropDownViewResource(R.layout.sim_customserial_edit_recv_match_item)
+                setDropDownViewResource(R.layout.sim_script_edit_recv_match_item)
             }
             setSelection(if (receive.match == "regex") 1 else 0)
         }
@@ -283,15 +283,15 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         root.addView(matchMode)
 
         val ignoreCase = CheckBox(context).apply {
-            setText(R.string.sim_customserial_edit_recv_ignore_case)
+            setText(R.string.sim_script_edit_recv_ignore_case)
             isChecked = receive.ignoreCase
         }
         val restartOnUnmatch = CheckBox(context).apply {
-            setText(R.string.sim_customserial_edit_recv_restart_on_unmatch)
+            setText(R.string.sim_script_edit_recv_restart_on_unmatch)
             isChecked = receive.restartOnUnmatch
         }
         val interpretEscapes = CheckBox(context).apply {
-            setText(R.string.sim_customserial_edit_recv_interpret_escapes)
+            setText(R.string.sim_script_edit_recv_interpret_escapes)
             isChecked = receive.interpretEscapes
         }
         root.addView(ignoreCase)
@@ -299,7 +299,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         root.addView(interpretEscapes)
 
         val timeoutLabel = TextView(context).apply {
-            setText(R.string.sim_customserial_edit_recv_timeout_label)
+            setText(R.string.sim_script_edit_recv_timeout_label)
         }
         val timeout = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -310,28 +310,28 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         root.addView(timeout)
 
         val matchExpressionLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_match_expression)
+            setText(R.string.sim_script_match_expression)
         }
         val matchExpression = EditText(context).apply {
-            hint = context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(receive.configurationInput("match", ""))
         }
         val ignoreCaseExpressionLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_ignore_case_expression)
+            setText(R.string.sim_script_ignore_case_expression)
         }
         val ignoreCaseExpression = EditText(context).apply {
-            hint = context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(receive.configurationInput("ignoreCase", ""))
         }
         val interpretEscapesExpressionLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
+            setText(R.string.sim_script_interpret_escapes_expression)
         }
         val interpretEscapesExpression = EditText(context).apply {
-            hint = context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(receive.configurationInput("interpretEscapes", ""))
@@ -371,7 +371,7 @@ internal object VehicleCommandsReceiveBlockBehavior : BlockControllerBehavior {
         }
 
         android.app.AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_receive_vehicle_commands)
+            .setTitle(R.string.sim_script_block_name_receive_vehicle_commands)
             .setView(scroll)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 receive.saveNameConfiguration(nameInput)

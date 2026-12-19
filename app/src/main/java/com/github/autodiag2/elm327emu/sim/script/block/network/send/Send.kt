@@ -40,14 +40,14 @@ internal fun editSendBlock(block: BlockController) {
             android.view.LayoutInflater
                 .from(view!!.context)
                 .inflate(
-                    R.layout.sim_customserial_edit_send,
+                    R.layout.sim_script_edit_send,
                     null
                 ) as LinearLayout
 
-        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_send_timeout_label)
+        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_script_edit_send_timeout_label)
         val timeout =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_send_timeout
+                R.id.sim_script_edit_send_timeout
             )
 
         val nameInput = addNameConfigurationEditor(layout)
@@ -56,12 +56,12 @@ internal fun editSendBlock(block: BlockController) {
 
         val initial_text_label =
             layout.findViewById<TextView>(
-                R.id.sim_customserial_edit_send_text_label
+                R.id.sim_script_edit_send_text_label
             )
 
         val initial_text =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_send_text
+                R.id.sim_script_edit_send_text
             )
 
         initial_text.typeface = CodeTypeface.regular(initial_text.context)
@@ -76,18 +76,18 @@ internal fun editSendBlock(block: BlockController) {
         }
 
         if (this is VehicleCommandSendBlockController) {
-            initial_text_label.setText(R.string.sim_custom_serial_script_vehicle_command_payload)
+            initial_text_label.setText(R.string.sim_script_vehicle_command_payload)
             layout.addView(hexValidationError, layout.indexOfChild(initial_text) + 1)
 
             fun updateHexValidation() {
                 val error = validateHexPayload(initial_text.text.toString(), allowExpressions = true)
                 hexValidationError.text = when (error) {
                     HexAsciiValidationError.EMPTY ->
-                        view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_empty)
+                        view!!.context.getString(R.string.sim_script_vehicle_command_payload_empty)
                     HexAsciiValidationError.INVALID_CHARACTERS ->
-                        view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_invalid_characters)
+                        view!!.context.getString(R.string.sim_script_vehicle_command_payload_invalid_characters)
                     HexAsciiValidationError.ODD_LENGTH ->
-                        view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_odd_length)
+                        view!!.context.getString(R.string.sim_script_vehicle_command_payload_odd_length)
                     null -> ""
                 }
                 hexValidationError.visibility =
@@ -108,19 +108,19 @@ internal fun editSendBlock(block: BlockController) {
 
         val escapes =
             layout.findViewById<CheckBox>(
-                R.id.sim_customserial_edit_send_interpret_escapes
+                R.id.sim_script_edit_send_interpret_escapes
             )
 
         escapes.isChecked =
             interpretEscapes
         val escapesExpression = EditText(view!!.context).apply {
-            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = view!!.context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(configurationInput("interpretEscapes", ""))
         }
         val escapesExpressionLabel = TextView(view!!.context).apply {
-            setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
+            setText(R.string.sim_script_interpret_escapes_expression)
         }
         (layout as LinearLayout).addView(escapesExpressionLabel)
         layout.addView(escapesExpression)
@@ -139,8 +139,8 @@ internal fun editSendBlock(block: BlockController) {
         val dialog = android.app.AlertDialog.Builder(view!!.context)
             .setTitle(
                 when (this) {
-                    is VehicleCommandSendBlockController -> R.string.sim_custom_serial_script_block_name_vehicle_command
-                    else -> R.string.sim_custom_serial_script_send
+                    is VehicleCommandSendBlockController -> R.string.sim_script_block_name_vehicle_command
+                    else -> R.string.sim_script_send
                 }
             )
             .setView(layout)
@@ -154,11 +154,11 @@ internal fun editSendBlock(block: BlockController) {
                     val error = validateHexPayload(initial_text.text.toString(), allowExpressions = true)
                     hexValidationError.text = when (error) {
                         HexAsciiValidationError.EMPTY ->
-                            view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_empty)
+                            view!!.context.getString(R.string.sim_script_vehicle_command_payload_empty)
                         HexAsciiValidationError.INVALID_CHARACTERS ->
-                            view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_invalid_characters)
+                            view!!.context.getString(R.string.sim_script_vehicle_command_payload_invalid_characters)
                         HexAsciiValidationError.ODD_LENGTH ->
-                            view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_odd_length)
+                            view!!.context.getString(R.string.sim_script_vehicle_command_payload_odd_length)
                         null -> ""
                     }
                     hexValidationError.visibility = android.view.View.VISIBLE

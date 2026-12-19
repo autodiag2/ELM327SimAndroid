@@ -96,7 +96,7 @@ internal object BlockPresentation {
                 val timeoutExpression = content.configurationExpressions["timeoutMs"]?.expression
                     ?.takeIf { it.isNotBlank() }
                 context.getString(
-                    R.string.sim_custom_serial_script_delay_summary,
+                    R.string.sim_script_delay_summary,
                     timeoutExpression ?: content.timeoutMs.toString()
                 )
             }
@@ -149,11 +149,11 @@ internal object BlockPresentation {
             is SignalMultiplexerBlockController ->
                 if (content.linkValidationError.isNullOrBlank()) {
                     context.getString(
-                        R.string.sim_custom_serial_script_signal_multiplexer_summary,
+                        R.string.sim_script_signal_multiplexer_summary,
                         incomingLinkCount(content.id)
                     )
                 } else {
-                    context.getString(R.string.sim_custom_serial_script_signal_multiplexer_invalid_links)
+                    context.getString(R.string.sim_script_signal_multiplexer_invalid_links)
                 }
             else -> ""
         }

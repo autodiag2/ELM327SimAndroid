@@ -139,7 +139,7 @@ data class CustomSignalConfig(
     fun mask(size: Int): ByteArray {
         if (byteOffset < 0 || bitOffset !in 0..7 || bitLength !in 1..32) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_configuration)
+                SignalMergeIssue(R.string.sim_script_signal_invalid_configuration)
             )
         }
         val result = ByteArray(size)
@@ -147,7 +147,7 @@ data class CustomSignalConfig(
             val (byteIndex, bitIndex) = bitPosition(index)
             if (byteIndex !in result.indices) {
                 throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_range_exceeds_response)
+                    SignalMergeIssue(R.string.sim_script_signal_range_exceeds_response)
                 )
             }
             result[byteIndex] = (result[byteIndex].toInt() or (1 shl bitIndex)).toByte()
@@ -162,22 +162,22 @@ data class CustomSignalConfig(
     ): ByteArray {
         if (!min.isFinite() || !max.isFinite()) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_number)
+                SignalMergeIssue(R.string.sim_script_signal_invalid_number)
             )
         }
         if (min > max) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_range)
+                SignalMergeIssue(R.string.sim_script_signal_invalid_range)
             )
         }
         if (step <= 0.0 || !step.isFinite()) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_step_invalid)
+                SignalMergeIssue(R.string.sim_script_signal_step_invalid)
             )
         }
         if (!value.isFinite()) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_number)
+                SignalMergeIssue(R.string.sim_script_signal_invalid_number)
             )
         }
         mask(payload.size)
@@ -185,14 +185,14 @@ data class CustomSignalConfig(
         val rawValue = transform(physicalValue)
         if (!rawValue.isFinite()) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_invalid_number)
+                SignalMergeIssue(R.string.sim_script_signal_invalid_number)
             )
         }
         val raw = rawValue.roundToLong()
         val maximumRaw = (1L shl bitLength) - 1L
         if (raw !in 0L..maximumRaw) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_value_outside_range)
+                SignalMergeIssue(R.string.sim_script_signal_merge_value_outside_range)
             )
         }
         val result = payload.copyOf()
@@ -234,24 +234,24 @@ object SignalResponseMerger {
     ): List<SignalMergeSource> {
         if (sources.isEmpty()) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_no_linked_signals)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_no_linked_signals)
             )
         }
         if (sources.size > MAX_ELM327_MULTIPLE_PIDS) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_too_many_pids)
             )
         }
 
         val serviceByte = sources.first().baseline.firstOrNull()?.toInt()?.and(0xFF)
             ?: throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_invalid_response)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_invalid_response)
             )
         val headerLength = when (serviceByte) {
             0x41 -> 2
             0x42 -> 3
             else -> throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_invalid_service)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_invalid_service)
             )
         }
 
@@ -260,7 +260,7 @@ object SignalResponseMerger {
             if (source.messageType != "OBD") {
                 throw SignalMergeException(
                     SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_merge_unsupported_type,
+                        R.string.sim_script_signal_merge_unsupported_type,
                         listOf(source.messageType)
                     )
                 )
@@ -270,14 +270,14 @@ object SignalResponseMerger {
                 source.response.size <= headerLength
             ) {
                 throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_mask_size_mismatch)
+                    SignalMergeIssue(R.string.sim_script_signal_merge_mask_size_mismatch)
                 )
             }
             if ((source.baseline[0].toInt() and 0xFF) != serviceByte ||
                 (source.response[0].toInt() and 0xFF) != serviceByte
             ) {
                 throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_invalid_service)
+                    SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_invalid_service)
                 )
             }
             for (index in 0 until headerLength) {
@@ -285,7 +285,7 @@ object SignalResponseMerger {
                     source.mask[index].toInt() != 0
                 ) {
                     throw SignalMergeException(
-                        SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_invalid_header)
+                        SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_invalid_header)
                     )
                 }
             }
@@ -296,7 +296,7 @@ object SignalResponseMerger {
             )
             if (key in sourcesByKey) {
                 throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_duplicate_pid)
+                    SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_duplicate_pid)
                 )
             }
             sourcesByKey[key] = source
@@ -306,7 +306,7 @@ object SignalResponseMerger {
 
         if (requestedObdCommands.isEmpty() || requestedObdCommands.size > MAX_ELM327_MULTIPLE_PIDS) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_too_many_pids)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_too_many_pids)
             )
         }
 
@@ -323,7 +323,7 @@ object SignalResponseMerger {
                 normalized.any { it !in "0123456789ABCDEF" }
             ) {
                 throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_request_mismatch)
+                    SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_request_mismatch)
                 )
             }
             val key = ObdPidKey(
@@ -332,7 +332,7 @@ object SignalResponseMerger {
             )
             if (requestedKeys.contains(key)) {
                 throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_duplicate_pid)
+                    SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_duplicate_pid)
                 )
             }
             requestedKeys.add(key)
@@ -340,12 +340,12 @@ object SignalResponseMerger {
 
         if (requestedKeys.size != sourcesByKey.size || requestedKeys.toSet() != sourcesByKey.keys) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_request_mismatch)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_request_mismatch)
             )
         }
         return requestedKeys.map { key ->
             sourcesByKey[key] ?: throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_request_mismatch)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_request_mismatch)
             )
         }
     }
@@ -362,24 +362,24 @@ object SignalResponseMerger {
             } catch (error: SignalMergeException) {
                 error.issue
             } catch (_: Exception) {
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_merge_failed)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_merge_failed)
             }
         }
         if (sources.isEmpty()) {
-            return SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_no_linked_signals)
+            return SignalMergeIssue(R.string.sim_script_signal_multiplexer_no_linked_signals)
         }
         val first = sources.first()
         if (first.messageType !in setOf("OBD", "CAN", "VEHICLE_COMMAND")) {
             return SignalMergeIssue(
-                R.string.sim_custom_serial_script_signal_merge_unsupported_type,
+                R.string.sim_script_signal_merge_unsupported_type,
                 listOf(first.messageType)
             )
         }
         if (first.messageType == "OBD" && first.response.size < 2) {
-            return SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_obd_response_too_short)
+            return SignalMergeIssue(R.string.sim_script_signal_merge_obd_response_too_short)
         }
         if (first.response.size != first.baseline.size || first.response.size != first.mask.size) {
-            return SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_mask_size_mismatch)
+            return SignalMergeIssue(R.string.sim_script_signal_merge_mask_size_mismatch)
         }
         for (source in sources.drop(1)) {
             if (source.response.size != first.response.size ||
@@ -388,13 +388,13 @@ object SignalResponseMerger {
                 source.response.size != source.baseline.size ||
                 source.response.size != source.mask.size
             ) {
-                return SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_response_length_mismatch)
+                return SignalMergeIssue(R.string.sim_script_signal_merge_response_length_mismatch)
             }
             val firstType = if (first.messageType == "OBD") "VEHICLE_COMMAND" else first.messageType
             val sourceType = if (source.messageType == "OBD") "VEHICLE_COMMAND" else source.messageType
             if (sourceType != firstType) {
                 return SignalMergeIssue(
-                    R.string.sim_custom_serial_script_signal_merge_message_type_mismatch,
+                    R.string.sim_script_signal_merge_message_type_mismatch,
                     listOf(first.messageType, source.messageType)
                 )
             }
@@ -409,7 +409,7 @@ object SignalResponseMerger {
                     val owner = owners[index][bit]
                     if (owner != null) {
                         return SignalMergeIssue(
-                            R.string.sim_custom_serial_script_signal_merge_overlapping_bits,
+                            R.string.sim_script_signal_merge_overlapping_bits,
                             listOf(owner, source.name, index, bit)
                         )
                     }
@@ -426,7 +426,7 @@ object SignalResponseMerger {
                     (source.baseline[index].toInt() xor first.baseline[index].toInt()) and immutableMask
                 if (difference != 0) {
                     return SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_merge_baseline_mismatch,
+                        R.string.sim_script_signal_merge_baseline_mismatch,
                         listOf(index)
                     )
                 }
@@ -475,27 +475,27 @@ fun BlockController.toSignalMergeSource(
         is SignalSendBlockController -> {
             val signal = getSignal()
                 ?: throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_unknown_signal, listOf(signalPath))
+                    SignalMergeIssue(R.string.sim_script_signal_merge_unknown_signal, listOf(signalPath))
                 )
             updateSignalValue(signalValue)
             val baseline = libautodiag.getObdSignalResponse(signalPath, signal.min)
                 ?: throw SignalMergeException(
                     SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_merge_unsupported_obd_response,
+                        R.string.sim_script_signal_merge_unsupported_obd_response,
                         listOf(signal.name)
                     )
                 )
             val response = libautodiag.getObdSignalResponse(signalPath, signalValue)
                 ?: throw SignalMergeException(
                     SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_merge_unsupported_obd_response,
+                        R.string.sim_script_signal_merge_unsupported_obd_response,
                         listOf(signal.name)
                     )
                 )
             val mask = libautodiag.getObdSignalResponseMask(signalPath)
                 ?: throw SignalMergeException(
                     SignalMergeIssue(
-                        R.string.sim_custom_serial_script_signal_merge_bit_range_unavailable,
+                        R.string.sim_script_signal_merge_bit_range_unavailable,
                         listOf(signalPath)
                     )
                 )
@@ -504,7 +504,7 @@ fun BlockController.toSignalMergeSource(
         is CustomSignalBlockController -> {
             val config = customSignal
                 ?: throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_configure_before_linking)
+                    SignalMergeIssue(R.string.sim_script_signal_merge_configure_before_linking)
                 )
             updateSignalValue(signalValue)
             val baseline = buildBaseVehicleCommandPayload(interpolate)
@@ -523,7 +523,7 @@ fun BlockController.toSignalMergeSource(
         is VehicleCommandSendBlockController -> {
             val config = customSignal
                 ?: throw SignalMergeException(
-                    SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_only_signal_sources)
+                    SignalMergeIssue(R.string.sim_script_signal_merge_only_signal_sources)
                 )
             updateSignalValue(signalValue)
             val baseline = buildBaseVehicleCommandPayload(interpolate)
@@ -533,7 +533,7 @@ fun BlockController.toSignalMergeSource(
             SignalMergeSource(config.name, response, baseline, config.mask(baseline.size), config.messageType)
         }
         else -> throw SignalMergeException(
-            SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_only_signal_sources)
+            SignalMergeIssue(R.string.sim_script_signal_merge_only_signal_sources)
         )
     }
 }

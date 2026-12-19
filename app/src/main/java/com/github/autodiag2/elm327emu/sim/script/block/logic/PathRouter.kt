@@ -89,11 +89,11 @@ internal object PathRouterBlockBehavior : BlockControllerBehavior {
             val buttonInput = EditText(context).apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 setSingleLine(true)
-                hint = context.getString(R.string.sim_custom_serial_script_path_button_hint, index + 1)
+                hint = context.getString(R.string.sim_script_path_button_hint, index + 1)
                 setText(configurationInput("pathButtonLabel.${target.id}", pathButtonLabels[target.id] ?: (index + 1).toString()))
             }
             layout.addView(TextView(context).apply {
-                text = context.getString(R.string.sim_custom_serial_script_path_outgoing, index + 1)
+                text = context.getString(R.string.sim_script_path_outgoing, index + 1)
             })
             layout.addView(
                 buttonInput,
@@ -106,7 +106,7 @@ internal object PathRouterBlockBehavior : BlockControllerBehavior {
         }
 
         android.app.AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_path_router)
+            .setTitle(R.string.sim_script_block_name_path_router)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 saveNameConfiguration(input)

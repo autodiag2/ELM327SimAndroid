@@ -45,7 +45,7 @@ internal object ContainerBlockBehavior : BlockControllerBehavior {
     }
     override fun edit(block: BlockController) = editContainerName(
         block as ContainerBlockController,
-        R.string.sim_custom_serial_script_container
+        R.string.sim_script_container
     )
 }
 
@@ -80,7 +80,7 @@ internal object ControlsContainerBlockBehavior : BlockControllerBehavior {
 
     override fun edit(block: BlockController) = editContainerName(
         block as ControlsContainerBlockController,
-        R.string.sim_custom_serial_script_block_name_controls
+        R.string.sim_script_block_name_controls
     )
 }
 
@@ -88,8 +88,8 @@ private fun editContainerName(block: ContainerBlockController, titleResource: In
     val blockView = block.view ?: return
     val context = blockView.context
     val layout = android.view.LayoutInflater.from(context)
-        .inflate(R.layout.sim_customserial_edit_container, null)
-    val input = layout.findViewById<EditText>(R.id.sim_customserial_edit_container_name)
+        .inflate(R.layout.sim_script_edit_container, null)
+    val input = layout.findViewById<EditText>(R.id.sim_script_edit_container_name)
     input.setText(block.configurationInput("name", block.name))
 
     android.app.AlertDialog.Builder(context)

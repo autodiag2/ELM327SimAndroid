@@ -60,14 +60,14 @@ internal object ScriptDocumentCodec {
                 val json = jsonBlocks.getJSONObject(index)
                 val id = json.getInt("id")
                 if (!ids.add(id)) {
-                    invalidScriptDocument(R.string.sim_custom_serial_script_import_duplicate_block_id, id)
+                    invalidScriptDocument(R.string.sim_script_import_duplicate_block_id, id)
                 }
                 val type = json.getString("type")
                 if (BlockControllerFactory.typeForName(type) == null) {
-                    invalidScriptDocument(R.string.sim_custom_serial_script_import_unknown_block_type, type)
+                    invalidScriptDocument(R.string.sim_script_import_unknown_block_type, type)
                 }
                 val block = BlockController.fromJson(json, id, null, stringResolver)
-                    ?: invalidScriptDocument(R.string.sim_custom_serial_script_import_unknown_block_type, type)
+                    ?: invalidScriptDocument(R.string.sim_script_import_unknown_block_type, type)
                 blocks.add(block)
                 json.optJSONObject("view")?.let { view ->
                     positions[id] = ScriptBlockPosition(view.finiteFloat("x"), view.finiteFloat("y"))
@@ -88,7 +88,7 @@ internal object ScriptDocumentCodec {
             throw error
         } catch (error: Exception) {
             throw ScriptDocumentException(
-                R.string.sim_custom_serial_script_import_invalid_document,
+                R.string.sim_script_import_invalid_document,
                 arrayOf(error.message ?: error.javaClass.simpleName),
                 error
             )

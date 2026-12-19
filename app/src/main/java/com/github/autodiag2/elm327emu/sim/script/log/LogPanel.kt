@@ -111,14 +111,14 @@ class LogPanel(private val container: View) {
 
     private fun updateToggleDescription(toggle: TextView) {
         if (expanded) {
-            toggle.setText(R.string.sim_custom_serial_log_collapse_symbol)
+            toggle.setText(R.string.sim_script_log_collapse_symbol)
             toggle.contentDescription = panel.context.getString(
-                R.string.sim_custom_serial_log_collapse_description
+                R.string.sim_script_log_collapse_description
             )
         } else {
-            toggle.setText(R.string.sim_custom_serial_log_expand_symbol)
+            toggle.setText(R.string.sim_script_log_expand_symbol)
             toggle.contentDescription = panel.context.getString(
-                R.string.sim_custom_serial_log_expand_description
+                R.string.sim_script_log_expand_description
             )
         }
     }

@@ -46,7 +46,7 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
     fun setSignalRange(min: Double, max: Double) {
         if (!min.isFinite() || !max.isFinite() || min > max) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_invalid_range)
+                SignalMergeIssue(R.string.sim_script_signal_merge_invalid_range)
             )
         }
         signalMinOverride = min
@@ -70,13 +70,13 @@ class SignalSendBlockController(name: String = "Send signal", view: BlockView? =
         requestedObdCommands: List<String>?
     ): ByteArray {
         val signal = getSignal() ?: throw SignalMergeException(
-            SignalMergeIssue(R.string.sim_custom_serial_script_signal_merge_unknown_signal, listOf(signalPath))
+            SignalMergeIssue(R.string.sim_script_signal_merge_unknown_signal, listOf(signalPath))
         )
         updateSignalValue(signalValue)
         return libautodiag.getObdSignalResponse(signalPath, signalValue)
             ?: throw SignalMergeException(
                 SignalMergeIssue(
-                    R.string.sim_custom_serial_script_signal_merge_unsupported_obd_response,
+                    R.string.sim_script_signal_merge_unsupported_obd_response,
                     listOf(signal.name)
                 )
             )
@@ -105,8 +105,8 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
 
         if (signals.isEmpty()) {
             android.app.AlertDialog.Builder(view!!.context)
-                .setTitle(R.string.sim_custom_serial_script_block_name_send_signal)
-                .setMessage(R.string.sim_custom_serial_script_signal_unavailable)
+                .setTitle(R.string.sim_script_block_name_send_signal)
+                .setMessage(R.string.sim_script_signal_unavailable)
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
             return
@@ -124,7 +124,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             setText(configurationInput("signal.path", signalPath))
         }
         val signalPathLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_path)
+            setText(R.string.sim_script_signal_path)
         }
         layout.addView(signalPathLabel)
         layout.addView(signalPathInput)
@@ -146,8 +146,8 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         val rangeRow = rangeFields.row
         val minInput = rangeFields.min
         val maxInput = rangeFields.max
-        minInput.setHint(R.string.sim_custom_serial_script_signal_minimum)
-        maxInput.setHint(R.string.sim_custom_serial_script_signal_maximum)
+        minInput.setHint(R.string.sim_script_signal_minimum)
+        maxInput.setHint(R.string.sim_script_signal_maximum)
 
         val rangeError = TextView(context)
         val valueText = TextView(context)
@@ -169,7 +169,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             setText(configurationInput("signal.value", selectedValue))
         }
         val signalValueLabel = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_signal_value)
+            setText(R.string.sim_script_signal_value)
         }
         layout.addView(signalValueLabel)
         layout.addView(signalValueInput)
@@ -183,17 +183,17 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
             rangeError.text = ""
 
             if (min == null || !min.isFinite()) {
-                minInput.error = context.getString(R.string.sim_custom_serial_script_signal_invalid_minimum)
+                minInput.error = context.getString(R.string.sim_script_signal_invalid_minimum)
                 slider.isEnabled = false
                 return false
             }
             if (max == null || !max.isFinite()) {
-                maxInput.error = context.getString(R.string.sim_custom_serial_script_signal_invalid_maximum)
+                maxInput.error = context.getString(R.string.sim_script_signal_invalid_maximum)
                 slider.isEnabled = false
                 return false
             }
             if (!range.isOrdered) {
-                rangeError.setText(R.string.sim_custom_serial_script_signal_invalid_range)
+                rangeError.setText(R.string.sim_script_signal_invalid_range)
                 slider.isEnabled = false
                 return false
             }
@@ -283,7 +283,7 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
         )
 
         val dialog = android.app.AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_block_name_send_signal)
+            .setTitle(R.string.sim_script_block_name_send_signal)
             .setView(layout)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
@@ -322,6 +322,6 @@ internal object SignalSendBlockBehavior : BlockControllerBehavior {
     private fun formatSignalValue(context: Context, signal: SimSignal, value: Double): String {
         val shown = formatSignalNumber(value)
         val unit = signal.unit?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-        return context.getString(R.string.sim_custom_serial_script_signal_value_format, shown, unit)
+        return context.getString(R.string.sim_script_signal_value_format, shown, unit)
     }
 }

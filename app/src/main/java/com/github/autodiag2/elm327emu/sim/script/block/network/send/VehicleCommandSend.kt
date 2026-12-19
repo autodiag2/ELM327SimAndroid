@@ -56,11 +56,11 @@ open class VehicleCommandSendBlockController(
         require(validationError == null) {
             when (validationError) {
                 HexAsciiValidationError.EMPTY ->
-                    view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_empty)
+                    view!!.context.getString(R.string.sim_script_vehicle_command_payload_empty)
                 HexAsciiValidationError.INVALID_CHARACTERS ->
-                    view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_invalid_characters)
+                    view!!.context.getString(R.string.sim_script_vehicle_command_payload_invalid_characters)
                 HexAsciiValidationError.ODD_LENGTH ->
-                    view!!.context.getString(R.string.sim_custom_serial_script_vehicle_command_payload_odd_length)
+                    view!!.context.getString(R.string.sim_script_vehicle_command_payload_odd_length)
                 null -> ""
             }
         }

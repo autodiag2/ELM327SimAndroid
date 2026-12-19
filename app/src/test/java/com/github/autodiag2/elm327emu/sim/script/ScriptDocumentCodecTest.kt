@@ -62,20 +62,20 @@ class ScriptDocumentCodecTest {
 
     @Test
     fun rejectsUnsupportedHeadersAndMalformedContent() {
-        assertError(R.string.sim_custom_serial_script_import_unsupported_schema, document().put("schema", "other"))
+        assertError(R.string.sim_script_import_unsupported_schema, document().put("schema", "other"))
         for (version in listOf(0.9, 2.0)) {
-            assertError(R.string.sim_custom_serial_script_import_unsupported_version, document().put("version", version))
+            assertError(R.string.sim_script_import_unsupported_version, document().put("version", version))
         }
-        assertError(R.string.sim_custom_serial_script_import_unsupported_version, document().apply { remove("version") })
-        assertError(R.string.sim_custom_serial_script_import_missing_content, document().apply { remove("content") })
+        assertError(R.string.sim_script_import_unsupported_version, document().apply { remove("version") })
+        assertError(R.string.sim_script_import_missing_content, document().apply { remove("content") })
         assertError(
-            R.string.sim_custom_serial_script_import_invalid_document,
+            R.string.sim_script_import_invalid_document,
             document().put("content", JSONObject().put("block", "wrong"))
         )
         for (missing in listOf("block", "flow")) {
             val incomplete = document()
             incomplete.getJSONObject("content").remove(missing)
-            assertError(R.string.sim_custom_serial_script_import_invalid_document, incomplete)
+            assertError(R.string.sim_script_import_invalid_document, incomplete)
         }
     }
 
@@ -83,21 +83,21 @@ class ScriptDocumentCodecTest {
     fun rejectsUnknownBlocksEvenWhenTheyHaveNoLinks() {
         val json = document(listOf(block(1, "start"), block(2, "future_block")))
         val error = assertThrows(ScriptDocumentException::class.java) { ScriptDocumentCodec.decode(json) }
-        assertEquals(R.string.sim_custom_serial_script_import_unknown_block_type, error.resourceId)
+        assertEquals(R.string.sim_script_import_unknown_block_type, error.resourceId)
         assertEquals("future_block", error.arguments.single())
     }
 
     @Test
     fun rejectsDuplicateIdsAndInvalidReferences() {
-        assertError(R.string.sim_custom_serial_script_import_duplicate_block_id,
+        assertError(R.string.sim_script_import_duplicate_block_id,
             document(listOf(block(1, "start"), block(1, "log"))))
-        assertError(R.string.sim_custom_serial_script_import_invalid_shadow_target,
+        assertError(R.string.sim_script_import_invalid_shadow_target,
             document(listOf(block(1, "shadow", JSONObject().put("targetId", 99)))))
-        assertError(R.string.sim_custom_serial_script_import_missing_link_source,
+        assertError(R.string.sim_script_import_missing_link_source,
             document(listOf(block(1, "start")), listOf(9 to 1)))
-        assertError(R.string.sim_custom_serial_script_import_missing_link_destination,
+        assertError(R.string.sim_script_import_missing_link_destination,
             document(listOf(block(1, "start")), listOf(1 to 9)))
-        assertError(R.string.sim_custom_serial_script_import_duplicate_link,
+        assertError(R.string.sim_script_import_duplicate_link,
             document(listOf(block(1, "start"), block(2, "log")), listOf(1 to 2, 1 to 2)))
     }
 
@@ -105,19 +105,19 @@ class ScriptDocumentCodecTest {
     fun validatesContainerAndControlsRelationships() {
         fun container(id: Int, child: Int) =
             block(id, "container", JSONObject().put("blocks", JSONArray().put(child)))
-        assertError(R.string.sim_custom_serial_script_import_container_cycle,
+        assertError(R.string.sim_script_import_container_cycle,
             document(listOf(container(1, 2), container(2, 1))))
-        assertError(R.string.sim_custom_serial_script_import_container_self_reference,
+        assertError(R.string.sim_script_import_container_self_reference,
             document(listOf(container(1, 1))))
-        assertError(R.string.sim_custom_serial_script_import_missing_container_child,
+        assertError(R.string.sim_script_import_missing_container_child,
             document(listOf(container(1, 9))))
-        assertError(R.string.sim_custom_serial_script_import_multiple_parents,
+        assertError(R.string.sim_script_import_multiple_parents,
             document(listOf(container(1, 3), container(2, 3), block(3, "log"))))
-        assertError(R.string.sim_custom_serial_script_controls_child_error_message,
+        assertError(R.string.sim_script_controls_child_error_message,
             document(listOf(block(1, "controls", JSONObject().put("blocks", JSONArray().put(2))), block(2, "log"))))
-        assertError(R.string.sim_custom_serial_script_import_shadow_link,
+        assertError(R.string.sim_script_import_shadow_link,
             document(listOf(block(1, "start"), block(2, "shadow", JSONObject().put("targetId", 1))), listOf(1 to 2)))
-        assertError(R.string.sim_custom_serial_script_import_controls_link,
+        assertError(R.string.sim_script_import_controls_link,
             document(listOf(block(1, "start"), block(2, "controls")), listOf(1 to 2)))
     }
 

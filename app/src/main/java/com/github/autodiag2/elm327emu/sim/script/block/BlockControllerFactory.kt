@@ -73,76 +73,76 @@ internal object BlockControllerFactory {
 
     private fun register(type: BlockController.Type): Registration = when (type) {
         BlockController.Type.START -> Registration(
-            StartBlockBehavior, R.string.sim_custom_serial_script_block_name_start, "Start"
+            StartBlockBehavior, R.string.sim_script_block_name_start, "Start"
         ) { name, _ -> StartBlockController(name = name) }
         BlockController.Type.PATH_ROUTER -> Registration(
-            PathRouterBlockBehavior, R.string.sim_custom_serial_script_block_name_path_router, "Path router"
+            PathRouterBlockBehavior, R.string.sim_script_block_name_path_router, "Path router"
         ) { name, _ -> PathRouterBlockController(name = name) }
         BlockController.Type.JOIN -> Registration(
-            JoinBlockBehavior, R.string.sim_custom_serial_script_block_name_join, "Join"
+            JoinBlockBehavior, R.string.sim_script_block_name_join, "Join"
         ) { name, _ -> JoinBlockController(name = name) }
         BlockController.Type.SHADOW -> Registration(
             ShadowBlockBehavior, 0, null
         ) { _, _ -> ShadowBlockController() }
         BlockController.Type.DELAY -> Registration(
-            DelayBlockBehavior, R.string.sim_custom_serial_script_block_name_delay, "Delay"
+            DelayBlockBehavior, R.string.sim_script_block_name_delay, "Delay"
         ) { name, _ -> DelayBlockController(name = name, timeoutMs = 10) }
         BlockController.Type.LOG -> Registration(
-            LogBlockBehavior, R.string.sim_custom_serial_script_block_name_log, "Log"
+            LogBlockBehavior, R.string.sim_script_block_name_log, "Log"
         ) { name, _ -> LogBlockController(name = name) }
         BlockController.Type.CLIENT_CONNECTED -> Registration(
-            ClientConnectedBlockBehavior, R.string.sim_custom_serial_script_block_name_client_connected, "Client connected"
+            ClientConnectedBlockBehavior, R.string.sim_script_block_name_client_connected, "Client connected"
         ) { name, _ -> ClientConnectedBlockController(name = name) }
         BlockController.Type.CLIENT_DISCONNECTED -> Registration(
-            ClientDisconnectedBlockBehavior, R.string.sim_custom_serial_script_block_name_client_disconnected, "Client disconnected"
+            ClientDisconnectedBlockBehavior, R.string.sim_script_block_name_client_disconnected, "Client disconnected"
         ) { name, _ -> ClientDisconnectedBlockController(name = name) }
         BlockController.Type.RECV -> Registration(
-            ReceiveBlockBehavior, R.string.sim_custom_serial_script_block_name_recv, "Recv"
+            ReceiveBlockBehavior, R.string.sim_script_block_name_recv, "Recv"
         ) { name, interpretEscapes -> ReceiveBlockController(name = name, interpretEscapes = interpretEscapes) }
         BlockController.Type.VEHICLE_COMMANDS_RECEIVE -> Registration(
-            VehicleCommandsReceiveBlockBehavior, R.string.sim_custom_serial_script_block_name_receive_vehicle_commands, "Receive vehicle commands"
+            VehicleCommandsReceiveBlockBehavior, R.string.sim_script_block_name_receive_vehicle_commands, "Receive vehicle commands"
         ) { name, interpretEscapes -> VehicleCommandsReceiveBlockController(name = name, interpretEscapes = interpretEscapes) }
         BlockController.Type.SEND -> Registration(
-            SendBlockBehavior, R.string.sim_custom_serial_script_block_name_send, "Send"
+            SendBlockBehavior, R.string.sim_script_block_name_send, "Send"
         ) { name, interpretEscapes -> SendBlockController(name = name, interpretEscapes = interpretEscapes) }
         BlockController.Type.VEHICLE_COMMAND_SEND -> Registration(
-            VehicleCommandSendBlockBehavior, R.string.sim_custom_serial_script_block_name_vehicle_command, "Vehicle command"
+            VehicleCommandSendBlockBehavior, R.string.sim_script_block_name_vehicle_command, "Vehicle command"
         ) { name, interpretEscapes -> VehicleCommandSendBlockController(name = name, interpretEscapes = interpretEscapes) }
         BlockController.Type.SEND_SIGNAL -> Registration(
-            SignalSendBlockBehavior, R.string.sim_custom_serial_script_block_name_send_signal, "Send signal"
+            SignalSendBlockBehavior, R.string.sim_script_block_name_send_signal, "Send signal"
         ) { name, _ -> SignalSendBlockController(name = name) }
         BlockController.Type.CUSTOM_SIGNAL -> Registration(
-            CustomSignalBlockBehavior, R.string.sim_custom_serial_script_block_name_custom_signal, "Custom Signal"
+            CustomSignalBlockBehavior, R.string.sim_script_block_name_custom_signal, "Custom Signal"
         ) { name, _ -> CustomSignalBlockController(name = name) }
         BlockController.Type.SIGNAL_MULTIPLEXER -> Registration(
-            SignalMultiplexerBlockBehavior, R.string.sim_custom_serial_script_block_name_signal_multiplexer, "Signal multiplexer"
+            SignalMultiplexerBlockBehavior, R.string.sim_script_block_name_signal_multiplexer, "Signal multiplexer"
         ) { name, _ -> SignalMultiplexerBlockController(name = name) }
         BlockController.Type.VARIABLE_WRITE -> Registration(
-            VariableWriteBlockBehavior, R.string.sim_custom_serial_script_block_name_variable_write, "Write variable"
+            VariableWriteBlockBehavior, R.string.sim_script_block_name_variable_write, "Write variable"
         ) { name, _ -> VariableWriteBlockController(name = name) }
         BlockController.Type.VARIABLE_CONTROLLER -> Registration(
-            VariableControllerBlockBehavior, R.string.sim_custom_serial_script_block_name_variable_controller, "Variable controller"
+            VariableControllerBlockBehavior, R.string.sim_script_block_name_variable_controller, "Variable controller"
         ) { name, _ -> VariableControllerBlockController(name = name) }
         BlockController.Type.ECU -> Registration(
-            EcuContainerBlockBehavior, R.string.sim_custom_serial_script_block_name_ecu, null
+            EcuContainerBlockBehavior, R.string.sim_script_block_name_ecu, null
         ) { name, _ -> EcuContainerBlockController(name = name) }
         BlockController.Type.CONTROLS -> Registration(
-            ControlsContainerBlockBehavior, R.string.sim_custom_serial_script_block_name_controls, "Controls"
+            ControlsContainerBlockBehavior, R.string.sim_script_block_name_controls, "Controls"
         ) { name, _ -> ControlsContainerBlockController(name = name) }
         BlockController.Type.CONTAINER -> Registration(
-            ContainerBlockBehavior, R.string.sim_custom_serial_script_block_name_container, null
+            ContainerBlockBehavior, R.string.sim_script_block_name_container, null
         ) { name, _ -> ContainerBlockController(name = name) }
         BlockController.Type.AND -> Registration(
-            AndBlockBehavior, R.string.sim_custom_serial_script_block_name_and, "AND"
+            AndBlockBehavior, R.string.sim_script_block_name_and, "AND"
         ) { name, _ -> AndBlockController(name = name) }
         BlockController.Type.OR -> Registration(
-            OrBlockBehavior, R.string.sim_custom_serial_script_block_name_or, "OR"
+            OrBlockBehavior, R.string.sim_script_block_name_or, "OR"
         ) { name, _ -> OrBlockController(name = name) }
         BlockController.Type.XOR -> Registration(
-            XorBlockBehavior, R.string.sim_custom_serial_script_block_name_xor, "XOR"
+            XorBlockBehavior, R.string.sim_script_block_name_xor, "XOR"
         ) { name, _ -> XorBlockController(name = name) }
         BlockController.Type.NOT -> Registration(
-            NotBlockBehavior, R.string.sim_custom_serial_script_block_name_not, "NOT"
+            NotBlockBehavior, R.string.sim_script_block_name_not, "NOT"
         ) { name, _ -> NotBlockController(name = name) }
     }
 
@@ -175,7 +175,7 @@ internal object BlockControllerFactory {
         val type = typeForName(typeString) ?: run {
             parseErrorHandler?.invoke(
                 stringResolver?.invoke(
-                    R.string.sim_custom_serial_script_import_unknown_block_type,
+                    R.string.sim_script_import_unknown_block_type,
                     arrayOf(typeString)
                 ) ?: "Unknown block type: $typeString"
             )

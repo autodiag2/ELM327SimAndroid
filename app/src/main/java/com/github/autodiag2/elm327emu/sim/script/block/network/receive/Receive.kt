@@ -63,34 +63,34 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             android.view.LayoutInflater
                 .from(view!!.context)
                 .inflate(
-                    R.layout.sim_customserial_edit_recv,
+                    R.layout.sim_script_edit_recv,
                     null
                 )
 
-        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_recv_timeout_label)
+        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_script_edit_recv_timeout_label)
         val timeout =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_recv_timeout
+                R.id.sim_script_edit_recv_timeout
             )
 
         val nameInput = addNameConfigurationEditor(layout as LinearLayout)
         timeout.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         timeout.setText(configurationInput("timeoutMs", timeoutMs))
 
-        val modeLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_recv_match_label)
+        val modeLabel = layout.findViewById<TextView>(R.id.sim_script_edit_recv_match_label)
         val mode =
             layout.findViewById<Spinner>(
-                R.id.sim_customserial_edit_recv_match
+                R.id.sim_script_edit_recv_match
             )
 
         mode.adapter =
             ArrayAdapter.createFromResource(
                 view!!.context,
-                R.array.sim_customserial_edit_recv_match_choices,
-                R.layout.sim_customserial_edit_recv_match_item
+                R.array.sim_script_edit_recv_match_choices,
+                R.layout.sim_script_edit_recv_match_item
             ).apply {
                 setDropDownViewResource(
-                    R.layout.sim_customserial_edit_recv_match_item
+                    R.layout.sim_script_edit_recv_match_item
                 )
             }
 
@@ -104,7 +104,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         val initial_text =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_recv_pattern
+                R.id.sim_script_edit_recv_pattern
             )
 
         initial_text.typeface = CodeTypeface.regular(initial_text.context)
@@ -112,9 +112,9 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
         fun updatePatternHint() {
             initial_text.hint = view!!.context.getString(
                 if (mode.selectedItemPosition == 1) {
-                    R.string.sim_custom_serial_script_receive_regex_hint
+                    R.string.sim_script_receive_regex_hint
                 } else {
-                    R.string.sim_custom_serial_script_receive_exact_hint
+                    R.string.sim_script_receive_exact_hint
                 }
             )
         }
@@ -134,7 +134,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         val ignore_case =
             layout.findViewById<CheckBox>(
-                R.id.sim_customserial_edit_recv_ignore_case
+                R.id.sim_script_edit_recv_ignore_case
             )
 
         ignore_case.isChecked =
@@ -142,45 +142,45 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
 
         val restartOnUnmatchInput =
             layout.findViewById<CheckBox>(
-                R.id.sim_customserial_edit_recv_restart_on_unmatch
+                R.id.sim_script_edit_recv_restart_on_unmatch
             )
 
         restartOnUnmatchInput.isChecked = restartOnUnmatch
 
         val escapes =
             layout.findViewById<CheckBox>(
-                R.id.sim_customserial_edit_recv_interpret_escapes
+                R.id.sim_script_edit_recv_interpret_escapes
             )
 
         escapes.isChecked =
             interpretEscapes
 
         val matchExpression = EditText(view!!.context).apply {
-            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = view!!.context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(configurationInput("match", ""))
         }
         val ignoreCaseExpression = EditText(view!!.context).apply {
-            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = view!!.context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(configurationInput("ignoreCase", ""))
         }
         val interpretEscapesExpression = EditText(view!!.context).apply {
-            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = view!!.context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(configurationInput("interpretEscapes", ""))
         }
         val matchExpressionLabel = TextView(view!!.context).apply {
-            setText(R.string.sim_custom_serial_script_match_expression)
+            setText(R.string.sim_script_match_expression)
         }
         val ignoreCaseExpressionLabel = TextView(view!!.context).apply {
-            setText(R.string.sim_custom_serial_script_ignore_case_expression)
+            setText(R.string.sim_script_ignore_case_expression)
         }
         val interpretEscapesExpressionLabel = TextView(view!!.context).apply {
-            setText(R.string.sim_custom_serial_script_interpret_escapes_expression)
+            setText(R.string.sim_script_interpret_escapes_expression)
         }
         (layout as LinearLayout).addView(matchExpressionLabel)
         layout.addView(matchExpression)
@@ -208,7 +208,7 @@ internal object ReceiveBlockBehavior : BlockControllerBehavior {
             view!!.context
         )
             .setTitle(
-                R.string.sim_custom_serial_script_receive
+                R.string.sim_script_receive
             )
             .setView(layout)
             .setPositiveButton(

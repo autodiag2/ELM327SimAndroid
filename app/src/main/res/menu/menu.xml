@@ -103,282 +103,282 @@
 
     </group>
 
-    <group android:id="@+id/action_menu_group_sim_custom_serial_script">
+    <group android:id="@+id/action_menu_group_sim_script">
         <item
-            android:id="@+id/sim_custom_serial_script_add_block"
-            android:title="@string/sim_custom_serial_script_add_block">
+            android:id="@+id/sim_script_add_block"
+            android:title="@string/sim_script_add_block">
 
                             <menu>
 <item
                     android:id="@+id/sim_action_menu_back_add_block"
-                    android:title="@string/sim_custom_serial_script_menu_back" />
+                    android:title="@string/sim_script_menu_back" />
 
                 <item
-                    android:id="@+id/sim_custom_serial_script_category_logic"
-                    android:title="@string/sim_custom_serial_script_category_logic">
+                    android:id="@+id/sim_script_category_logic"
+                    android:title="@string/sim_script_category_logic">
 
                                     <menu>
 <item
                         android:id="@+id/sim_action_menu_back_logic"
-                        android:title="@string/sim_custom_serial_script_menu_back" />
+                        android:title="@string/sim_script_menu_back" />
 
                         <item
-                            android:id="@+id/sim_custom_serial_script_category_block_state"
-                            android:title="@string/sim_custom_serial_script_category_block_state">
+                            android:id="@+id/sim_script_category_block_state"
+                            android:title="@string/sim_script_category_block_state">
 
                                             <menu>
 <item
                                 android:id="@+id/sim_action_menu_back_block_state"
-                                android:title="@string/sim_custom_serial_script_menu_back" />
+                                android:title="@string/sim_script_menu_back" />
 
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_and"
-                                    android:title="@string/sim_custom_serial_script_add_and" />
+                                    android:id="@+id/sim_script_add_and"
+                                    android:title="@string/sim_script_add_and" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_or"
-                                    android:title="@string/sim_custom_serial_script_add_or" />
+                                    android:id="@+id/sim_script_add_or"
+                                    android:title="@string/sim_script_add_or" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_xor"
-                                    android:title="@string/sim_custom_serial_script_add_xor" />
+                                    android:id="@+id/sim_script_add_xor"
+                                    android:title="@string/sim_script_add_xor" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_not"
-                                    android:title="@string/sim_custom_serial_script_add_not" />
+                                    android:id="@+id/sim_script_add_not"
+                                    android:title="@string/sim_script_add_not" />
                             </menu>
                         </item>
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_variable_write"
-                            android:title="@string/sim_custom_serial_script_add_variable_write" />
+                            android:id="@+id/sim_script_add_variable_write"
+                            android:title="@string/sim_script_add_variable_write" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_variable_controller"
-                            android:title="@string/sim_custom_serial_script_add_variable_controller" />
+                            android:id="@+id/sim_script_add_variable_controller"
+                            android:title="@string/sim_script_add_variable_controller" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_path_router"
-                            android:title="@string/sim_custom_serial_script_add_path_router" />
+                            android:id="@+id/sim_script_add_path_router"
+                            android:title="@string/sim_script_add_path_router" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_join"
-                            android:title="@string/sim_custom_serial_script_add_join" />
+                            android:id="@+id/sim_script_add_join"
+                            android:title="@string/sim_script_add_join" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_start"
-                            android:title="@string/sim_custom_serial_script_add_start" />
+                            android:id="@+id/sim_script_add_start"
+                            android:title="@string/sim_script_add_start" />
                     </menu>
                 </item>
                 <item
-                    android:id="@+id/sim_custom_serial_script_category_misc"
-                    android:title="@string/sim_custom_serial_script_category_misc">
+                    android:id="@+id/sim_script_category_misc"
+                    android:title="@string/sim_script_category_misc">
 
                                     <menu>
 <item
                         android:id="@+id/sim_action_menu_back_misc"
-                        android:title="@string/sim_custom_serial_script_menu_back" />
+                        android:title="@string/sim_script_menu_back" />
 
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_ecu"
-                            android:title="@string/sim_custom_serial_script_add_ecu" />
+                            android:id="@+id/sim_script_add_ecu"
+                            android:title="@string/sim_script_add_ecu" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_container"
-                            android:title="@string/sim_custom_serial_script_add_container" />
+                            android:id="@+id/sim_script_add_container"
+                            android:title="@string/sim_script_add_container" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_controls"
-                            android:title="@string/sim_custom_serial_script_add_controls" />
+                            android:id="@+id/sim_script_add_controls"
+                            android:title="@string/sim_script_add_controls" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_log"
-                            android:title="@string/sim_custom_serial_script_add_log" />
+                            android:id="@+id/sim_script_add_log"
+                            android:title="@string/sim_script_add_log" />
                     </menu>
                 </item>
                 <item
-                    android:id="@+id/sim_custom_serial_script_category_network"
-                    android:title="@string/sim_custom_serial_script_category_network">
+                    android:id="@+id/sim_script_category_network"
+                    android:title="@string/sim_script_category_network">
 
                                     <menu>
 <item
                         android:id="@+id/sim_action_menu_back_network"
-                        android:title="@string/sim_custom_serial_script_menu_back" />
+                        android:title="@string/sim_script_menu_back" />
 
                         <item
-                            android:id="@+id/sim_custom_serial_script_send_menu"
-                            android:title="@string/sim_custom_serial_script_send">
+                            android:id="@+id/sim_script_send_menu"
+                            android:title="@string/sim_script_send">
                             <menu>
                                 <item
                                     android:id="@+id/sim_action_menu_back_send"
-                                    android:title="@string/sim_custom_serial_script_menu_back" />
+                                    android:title="@string/sim_script_menu_back" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_send_raw"
-                                    android:title="@string/sim_custom_serial_script_add_send" />
+                                    android:id="@+id/sim_script_add_send_raw"
+                                    android:title="@string/sim_script_add_send" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_vehicle_command_send"
-                                    android:title="@string/sim_custom_serial_script_add_vehicle_command" />
+                                    android:id="@+id/sim_script_add_vehicle_command_send"
+                                    android:title="@string/sim_script_add_vehicle_command" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_send_signal"
-                                    android:title="@string/sim_custom_serial_script_add_send_signal" />
+                                    android:id="@+id/sim_script_add_send_signal"
+                                    android:title="@string/sim_script_add_send_signal" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_custom_signal"
-                                    android:title="@string/sim_custom_serial_script_add_custom_signal" />
+                                    android:id="@+id/sim_script_add_custom_signal"
+                                    android:title="@string/sim_script_add_custom_signal" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_signal_multiplexer"
-                                    android:title="@string/sim_custom_serial_script_add_signal_multiplexer" />
+                                    android:id="@+id/sim_script_add_signal_multiplexer"
+                                    android:title="@string/sim_script_add_signal_multiplexer" />
                             </menu>
                         </item>
                         <item
-                            android:id="@+id/sim_custom_serial_script_receive_menu"
-                            android:title="@string/sim_custom_serial_script_receive">
+                            android:id="@+id/sim_script_receive_menu"
+                            android:title="@string/sim_script_receive">
                             <menu>
                                 <item
                                     android:id="@+id/sim_action_menu_back_receive"
-                                    android:title="@string/sim_custom_serial_script_menu_back" />
+                                    android:title="@string/sim_script_menu_back" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_receive_raw"
-                                    android:title="@string/sim_custom_serial_script_add_recv" />
+                                    android:id="@+id/sim_script_add_receive_raw"
+                                    android:title="@string/sim_script_add_recv" />
                                 <item
-                                    android:id="@+id/sim_custom_serial_script_add_vehicle_commands_receive"
-                                    android:title="@string/sim_custom_serial_script_receive_vehicle_commands_commands" />
+                                    android:id="@+id/sim_script_add_vehicle_commands_receive"
+                                    android:title="@string/sim_script_receive_vehicle_commands_commands" />
                             </menu>
                         </item>
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_client_connected"
-                            android:title="@string/sim_custom_serial_script_add_client_connected" />
+                            android:id="@+id/sim_script_add_client_connected"
+                            android:title="@string/sim_script_add_client_connected" />
                         <item
-                            android:id="@+id/sim_custom_serial_script_add_client_disconnected"
-                            android:title="@string/sim_custom_serial_script_add_client_disconnected" />
+                            android:id="@+id/sim_script_add_client_disconnected"
+                            android:title="@string/sim_script_add_client_disconnected" />
                     </menu>
                 </item>
                 <item
-                    android:id="@+id/sim_custom_serial_script_add_delay"
-                    android:title="@string/sim_custom_serial_script_add_delay" />
+                    android:id="@+id/sim_script_add_delay"
+                    android:title="@string/sim_script_add_delay" />
             </menu>
         </item>
         <item
-            android:id="@+id/sim_custom_serial_script_execution"
-            android:title="@string/sim_custom_serial_script_execution">
+            android:id="@+id/sim_script_execution"
+            android:title="@string/sim_script_execution">
 
                             <menu>
 <item
                     android:id="@+id/sim_action_menu_back_execution"
-                    android:title="@string/sim_custom_serial_script_menu_back" />
+                    android:title="@string/sim_script_menu_back" />
 
                 <item
-                    android:id="@+id/sim_custom_serial_script_start"
-                    android:title="@string/sim_custom_serial_script_start" />
+                    android:id="@+id/sim_script_start"
+                    android:title="@string/sim_script_start" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_stop"
-                    android:title="@string/sim_custom_serial_script_stop" />
+                    android:id="@+id/sim_script_stop"
+                    android:title="@string/sim_script_stop" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_show_variables"
-                    android:title="@string/sim_custom_serial_script_show_variables" />
+                    android:id="@+id/sim_script_show_variables"
+                    android:title="@string/sim_script_show_variables" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_show_sources"
-                    android:title="@string/sim_custom_serial_script_show_sources" />
+                    android:id="@+id/sim_script_show_sources"
+                    android:title="@string/sim_script_show_sources" />
             </menu>
         </item>
         <item
-            android:id="@+id/sim_custom_serial_script_clear"
-            android:title="@string/sim_custom_serial_script_clear" />
+            android:id="@+id/sim_script_clear"
+            android:title="@string/sim_script_clear" />
         <item
-            android:id="@+id/sim_custom_serial_script_import_menu"
-            android:title="@string/sim_custom_serial_script_import_menu" >
+            android:id="@+id/sim_script_import_menu"
+            android:title="@string/sim_script_import_menu" >
 
                             <menu>
 <item
                     android:id="@+id/sim_action_menu_back_import"
-                    android:title="@string/sim_custom_serial_script_menu_back" />
+                    android:title="@string/sim_script_menu_back" />
 
                 <item
-                    android:id="@+id/sim_custom_serial_script_import_clipboard"
-                    android:title="@string/sim_custom_serial_script_import_clipboard" />
+                    android:id="@+id/sim_script_import_clipboard"
+                    android:title="@string/sim_script_import_clipboard" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_import_file"
-                    android:title="@string/sim_custom_serial_script_import_file" />
+                    android:id="@+id/sim_script_import_file"
+                    android:title="@string/sim_script_import_file" />
             </menu>
         </item>
         <item
-            android:id="@+id/sim_custom_serial_script_export_menu"
-            android:title="@string/sim_custom_serial_script_export_menu" >
+            android:id="@+id/sim_script_export_menu"
+            android:title="@string/sim_script_export_menu" >
 
                             <menu>
 <item
                     android:id="@+id/sim_action_menu_back_export"
-                    android:title="@string/sim_custom_serial_script_menu_back" />
+                    android:title="@string/sim_script_menu_back" />
 
                 <item
-                    android:id="@+id/sim_custom_serial_script_export_clipboard"
-                    android:title="@string/sim_custom_serial_script_export_clipboard" />
+                    android:id="@+id/sim_script_export_clipboard"
+                    android:title="@string/sim_script_export_clipboard" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_export_file"
-                    android:title="@string/sim_custom_serial_script_export_file" />
+                    android:id="@+id/sim_script_export_file"
+                    android:title="@string/sim_script_export_file" />
             </menu>
         </item>
         <item
-            android:id="@+id/sim_custom_serial_script_export_share"
-            android:title="@string/sim_custom_serial_script_export_share" />
+            android:id="@+id/sim_script_export_share"
+            android:title="@string/sim_script_export_share" />
         <item
-            android:id="@+id/sim_custom_serial_script_display_menu"
-            android:title="@string/sim_custom_serial_script_display">
+            android:id="@+id/sim_script_display_menu"
+            android:title="@string/sim_script_display">
             <menu>
                 <item
                     android:id="@+id/sim_action_menu_back_display"
-                    android:title="@string/sim_custom_serial_script_menu_back" />
+                    android:title="@string/sim_script_menu_back" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_auto_format"
-                    android:title="@string/sim_custom_serial_script_auto_format" />
+                    android:id="@+id/sim_script_auto_format"
+                    android:title="@string/sim_script_auto_format" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_align_horizontally"
+                    android:id="@+id/sim_script_align_horizontally"
                     android:icon="@drawable/ic_align_horizontal"
-                    android:title="@string/sim_custom_serial_script_align_horizontally"
+                    android:title="@string/sim_script_align_horizontally"
                     android:visible="false" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_align_vertically"
+                    android:id="@+id/sim_script_align_vertically"
                     android:icon="@drawable/ic_align_vertical"
-                    android:title="@string/sim_custom_serial_script_align_vertically"
+                    android:title="@string/sim_script_align_vertically"
                     android:visible="false" />
             </menu>
         </item>
     </group>
 
-    <group android:id="@+id/action_menu_group_sim_custom_serial_script_any_element_selected">
+    <group android:id="@+id/action_menu_group_sim_script_any_element_selected">
         <item
-            android:id="@+id/sim_custom_serial_script_del"
-            android:title="@string/sim_custom_serial_script_del" />
+            android:id="@+id/sim_script_del"
+            android:title="@string/sim_script_del" />
         <item 
-            android:id="@+id/sim_custom_serial_script_dup"
-            android:title="@string/sim_custom_serial_script_dup" />
+            android:id="@+id/sim_script_dup"
+            android:title="@string/sim_script_dup" />
     </group>
 
-    <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_block_selected">
+    <group android:id="@+id/action_menu_group_sim_script_single_block_selected">
         <item
-            android:id="@+id/sim_custom_serial_script_shadow_copy"
-            android:title="@string/sim_custom_serial_script_shadow_copy" />
+            android:id="@+id/sim_script_shadow_copy"
+            android:title="@string/sim_script_shadow_copy" />
     </group>
 
-    <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_convertible_selected">
+    <group android:id="@+id/action_menu_group_sim_script_single_convertible_selected">
         <item
-            android:id="@+id/sim_custom_serial_script_convert"
-            android:title="@string/sim_custom_serial_script_convert">
+            android:id="@+id/sim_script_convert"
+            android:title="@string/sim_script_convert">
             <menu>
                 <item
-                    android:id="@+id/sim_custom_serial_script_convert_to_ecu"
-                    android:title="@string/sim_custom_serial_script_convert_to_ecu" />
+                    android:id="@+id/sim_script_convert_to_ecu"
+                    android:title="@string/sim_script_convert_to_ecu" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_convert_to_controls"
-                    android:title="@string/sim_custom_serial_script_convert_to_controls" />
+                    android:id="@+id/sim_script_convert_to_controls"
+                    android:title="@string/sim_script_convert_to_controls" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_convert_to_and"
-                    android:title="@string/sim_custom_serial_script_convert_to_and" />
+                    android:id="@+id/sim_script_convert_to_and"
+                    android:title="@string/sim_script_convert_to_and" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_convert_to_or"
-                    android:title="@string/sim_custom_serial_script_convert_to_or" />
+                    android:id="@+id/sim_script_convert_to_or"
+                    android:title="@string/sim_script_convert_to_or" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_convert_to_xor"
-                    android:title="@string/sim_custom_serial_script_convert_to_xor" />
+                    android:id="@+id/sim_script_convert_to_xor"
+                    android:title="@string/sim_script_convert_to_xor" />
                 <item
-                    android:id="@+id/sim_custom_serial_script_convert_to_not"
-                    android:title="@string/sim_custom_serial_script_convert_to_not" />
+                    android:id="@+id/sim_script_convert_to_not"
+                    android:title="@string/sim_script_convert_to_not" />
             </menu>
         </item>
     </group>
 
-    <group android:id="@+id/action_menu_group_sim_custom_serial_script_single_failed_block_selected">
+    <group android:id="@+id/action_menu_group_sim_script_single_failed_block_selected">
         <item
-            android:id="@+id/sim_custom_serial_script_explain_failure"
-            android:title="@string/sim_custom_serial_script_explain_failure" />
+            android:id="@+id/sim_script_explain_failure"
+            android:title="@string/sim_script_explain_failure" />
     </group>
 
 </menu>

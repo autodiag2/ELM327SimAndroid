@@ -258,7 +258,7 @@ class CustomSignalBlockControllerTest {
 
         assertTrue(error is SignalMergeException)
         assertEquals(
-            R.string.sim_custom_serial_script_signal_merge_value_outside_range,
+            R.string.sim_script_signal_merge_value_outside_range,
             (error as SignalMergeException).issue.messageResId
         )
     }

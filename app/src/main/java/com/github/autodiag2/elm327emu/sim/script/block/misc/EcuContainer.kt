@@ -426,7 +426,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
         }
         val nameInput = ecu.addNameConfigurationEditor(layout)
         val waitForProtocolInput = CheckBox(context).apply {
-            setText(R.string.sim_custom_serial_script_ecu_wait_for_protocol)
+            setText(R.string.sim_script_ecu_wait_for_protocol)
             isChecked = ecu.waitForProtocol
         }
         layout.addView(waitForProtocolInput)
@@ -461,20 +461,20 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
         val queryAddressInput = addressInput(
             "queryAddresses",
             ecu.queryAddresses,
-            R.string.sim_custom_serial_script_ecu_request_addresses_hint,
+            R.string.sim_script_ecu_request_addresses_hint,
             false
         )
-        addLabeledField(R.string.sim_custom_serial_script_ecu_request_addresses, queryAddressInput)
+        addLabeledField(R.string.sim_script_ecu_request_addresses, queryAddressInput)
 
         val responseAddressInput = addressInput(
             "responseAddress",
             ecu.responseAddress,
-            R.string.sim_custom_serial_script_ecu_response_address_hint,
+            R.string.sim_script_ecu_response_address_hint,
             false
         )
-        addLabeledField(R.string.sim_custom_serial_script_ecu_response_address, responseAddressInput)
+        addLabeledField(R.string.sim_script_ecu_response_address, responseAddressInput)
         layout.addView(TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_ecu_address_note)
+            setText(R.string.sim_script_ecu_address_note)
             textSize = 12f
         })
 
@@ -492,7 +492,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
         layout.addView(ambiguousWarning)
 
         layout.addView(TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_ecu_protocols)
+            setText(R.string.sim_script_ecu_protocols)
         })
 
         val protocolLayout = LinearLayout(context).apply {
@@ -515,17 +515,17 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
             )
             val message = when (issue) {
                 EcuAddressValidationIssue.INVALID_QUERY_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_invalid_request_address
+                    R.string.sim_script_ecu_invalid_request_address
                 EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_invalid_response_address
+                    R.string.sim_script_ecu_invalid_response_address
                 EcuAddressValidationIssue.MISSING_QUERY_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_missing_query_address
+                    R.string.sim_script_ecu_missing_query_address
                 EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_missing_response_address
+                    R.string.sim_script_ecu_missing_response_address
                 EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH ->
-                    R.string.sim_custom_serial_script_ecu_request_protocol_mismatch
+                    R.string.sim_script_ecu_request_protocol_mismatch
                 EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH ->
-                    R.string.sim_custom_serial_script_ecu_response_protocol_mismatch
+                    R.string.sim_script_ecu_response_protocol_mismatch
                 null -> null
             }
             if (message == null) {
@@ -543,7 +543,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
                 ambiguousWarning.visibility = View.GONE
             } else {
                 ambiguousWarning.text = context.getString(
-                    R.string.sim_custom_serial_script_ecu_multiple_addresses_warning,
+                    R.string.sim_script_ecu_multiple_addresses_warning,
                     ambiguous.joinToString()
                 )
                 ambiguousWarning.visibility = View.VISIBLE
@@ -577,7 +577,7 @@ internal object EcuContainerBlockBehavior : BlockControllerBehavior {
         updateWarning()
 
         val dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_ecu_dialog_title)
+            .setTitle(R.string.sim_script_ecu_dialog_title)
             .setView(ScrollView(context).apply { addView(layout) })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)

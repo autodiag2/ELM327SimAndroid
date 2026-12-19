@@ -49,14 +49,14 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
             android.view.LayoutInflater
                 .from(view!!.context)
                 .inflate(
-                    R.layout.sim_customserial_edit_client_connection_state,
+                    R.layout.sim_script_edit_client_connection_state,
                     null
                 )
 
-        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_customserial_edit_client_connection_state_timeout_label)
+        val timeoutLabel = layout.findViewById<TextView>(R.id.sim_script_edit_client_connection_state_timeout_label)
         val input =
             layout.findViewById<EditText>(
-                R.id.sim_customserial_edit_client_connection_state_timeout
+                R.id.sim_script_edit_client_connection_state_timeout
             )
 
         val nameInput = addNameConfigurationEditor(layout as LinearLayout)
@@ -68,7 +68,7 @@ internal fun editClientConnectionStateBlock(block: TimedBlockController) {
             view!!.context
         )
             .setTitle(
-                R.string.sim_custom_serial_script_client_connection_state
+                R.string.sim_script_client_connection_state
             )
             .setView(layout)
             .setPositiveButton(

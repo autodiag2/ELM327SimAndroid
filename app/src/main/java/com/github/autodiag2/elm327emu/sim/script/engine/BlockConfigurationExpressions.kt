@@ -110,7 +110,7 @@ fun LinearLayout.addAdvancedModeToggle(
     if (!block.hasAdvancedSettings || advancedViews.isEmpty()) return
 
     val toggle = android.widget.Switch(context).apply {
-        setText(R.string.sim_custom_serial_script_advanced)
+        setText(R.string.sim_script_advanced)
         isChecked = block.advancedModeEnabled
     }
     val header = LinearLayout(context).apply {
@@ -146,7 +146,7 @@ fun BlockController.addNameConfigurationEditor(layout: LinearLayout): EditText {
         orientation = LinearLayout.VERTICAL
     }
     column.addView(TextView(context).apply {
-        setText(R.string.sim_custom_serial_script_block_name_label)
+        setText(R.string.sim_script_block_name_label)
     })
     val input = EditText(context).apply {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -185,7 +185,7 @@ fun BlockController.editNameOnly() {
     }
     val input = addNameConfigurationEditor(layout)
     AlertDialog.Builder(context)
-        .setTitle(R.string.sim_custom_serial_script_block_configuration_title)
+        .setTitle(R.string.sim_script_block_configuration_title)
         .setView(layout)
         .setPositiveButton(android.R.string.ok) { _, _ ->
             saveNameConfiguration(input)

@@ -57,7 +57,7 @@ import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
 import java.util.Locale
 
-const val SELECTED_SCRIPT_KEY = "sim_custom_serial_script_selected_script"
+const val SELECTED_SCRIPT_KEY = "sim_script_selected_script"
 const val SELECTED_SCRIPT_NAME = "elm327 basic"
 
 class SimView(private val context: Context): FrameLayout(context) {
@@ -77,7 +77,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private var managedResponsesEditMode =
         prefs.getBoolean("sim_managed_responses_edit_mode", false)
     private var scriptEditMode =
-        prefs.getBoolean("sim_custom_serial_script_edit_mode", false)
+        prefs.getBoolean("sim_script_edit_mode", false)
     private var connectedClientCount = 0
     val connectedClientsActionDescription: String
         get() = getString(R.string.sim_connected_clients_format, connectedClientCount)
@@ -181,16 +181,16 @@ class SimView(private val context: Context): FrameLayout(context) {
         updateConnectedClientsButton()
 
         findViewById<Button>(
-            R.id.sim_custom_serial_script_save
+            R.id.sim_script_save
         ).setOnClickListener {
             showSaveScriptDialog(getJson.invoke())
         }
-        findViewById<ImageButton>(R.id.sim_custom_serial_script_delete).setOnClickListener {
+        findViewById<ImageButton>(R.id.sim_script_delete).setOnClickListener {
             deleteSelectedScript()
         }
         
         findViewById<ImageButton>(
-            R.id.sim_custom_serial_script_play_pause
+            R.id.sim_script_play_pause
         ).setOnClickListener {
             onToggleStart.invoke()
         }
@@ -252,7 +252,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
         if (controls.isEmpty() && !hasStandaloneChoices) {
             controlsArea.addView(TextView(context).apply {
-                setText(R.string.sim_custom_serial_controls_empty)
+                setText(R.string.sim_script_controls_empty)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             })
             return
@@ -378,7 +378,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private fun setScriptEditMode(enabled: Boolean) {
         if (scriptEditMode == enabled) return
         scriptEditMode = enabled
-        prefs.edit().putBoolean("sim_custom_serial_script_edit_mode", enabled).apply()
+        prefs.edit().putBoolean("sim_script_edit_mode", enabled).apply()
         applyScriptEditMode()
     }
 
@@ -390,8 +390,8 @@ class SimView(private val context: Context): FrameLayout(context) {
         findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).apply {
             isSelected = scriptEditMode
             contentDescription = getString(
-                if (scriptEditMode) R.string.sim_custom_serial_script_finish_editing
-                else R.string.sim_custom_serial_script_edit_mode
+                if (scriptEditMode) R.string.sim_script_finish_editing
+                else R.string.sim_script_edit_mode
             )
             ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(
                 ContextCompat.getColor(
@@ -749,17 +749,17 @@ class SimView(private val context: Context): FrameLayout(context) {
         runOnUi {
             val button =
                 findViewById<ImageButton>(
-                    R.id.sim_custom_serial_script_play_pause
+                    R.id.sim_script_play_pause
                 )
     
             if (newState) {
                 button.setImageResource(R.drawable.ic_stop)
                 button.contentDescription =
-                    getString(R.string.sim_custom_serial_script_stop)
+                    getString(R.string.sim_script_stop)
             } else {
                 button.setImageResource(R.drawable.ic_play)
                 button.contentDescription =
-                    getString(R.string.sim_custom_serial_script_play)
+                    getString(R.string.sim_script_play)
             }
         }
     }
@@ -784,7 +784,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         val input =
             EditText(context).apply {
                 hint = getString(
-                    R.string.sim_custom_serial_script_save_name
+                    R.string.sim_script_save_name
                 )
                 setText(currentName)
                 setSelection(text.length)
@@ -812,13 +812,13 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
 
         val factoryNameError = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_save_factory_name_error)
+            setText(R.string.sim_script_save_factory_name_error)
             setTextColor(ContextCompat.getColor(context, R.color.sol_red))
             visibility = View.GONE
             setPadding(0, (8 * density).toInt(), 0, 0)
         }
         val overwriteWarning = TextView(context).apply {
-            setText(R.string.sim_custom_serial_script_save_overwrite_warning)
+            setText(R.string.sim_script_save_overwrite_warning)
             setTextColor(ContextCompat.getColor(context, R.color.sol_yellow))
             visibility = View.GONE
             setPadding(0, (8 * density).toInt(), 0, 0)
@@ -829,7 +829,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         assert(context is MainActivity)
         val dialog = AlertDialog.Builder(context)
             .setTitle(
-                R.string.sim_custom_serial_script_save
+                R.string.sim_script_save
             )
             .setView(content)
             .setPositiveButton(android.R.string.ok, null)
@@ -944,12 +944,12 @@ class SimView(private val context: Context): FrameLayout(context) {
                 .replace(' ', '_')
 
         if (filename.isEmpty()) {
-            toast(R.string.sim_custom_serial_script_save_invalid_name)
+            toast(R.string.sim_script_save_invalid_name)
             return
         }
 
         if (isFactoryScriptName(name)) {
-            toast(R.string.sim_custom_serial_script_save_factory_name_error)
+            toast(R.string.sim_script_save_factory_name_error)
             return
         }
 
@@ -968,7 +968,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         if (!directory.exists() &&
             !directory.mkdirs()
         ) {
-            toast(R.string.sim_custom_serial_script_save_error)
+            toast(R.string.sim_script_save_error)
             return
         }
 
@@ -985,7 +985,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
             toast(
                 getString(
-                    R.string.sim_custom_serial_script_save_success,
+                    R.string.sim_script_save_success,
                     filename
                 )
             )
@@ -1004,7 +1004,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         } catch (e: Exception) {
 
             toast(getString(
-                R.string.sim_custom_serial_script_save_error_detail,
+                R.string.sim_script_save_error_detail,
                 e.message ?: ""
             ))
         }
@@ -1174,7 +1174,7 @@ class SimView(private val context: Context): FrameLayout(context) {
 
     private fun showScriptDeleteError(messageRes: Int) {
         AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_delete_error_title)
+            .setTitle(R.string.sim_script_delete_error_title)
             .setMessage(messageRes)
             .setPositiveButton(android.R.string.ok, null)
             .show()
@@ -1187,16 +1187,16 @@ class SimView(private val context: Context): FrameLayout(context) {
         val file = selectedExample.file
         if (selectedExample.resourceId != null || file == null) {
             showScriptDeleteError(
-                R.string.sim_custom_serial_script_delete_system_error
+                R.string.sim_script_delete_system_error
             )
             return
         }
 
         AlertDialog.Builder(context)
-            .setTitle(R.string.sim_custom_serial_script_delete_confirm_title)
-            .setMessage(R.string.sim_custom_serial_script_delete_confirm_message)
+            .setTitle(R.string.sim_script_delete_confirm_title)
+            .setMessage(R.string.sim_script_delete_confirm_message)
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.sim_custom_serial_script_delete) { _, _ ->
+            .setPositiveButton(R.string.sim_script_delete) { _, _ ->
                 deleteScript(selectedPosition, file)
             }
             .show()
@@ -1205,7 +1205,7 @@ class SimView(private val context: Context): FrameLayout(context) {
     private fun deleteScript(selectedPosition: Int, file: File) {
         if (!file.delete()) {
             showScriptDeleteError(
-                R.string.sim_custom_serial_script_delete_error
+                R.string.sim_script_delete_error
             )
             return
         }

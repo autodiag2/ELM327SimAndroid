@@ -46,28 +46,28 @@ internal object LogBlockBehavior : BlockControllerBehavior {
         val layout = android.view.LayoutInflater
             .from(view!!.context)
             .inflate(
-                R.layout.sim_customserial_edit_log,
+                R.layout.sim_script_edit_log,
                 null
             ) as LinearLayout
         val nameInput = addNameConfigurationEditor(layout)
 
         val level = layout.findViewById<Spinner>(
-            R.id.sim_customserial_edit_log_level
+            R.id.sim_script_edit_log_level
         )
 
         val message = layout.findViewById<EditText>(
-            R.id.sim_customserial_edit_log_text
+            R.id.sim_script_edit_log_text
         )
 
         val levels = LogLevel.entries
         val levelExpression = EditText(view!!.context).apply {
-            hint = view!!.context.getString(R.string.sim_custom_serial_script_variable_expression_hint)
+            hint = view!!.context.getString(R.string.sim_script_variable_expression_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             setText(configurationInput("logLevel", ""))
         }
         val levelExpressionLabel = TextView(view!!.context).apply {
-            setText(R.string.sim_custom_serial_script_log_level_expression)
+            setText(R.string.sim_script_log_level_expression)
         }
         (layout as LinearLayout).addView(levelExpressionLabel)
         layout.addView(levelExpression)
@@ -80,7 +80,7 @@ internal object LogBlockBehavior : BlockControllerBehavior {
         message.setText(text)
 
         android.app.AlertDialog.Builder(view!!.context)
-            .setTitle(name.ifBlank { view!!.context.getString(R.string.sim_custom_serial_script_block_name_log) })
+            .setTitle(name.ifBlank { view!!.context.getString(R.string.sim_script_block_name_log) })
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 saveNameConfiguration(nameInput)

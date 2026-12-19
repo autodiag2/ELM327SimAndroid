@@ -251,14 +251,14 @@ class Sim(
 
         fields
             .filter {
-                it.name.startsWith("customserial_")
+                it.name.startsWith("sim_script_")
             }
             .forEach { field ->
                 try {
                     examples.add(
                         ScriptExample(
                             name = field.name
-                                .removePrefix("customserial_")
+                                .removePrefix("sim_script_")
                                 .removeSuffix("_json")
                                 .replace('_', ' '),
                             resourceId = field.getInt(null)
@@ -320,13 +320,13 @@ class Sim(
 
             scriptController.loadScript(json) { error ->
                 appendLog(
-                    getString(R.string.log_sim_custom_serial_script_error, error),
+                    getString(R.string.log_sim_script_error, error),
                     LogLevel.ERROR
                 )
             }
         } catch (e: Exception) {
             appendLog(
-                getString(R.string.log_sim_custom_serial_script_load_failed, e.message),
+                getString(R.string.log_sim_script_load_failed, e.message),
                 LogLevel.ERROR
             )
         }

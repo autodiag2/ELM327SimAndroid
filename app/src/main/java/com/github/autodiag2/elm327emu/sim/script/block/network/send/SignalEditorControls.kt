@@ -60,8 +60,8 @@ internal class SignalEditorFields(
 
     fun addRange(min: String, max: String): SignalRangeFields = SignalRangeFields(
         addRow(
-            Triple("min", context.getString(R.string.sim_custom_serial_script_signal_minimum), min),
-            Triple("max", context.getString(R.string.sim_custom_serial_script_signal_maximum), max)
+            Triple("min", context.getString(R.string.sim_script_signal_minimum), min),
+            Triple("max", context.getString(R.string.sim_script_signal_maximum), max)
         ),
         inputs.getValue("min"),
         inputs.getValue("max")

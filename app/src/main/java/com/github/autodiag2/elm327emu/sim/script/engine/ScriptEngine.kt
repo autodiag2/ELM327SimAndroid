@@ -538,7 +538,7 @@ class ScriptEngine(
             if (child is ShadowBlockController) continue
 
             if (child is EcuContainerBlockController && child.hasEcuAncestor()) {
-                val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
+                val reason = getString(R.string.sim_script_failure_reason_ecu_nested)
                 child.markNestingViolation(reason)
                 listener?.onBlockStateChanged(
                     child,
@@ -567,7 +567,7 @@ class ScriptEngine(
         block.failureReason = if (state == BlockController.State.FAILED) {
             failureReason?.takeIf { it.isNotBlank() }
                 ?: block.failureReason?.takeIf { it.isNotBlank() }
-                ?: getString(R.string.sim_custom_serial_script_failure_reason_missing)
+                ?: getString(R.string.sim_script_failure_reason_missing)
         } else {
             null
         }
@@ -581,7 +581,7 @@ class ScriptEngine(
     private fun setBlockFailed(block: BlockController, reason: String) {
         block.state = BlockController.State.FAILED
         block.failureReason = reason.takeIf { it.isNotBlank() }
-            ?: getString(R.string.sim_custom_serial_script_failure_reason_missing)
+            ?: getString(R.string.sim_script_failure_reason_missing)
         block.parent?.let(::setBlockStateBackPropagate)
         listener?.onBlockStateChanged(block, BlockController.State.FAILED)
     }
@@ -788,7 +788,7 @@ class ScriptEngine(
                 // Normal shutdown.
             } catch (error: Exception) {
                 appendLog(
-                    getString(R.string.log_sim_custom_serial_script_input_reader_error, error.message),
+                    getString(R.string.log_sim_script_input_reader_error, error.message),
                     LogLevel.ERROR
                 )
                 advanceReceiveGeneration(receiveGeneration, enabled = false, stopRunning = true)
@@ -1747,13 +1747,13 @@ class ScriptEngine(
 
     private fun formatFailureBlocks(blocks: List<BlockController>): String {
         if (blocks.isEmpty()) {
-            return getString(R.string.sim_custom_serial_script_failure_reason_gate_no_inputs)
+            return getString(R.string.sim_script_failure_reason_gate_no_inputs)
         }
         return blocks.joinToString("\n") { block ->
             getString(
-                R.string.sim_custom_serial_script_failure_reason_child_block,
+                R.string.sim_script_failure_reason_child_block,
                 block.id,
-                block.failureReason ?: getString(R.string.sim_custom_serial_script_failure_reason_missing)
+                block.failureReason ?: getString(R.string.sim_script_failure_reason_missing)
             )
         }
     }
@@ -1761,39 +1761,39 @@ class ScriptEngine(
     private fun gateFailureReason(block: BlockController): String {
         val inputs = gateInputs(block)
         if (inputs.isEmpty()) {
-            return getString(R.string.sim_custom_serial_script_failure_reason_gate_no_inputs)
+            return getString(R.string.sim_script_failure_reason_gate_no_inputs)
         }
         val failedInputs = inputs.filter { it.state == BlockController.State.FAILED }
         val successfulInputs = inputs.filter { it.state == BlockController.State.SUCCESS }
         return when (block) {
             is AndBlockController -> getString(
-                R.string.sim_custom_serial_script_failure_reason_gate_and,
+                R.string.sim_script_failure_reason_gate_and,
                 formatFailureBlocks(failedInputs)
             )
             is OrBlockController -> getString(
-                R.string.sim_custom_serial_script_failure_reason_gate_or,
+                R.string.sim_script_failure_reason_gate_or,
                 formatFailureBlocks(failedInputs)
             )
             is XorBlockController -> if (successfulInputs.size > 1) {
                 getString(
-                    R.string.sim_custom_serial_script_failure_reason_gate_xor_multiple,
+                    R.string.sim_script_failure_reason_gate_xor_multiple,
                     successfulInputs.joinToString { "#${it.id}" }
                 )
             } else {
                 getString(
-                    R.string.sim_custom_serial_script_failure_reason_gate_xor_none,
+                    R.string.sim_script_failure_reason_gate_xor_none,
                     formatFailureBlocks(failedInputs)
                 )
             }
             is NotBlockController -> getString(
-                R.string.sim_custom_serial_script_failure_reason_gate_not,
+                R.string.sim_script_failure_reason_gate_not,
                 successfulInputs.joinToString { "#${it.id}" }
             )
             is SignalMultiplexerBlockController -> getString(
-                R.string.sim_custom_serial_script_failure_reason_gate_multiplexer,
+                R.string.sim_script_failure_reason_gate_multiplexer,
                 formatFailureBlocks(failedInputs)
             )
-            else -> getString(R.string.sim_custom_serial_script_failure_reason_missing)
+            else -> getString(R.string.sim_script_failure_reason_missing)
         }
     }
 
@@ -1858,16 +1858,16 @@ class ScriptEngine(
 
     private suspend fun failExecutionRate(block: BlockController, observed: Int) {
         val name = block.name.ifBlank { block.type.name }
-        val title = getString(R.string.sim_custom_serial_script_execution_rate_error_title)
+        val title = getString(R.string.sim_script_execution_rate_error_title)
         val message = getString(
-            R.string.sim_custom_serial_script_execution_rate_error_message,
+            R.string.sim_script_execution_rate_error_message,
             name,
             block.id,
             maxBlockExecutionsPerSecond,
             observed
         )
         val details = getString(
-            R.string.sim_custom_serial_script_execution_rate_error_details,
+            R.string.sim_script_execution_rate_error_details,
             name,
             block.type.name,
             block.id,
@@ -2081,7 +2081,7 @@ class ScriptEngine(
         val effectiveProtocol = formatter.effectiveProtocol
         if (block is SignalMultiplexerBlockController && block.optimizeMultipleObdPids && !formatter.canProtocol) {
             throw SignalMergeException(
-                SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_requires_can)
+                SignalMergeIssue(R.string.sim_script_signal_multiplexer_optimized_requires_can)
             )
         }
         val frames = formatter.frame(payload)
@@ -2127,7 +2127,7 @@ class ScriptEngine(
                 setBlockFailed(
                     block,
                     getString(
-                        R.string.sim_custom_serial_script_failure_reason_ecu_protocol,
+                        R.string.sim_script_failure_reason_ecu_protocol,
                         currentProtocol,
                         block.protocols.joinToString()
                     )
@@ -2144,17 +2144,17 @@ class ScriptEngine(
         if (addressIssue != null) {
             val reasonResource = when (addressIssue) {
                 EcuAddressValidationIssue.INVALID_QUERY_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_invalid_request_address
+                    R.string.sim_script_ecu_invalid_request_address
                 EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_invalid_response_address
+                    R.string.sim_script_ecu_invalid_response_address
                 EcuAddressValidationIssue.MISSING_QUERY_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_missing_query_address
+                    R.string.sim_script_ecu_missing_query_address
                 EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS ->
-                    R.string.sim_custom_serial_script_ecu_missing_response_address
+                    R.string.sim_script_ecu_missing_response_address
                 EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH ->
-                    R.string.sim_custom_serial_script_ecu_request_protocol_mismatch
+                    R.string.sim_script_ecu_request_protocol_mismatch
                 EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH ->
-                    R.string.sim_custom_serial_script_ecu_response_protocol_mismatch
+                    R.string.sim_script_ecu_response_protocol_mismatch
             }
             setBlockFailed(block, getString(reasonResource))
             advance(path)
@@ -2188,7 +2188,7 @@ class ScriptEngine(
                 controller.showNoExecutionEntryError()
                 failBlock(
                     path,
-                    getString(R.string.sim_custom_serial_script_failure_reason_container_entry)
+                    getString(R.string.sim_script_failure_reason_container_entry)
                 )
             }
             else -> {
@@ -2227,7 +2227,7 @@ class ScriptEngine(
         logDebug("EXEC $blockType($blockId) path=${path.id}")
 
         if (block is EcuContainerBlockController && block.hasEcuAncestor()) {
-            val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
+            val reason = getString(R.string.sim_script_failure_reason_ecu_nested)
             block.markNestingViolation(reason)
             setBlockFailed(block, reason)
             advance(path)
@@ -2398,7 +2398,7 @@ class ScriptEngine(
             failBlock(
                 path,
                 getString(
-                    R.string.sim_custom_serial_script_failure_reason_execution_timeout,
+                    R.string.sim_script_failure_reason_execution_timeout,
                     blockType.name,
                     blockId
                 )
@@ -2605,7 +2605,7 @@ class ScriptEngine(
         if (targetIds.isEmpty()) {
             failBlock(
                 path,
-                getString(R.string.sim_custom_serial_script_failure_reason_vehicle_command_no_targets)
+                getString(R.string.sim_script_failure_reason_vehicle_command_no_targets)
             )
             return
         }
@@ -2641,15 +2641,15 @@ class ScriptEngine(
                 .joinToString(", ") {
                     runCatching { expressionEngine.interpolate(it.command) }.getOrDefault(it.command)
                 }
-                .ifBlank { getString(R.string.sim_custom_serial_script_failure_reason_no_enabled_commands) }
+                .ifBlank { getString(R.string.sim_script_failure_reason_no_enabled_commands) }
             getString(
-                R.string.sim_custom_serial_script_failure_reason_vehicle_command_mismatch,
+                R.string.sim_script_failure_reason_vehicle_command_mismatch,
                 expected,
                 received
             )
         } else {
             getString(
-                R.string.sim_custom_serial_script_failure_reason_receive_mismatch,
+                R.string.sim_script_failure_reason_receive_mismatch,
                 runCatching { expressionEngine.interpolate(receive.text) }.getOrDefault(receive.text),
                 received
             )
@@ -2805,7 +2805,7 @@ class ScriptEngine(
 
         appendLog(
             getString(
-                R.string.log_sim_custom_serial_script_timeout,
+                R.string.log_sim_script_timeout,
                 path.block.type,
                 path.block.id
             ),
@@ -2822,7 +2822,7 @@ class ScriptEngine(
         failBlock(
             path,
             getString(
-                R.string.sim_custom_serial_script_failure_reason_timeout,
+                R.string.sim_script_failure_reason_timeout,
                 (path.block as? TimedBlockController)?.timeoutMs ?: 0
             )
         )

@@ -71,29 +71,29 @@ private const val PREF_SIM_NAVIGATION_PATH = "sim_overview_navigation_path"
 private const val PREF_BOTTOM_NAVIGATION_TAB = "main_bottom_navigation_tab"
 
 private fun scriptBlockTypeForMenuItem(id: Int): BlockController.Type? = when (id) {
-    R.id.sim_custom_serial_script_add_start -> BlockController.Type.START
-    R.id.sim_custom_serial_script_add_log -> BlockController.Type.LOG
-    R.id.sim_custom_serial_script_add_delay -> BlockController.Type.DELAY
-    R.id.sim_custom_serial_script_add_receive_raw -> BlockController.Type.RECV
-    R.id.sim_custom_serial_script_add_vehicle_commands_receive -> BlockController.Type.VEHICLE_COMMANDS_RECEIVE
-    R.id.sim_custom_serial_script_add_send_raw -> BlockController.Type.SEND
-    R.id.sim_custom_serial_script_add_vehicle_command_send -> BlockController.Type.VEHICLE_COMMAND_SEND
-    R.id.sim_custom_serial_script_add_custom_signal -> BlockController.Type.CUSTOM_SIGNAL
-    R.id.sim_custom_serial_script_add_send_signal -> BlockController.Type.SEND_SIGNAL
-    R.id.sim_custom_serial_script_add_signal_multiplexer -> BlockController.Type.SIGNAL_MULTIPLEXER
-    R.id.sim_custom_serial_script_add_variable_write -> BlockController.Type.VARIABLE_WRITE
-    R.id.sim_custom_serial_script_add_variable_controller -> BlockController.Type.VARIABLE_CONTROLLER
-    R.id.sim_custom_serial_script_add_ecu -> BlockController.Type.ECU
-    R.id.sim_custom_serial_script_add_container -> BlockController.Type.CONTAINER
-    R.id.sim_custom_serial_script_add_controls -> BlockController.Type.CONTROLS
-    R.id.sim_custom_serial_script_add_and -> BlockController.Type.AND
-    R.id.sim_custom_serial_script_add_or -> BlockController.Type.OR
-    R.id.sim_custom_serial_script_add_xor -> BlockController.Type.XOR
-    R.id.sim_custom_serial_script_add_not -> BlockController.Type.NOT
-    R.id.sim_custom_serial_script_add_path_router -> BlockController.Type.PATH_ROUTER
-    R.id.sim_custom_serial_script_add_join -> BlockController.Type.JOIN
-    R.id.sim_custom_serial_script_add_client_connected -> BlockController.Type.CLIENT_CONNECTED
-    R.id.sim_custom_serial_script_add_client_disconnected -> BlockController.Type.CLIENT_DISCONNECTED
+    R.id.sim_script_add_start -> BlockController.Type.START
+    R.id.sim_script_add_log -> BlockController.Type.LOG
+    R.id.sim_script_add_delay -> BlockController.Type.DELAY
+    R.id.sim_script_add_receive_raw -> BlockController.Type.RECV
+    R.id.sim_script_add_vehicle_commands_receive -> BlockController.Type.VEHICLE_COMMANDS_RECEIVE
+    R.id.sim_script_add_send_raw -> BlockController.Type.SEND
+    R.id.sim_script_add_vehicle_command_send -> BlockController.Type.VEHICLE_COMMAND_SEND
+    R.id.sim_script_add_custom_signal -> BlockController.Type.CUSTOM_SIGNAL
+    R.id.sim_script_add_send_signal -> BlockController.Type.SEND_SIGNAL
+    R.id.sim_script_add_signal_multiplexer -> BlockController.Type.SIGNAL_MULTIPLEXER
+    R.id.sim_script_add_variable_write -> BlockController.Type.VARIABLE_WRITE
+    R.id.sim_script_add_variable_controller -> BlockController.Type.VARIABLE_CONTROLLER
+    R.id.sim_script_add_ecu -> BlockController.Type.ECU
+    R.id.sim_script_add_container -> BlockController.Type.CONTAINER
+    R.id.sim_script_add_controls -> BlockController.Type.CONTROLS
+    R.id.sim_script_add_and -> BlockController.Type.AND
+    R.id.sim_script_add_or -> BlockController.Type.OR
+    R.id.sim_script_add_xor -> BlockController.Type.XOR
+    R.id.sim_script_add_not -> BlockController.Type.NOT
+    R.id.sim_script_add_path_router -> BlockController.Type.PATH_ROUTER
+    R.id.sim_script_add_join -> BlockController.Type.JOIN
+    R.id.sim_script_add_client_connected -> BlockController.Type.CLIENT_CONNECTED
+    R.id.sim_script_add_client_disconnected -> BlockController.Type.CLIENT_DISCONNECTED
     else -> null
 }
 
@@ -569,7 +569,7 @@ class MainActivity : AppCompatActivity() {
         menu.setGroupVisible(R.id.action_menu_group_sim_ecu_gui_default, 
             activeScreen is EcuGuiView
         )
-        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script,
+        menu.setGroupVisible(R.id.action_menu_group_sim_script,
             activeScreen is ScriptViewContainer
         )
         menu.setGroupVisible(R.id.action_menu_group_logview,
@@ -616,33 +616,33 @@ class MainActivity : AppCompatActivity() {
             selectedContainerIsEcu = selectedContainer is EcuContainerBlockController
             selectedContainerIsControls = selectedContainer is ControlsContainerBlockController
         }
-        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
+        menu.setGroupVisible(R.id.action_menu_group_sim_script_any_element_selected,
             activeScreen is ScriptViewContainer && scriptEditorIsSomeSelection
         )
-        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_block_selected,
+        menu.setGroupVisible(R.id.action_menu_group_sim_script_single_block_selected,
             activeScreen is ScriptViewContainer && scriptEditorCanShadowCopy
         )
-        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_convertible_selected,
+        menu.setGroupVisible(R.id.action_menu_group_sim_script_single_convertible_selected,
             activeScreen is ScriptViewContainer &&
                 (scriptEditorCanConvertContainer || scriptEditorCanConvertGate)
         )
-        menu.findItem(R.id.sim_custom_serial_script_convert_to_ecu)?.isVisible =
+        menu.findItem(R.id.sim_script_convert_to_ecu)?.isVisible =
             scriptEditorCanConvertContainer && !selectedContainerIsEcu
-        menu.findItem(R.id.sim_custom_serial_script_convert_to_controls)?.isVisible =
+        menu.findItem(R.id.sim_script_convert_to_controls)?.isVisible =
             scriptEditorCanConvertContainer && !selectedContainerIsControls
-        menu.findItem(R.id.sim_custom_serial_script_convert_to_and)?.isVisible =
+        menu.findItem(R.id.sim_script_convert_to_and)?.isVisible =
             scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.AND
-        menu.findItem(R.id.sim_custom_serial_script_convert_to_or)?.isVisible =
+        menu.findItem(R.id.sim_script_convert_to_or)?.isVisible =
             scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.OR
-        menu.findItem(R.id.sim_custom_serial_script_convert_to_xor)?.isVisible =
+        menu.findItem(R.id.sim_script_convert_to_xor)?.isVisible =
             scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.XOR
-        menu.findItem(R.id.sim_custom_serial_script_convert_to_not)?.isVisible =
+        menu.findItem(R.id.sim_script_convert_to_not)?.isVisible =
             scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.NOT
-        menu.findItem(R.id.sim_custom_serial_script_align_horizontally)?.isVisible =
+        menu.findItem(R.id.sim_script_align_horizontally)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
-        menu.findItem(R.id.sim_custom_serial_script_align_vertically)?.isVisible =
+        menu.findItem(R.id.sim_script_align_vertically)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
-        menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_single_failed_block_selected,
+        menu.setGroupVisible(R.id.action_menu_group_sim_script_single_failed_block_selected,
             activeScreen is ScriptViewContainer && scriptEditorCanExplainFailure
         )
 
@@ -916,7 +916,7 @@ class MainActivity : AppCompatActivity() {
                     R.id.sim_action_menu_back_export
                 )
             ) {
-                val title = SpannableString("  " + getString(R.string.sim_custom_serial_script_menu_back))
+                val title = SpannableString("  " + getString(R.string.sim_script_menu_back))
                 AppCompatResources.getDrawable(this, R.drawable.arrow_back_24dp)?.mutate()?.let { icon ->
                     val iconSize = (18f * resources.displayMetrics.density).toInt()
                     icon.setBounds(0, 0, iconSize, iconSize)
@@ -985,27 +985,27 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.sim_action_menu_back_logic -> {
-                navigateActionMenuTo(R.id.sim_custom_serial_script_add_block)
+                navigateActionMenuTo(R.id.sim_script_add_block)
                 true
             }
             R.id.sim_action_menu_back_block_state -> {
                 navigateActionMenuTo(
-                    R.id.sim_custom_serial_script_add_block,
-                    R.id.sim_custom_serial_script_category_logic
+                    R.id.sim_script_add_block,
+                    R.id.sim_script_category_logic
                 )
                 true
             }
             R.id.sim_action_menu_back_send,
             R.id.sim_action_menu_back_receive -> {
                 navigateActionMenuTo(
-                    R.id.sim_custom_serial_script_add_block,
-                    R.id.sim_custom_serial_script_category_network
+                    R.id.sim_script_add_block,
+                    R.id.sim_script_category_network
                 )
                 true
             }
             R.id.sim_action_menu_back_misc,
             R.id.sim_action_menu_back_network -> {
-                navigateActionMenuTo(R.id.sim_custom_serial_script_add_block)
+                navigateActionMenuTo(R.id.sim_script_add_block)
                 true
             }
             R.id.sim_action_menu_back_execution,
@@ -1107,103 +1107,103 @@ class MainActivity : AppCompatActivity() {
                 simListView.shareConfigAsText()
                 true
             }
-            R.id.sim_custom_serial_script_export_clipboard -> {
+            R.id.sim_script_export_clipboard -> {
                 service!!.sim.scriptController.onExportClipboard()
                 true
             }
-            R.id.sim_custom_serial_script_import_clipboard -> {
+            R.id.sim_script_import_clipboard -> {
                 service!!.sim.scriptController.onImportClipboard()
                 true
             }
-            R.id.sim_custom_serial_script_import_file -> {
+            R.id.sim_script_import_file -> {
                 service!!.sim.scriptController.onImportFile()
                 true
             }
-            R.id.sim_custom_serial_script_export_file -> {
+            R.id.sim_script_export_file -> {
                 service!!.sim.scriptController.onExportFile()
                 true
             }
-            R.id.sim_custom_serial_script_export_share -> {
+            R.id.sim_script_export_share -> {
                 service!!.sim.scriptController.shareConfigAsText()
                 true
             }
-            R.id.sim_custom_serial_script_clear -> {
+            R.id.sim_script_clear -> {
                 service!!.sim.scriptController.clearWithDialog()
                 true
             }
-            R.id.sim_custom_serial_script_del -> {
+            R.id.sim_script_del -> {
                 service!!.sim.scriptController.onDelete()
                 true
             }
-            R.id.sim_custom_serial_script_dup -> {
+            R.id.sim_script_dup -> {
                 service!!.sim.scriptController.onDuplicate()
                 true
             }
-            R.id.sim_custom_serial_script_shadow_copy -> {
+            R.id.sim_script_shadow_copy -> {
                 service!!.sim.scriptController.onShadowCopy()
                 true
             }
-            R.id.sim_custom_serial_script_convert_to_ecu -> {
+            R.id.sim_script_convert_to_ecu -> {
                 service!!.sim.scriptController.onConvertSelectedContainerToEcu()
                 true
             }
-            R.id.sim_custom_serial_script_convert_to_controls -> {
+            R.id.sim_script_convert_to_controls -> {
                 service!!.sim.scriptController.onConvertSelectedContainerToControls()
                 true
             }
-            R.id.sim_custom_serial_script_convert_to_and -> {
+            R.id.sim_script_convert_to_and -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
                     com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.AND
                 )
                 true
             }
-            R.id.sim_custom_serial_script_convert_to_or -> {
+            R.id.sim_script_convert_to_or -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
                     com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.OR
                 )
                 true
             }
-            R.id.sim_custom_serial_script_convert_to_xor -> {
+            R.id.sim_script_convert_to_xor -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
                     com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.XOR
                 )
                 true
             }
-            R.id.sim_custom_serial_script_convert_to_not -> {
+            R.id.sim_script_convert_to_not -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
                     com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.NOT
                 )
                 true
             }
-            R.id.sim_custom_serial_script_explain_failure -> {
+            R.id.sim_script_explain_failure -> {
                 service!!.sim.scriptController.onExplainFailure()
                 true
             }
-            R.id.sim_custom_serial_script_start -> {
+            R.id.sim_script_start -> {
                 service!!.sim.scriptController.onStart()
                 true
             }
-            R.id.sim_custom_serial_script_stop -> {
+            R.id.sim_script_stop -> {
                 service!!.sim.scriptController.onStop()
                 true
             }
-            R.id.sim_custom_serial_script_show_variables -> {
+            R.id.sim_script_show_variables -> {
                 service!!.sim.scriptController.onShowVariables()
                 true
             }
-            R.id.sim_custom_serial_script_show_sources -> {
+            R.id.sim_script_show_sources -> {
                 service!!.sim.scriptController.onShowSources()
                 true
             }
-            R.id.sim_custom_serial_script_auto_format -> {
+            R.id.sim_script_auto_format -> {
                 service!!.sim.scriptController.autoFormatScript()
                 true
             }
-            R.id.sim_custom_serial_script_align_horizontally -> {
+            R.id.sim_script_align_horizontally -> {
                 service!!.sim.scriptController.alignSelectedBlocksHorizontally()
                 true
             }
-            R.id.sim_custom_serial_script_align_vertically -> {
+            R.id.sim_script_align_vertically -> {
                 service!!.sim.scriptController.alignSelectedBlocksVertically()
                 true
             }
