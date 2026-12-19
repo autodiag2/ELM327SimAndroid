@@ -498,13 +498,13 @@ class BLEBridge(
             }
             if (service.btAdapter.name != requiredName && !service.btAdapter.setName(requiredName)) {
                 appendLog(
-                    "Unable to set the Bluetooth local name to '$requiredName'; Type G discovery may fail.",
+                    getString(R.string.log_ble_set_name_failed, requiredName),
                     LogLevel.ERROR
                 )
             }
         } catch (e: Exception) {
             appendLog(
-                "Unable to configure the Bluetooth local name for TPMS: ${e.message}",
+                getString(R.string.log_ble_configure_name_failed, e.message ?: e.javaClass.simpleName),
                 LogLevel.ERROR
             )
         }
@@ -519,14 +519,14 @@ class BLEBridge(
             if (name != null && service.btAdapter.isEnabled && service.btAdapter.name != name) {
                 if (!service.btAdapter.setName(name)) {
                     appendLog(
-                        "Unable to restore the Bluetooth local name '$name'.",
+                        getString(R.string.log_ble_restore_name_failed, name),
                         LogLevel.WARNING
                     )
                 }
             }
         } catch (e: Exception) {
             appendLog(
-                "Unable to restore the Bluetooth local name: ${e.message}",
+                getString(R.string.log_ble_restore_name_error, e.message ?: e.javaClass.simpleName),
                 LogLevel.WARNING
             )
         } finally {
@@ -610,7 +610,7 @@ class BLEBridge(
                 startIndependentAdvertisingSets(elmEnabled, tpmsSensors)
             } else {
                 appendLog(
-                    "This adapter cannot run independent BLE advertising sets; TPMS sensors will share the legacy advertiser.",
+                    getString(R.string.log_ble_independent_sets_unsupported),
                     LogLevel.WARNING
                 )
                 onAdvertisingDataChanged(firstTpmsFrame)
@@ -630,7 +630,7 @@ class BLEBridge(
             PackageManager.PERMISSION_GRANTED
         ) {
             appendLog(
-                "This app cannot force a unique BLE address per TPMS advertising set. Android's system privacy policy is used; scanners may group the sensors under one address.",
+                getString(R.string.log_ble_unique_address_unsupported),
                 LogLevel.WARNING
             )
         }
@@ -675,7 +675,7 @@ class BLEBridge(
         }
 
         appendLog(
-            "Starting independent BLE advertising sets: ELM327=${elmEnabled}, TPMS sensors=${tpmsSensors.size}",
+            getString(R.string.log_ble_independent_sets_starting, elmEnabled, tpmsSensors.size),
             LogLevel.INFO
         )
     }
@@ -723,9 +723,9 @@ class BLEBridge(
                             true
                         } else false
                     }
-                    if (current) listener?.onBridgeFailure(this@BLEBridge, "BLE advertising '$label' failed: $status")
+                    if (current) listener?.onBridgeFailure(this@BLEBridge, getString(R.string.log_ble_set_failed, label, status))
                     appendLog(
-                        "BLE advertising set '$label' failed: status=$status",
+                        getString(R.string.log_ble_set_failed, label, status),
                         LogLevel.ERROR
                     )
                     return
@@ -760,13 +760,13 @@ class BLEBridge(
                         advertisingSet.setAdvertisingData(data)
                     } catch (e: Exception) {
                         appendLog(
-                            "Unable to apply pending advertisement for '$label': ${e.message}",
+                            getString(R.string.log_ble_pending_advertisement_failed, label, e.message ?: e.javaClass.simpleName),
                             LogLevel.ERROR
                         )
                     }
                 }
                 appendLog(
-                    "BLE advertising set '$label' started (txPower=$txPower dBm)",
+                    getString(R.string.log_ble_set_started, label, txPower),
                     LogLevel.DEBUG
                 )
             }
@@ -777,7 +777,7 @@ class BLEBridge(
             ) {
                 if (status != AdvertisingSetCallback.ADVERTISE_SUCCESS) {
                     appendLog(
-                        "Unable to update BLE advertising data for '$label': status=$status",
+                        getString(R.string.log_ble_update_data_failed, label, status),
                         LogLevel.ERROR
                     )
                 }
@@ -813,10 +813,10 @@ class BLEBridge(
                 }
             }
             appendLog(
-                "Unable to start BLE advertising set '$label': ${e.message}",
+                getString(R.string.log_ble_start_set_failed, label, e.message ?: e.javaClass.simpleName),
                 LogLevel.ERROR
             )
-            listener?.onBridgeFailure(this, "Unable to start BLE advertising '$label': ${e.message}")
+            listener?.onBridgeFailure(this, getString(R.string.log_ble_start_set_failed, label, e.message ?: e.javaClass.simpleName))
         }
     }
 
@@ -842,14 +842,14 @@ class BLEBridge(
             } catch (_: Exception) {
                 setter.invoke(parametersBuilder, 1)
                 appendLog(
-                    "BLE '$label': non-resolvable private addresses are unsupported; requested resolvable private address instead.",
+                    getString(R.string.log_ble_private_address_fallback, label),
                     LogLevel.WARNING
                 )
             }
             true
         } catch (e: Exception) {
             appendLog(
-                "Unable to request a private BLE address for '$label': ${e.message}",
+                getString(R.string.log_ble_private_address_failed, label, e.message ?: e.javaClass.simpleName),
                 LogLevel.WARNING
             )
             false
@@ -872,7 +872,7 @@ class BLEBridge(
                 advertisingSet.setAdvertisingData(data)
             } catch (e: Exception) {
                 appendLog(
-                    "Unable to update TPMS ${sensor.position} advertising data: ${e.message}",
+                    getString(R.string.log_ble_tpms_update_failed, sensor.position, e.message ?: e.javaClass.simpleName),
                     LogLevel.ERROR
                 )
             }
@@ -925,7 +925,7 @@ class BLEBridge(
             override fun onStartFailure(errorCode: Int) {
                 if (isCurrent()) {
                     delegate.onStartFailure(errorCode)
-                    listener?.onBridgeFailure(this@BLEBridge, "BLE advertising failed: $errorCode")
+                    listener?.onBridgeFailure(this@BLEBridge, getString(R.string.log_ble_advertising_failed_code, errorCode))
                 }
             }
         }
@@ -933,7 +933,7 @@ class BLEBridge(
         try {
             advertiser.startAdvertising(settings, data, response, callback)
         } catch (e: Exception) {
-            listener?.onBridgeFailure(this, "Unable to start BLE advertising: ${e.message}")
+            listener?.onBridgeFailure(this, getString(R.string.log_ble_advertising_start_failed, e.message ?: e.javaClass.simpleName))
             throw e
         }
     }

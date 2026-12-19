@@ -1101,7 +1101,7 @@ class ScriptEngine(
                     receiveGenerationAtEvent
                 }
                 advanceReceiveGeneration(failedGeneration, enabled = false, stopRunning = true)
-                val message = "Script engine event ${event.javaClass.simpleName} failed: ${error.message ?: error.javaClass.simpleName}"
+                val message = getString(R.string.log_script_engine_event_failed, event.javaClass.simpleName, error.message ?: error.javaClass.simpleName)
                 runCatching { appendLog(message, LogLevel.ERROR) }
 
                 try {
@@ -1111,7 +1111,7 @@ class ScriptEngine(
                 } catch (stopError: Exception) {
                     runCatching {
                         appendLog(
-                            "Script engine cleanup failed: ${stopError.message ?: stopError.javaClass.simpleName}",
+                            getString(R.string.log_script_engine_cleanup_failed, stopError.message ?: stopError.javaClass.simpleName),
                             LogLevel.ERROR
                         )
                     }

@@ -869,4 +869,31 @@
     <string name="emulator_status_failed">%1$s unavailable</string>
     <string name="emulator_status_partial_failure">%1$s, some transports unavailable</string>
     <string name="emulator_status_all_failed">%1$s, all selected transports unavailable</string>
+    <string name="log_bridge_reason">%1$s: %2$s</string>
+    <string name="log_bridge_permission_required">Bluetooth bridge requires permission</string>
+    <string name="log_bridge_bluetooth_unavailable">Bluetooth is unavailable or disabled</string>
+    <string name="log_bridge_start_failed">%1$s failed to start: %2$s</string>
+    <string name="log_bridge_stop_permission_denied">Bridge permission denied during stop: %1$s</string>
+    <string name="log_script_engine_cleanup_failed">Script engine cleanup failed: %1$s</string>
+    <string name="log_script_engine_event_failed">Script engine event %1$s failed: %2$s</string>
+    <string name="log_ble_set_name_failed">Unable to set the Bluetooth local name to %1$s. Type G discovery may fail.</string>
+    <string name="log_ble_configure_name_failed">Unable to configure the Bluetooth local name for TPMS: %1$s</string>
+    <string name="log_ble_restore_name_failed">Unable to restore the Bluetooth local name %1$s.</string>
+    <string name="log_ble_restore_name_error">Unable to restore the Bluetooth local name: %1$s</string>
+    <string name="log_ble_independent_sets_unsupported">This adapter cannot run independent BLE advertising sets. TPMS sensors will share the legacy advertiser.</string>
+    <string name="log_ble_unique_address_unsupported">This app cannot force a unique BLE address per TPMS advertising set. Android\'s system privacy policy is used. Scanners may group the sensors under one address.</string>
+    <string name="log_ble_independent_sets_starting">Starting independent BLE advertising sets: ELM327=%1$s, TPMS sensors=%2$d</string>
+    <string name="log_ble_set_failed">BLE advertising set %1$s failed: status=%2$d</string>
+    <string name="log_ble_pending_advertisement_failed">Unable to apply pending advertisement for %1$s: %2$s</string>
+    <string name="log_ble_set_started">BLE advertising set %1$s started (txPower=%2$d dBm)</string>
+    <string name="log_ble_update_data_failed">Unable to update BLE advertising data for %1$s: status=%2$d</string>
+    <string name="log_ble_start_set_failed">Unable to start BLE advertising set %1$s: %2$s</string>
+    <string name="log_ble_private_address_fallback">BLE %1$s: non-resolvable private addresses are unsupported. Requested a resolvable private address instead.</string>
+    <string name="log_ble_private_address_failed">Unable to request a private BLE address for %1$s: %2$s</string>
+    <string name="log_ble_tpms_update_failed">Unable to update TPMS %1$s advertising data: %2$s</string>
+    <string name="log_bt_secure_listener_failed">Secure Bluetooth listener failed: %1$s</string>
+    <string name="log_bt_insecure_listener_failed">Insecure Bluetooth listener failed: %1$s</string>
+    <string name="log_ble_advertising_failed_code">BLE advertising failed: %1$d</string>
+    <string name="log_ble_advertising_start_failed">Unable to start BLE advertising: %1$s</string>
+    <string name="log_bridge_unexpected_stop">Bridge stopped unexpectedly: %1$s</string>
 </resources>

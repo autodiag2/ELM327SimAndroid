@@ -2917,7 +2917,14 @@ class ScriptEngineTest {
         override fun getString(
             resId: Int,
             vararg formatArgs: Any?
-        ): String = if (formatArgs.isEmpty()) resId.toString() else "$resId ${formatArgs.joinToString()}"
+        ): String {
+            val template = when (resId) {
+                R.string.log_script_engine_event_failed -> "Script engine event %1\$s failed: %2\$s"
+                R.string.log_script_engine_cleanup_failed -> "Script engine cleanup failed: %1\$s"
+                else -> return if (formatArgs.isEmpty()) resId.toString() else "$resId ${formatArgs.joinToString()}"
+            }
+            return String.format(java.util.Locale.ROOT, template, *formatArgs)
+        }
 
         override fun appendLog(
             text: String,

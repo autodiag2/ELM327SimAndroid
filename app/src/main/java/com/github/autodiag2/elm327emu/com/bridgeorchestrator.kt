@@ -92,7 +92,7 @@ class BridgeOrchestrator(
             }
         }
         if (changed) {
-            appendLog("${bridge.javaClass.simpleName}: $reason", LogLevel.WARNING)
+            appendLog(getString(R.string.log_bridge_reason, bridge.javaClass.simpleName, reason), LogLevel.WARNING)
             service.notifyBridgeStatusChanged()
         }
     }
@@ -200,7 +200,7 @@ class BridgeOrchestrator(
             if (permissionMissing || !adapterEnabled) {
                 stopBridge(bridge)
                 setBridgeState(bridge, BridgeState.FAILED)
-                appendLog(if (permissionMissing) "Bluetooth bridge requires permission" else "Bluetooth is unavailable or disabled", LogLevel.WARNING)
+                appendLog(if (permissionMissing) getString(R.string.log_bridge_permission_required) else getString(R.string.log_bridge_bluetooth_unavailable), LogLevel.WARNING)
                 if (!permissionMissing && requestBluetoothEnable && service.hasBluetoothAdapter()) {
                     EmulatorForegroundService.activity?.showBluetoothEnablePopup()
                 }
@@ -234,7 +234,7 @@ class BridgeOrchestrator(
             } catch (e: Exception) {
                 stopBridge(bridge)
                 setBridgeState(bridge, BridgeState.FAILED)
-                appendLog("${bridge.javaClass.simpleName} failed to start: ${e.message}", LogLevel.WARNING)
+                appendLog(getString(R.string.log_bridge_start_failed, bridge.javaClass.simpleName, e.message ?: e.javaClass.simpleName), LogLevel.WARNING)
                 return
             }
             if (!started) {
@@ -283,7 +283,7 @@ class BridgeOrchestrator(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    onBridgeFailure(bridge, "Bridge stopped unexpectedly: ${e.message}")
+                    onBridgeFailure(bridge, getString(R.string.log_bridge_unexpected_stop, e.message ?: e.javaClass.simpleName))
                 }
 
                 logDebug(
@@ -323,7 +323,7 @@ class BridgeOrchestrator(
         try {
             bridge.stop()
         } catch (e: SecurityException) {
-            appendLog("Bridge permission denied during stop: ${e.message}", LogLevel.WARNING)
+            appendLog(getString(R.string.log_bridge_stop_permission_denied, e.message ?: e.javaClass.simpleName), LogLevel.WARNING)
         }
     }
     fun stopBridges() {

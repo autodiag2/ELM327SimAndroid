@@ -286,7 +286,7 @@ class BluetoothBridge(
                 } catch (e: Exception) {
 
                     if (isActive) {
-                        listener?.onBridgeFailure(this@BluetoothBridge, "Secure Bluetooth listener failed: ${e.message}")
+                        listener?.onBridgeFailure(this@BluetoothBridge, getString(R.string.log_bt_secure_listener_failed, e.message ?: e.javaClass.simpleName))
                         appendLog(
                             getString(
                                 R.string.log_bt_error,
@@ -317,7 +317,7 @@ class BluetoothBridge(
                 } catch (e: Exception) {
 
                     if (isActive) {
-                        listener?.onBridgeFailure(this@BluetoothBridge, "Insecure Bluetooth listener failed: ${e.message}")
+                        listener?.onBridgeFailure(this@BluetoothBridge, getString(R.string.log_bt_insecure_listener_failed, e.message ?: e.javaClass.simpleName))
                         appendLog(
                             getString(
                                 R.string.log_bt_error,
