@@ -1,6 +1,6 @@
 package com.github.autodiag2.elm327emu.sim
 
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.logic.VariableControllerBlockController
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -35,8 +35,8 @@ import java.io.File
 import com.github.autodiag2.elm327emu.IgnitionState
 import android.content.Context
 
-import com.github.autodiag2.elm327emu.sim.serial.ScriptController
-import com.github.autodiag2.elm327emu.sim.serial.ScriptViewContainer
+import com.github.autodiag2.elm327emu.sim.script.ScriptController
+import com.github.autodiag2.elm327emu.sim.script.ScriptViewContainer
 import android.widget.AdapterView
 import android.view.View
 import android.util.Log

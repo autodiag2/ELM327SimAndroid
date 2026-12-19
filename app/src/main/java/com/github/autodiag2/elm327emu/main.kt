@@ -1,10 +1,10 @@
 package com.github.autodiag2.elm327emu
 
-import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.GateBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.logic.block_state.GateBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.misc.EcuContainerBlockController
 import android.Manifest
 import androidx.appcompat.app.AppCompatActivity
 import android.content.pm.PackageManager
@@ -41,10 +41,10 @@ import com.github.autodiag2.elm327emu.ui.NestedScreen
 import com.github.autodiag2.elm327emu.ui.EmulatorStatusBar
 import com.github.autodiag2.elm327emu.settings.SettingsFragment
 import com.github.autodiag2.elm327emu.settings.SETTING_DEFAULT_APP_EMU_AUTOSTART
-import com.github.autodiag2.elm327emu.sim.serial.ScriptController
-import com.github.autodiag2.elm327emu.sim.serial.ScriptView
-import com.github.autodiag2.elm327emu.sim.serial.ScriptViewContainer
-import com.github.autodiag2.elm327emu.sim.serial.block.BlockIconResources
+import com.github.autodiag2.elm327emu.sim.script.ScriptController
+import com.github.autodiag2.elm327emu.sim.script.ScriptView
+import com.github.autodiag2.elm327emu.sim.script.ScriptViewContainer
+import com.github.autodiag2.elm327emu.sim.script.block.BlockIconResources
 import com.github.autodiag2.elm327emu.log.LogController
 import com.github.autodiag2.elm327emu.log.LogEntryType
 import com.github.autodiag2.elm327emu.log.LogView
@@ -560,7 +560,7 @@ class MainActivity : AppCompatActivity() {
         var scriptEditorCanExplainFailure = false
         var scriptEditorCanConvertContainer = false
         var scriptEditorCanConvertGate = false
-        var selectedGateType: com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type? = null
+        var selectedGateType: com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type? = null
         var selectedContainerIsEcu = false
         var selectedContainerIsControls = false
         if ( activeScreen is ScriptViewContainer ) {
@@ -603,13 +603,13 @@ class MainActivity : AppCompatActivity() {
         menu.findItem(R.id.sim_custom_serial_script_convert_to_controls)?.isVisible =
             scriptEditorCanConvertContainer && !selectedContainerIsControls
         menu.findItem(R.id.sim_custom_serial_script_convert_to_and)?.isVisible =
-            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.AND
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.AND
         menu.findItem(R.id.sim_custom_serial_script_convert_to_or)?.isVisible =
-            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.OR
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.OR
         menu.findItem(R.id.sim_custom_serial_script_convert_to_xor)?.isVisible =
-            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.XOR
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.XOR
         menu.findItem(R.id.sim_custom_serial_script_convert_to_not)?.isVisible =
-            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.NOT
+            scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.NOT
         menu.findItem(R.id.sim_custom_serial_script_align_horizontally)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
         menu.findItem(R.id.sim_custom_serial_script_align_vertically)?.isVisible =
@@ -1213,25 +1213,25 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_convert_to_and -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.AND
+                    com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.AND
                 )
                 true
             }
             R.id.sim_custom_serial_script_convert_to_or -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.OR
+                    com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.OR
                 )
                 true
             }
             R.id.sim_custom_serial_script_convert_to_xor -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.XOR
+                    com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.XOR
                 )
                 true
             }
             R.id.sim_custom_serial_script_convert_to_not -> {
                 service!!.sim.scriptController.onConvertSelectedGateTo(
-                    com.github.autodiag2.elm327emu.sim.serial.block.BlockController.Type.NOT
+                    com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.NOT
                 )
                 true
             }

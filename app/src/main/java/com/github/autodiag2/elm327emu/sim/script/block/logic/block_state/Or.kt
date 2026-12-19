@@ -1,0 +1,27 @@
+package com.github.autodiag2.elm327emu.sim.script.block.logic.block_state
+
+import com.github.autodiag2.elm327emu.sim.script.block.BlockControllerBehavior
+
+import com.github.autodiag2.elm327emu.sim.script.block.BlockController
+import com.github.autodiag2.elm327emu.sim.script.block.DEFAULT_TIMEOUT_MS
+import com.github.autodiag2.elm327emu.sim.script.block.HexAsciiValidationError
+import com.github.autodiag2.elm327emu.sim.script.block.validateObdHexAscii
+
+import android.content.Context
+import org.json.JSONObject
+import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.script.block.BlockView
+
+class OrBlockController(
+    name: String = "OR",
+    view: BlockView? = null,
+    parent: BlockController? = null,
+    id: Int? = null
+) : GateBlockController(name = name, view = view, parent = parent, id = id)
+
+internal object OrBlockBehavior : BlockControllerBehavior {
+    override val typeName = "or"
+    override fun toJsonContent(block: BlockController): JSONObject = JSONObject().apply { put("name", block.name) }
+    override fun fromJson(content: JSONObject, id: Int): BlockController =
+        OrBlockController(name = content.optString("name", "OR"), id = id)
+}

@@ -1,6 +1,6 @@
 package com.github.autodiag2.elm327emu.sim
 
-import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
+import com.github.autodiag2.elm327emu.sim.script.block.SignalSliderController
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -43,14 +43,14 @@ import com.github.autodiag2.elm327emu.IgnitionState
 import android.widget.FrameLayout
 import android.widget.ImageView
 import com.github.autodiag2.elm327emu.com.Bridge
-import com.github.autodiag2.elm327emu.sim.serial.ScriptViewContainer
-import com.github.autodiag2.elm327emu.sim.serial.ScriptView
-import com.github.autodiag2.elm327emu.sim.serial.block.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.send.CustomSignalBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBlockController
+import com.github.autodiag2.elm327emu.sim.script.ScriptViewContainer
+import com.github.autodiag2.elm327emu.sim.script.ScriptView
+import com.github.autodiag2.elm327emu.sim.script.block.BlockController
+import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.network.send.CustomSignalBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalSendBlockController
 import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
 import java.util.Locale
