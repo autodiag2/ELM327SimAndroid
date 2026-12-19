@@ -60,8 +60,6 @@ import com.github.autodiag2.elm327emu.sim.script.block.network.send.VehicleComma
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.toSignalMergeSource
 import com.github.autodiag2.elm327emu.sim.script.engine.BlockAlignment
 import com.github.autodiag2.elm327emu.sim.script.engine.BlockAlignmentItem
-import com.github.autodiag2.elm327emu.sim.script.engine.BlockAutoLayout
-import com.github.autodiag2.elm327emu.sim.script.engine.BlockAutoLayoutNode
 import com.github.autodiag2.elm327emu.sim.script.engine.ScriptEngine
 import com.github.autodiag2.elm327emu.sim.script.link.LinkController
 import com.github.autodiag2.elm327emu.sim.script.link.LinkView
@@ -781,7 +779,7 @@ class ScriptController(
                 when (block) {
                     is ContainerBlockController -> layoutScope(
                         block,
-                        BlockAutoLayout.CONTAINER_CONTENT_TOP
+                        ScriptAutoLayout.CONTAINER_CONTENT_TOP
                     )
                     else -> block.view?.updateBlockContentSize()
                 }
@@ -792,10 +790,10 @@ class ScriptController(
             val visibleBlocks = scopeBlocks.filter { it.view != null }
             if (visibleBlocks.isEmpty()) return
             val visibleIds = visibleBlocks.map { it.id }.toSet()
-            val positions = BlockAutoLayout.arrange(
+            val positions = ScriptAutoLayout.arrange(
                 nodes = visibleBlocks.map { block ->
                     val blockView = block.view!!
-                    BlockAutoLayoutNode(
+                    ScriptAutoLayoutNode(
                         block.id,
                         blockView.width,
                         blockView.height
@@ -818,7 +816,7 @@ class ScriptController(
             container?.view?.updateContainerBounds()
         }
 
-        layoutScope(null, BlockAutoLayout.EDGE_PADDING)
+        layoutScope(null, ScriptAutoLayout.EDGE_PADDING)
         onDataChanged()
     }
 

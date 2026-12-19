@@ -1,20 +1,20 @@
-package com.github.autodiag2.elm327emu.sim.script.engine
+package com.github.autodiag2.elm327emu.sim.script
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class BlockAutoLayoutTest {
+class ScriptAutoLayoutTest {
     @Test
     fun centersStartAboveItsChildrenAndKeepsEdgeAndBlockPadding() {
         val nodes = listOf(
-            BlockAutoLayoutNode(1, 80f, 40f),
-            BlockAutoLayoutNode(2, 60f, 30f),
-            BlockAutoLayoutNode(3, 60f, 30f),
-            BlockAutoLayoutNode(4, 60f, 30f),
-            BlockAutoLayoutNode(5, 60f, 30f)
+            ScriptAutoLayoutNode(1, 80f, 40f),
+            ScriptAutoLayoutNode(2, 60f, 30f),
+            ScriptAutoLayoutNode(3, 60f, 30f),
+            ScriptAutoLayoutNode(4, 60f, 30f),
+            ScriptAutoLayoutNode(5, 60f, 30f)
         )
-        val positions = BlockAutoLayout.arrange(
+        val positions = ScriptAutoLayout.arrange(
             nodes,
             listOf(1 to 2, 1 to 3, 1 to 4, 1 to 5),
             startIds = listOf(1)
@@ -25,11 +25,11 @@ class BlockAutoLayoutTest {
         val childGridCenter = (children.minOf { it.x } + children.maxOf { it.x + 60f }) / 2f
 
         assertEquals(childGridCenter, start.x + 40f, 0.001f)
-        assertEquals(BlockAutoLayout.EDGE_PADDING, start.y, 0.001f)
-        assertEquals(start.y + 40f + BlockAutoLayout.BLOCK_GAP, children.first().y, 0.001f)
-        assertEquals(BlockAutoLayout.EDGE_PADDING, children.minOf { it.x }, 0.001f)
+        assertEquals(ScriptAutoLayout.EDGE_PADDING, start.y, 0.001f)
+        assertEquals(start.y + 40f + ScriptAutoLayout.BLOCK_GAP, children.first().y, 0.001f)
+        assertEquals(ScriptAutoLayout.EDGE_PADDING, children.minOf { it.x }, 0.001f)
         assertEquals(
-            BlockAutoLayout.BLOCK_GAP,
+            ScriptAutoLayout.BLOCK_GAP,
             children[1].x - (children[0].x + 60f),
             0.001f
         )
@@ -38,16 +38,16 @@ class BlockAutoLayoutTest {
 
     @Test
     fun limitsEachLevelToFourBlocksPerRow() {
-        val nodes = listOf(BlockAutoLayoutNode(1, 80f, 40f)) +
-            (2..10).map { BlockAutoLayoutNode(it, 100f, 50f) }
+        val nodes = listOf(ScriptAutoLayoutNode(1, 80f, 40f)) +
+            (2..10).map { ScriptAutoLayoutNode(it, 100f, 50f) }
         val links = (2..10).map { 1 to it }
-        val positions = BlockAutoLayout.arrange(nodes, links, startIds = listOf(1)).associateBy { it.id }
+        val positions = ScriptAutoLayout.arrange(nodes, links, startIds = listOf(1)).associateBy { it.id }
 
-        assertEquals(BlockAutoLayout.EDGE_PADDING, positions.getValue(2).x, 0.001f)
+        assertEquals(ScriptAutoLayout.EDGE_PADDING, positions.getValue(2).x, 0.001f)
         assertEquals(positions.getValue(2).y, positions.getValue(5).y, 0.001f)
         assertEquals(positions.getValue(6).y, positions.getValue(9).y, 0.001f)
         assertEquals(
-            BlockAutoLayout.BLOCK_GAP,
+            ScriptAutoLayout.BLOCK_GAP,
             positions.getValue(6).y - (positions.getValue(2).y + 50f),
             0.001f
         )
@@ -59,8 +59,8 @@ class BlockAutoLayoutTest {
 
     @Test
     fun laysOutCyclesAndDisconnectedBlocksWithoutDuplicatesOrOverlaps() {
-        val nodes = (1..5).map { BlockAutoLayoutNode(it, 80f, 40f) }
-        val positions = BlockAutoLayout.arrange(
+        val nodes = (1..5).map { ScriptAutoLayoutNode(it, 80f, 40f) }
+        val positions = ScriptAutoLayout.arrange(
             nodes,
             listOf(1 to 2, 2 to 3, 3 to 1, 4 to 5)
         )
@@ -70,8 +70,8 @@ class BlockAutoLayoutTest {
     }
 
     private fun assertNoOverlaps(
-        nodes: List<BlockAutoLayoutNode>,
-        positions: Map<Int, BlockAutoLayoutPosition>
+        nodes: List<ScriptAutoLayoutNode>,
+        positions: Map<Int, ScriptAutoLayoutPosition>
     ) {
         for (firstIndex in nodes.indices) {
             val first = nodes[firstIndex]
