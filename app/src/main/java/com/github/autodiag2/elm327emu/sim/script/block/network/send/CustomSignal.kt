@@ -1,8 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.script.block.network.send
 
-import android.text.Editable
 import android.text.InputType
-import android.text.TextWatcher
 import android.widget.*
 import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
@@ -98,47 +96,16 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             orientation = LinearLayout.VERTICAL
             setPadding(18)
         }
-        val fields = linkedMapOf<String, EditText>()
-        val errors = linkedMapOf<String, TextView>()
+        val editor = SignalEditorFields(context, layout)
+        val fields = editor.inputs
+        val errors = editor.errors
 
-        fun addFieldRow(vararg definitions: Triple<String, String, String>): LinearLayout {
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
-            for ((key, label, value) in definitions) {
-                val column = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(4)
-                }
-                column.addView(TextView(context).apply {
-                    text = label
-                    textSize = 12f
-                })
-                val input = EditText(context).apply {
-                    setSingleLine(true)
-                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                    setText(value)
-                }
-                val error = TextView(context).apply {
-                    setTextColor(android.graphics.Color.RED)
-                    textSize = 10f
-                }
-                fields[key] = input
-                errors[key] = error
-                column.addView(input)
-                column.addView(error)
-                row.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            }
-            layout.addView(row)
-            return row
-        }
-
-        addFieldRow(
+        editor.addRow(
             Triple("name", context.getString(R.string.sim_custom_serial_script_signal_name), configurationInput("signal.name", current.name)),
             Triple("unit", context.getString(R.string.sim_custom_serial_script_signal_unit), configurationInput("signal.unit", current.unit))
         )
-        addFieldRow(Triple("example", context.getString(R.string.sim_custom_serial_script_signal_example_response), text.ifBlank { "410000" }))
-        addFieldRow(
+        editor.addRow(Triple("example", context.getString(R.string.sim_custom_serial_script_signal_example_response), text.ifBlank { "410000" }))
+        editor.addRow(
             Triple("byteOffset", context.getString(R.string.sim_custom_serial_script_signal_byte_offset), configurationInput("signal.byteOffset", current.byteOffset)),
             Triple("bitOffset", context.getString(R.string.sim_custom_serial_script_signal_bit_offset), configurationInput("signal.bitOffset", current.bitOffset)),
             Triple("bitLength", context.getString(R.string.sim_custom_serial_script_signal_bit_length), configurationInput("signal.bitLength", current.bitLength))
@@ -221,14 +188,12 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             textSize = 12f
         })
         layout.addView(preview)
-        val minMaxRow = addFieldRow(
-            Triple("min", context.getString(R.string.sim_custom_serial_script_signal_minimum), configurationInput("signal.min", current.min)),
-            Triple("max", context.getString(R.string.sim_custom_serial_script_signal_maximum), configurationInput("signal.max", current.max))
-        )
-        val stepRow = addFieldRow(
+        val rangeFields = editor.addRange(configurationInput("signal.min", current.min), configurationInput("signal.max", current.max))
+        val minMaxRow = rangeFields.row
+        val stepRow = editor.addRow(
             Triple("step", context.getString(R.string.sim_custom_serial_script_signal_step), configurationInput("signal.step", current.step))
         )
-        val timeoutRow = addFieldRow(
+        val timeoutRow = editor.addRow(
             Triple("timeout", context.getString(R.string.sim_custom_serial_script_signal_timeout), configurationInput("timeoutMs", timeoutMs))
         )
         var selectedValue = previousConfig?.let { signalValue } ?: current.min
@@ -248,14 +213,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             val validation = mutableMapOf<String, String>()
             fun number(key: String): Double? {
                 val raw = fields[key]?.text?.toString()?.trim().orEmpty()
-                if (hasConfigurationVariableReference(raw)) {
-                    return when (key) {
-                        "min" -> current.min
-                        "max" -> current.max
-                        else -> current.step
-                    }
-                }
-                return raw.toDoubleOrNull()?.takeIf { it.isFinite() } ?: run {
+                return parseSignalNumber(raw, current.step) ?: run {
                     validation[key] = context.getString(R.string.sim_custom_serial_script_signal_invalid_number)
                     null
                 }
@@ -274,8 +232,15 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     null
                 }
             }
-            val min = number("min")
-            val max = number("max")
+            val range = rangeFields.read(current.min, current.max)
+            val min = range.min ?: run {
+                validation["min"] = context.getString(R.string.sim_custom_serial_script_signal_invalid_number)
+                null
+            }
+            val max = range.max ?: run {
+                validation["max"] = context.getString(R.string.sim_custom_serial_script_signal_invalid_number)
+                null
+            }
             val step = number("step")
             val byteOffset = integer("byteOffset")
             val bitOffset = integer("bitOffset")
@@ -298,7 +263,7 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 valueRangeManual = manualRange,
                 valueStepManual = manualStep
             )
-            if (min > max) validation["max"] = context.getString(R.string.sim_custom_serial_script_signal_maximum_below_minimum)
+            if (!range.isOrdered) validation["max"] = context.getString(R.string.sim_custom_serial_script_signal_maximum_below_minimum)
             if (step <= 0.0) validation["step"] = context.getString(R.string.sim_custom_serial_script_signal_step_invalid)
             if (byteOffset < 0) validation["byteOffset"] = context.getString(R.string.sim_custom_serial_script_signal_byte_offset_invalid)
             if (bitOffset !in 0..7) validation["bitOffset"] = context.getString(R.string.sim_custom_serial_script_signal_bit_offset_invalid)
@@ -370,13 +335,12 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             selectedValue = (selectedValue.takeIf { it.isFinite() } ?: validConfig.min)
                 .coerceIn(validConfig.min, validConfig.max)
             autoRangeActive = expressionRange != null && !manualRange
-            val range = validConfig.max - validConfig.min
+            val sliderRange = SignalSliderRange(validConfig.min, validConfig.max, validConfig.step, tolerance = 1e-9)
             val maximumRaw = (1L shl validConfig.bitLength) - 1L
             val count = if (autoRangeActive) {
                 minOf(maximumRaw, 1_000_000L).toInt()
             } else {
-                kotlin.math.ceil(range / validConfig.step - 1e-9)
-                    .toInt().coerceIn(0, 100000)
+                sliderRange.steps
             }
             val progress = if (autoRangeActive) {
                 val raw = runCatching { transformSignalValue(selectedValue) }.getOrNull()
@@ -384,19 +348,14 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 val ratio = (raw / maximumRaw).coerceIn(0.0, 1.0)
                 kotlin.math.round(ratio * count).toInt().coerceIn(0, count)
             } else {
-                kotlin.math.round((selectedValue - validConfig.min) / validConfig.step)
-                    .toInt().coerceIn(0, count)
+                sliderRange.progressFor(selectedValue)
             }
             updatingSlider = true
             slider.max = count
             slider.progress = progress
             slider.isEnabled = count > 0
             updatingSlider = false
-            val shown = if (selectedValue == selectedValue.toLong().toDouble()) {
-                selectedValue.toLong().toString()
-            } else {
-                selectedValue.toString()
-            }
+            val shown = formatSignalNumber(selectedValue)
             valueLabel.text = context.getString(
                 R.string.sim_custom_serial_script_signal_value_format,
                 shown,
@@ -411,9 +370,6 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             }
             return true
         }
-
-        fun formatNumber(value: Double): String =
-            if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
 
         fun evaluateExpression(expression: String, input: Double): Double =
             view?.parentView?.model?.scriptEngine?.evaluateSignalValueExpression(expression, input)
@@ -456,14 +412,14 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
             } else {
                 if (!manualRange) {
                     updatingExpressionRange = true
-                    fields.getValue("min").setText(formatNumber(range.first))
-                    fields.getValue("max").setText(formatNumber(range.second))
+                    fields.getValue("min").setText(formatSignalNumber(range.first))
+                    fields.getValue("max").setText(formatSignalNumber(range.second))
                     updatingExpressionRange = false
                 }
                 if (!manualStep) {
                     inverseSignalValueExpressionStep(expression, evaluator)?.let { step ->
                         updatingExpressionRange = true
-                        fields.getValue("step").setText(formatNumber(step))
+                        fields.getValue("step").setText(formatSignalNumber(step))
                         updatingExpressionRange = false
                     }
                 }
@@ -474,33 +430,24 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
         }
 
         fields.forEach { (key, field) ->
-            field.addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    if (!updatingExpressionRange) {
-                        if (key == "min" || key == "max") {
+            field.onSignalTextChanged {
+                if (!updatingExpressionRange) {
+                    when (key) {
+                        "min", "max" -> {
                             manualRange = true
                             updateExpressionRange()
-                        } else if (key == "step") {
+                        }
+                        "step" -> {
                             manualStep = true
                             refreshPreview()
-                        } else if (key == "bitLength") {
-                            updateExpressionRange()
-                        } else {
-                            refreshPreview()
                         }
+                        "bitLength" -> updateExpressionRange()
+                        else -> refreshPreview()
                     }
                 }
-                override fun afterTextChanged(s: Editable?) {}
-            })
-        }
-        valueExpressionInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                updateExpressionRange()
             }
-            override fun afterTextChanged(s: Editable?) {}
-        })
+        }
+        valueExpressionInput.onSignalTextChanged { updateExpressionRange() }
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (updatingSlider) return
@@ -515,14 +462,9 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                     } ?: return
                     selectedValue = input.coerceIn(config.min, config.max)
                 } else {
-                    val target = config.min + progress * config.step
-                    selectedValue = target.coerceIn(config.min, config.max)
+                    selectedValue = SignalSliderRange(config.min, config.max, config.step, tolerance = 1e-9).valueAt(progress)
                 }
-                val shown = if (selectedValue == selectedValue.toLong().toDouble()) {
-                    selectedValue.toLong().toString()
-                } else {
-                    selectedValue.toString()
-                }
+                val shown = formatSignalNumber(selectedValue)
                 valueLabel.text = context.getString(
                     R.string.sim_custom_serial_script_signal_value_format,
                     shown,
@@ -569,17 +511,14 @@ internal object CustomSignalBlockBehavior : BlockControllerBehavior {
                 }
                 setConfigurationExpression("signal.name", fields.getValue("name").text.toString(), ConfigurationExpressionType.STRING, current.name)
                 setConfigurationExpression("signal.unit", fields.getValue("unit").text.toString(), ConfigurationExpressionType.STRING, current.unit)
+                saveSignalRangeExpressions(rangeFields, current.min, current.max)
                 listOf(
-                    "min" to ConfigurationExpressionType.DOUBLE,
-                    "max" to ConfigurationExpressionType.DOUBLE,
                     "step" to ConfigurationExpressionType.DOUBLE,
                     "byteOffset" to ConfigurationExpressionType.INTEGER,
                     "bitOffset" to ConfigurationExpressionType.INTEGER,
                     "bitLength" to ConfigurationExpressionType.INTEGER
                 ).forEach { (key, type) ->
                     val fallback = when (key) {
-                        "min" -> current.min
-                        "max" -> current.max
                         "step" -> current.step
                         "byteOffset" -> current.byteOffset
                         "bitOffset" -> current.bitOffset
