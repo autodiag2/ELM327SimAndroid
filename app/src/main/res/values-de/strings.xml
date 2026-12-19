@@ -22,10 +22,8 @@
     <string name="log_fast_scroll">Im Protokoll blättern</string>
     <string name="log_search_hint">Text, Binärdaten z. B. 4100 ...</string>
     <string name="logview_search">Suchen</string>
-    <string name="logview_download">Speichern</string>
     <string name="logview_download_as">Speichern unter</string>
     <string name="logview_clear">Löschen</string>
-    <string name="logview_saved_as">Gespeichert unter %1$s</string>
     <string name="settings_autostart">Emulator beim Start der App automatisch starten</string>
     <string name="settings_section_general">Allgemeine Einstellungen</string>
     <string name="settings_section_bluetooth">Bluetooth-Einstellungen</string>

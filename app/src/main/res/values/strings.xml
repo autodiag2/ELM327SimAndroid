@@ -29,9 +29,7 @@
     <string name="log_fast_scroll">Scroll through log</string>
     <string name="log_search_hint">text, bins eg. 4100 ...</string>
     <string name="logview_search">Search</string>
-    <string name="logview_download">Save</string>
     <string name="logview_download_as">Save as</string>
-    <string name="logview_saved_as">Saved as %1$s</string>
     <string name="logview_clear">Clear</string>
     <string name="logview_unselect_all">Unselect all</string>
     <string name="logview_copy">Copy</string>
@@ -424,7 +422,7 @@
     <string name="stats_entropy_description">Variety of recent requests relative to the highest value observed</string>
     <string name="stats_entropy_info_action">Explain exchange entropy</string>
     <string name="stats_entropy_info_title">About exchange entropy</string>
-    <string name="stats_entropy_info_message">Entropy measures how varied recent requests are using a moving window of up to 32 requests. Values are averaged in 100 ms intervals and scaled relative to the highest entropy observed for the selected filter during this session. When no requests arrive, the curve gradually falls to show that activity has stopped.\n\nA value near 0 means the same few requests are repeating. A value near 1 means the request variety is close to the highest level observed in this session. This can help reveal changes in command mix or repeated patterns.\n\nEntropy describes command variety only; it does not indicate whether a response is correct or whether a vehicle is healthy.</string>
+    <string name="stats_entropy_info_message">Each request is scored using Shannon entropy over the last 32 matching commands, or fewer at the start. The score rises as more distinct commands occur at similar frequencies. All, ELM config (AT), and vehicle commands each maintain a separate window. Scores are averaged in 100 ms intervals.\n\nThe chart divides each interval average by the highest interval average in the retained entropy history for the selected filter (up to 60 minutes). A value of 0 means no variety in that window. A value of 1 marks the current reference peak. New peaks or expired history can rescale earlier values.\n\nWhen no matching requests arrive, the line is drawn fading toward zero, reaching zero after about 30 seconds. This indicates inactivity. The timeline selects the period shown in the journal below.</string>
     <string name="stats_reset_data">Reset data</string>
     <string name="stats_filter_all">All</string>
     <string name="stats_filter_elm">ELM config (AT)</string>

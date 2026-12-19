@@ -22,10 +22,8 @@
     <string name="log_fast_scroll">ログをスクロール</string>
     <string name="log_search_hint">テキスト、バイナリ 例: 4100 ...</string>
     <string name="logview_search">検索</string>
-    <string name="logview_download">保存</string>
     <string name="logview_download_as">名前を付けて保存</string>
     <string name="logview_clear">消去</string>
-    <string name="logview_saved_as">%1$s として保存</string>
     <string name="settings_autostart">アプリ起動時にエミュレーターを自動起動</string>
     <string name="settings_section_general">一般設定</string>
     <string name="settings_section_bluetooth">Bluetooth 設定</string>

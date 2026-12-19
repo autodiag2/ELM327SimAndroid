@@ -24,7 +24,6 @@
     <string name="log_fast_scroll">Faire défiler le journal</string>
     <string name="log_search_hint">texte, binaires ex. 4100 ...</string>
     <string name="logview_search">Rechercher</string>
-    <string name="logview_download">Enregistrer</string>
     <string name="logview_download_as">Enregistrer sous</string>
     <string name="logview_clear">Effacer</string>
     <string name="logview_unselect_all">Tout désélectionner</string>
@@ -33,7 +32,6 @@
     <string name="logview_copy_success">Échange copié</string>
     <string name="logview_copy_log_content_title">Journal OBD</string>
     <string name="logview_copy_log_success">Journal copié</string>
-    <string name="logview_saved_as">Enregistré sous %1$s</string>
     <string name="settings_autostart">Démarrer automatiquement l’émulateur au lancement de l’application</string>
     <string name="settings_section_general">Paramètres généraux</string>
     <string name="settings_section_stats">Statistiques</string>
@@ -320,7 +318,7 @@
     <string name="stats_entropy_description">Variété des requêtes récentes par rapport au maximum observé</string>
     <string name="stats_entropy_info_action">Expliquer l’entropie des échanges</string>
     <string name="stats_entropy_info_title">À propos de l’entropie des échanges</string>
-    <string name="stats_entropy_info_message">L’entropie mesure la variété des requêtes récentes à l’aide d’une fenêtre glissante de 32 requêtes au maximum. Les valeurs sont moyennées par intervalles de 100 ms et mises à l’échelle par rapport à l’entropie maximale observée pour le filtre sélectionné pendant cette session. En l’absence de requête, la courbe diminue progressivement pour indiquer l’arrêt de l’activité.\n\nUne valeur proche de 0 signifie que les mêmes requêtes se répètent. Une valeur proche de 1 indique une variété proche du niveau maximal observé pendant cette session. Cela peut révéler un changement dans les commandes ou des motifs répétitifs.\n\nL’entropie décrit uniquement la variété des commandes ; elle n’indique pas si une réponse est correcte ni si un véhicule est en bon état.</string>
+    <string name="stats_entropy_info_message">Chaque requête reçoit un score d’entropie de Shannon calculé sur les 32 dernières commandes correspondantes, ou moins au début. Le score augmente lorsque des commandes différentes apparaissent à des fréquences similaires. Les filtres Toutes, Config. ELM (AT) et Commandes véhicule utilisent chacun leur propre fenêtre. Les scores sont moyennés par intervalles de 100 ms.\n\nLe graphique divise chaque moyenne par la plus élevée de l’historique d’entropie conservé pour le filtre sélectionné (jusqu’à 60 minutes). Une valeur de 0 indique une absence de variété dans cette fenêtre. Une valeur de 1 correspond au maximum de référence actuel. Un nouveau maximum ou la suppression de données anciennes peut modifier l’échelle des valeurs précédentes.\n\nEn l’absence de requêtes correspondantes, la courbe descend progressivement jusqu’à zéro après environ 30 secondes pour signaler l’inactivité. La chronologie sélectionne la période affichée dans le journal ci-dessous.</string>
     <string name="stats_reset_data">Réinitialiser les données</string>
     <string name="stats_filter_all">Toutes</string>
     <string name="stats_filter_elm">Config. ELM (AT)</string>

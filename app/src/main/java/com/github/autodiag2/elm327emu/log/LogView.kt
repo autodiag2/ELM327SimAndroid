@@ -13,7 +13,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
@@ -423,20 +422,6 @@ class LogView(
 
     fun save(filename: String) {
         openSaveLogDialog(filename)
-    }
-
-    fun getString(resId: Int, vararg formatArgs: Any?): String {
-        return context.getString(resId, *formatArgs.map { it ?: "" }.toTypedArray())
-    }
-
-    fun onDownload(filename: String) {
-        post {
-            Toast.makeText(
-                context,
-                getString(R.string.logview_saved_as, filename),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     fun scrollToBottomSafe() {

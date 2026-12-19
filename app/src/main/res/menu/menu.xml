@@ -47,10 +47,6 @@
             android:title="@string/logview_search" />
 
         <item
-            android:id="@+id/logview_download"
-            android:title="@string/logview_download" />
-
-        <item
             android:id="@+id/logview_download_as"
             android:title="@string/logview_download_as" />
 

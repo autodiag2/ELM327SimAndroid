@@ -22,10 +22,8 @@
     <string name="log_fast_scroll">Scorri il registro</string>
     <string name="log_search_hint">testo, binari es. 4100 ...</string>
     <string name="logview_search">Cerca</string>
-    <string name="logview_download">Salva</string>
     <string name="logview_download_as">Salva con nome</string>
     <string name="logview_clear">Cancella</string>
-    <string name="logview_saved_as">Salvato come %1$s</string>
     <string name="settings_autostart">Avvia automaticamente l’emulatore all’avvio dell’app</string>
     <string name="settings_section_general">Impostazioni generali</string>
     <string name="settings_section_bluetooth">Impostazioni Bluetooth</string>

@@ -22,10 +22,8 @@
     <string name="log_fast_scroll">滚动日志</string>
     <string name="log_search_hint">文本、二进制，例如 4100 ...</string>
     <string name="logview_search">搜索</string>
-    <string name="logview_download">保存</string>
     <string name="logview_download_as">另存为</string>
     <string name="logview_clear">清除</string>
-    <string name="logview_saved_as">保存为 %1$s</string>
     <string name="settings_autostart">应用启动时自动启动模拟器</string>
     <string name="settings_section_general">常规设置</string>
     <string name="settings_section_bluetooth">蓝牙设置</string>

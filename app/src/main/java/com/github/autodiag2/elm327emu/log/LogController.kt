@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -227,15 +226,6 @@ class LogController(private val context: Context) {
         val currentView = view ?: return
         currentView.modelText = logAsText()
         currentView.save(filename)
-    }
-
-    fun download() {
-        val currentView = view ?: return
-        scope.launch {
-            val file = File(context.getExternalFilesDir(null), filename)
-            file.writeText(logAsText())
-            currentView.onDownload(filename)
-        }
     }
 
     fun refresh(result: AppendResult? = null) {

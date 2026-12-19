@@ -1211,10 +1211,6 @@ class MainActivity : AppCompatActivity() {
                 logController.view?.toggleTopBar()
                 true
             }
-            R.id.logview_download -> {
-                logController.download()
-                true
-            }
             R.id.logview_download_as -> {
                 logController.save()
                 true
