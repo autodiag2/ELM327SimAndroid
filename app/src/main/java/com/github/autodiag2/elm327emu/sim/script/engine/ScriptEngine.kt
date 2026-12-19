@@ -11,7 +11,6 @@ import com.github.autodiag2.elm327emu.sim.script.block.BlockController
 import com.github.autodiag2.elm327emu.sim.script.block.DelayBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.TimedBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.logic.JoinBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.StartBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.VariableControllerBlockController
@@ -44,12 +43,10 @@ import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalMergeI
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalMultiplexerBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.SignalSendBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.VehicleCommandPayload
-import com.github.autodiag2.elm327emu.sim.script.block.network.send.VehicleCommandResponseFramer
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.VehicleCommandSendBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.network.send.evaluateSignalValueExpression
 import com.github.autodiag2.elm327emu.sim.script.link.LinkController
 import com.github.autodiag2.elm327emu.sim.script.replay.ReplayClock
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
@@ -420,32 +417,9 @@ class ScriptEngine(
             }
         }
     }
-    private fun findPath(blockAny: Any): Path? {
-        var blockId = -1
-        if ( blockAny is Int ) {
-            blockId = blockAny
-        } else if ( blockAny is BlockController ) {
-            blockId = blockAny.id
-        }
-        return paths.find {
-            it.state != State.FINISHED && it.block.id == blockId
-        }
-    }
-    private fun mergePathAt(block: BlockController, incoming: Path): Path {
-        val existing = paths.find { it.block.id == block.id }
+    private fun findPath(block: BlockController): Path? =
+        paths.find { it.state != State.FINISHED && it.block.id == block.id }
 
-        if (existing != null) {
-            logDebug(
-                "MERGE PATH ${incoming.id} INTO PATH ${existing.id} " +
-                "AT BLOCK ${block.id}"
-            )
-
-            paths.remove(incoming)
-            return existing
-        }
-
-        return incoming
-    }
     private fun setBlockStateBackPropagate(
         block: BlockController
     ) {
@@ -458,7 +432,7 @@ class ScriptEngine(
                     var hasCompletedChild = false
 
                     for (childId in container.children) {
-                        val child = resolveBlock(childId)
+                        val child = requireBlock(childId)
                         if (child is ShadowBlockController) continue
                         hasExecutableChild = true
 
@@ -558,7 +532,7 @@ class ScriptEngine(
     private fun resetContainerChildren(block: BlockController) {
         val container = block as? ContainerBlockController ?: return
         for (childId in container.children) {
-            val child = resolveBlock(childId)
+            val child = requireBlock(childId)
             if (child is ShadowBlockController) continue
 
             if (child is EcuContainerBlockController && child.hasEcuAncestor()) {
@@ -789,140 +763,36 @@ class ScriptEngine(
 
     private suspend fun startInputReader(generation: Long, receiveGeneration: Long) {
         inputJob?.cancelAndJoin()
-
-        inputJob =
-            scope.launch {
-                try {
-                    val pending =
-                        ByteArrayOutputStream()
-
-                    var pendingOutput: ((ByteArray) -> Unit)? = null
-                    var skipLeadingLineFeed = false
-
-                    while (
-                        isActive &&
-                        running &&
-                        isCurrentReceiveGenerationEnabled(receiveGeneration)
-                    ) {
-
-                        val chunk = sendQueue.receiveCatching().getOrNull() ?: break
-                        if (!running) break
-                        if (chunk.barrier != null) {
-                            events.send(Event.InputBarrier(chunk.barrier))
-                            continue
-                        }
-
-                        var chunkBytes = chunk.bytes
-                        if (skipLeadingLineFeed) {
-                            skipLeadingLineFeed = false
-                            if (chunkBytes.firstOrNull() == '\n'.code.toByte()) {
-                                chunkBytes = chunkBytes.copyOfRange(1, chunkBytes.size)
-                            }
-                        }
-
-                        if (chunkBytes.isEmpty()) {
-                            continue
-                        }
-
-                        logDebug(
-                            "received ${chunkBytes.size} bytes: " +
-                                chunkBytes.toDebugString()
-                        )
-
-                        if (pending.size() == 0) {
-                            pendingOutput = chunk.onOutput
-                        }
-
-                        pending.write(chunkBytes)
-
-                        while (true) {
-                            val data =
-                                pending.toByteArray()
-
-                            val end =
-                                findReceiveDelimiter(
-                                    data
-                                )
-
-                            if (end < 0) {
-                                break
-                            }
-
-                            val message =
-                                data.copyOfRange(
-                                    0,
-                                    end
-                                )
-
-                            logDebug(
-                                "Input message: " +
-                                    message.toDebugString()
-                            )
-
-                            events.send(
-                                Event.Receive(
-                                    message,
-                                    pendingOutput,
-                                    generation,
-                                    receiveGeneration
-                                )
-                            )
-
-                            pending.reset()
-
-                            if (end < data.size) {
-                                pending.write(
-                                    data,
-                                    end,
-                                    data.size - end
-                                )
-                                pendingOutput = chunk.onOutput
-                            } else {
-                                pendingOutput = null
-                                skipLeadingLineFeed =
-                                    data[end - 1] == '\r'.code.toByte()
-                            }
-                        }
+        inputJob = scope.launch {
+            val framer = ScriptInputFramer()
+            try {
+                while (
+                    isActive && running &&
+                    isCurrentReceiveGenerationEnabled(receiveGeneration)
+                ) {
+                    val chunk = sendQueue.receiveCatching().getOrNull() ?: break
+                    if (!running) break
+                    if (chunk.barrier != null) {
+                        events.send(Event.InputBarrier(chunk.barrier))
+                        continue
                     }
-
-                } catch (_: CancellationException) {
-                    // Normal shutdown.
-                } catch (e: Exception) {
-                    appendLog(
-                        getString(R.string.log_sim_custom_serial_script_input_reader_error, e.message),
-                        LogLevel.ERROR
-                    )
-
-                    advanceReceiveGeneration(receiveGeneration, enabled = false, stopRunning = true)
-                    events.trySend(
-                        Event.Stop(generation)
-                    )
+                    logDebug("received ${chunk.bytes.size} bytes: " + chunk.bytes.toDebugString())
+                    for (message in framer.accept(chunk.bytes, chunk.onOutput)) {
+                        logDebug("Input message: " + message.bytes.toDebugString())
+                        events.send(Event.Receive(message.bytes, message.onOutput, generation, receiveGeneration))
+                    }
                 }
+            } catch (_: CancellationException) {
+                // Normal shutdown.
+            } catch (error: Exception) {
+                appendLog(
+                    getString(R.string.log_sim_custom_serial_script_input_reader_error, error.message),
+                    LogLevel.ERROR
+                )
+                advanceReceiveGeneration(receiveGeneration, enabled = false, stopRunning = true)
+                events.trySend(Event.Stop(generation))
             }
-    }
-    private fun findReceiveDelimiter(
-        data: ByteArray
-    ): Int {
-        for (i in data.indices) {
-            if (
-                data[i] !=
-                '\r'.code.toByte()
-            ) {
-                continue
-            }
-
-            if (
-                i + 1 < data.size &&
-                data[i + 1] ==
-                '\n'.code.toByte()
-            ) {
-                return i + 2
-            }
-
-            return i + 1
         }
-
-        return -1
     }
 
     fun getString(
@@ -1447,24 +1317,8 @@ class ScriptEngine(
         controller.onPathRouterTargetsChanged()
     }
 
-    private fun reachableBlockIds(seedIds: Iterable<Int>): Set<Int> {
-        val reached = mutableSetOf<Int>()
-        val pending = ArrayDeque<Int>()
-        seedIds.forEach(pending::addLast)
-        while (pending.isNotEmpty()) {
-            val currentId = pending.removeFirst()
-            if (!reached.add(currentId)) continue
-            val current = graph.block(currentId) ?: continue
-            graph.outgoing(currentId).asSequence()
-                .filterNot { link ->
-                    (current as? PathRouterBlockController)?.disabledPathTargets?.contains(link.to) == true
-                }
-                .map { it.to }
-                .filter { targetId -> graph.executableBlock(targetId) != null }
-                .forEach(pending::addLast)
-        }
-        return reached
-    }
+    private fun reachableBlockIds(seedIds: Iterable<Int>): Set<Int> =
+        graph.distancesFrom(seedIds, executableTargetsOnly = true).keys
 
     /**
      * Synchronize the running script engine with the current
@@ -1610,9 +1464,6 @@ class ScriptEngine(
          * their changed parameters are used the next time
          * the block executes, so no state change is necessary.
          */
-        val now =
-            executionTimeNanos()
-
         for (path in paths.toList()) {
             if (
                 !currentBlocks.containsKey(
@@ -1804,34 +1655,12 @@ class ScriptEngine(
         }
     }
 
-    private fun failedPathCanReachGate(block: BlockController, gate: BlockController): Boolean {
-        val visited = mutableSetOf<Int>()
-        val pending = ArrayDeque<Int>()
-        pending.add(block.id)
-
-        while (pending.isNotEmpty()) {
-            val currentId = pending.removeFirst()
-            if (currentId == gate.id) return true
-            if (!visited.add(currentId)) continue
-
-            val current = graph.block(currentId) ?: continue
-            graph.outgoing(currentId)
-                .filterNot { link ->
-                    (current as? PathRouterBlockController)
-                        ?.disabledPathTargets
-                        ?.contains(link.to) == true
-                }
-                .forEach { pending.add(it.to) }
-        }
-
-        return false
-    }
-
     private fun propagateFailureToGates(path: Path) {
-        val failedBlock = path.block
+        val distances = graph.distancesFrom(listOf(path.block.id))
+        // Preserve model order when several gates are equally close.
         val gate = graph.blocks
-            .filter { isGate(it) && failedPathCanReachGate(failedBlock, it) }
-            .minByOrNull { candidate -> shortestPathDistance(failedBlock.id, candidate.id) }
+            .filter { isGate(it) && it.id in distances }
+            .minByOrNull { distances.getValue(it.id) }
 
         if (gate == null) {
             finishPath(path)
@@ -1842,32 +1671,6 @@ class ScriptEngine(
         path.state = State.READY
         path.waitingForEcuProtocol = false
         refreshReceiveMatchers()
-    }
-
-    private fun shortestPathDistance(fromId: Int, targetId: Int): Int {
-        val distances = mutableMapOf(fromId to 0)
-        val pending = ArrayDeque<Int>()
-        pending.add(fromId)
-
-        while (pending.isNotEmpty()) {
-            val currentId = pending.removeFirst()
-            if (currentId == targetId) return distances.getValue(currentId)
-            val current = graph.block(currentId) ?: continue
-            graph.outgoing(currentId)
-                .filterNot { link ->
-                    (current as? PathRouterBlockController)
-                        ?.disabledPathTargets
-                        ?.contains(link.to) == true
-                }
-                .forEach { link ->
-                    if (link.to !in distances) {
-                        distances[link.to] = distances.getValue(currentId) + 1
-                        pending.add(link.to)
-                    }
-                }
-        }
-
-        return Int.MAX_VALUE
     }
 
     private fun evaluateSignalMultiplexerPath(path: Path) {
@@ -1925,107 +1728,8 @@ class ScriptEngine(
         }
     }
 
-    private fun evaluateGate(
-        block: BlockController
-    ): BlockController.State? {
-
-        val inputs = gateInputs(block)
-
-        val successCount =
-            inputs.count {
-                it.state == BlockController.State.SUCCESS
-            }
-
-        val failedCount =
-            inputs.count {
-                it.state == BlockController.State.FAILED
-            }
-
-        val finishedCount = successCount + failedCount
-        if ( finishedCount != inputs.size )  {
-            return null
-        }
-
-        return when (block) {
-
-            is AndBlockController -> {
-                when {
-                    failedCount > 0 ->
-                        BlockController.State.FAILED
-
-                    successCount == inputs.size ->
-                        BlockController.State.SUCCESS
-
-                    else ->
-                        null
-                }
-            }
-
-            is OrBlockController -> {
-                when {
-                    successCount > 0 ->
-                        BlockController.State.SUCCESS
-
-                    finishedCount == inputs.size ->
-                        BlockController.State.FAILED
-
-                    else ->
-                        null
-                }
-            }
-
-            is XorBlockController -> {
-                when {
-                    successCount > 1 ->
-                        BlockController.State.FAILED
-
-                    successCount == 1 ->
-                        BlockController.State.SUCCESS
-
-                    finishedCount == inputs.size ->
-                        BlockController.State.FAILED
-
-                    else ->
-                        null
-                }
-            }
-
-            is NotBlockController -> {
-                when {
-                    inputs.isEmpty() ->
-                        BlockController.State.FAILED
-
-                    successCount > 0 ->
-                        BlockController.State.FAILED
-
-                    failedCount > 0 ->
-                        BlockController.State.SUCCESS
-
-                    else ->
-                        null
-                }
-            }
-
-            is SignalMultiplexerBlockController -> {
-                when {
-                    inputs.isEmpty() || failedCount > 0 ->
-                        BlockController.State.FAILED
-
-                    successCount == inputs.size ->
-                        BlockController.State.SUCCESS
-
-                    else ->
-                        null
-                }
-            }
-
-            is JoinBlockController ->
-                BlockController.State.SUCCESS
-
-            else ->
-                null
-        }
-    }
+    private fun evaluateGate(block: BlockController): BlockController.State? =
+        ScriptGateEvaluator.evaluate(block.type, gateInputs(block).map { it.state })
 
     private fun formatFailureBlocks(blocks: List<BlockController>): String {
         if (blocks.isEmpty()) {
@@ -2255,26 +1959,6 @@ class ScriptEngine(
             expressionEngine.setManagedVariable("protostr", protocolName)
         }
     }
-    private fun ByteArray.toHexString(spaces: Boolean): String {
-        val separator = if (spaces) " " else ""
-        return joinToString(separator) { "%02X".format(it.toInt() and 0xFF) }
-    }
-
-    private fun j1850Checksum(bytes: ByteArray): Byte {
-        var crc = 0xFF
-        for (byte in bytes) {
-            crc = crc xor (byte.toInt() and 0xFF)
-            repeat(8) {
-                crc = if ((crc and 0x80) != 0) {
-                    ((crc shl 1) xor 0x1D) and 0xFF
-                } else {
-                    (crc shl 1) and 0xFF
-                }
-            }
-        }
-        return (crc xor 0xFF).toByte()
-    }
-
     private fun findEcuContainer(block: BlockController): EcuContainerBlockController? {
         var current: BlockController? = block
         while (current != null) {
@@ -2356,7 +2040,7 @@ class ScriptEngine(
 
     private fun executeVehicleCommandSend(
         block: VehicleCommandPayload,
-        onOutput: ((ByteArray) -> Unit)?,
+        onOutput: (ByteArray) -> Unit,
         signalSources: List<BlockController> = emptyList(),
         sourceBlock: BlockController? = null,
         requestAddressContext: EcuRequestAddressContext? = null,
@@ -2379,36 +2063,14 @@ class ScriptEngine(
         } catch (_: Exception) {
             JSONObject()
         }
-        val effectiveProtocol = if (protocol == 0) {
-            state.optInt("defaultProtocol", 6).takeIf { it != 0 } ?: 6
-        } else {
-            protocol
-        }
-        val ecuAddress = state.optInt("ecuAddress", 0xE8) and 0xFF
-        val testerAddress = state.optInt("testerAddress", 0xF1) and 0xFF
-        val can11Bits = if (protocol == 0) {
-            effectiveProtocol == 6 || effectiveProtocol == 8 || effectiveProtocol == 11 || effectiveProtocol == 12
-        } else {
-            state.optBoolean("isCan11Bits", effectiveProtocol == 6 || effectiveProtocol == 8 || effectiveProtocol == 11 || effectiveProtocol == 12)
-        }
-        val can29Bits = if (protocol == 0) {
-            effectiveProtocol == 7 || effectiveProtocol == 9 || effectiveProtocol == 10
-        } else {
-            state.optBoolean("isCan29Bits", effectiveProtocol == 7 || effectiveProtocol == 9 || effectiveProtocol == 10)
-        }
-        val can = state.optJSONObject("can") ?: JSONObject()
-        val autoFormat = can.optBoolean("autoFormat", true)
-        val extendedAddressing = can.optBoolean("extendedAddressing", false)
-        val extendedTarget = can.optInt("extendedAddressingTargetAddress", 0) and 0xFF
-        val priority = can.optInt("priority29Bits", 0x18) and 0xFF
-
-        val canProtocol = can11Bits || can29Bits
-        if (block is SignalMultiplexerBlockController && block.optimizeMultipleObdPids && !canProtocol) {
+        val formatter = VehicleResponseFormatter(protocol, state, spaces, headers, eol)
+        val effectiveProtocol = formatter.effectiveProtocol
+        if (block is SignalMultiplexerBlockController && block.optimizeMultipleObdPids && !formatter.canProtocol) {
             throw SignalMergeException(
                 SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_requires_can)
             )
         }
-        val frameData = VehicleCommandResponseFramer.split(payload, canProtocol)
+        val frames = formatter.frame(payload)
 
         val ecuContainer = sourceBlock?.let(::findEcuContainer)
         if (ecuContainer != null && ecuContainer.protocols.isNotEmpty() &&
@@ -2433,68 +2095,107 @@ class ScriptEngine(
         } else {
             null
         }
-        val headerBytes = when {
-            can11Bits && responseAddressOverride != null -> byteArrayOf(
-                ((responseAddressOverride shr 8) and 0x07).toByte(),
-                responseAddressOverride.toByte()
-            )
-            can29Bits && responseAddressOverride != null -> byteArrayOf(
-                ((responseAddressOverride ushr 24) and 0xFF).toByte(),
-                ((responseAddressOverride ushr 16) and 0xFF).toByte(),
-                ((responseAddressOverride ushr 8) and 0xFF).toByte(),
-                (responseAddressOverride and 0xFF).toByte()
-            )
-            !canProtocol -> EcuRequestAddressing.responseHeader(
-                pathRequestAddressContext,
-                (responseAddressOverride ?: pathRequestAddressContext.ecuAddress ?: ecuAddress.toLong()).toInt()
-            )
-            can11Bits -> byteArrayOf(0x07, ecuAddress.toByte())
-            else -> byteArrayOf(priority.toByte(), 0xDA.toByte(), testerAddress.toByte(), ecuAddress.toByte())
-        } + if (extendedAddressing && (can11Bits || can29Bits)) byteArrayOf(extendedTarget.toByte()) else byteArrayOf()
-
-        val lines = mutableListOf<String>()
-        if (!headers && frameData.size > 1) {
-            lines.add("%03d".format(payload.size))
-        }
-
-        frameData.forEachIndexed { index, originalFrame ->
-            var frame = originalFrame
-            if (canProtocol && !headers && autoFormat) {
-                frame = VehicleCommandResponseFramer.removeProtocolControlInformation(frame)
-            }
-            if (!canProtocol && headers) {
-                val dataWithChecksum = headerBytes + frame
-                val checksum = if (effectiveProtocol in 1..2) {
-                    byteArrayOf(j1850Checksum(dataWithChecksum))
-                } else {
-                    byteArrayOf(dataWithChecksum.fold(0) { total, byte ->
-                        (total + (byte.toInt() and 0xFF)) and 0xFF
-                    }.toByte())
-                }
-                frame = frame + checksum
-            }
-            val framePrefix = if (!headers && frameData.size > 1 && canProtocol) "$index:" else ""
-            val header = if (headers) {
-                val formatted = headerBytes.toHexString(spaces)
-                if (can11Bits) formatted.removePrefix("0").replaceFirst(" ", "") else formatted
-            } else {
-                ""
-            }
-            val data = frame.toHexString(spaces)
-            lines.add(framePrefix + header + (if (headers && spaces) " " else "") + data)
-        }
-
-        val output = (lines.joinToString(eol) + eol + ">").toByteArray(Charsets.ISO_8859_1)
-        if (onOutput != null) {
-            onOutput(output.copyOf())
-        } else {
-            synchronized(recvLock) {
-                if (receiveEnabled && activeReceiveGeneration == recvGeneration) {
-                    recvQueue.offerLast(OutputPacket(activeReceiveGeneration, output.copyOf()))
-                }
-            }
-        }
+        val output = formatter.format(payload, frames, pathRequestAddressContext, responseAddressOverride)
+        onOutput(output)
         logDebug("EXEC VEHICLE COMMAND bytes=" + output.toDebugString())
+    }
+
+    private fun prepareEcu(path: Path, block: EcuContainerBlockController): Boolean {
+        val currentProtocol = currentDiagnosticProtocol()
+        if (block.protocols.isNotEmpty() && currentProtocol !in block.protocols) {
+            logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
+            if (block.waitForProtocol) {
+                path.waitingForEcuProtocol = true
+                setBlockState(block, BlockController.State.IN_PROGRESS)
+                enterWait(path)
+                logDebug("WAIT ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
+            } else {
+                setBlockFailed(
+                    block,
+                    getString(
+                        R.string.sim_custom_serial_script_failure_reason_ecu_protocol,
+                        currentProtocol,
+                        block.protocols.joinToString()
+                    )
+                )
+                advance(path)
+            }
+            return false
+        }
+        val addressIssue = EcuAddressParser.validationIssue(
+            block.queryAddresses,
+            block.responseAddress,
+            listOf(currentProtocol)
+        )
+        if (addressIssue != null) {
+            val reasonResource = when (addressIssue) {
+                EcuAddressValidationIssue.INVALID_QUERY_ADDRESS ->
+                    R.string.sim_custom_serial_script_ecu_invalid_request_address
+                EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS ->
+                    R.string.sim_custom_serial_script_ecu_invalid_response_address
+                EcuAddressValidationIssue.MISSING_QUERY_ADDRESS ->
+                    R.string.sim_custom_serial_script_ecu_missing_query_address
+                EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS ->
+                    R.string.sim_custom_serial_script_ecu_missing_response_address
+                EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH ->
+                    R.string.sim_custom_serial_script_ecu_request_protocol_mismatch
+                EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH ->
+                    R.string.sim_custom_serial_script_ecu_response_protocol_mismatch
+            }
+            setBlockFailed(block, getString(reasonResource))
+            advance(path)
+            return false
+        }
+        return true
+    }
+
+    private fun executeContainer(path: Path, block: ContainerBlockController) {
+        setBlockState(
+            block,
+            BlockController.State.IN_PROGRESS
+        )
+
+        val childBlocks =
+            graph.blocks.filter {
+                it.parent == block &&
+                    it !is ShadowBlockController
+            }
+
+        val childRoots = containerGetRootBlocks(block)
+
+        when {
+            childBlocks.isEmpty() -> {
+                setBlockState(
+                    block,
+                    BlockController.State.SUCCESS
+                )
+            }
+            childRoots.isEmpty() -> {
+                controller.showNoExecutionEntryError()
+                failBlock(
+                    path,
+                    getString(R.string.sim_custom_serial_script_failure_reason_container_entry)
+                )
+            }
+            else -> {
+                for (child in childRoots) {
+                    startedRootIds.add(child.id)
+                    createPath(
+                        child,
+                        path.outputHandler,
+                        path.requestAddressContext,
+                        path.vehicleCommandRequests,
+                        path.routeAncestries
+                    )
+                }
+                enterWait(path)
+            }
+        }
+    }
+
+    private fun completeBlock(path: Path) {
+        setBlockState(path.block, BlockController.State.SUCCESS)
+        advance(path)
     }
 
     private suspend fun execute(
@@ -2515,7 +2216,7 @@ class ScriptEngine(
             val reason = getString(R.string.sim_custom_serial_script_failure_reason_ecu_nested)
             block.markNestingViolation(reason)
             setBlockFailed(block, reason)
-            advance(path, continueAfterFailure = true)
+            advance(path)
             return
         }
 
@@ -2532,53 +2233,7 @@ class ScriptEngine(
                 resetContainerChildren(block)
             }
 
-            if (block is EcuContainerBlockController) {
-                val currentProtocol = currentDiagnosticProtocol()
-                if (block.protocols.isNotEmpty() && currentProtocol !in block.protocols) {
-                    logDebug("SKIP ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
-                    if (block.waitForProtocol) {
-                        path.waitingForEcuProtocol = true
-                        setBlockState(block, BlockController.State.IN_PROGRESS)
-                        enterWait(path)
-                        logDebug("WAIT ECU ${block.id}: proto=$currentProtocol allowed=${block.protocols}")
-                    } else {
-                        setBlockFailed(
-                            block,
-                            getString(
-                                R.string.sim_custom_serial_script_failure_reason_ecu_protocol,
-                                currentProtocol,
-                                block.protocols.joinToString()
-                            )
-                        )
-                        advance(path, continueAfterFailure = true)
-                    }
-                    return
-                }
-                val addressIssue = EcuAddressParser.validationIssue(
-                    block.queryAddresses,
-                    block.responseAddress,
-                    listOf(currentProtocol)
-                )
-                if (addressIssue != null) {
-                    val reasonResource = when (addressIssue) {
-                        EcuAddressValidationIssue.INVALID_QUERY_ADDRESS ->
-                            R.string.sim_custom_serial_script_ecu_invalid_request_address
-                        EcuAddressValidationIssue.INVALID_RESPONSE_ADDRESS ->
-                            R.string.sim_custom_serial_script_ecu_invalid_response_address
-                        EcuAddressValidationIssue.MISSING_QUERY_ADDRESS ->
-                            R.string.sim_custom_serial_script_ecu_missing_query_address
-                        EcuAddressValidationIssue.MISSING_RESPONSE_ADDRESS ->
-                            R.string.sim_custom_serial_script_ecu_missing_response_address
-                        EcuAddressValidationIssue.QUERY_PROTOCOL_MISMATCH ->
-                            R.string.sim_custom_serial_script_ecu_request_protocol_mismatch
-                        EcuAddressValidationIssue.RESPONSE_PROTOCOL_MISMATCH ->
-                            R.string.sim_custom_serial_script_ecu_response_protocol_mismatch
-                    }
-                    setBlockFailed(block, getString(reasonResource))
-                    advance(path, continueAfterFailure = true)
-                    return
-                }
-            }
+            if (block is EcuContainerBlockController && !prepareEcu(path, block)) return
 
             setBlockState(
                 block,
@@ -2587,12 +2242,7 @@ class ScriptEngine(
 
             when (block) {
                 is StartBlockController -> {
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
+                    completeBlock(path)
                 }
                 is PathRouterBlockController -> {
                     lastRouterExecutionContexts[block.id] = RouterExecutionContext(
@@ -2603,29 +2253,18 @@ class ScriptEngine(
                         vehicleCommandRequests = path.vehicleCommandRequests,
                         receiveGeneration = path.receiveGeneration
                     )
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
+                    completeBlock(path)
                 }
                 is LogBlockController -> {
                     appendLogToPanel(expressionEngine.interpolate(block.text), block.logLevel)
 
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
+                    completeBlock(path)
                 }
                 is VariableControllerBlockController -> {
                     synchronized(variables) {
                         block.evaluateDrives(expressionEngine)
                     }
-                    setBlockState(block, BlockController.State.SUCCESS)
-                    advance(path)
+                    completeBlock(path)
                     refreshReceiveMatchers()
                 }
                 is VariableWriteBlockController -> {
@@ -2634,12 +2273,7 @@ class ScriptEngine(
                         expressionEngine.evaluate(block.valueExpression)
                     )
 
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
+                    completeBlock(path)
                     refreshReceiveMatchers()
                 }
                 is ClientConnectedBlockController,
@@ -2656,12 +2290,7 @@ class ScriptEngine(
                     if (eventIndex >= 0) {
                         clientEventQueue.removeAt(eventIndex)
 
-                        setBlockState(
-                            block,
-                            BlockController.State.SUCCESS
-                        )
-
-                        advance(path)
+                        completeBlock(path)
                     } else {
                         enterWait(
                             path,
@@ -2679,12 +2308,7 @@ class ScriptEngine(
                 is SendBlockController -> {
                     executeSend(block, outputHandlerFor(path))
 
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
+                    completeBlock(path)
                 }
 
                 is VehicleCommandSendBlockController -> {
@@ -2702,12 +2326,7 @@ class ScriptEngine(
                         )
                     }
 
-                    setBlockState(
-                        block,
-                        BlockController.State.SUCCESS
-                    )
-
-                    advance(path)
+                    completeBlock(path)
                 }
 
                 is SignalMultiplexerBlockController -> {
@@ -2722,8 +2341,7 @@ class ScriptEngine(
                                 requestAddressContext = path.requestAddressContext,
                                 requestedObdCommands = path.vehicleCommandRequests
                             )
-                            setBlockState(block, BlockController.State.SUCCESS)
-                            advance(path)
+                            completeBlock(path)
                         }
                         BlockController.State.FAILED -> {
                             setBlockFailed(block, gateFailureReason(block))
@@ -2750,49 +2368,7 @@ class ScriptEngine(
                     enterWait(path, wakeTime)
                 }
 
-                is ContainerBlockController -> {
-                    setBlockState(
-                        block,
-                        BlockController.State.IN_PROGRESS
-                    )
-
-                    val childBlocks =
-                        graph.blocks.filter {
-                            it.parent == block &&
-                                it !is ShadowBlockController
-                        }
-
-                    val childRoots = containerGetRootBlocks(block)
-
-                    when {
-                        childBlocks.isEmpty() -> {
-                            setBlockState(
-                                block,
-                                BlockController.State.SUCCESS
-                            )
-                        }
-                        childRoots.isEmpty() -> {
-                            controller.showNoExecutionEntryError()
-                            failBlock(
-                                path,
-                                getString(R.string.sim_custom_serial_script_failure_reason_container_entry)
-                            )
-                        }
-                        else -> {
-                            for (child in childRoots) {
-                                startedRootIds.add(child.id)
-                                createPath(
-                                    child,
-                                    path.outputHandler,
-                                    path.requestAddressContext,
-                                    path.vehicleCommandRequests,
-                                    path.routeAncestries
-                                )
-                            }
-                            enterWait(path)
-                        }
-                    }
-                }
+                is ContainerBlockController -> executeContainer(path, block)
                 is GateBlockController -> {
                     evaluateGatePath(path)
                 }
@@ -2826,23 +2402,6 @@ class ScriptEngine(
         logDebug("EXEC END $blockType($blockId) path=${path.id}")
     }
 
-    private fun isDescendant(
-        block: BlockController,
-        container: BlockController
-    ): Boolean {
-        var current = block.parent
-
-        while (current != null) {
-            if (current === container) {
-                return true
-            }
-
-            current = current.parent
-        }
-
-        return false
-    }
-
     private fun sendPathOutput(
         path: Path,
         onOutput: ((ByteArray) -> Unit)?,
@@ -2871,36 +2430,15 @@ class ScriptEngine(
         return { response -> sendPathOutput(path, onOutput, response) }
     }
 
-    private suspend fun executeSend(
-        block: SendBlockController,
-        onOutput: ((ByteArray) -> Unit)?
-    ) {
+    private fun executeSend(block: SendBlockController, onOutput: (ByteArray) -> Unit) {
         val text = expressionEngine.interpolate(block.text)
-
-        val bytes =
-            if (block.interpretEscapes) {
-                BlockController.parseEscapedBytes(
-                    text
-                )
-            } else {
-                text.toByteArray(
-                    Charsets.ISO_8859_1
-                )
-            }
-
-        logDebug("EXEC SEND bytes=" + bytes.toDebugString())
-
-        if (onOutput != null) {
-            onOutput(bytes.copyOf())
+        val bytes = if (block.interpretEscapes) {
+            BlockController.parseEscapedBytes(text)
         } else {
-            synchronized(recvLock) {
-                if (receiveEnabled && activeReceiveGeneration == recvGeneration) {
-                    recvQueue.offerLast(OutputPacket(activeReceiveGeneration, bytes.copyOf()))
-                }
-            }
+            text.toByteArray(Charsets.ISO_8859_1)
         }
-
-        logDebug("EXEC SEND QUEUE -> ")
+        logDebug("EXEC SEND bytes=" + bytes.toDebugString())
+        onOutput(bytes)
     }
 
     private fun ByteArray.toDebugString(): String {
@@ -3325,7 +2863,6 @@ class ScriptEngine(
 
     private fun advance(
         path: Path,
-        continueAfterFailure: Boolean = false,
         selectedTargetIds: Set<Int>? = null
     ) {
         logDebug(
@@ -3333,9 +2870,6 @@ class ScriptEngine(
         )
 
         val fromId = path.block.id
-        val currentBlockFailed =
-            path.block.state == BlockController.State.FAILED
-
         val nextBlocks =
             graph.outgoing(fromId)
                 .filter {
@@ -3351,24 +2885,14 @@ class ScriptEngine(
                 }
 
         if (nextBlocks.isEmpty()) {
-            onPathEnded(path)
-            return
-        }
-
-        val eligibleBlocks = nextBlocks
-
-        if (eligibleBlocks.isEmpty()) {
             finishPath(path)
-            logDebug(
-                "PATH FINISHED after failed block $fromId path=${path.id}"
-            )
             return
         }
 
-        val routeAncestriesByTarget = eligibleBlocks.associate { block ->
+        val routeAncestriesByTarget = nextBlocks.associate { block ->
             block.id to routeAncestriesForTarget(path, block.id)
         }
-        val firstBlock = eligibleBlocks.first()
+        val firstBlock = nextBlocks.first()
         val firstRouteAncestries = routeAncestriesByTarget.getValue(firstBlock.id)
 
         if (isGate(firstBlock)) {
@@ -3401,7 +2925,7 @@ class ScriptEngine(
         path.state = State.READY
         refreshReceiveMatchers()
 
-        for (block in eligibleBlocks.drop(1)) {
+        for (block in nextBlocks.drop(1)) {
             if (isGate(block)) {
                 val existingPath =
                     findPath(block)
@@ -3458,44 +2982,17 @@ class ScriptEngine(
         logDebug("PATH FINISHED ${path.id}")
     }
 
-    private fun onPathEnded(path: Path) {
-        finishPath(path)
-    }
-
-    private fun resolveBlockId(
-        id: Int
-    ): BlockController? {
-        return graph.block(id)
-    }
-
-    private fun resolveBlock(blockAny: Any): BlockController {
-        return when (blockAny) {
-            is Int ->
-                resolveBlockId(blockAny)
-                    ?: throw IllegalArgumentException(
-                        "Block not found: id=$blockAny"
-                    )
-
-            is BlockController ->
-                blockAny
-
-            else ->
-                throw IllegalArgumentException(
-                    "Invalid block type: " +
-                        "${blockAny::class.java.name}"
-                )
-        }
-    }
+    private fun requireBlock(id: Int): BlockController =
+        graph.block(id) ?: throw IllegalArgumentException("Block not found: id=$id")
 
     private fun createPath(
-        blockAny: Any,
+        block: BlockController,
         outputHandler: ((ByteArray) -> Unit)? = null,
         requestAddressContext: EcuRequestAddressContext? = null,
         vehicleCommandRequests: List<String>? = null,
         routeAncestries: Set<RouteAncestry> = setOf(RouteAncestry(emptySet(), emptySet())),
         origin: BlockController? = null
     ) {
-        val block = resolveBlock(blockAny)
         if (block is ShadowBlockController) return
         val path =
             Path(
@@ -3567,26 +3064,6 @@ class ScriptEngine(
 
     fun formatVariableValue(value: Any?): String {
         return expressionEngine.toText(value)
-    }
-
-    private fun String.escape(): String {
-        return this
-            .replace(
-                "\\",
-                "\\\\"
-            )
-            .replace(
-                "\r",
-                "\\r"
-            )
-            .replace(
-                "\n",
-                "\\n"
-            )
-            .replace(
-                "\t",
-                "\\t"
-            )
     }
 
     fun destroy() {

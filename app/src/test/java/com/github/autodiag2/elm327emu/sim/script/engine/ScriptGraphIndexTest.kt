@@ -2,6 +2,7 @@ package com.github.autodiag2.elm327emu.sim.script.engine
 
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.misc.LogBlockController
 import com.github.autodiag2.elm327emu.sim.script.link.LinkController
 import org.junit.Assert.assertEquals
@@ -12,6 +13,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScriptGraphIndexTest {
+    @Test
+    fun distancesFollowEnabledRoutesAndHandleCyclesAndShadows() {
+        val start = StartBlockController(id = 1)
+        val router = PathRouterBlockController(id = 2, disabledPathTargets = mutableSetOf(4))
+        val first = LogBlockController(id = 3)
+        val second = LogBlockController(id = 4)
+        val shadow = ShadowBlockController(targetId = first.id, id = 5)
+        val index = ScriptGraphIndex(
+            listOf(start, router, first, second, shadow),
+            listOf(
+                LinkController(1, 2), LinkController(2, 3), LinkController(2, 4),
+                LinkController(3, 1), LinkController(3, 5), LinkController(1, 3)
+            )
+        )
+
+        assertEquals(mapOf(1 to 0, 2 to 1, 3 to 1, 5 to 2), index.distancesFrom(listOf(1)))
+        assertEquals(setOf(1, 2, 3), index.distancesFrom(listOf(1), executableTargetsOnly = true).keys)
+        router.disabledPathTargets.clear()
+        assertEquals(2, index.distancesFrom(listOf(1))[4])
+        assertEquals(mapOf(2 to 0, 4 to 0), index.distancesFrom(listOf(2, 4)).filterValues { it == 0 })
+    }
+
     @Test
     fun indexesBlocksAndPreservesLinkOrder() {
         val start = StartBlockController(id = 1)

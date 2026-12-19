@@ -2,6 +2,7 @@ package com.github.autodiag2.elm327emu.sim.script.engine
 
 import com.github.autodiag2.elm327emu.sim.script.block.BlockController
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
 import com.github.autodiag2.elm327emu.sim.script.link.LinkController
 
 /**
@@ -34,4 +35,37 @@ internal class ScriptGraphIndex(
     fun incoming(id: Int): List<LinkController> = incomingLinks[id].orEmpty()
 
     fun hasLink(from: Int, to: Int): Boolean = (from to to) in edges
+
+    fun enabledOutgoing(id: Int): List<LinkController> {
+        val router = block(id) as? PathRouterBlockController ?: return outgoing(id)
+        return outgoing(id).filterNot { it.to in router.disabledPathTargets }
+    }
+
+    /** Breadth-first distances over enabled links, including the seed blocks. */
+    fun distancesFrom(
+        seeds: Iterable<Int>,
+        executableTargetsOnly: Boolean = false
+    ): Map<Int, Int> {
+        val distances = mutableMapOf<Int, Int>()
+        val pending = ArrayDeque<Int>()
+        for (seed in seeds) {
+            if (seed !in distances) {
+                distances[seed] = 0
+                pending.addLast(seed)
+            }
+        }
+        while (pending.isNotEmpty()) {
+            val current = pending.removeFirst()
+            if (block(current) == null) continue
+            val distance = distances.getValue(current)
+            for (link in enabledOutgoing(current)) {
+                if (executableTargetsOnly && executableBlock(link.to) == null) continue
+                if (link.to !in distances) {
+                    distances[link.to] = distance + 1
+                    pending.addLast(link.to)
+                }
+            }
+        }
+        return distances
+    }
 }
