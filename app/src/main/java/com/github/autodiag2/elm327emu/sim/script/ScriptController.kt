@@ -34,6 +34,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.EmuInterface
 import com.github.autodiag2.elm327emu.sim.SELECTED_SCRIPT_KEY
 import com.github.autodiag2.elm327emu.sim.script.block.BlockController
+import com.github.autodiag2.elm327emu.sim.script.block.BlockControllerFactory
 import com.github.autodiag2.elm327emu.sim.script.block.BlockView
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.hasIncomingPort
@@ -1195,6 +1196,10 @@ class ScriptController(
         onDataChanged()
     }
 
+    fun onAddBlock(type: BlockController.Type) {
+        addBlock(type)
+    }
+
     private fun addBlock(
         type: BlockController.Type,
         to: BlockController? = null,
@@ -1203,111 +1208,8 @@ class ScriptController(
         if ( feedbackIfRunning() ) {
             return null
         }
-        var blockName = name
-
-        if (name.isEmpty()) {
-            blockName =
-                when (type) {
-                    BlockController.Type.START ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_start
-                        )
-                    BlockController.Type.LOG -> getString(
-                            R.string.sim_custom_serial_script_block_name_log
-                        )
-                    BlockController.Type.CLIENT_CONNECTED ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_client_connected
-                        )
-                    BlockController.Type.CLIENT_DISCONNECTED ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_client_disconnected
-                        )
-                    BlockController.Type.DELAY ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_delay
-                        )
-                    BlockController.Type.JOIN ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_join
-                        )
-                    BlockController.Type.RECV ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_recv
-                        )
-                    BlockController.Type.VEHICLE_COMMANDS_RECEIVE ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_receive_vehicle_commands
-                        )
-
-                    BlockController.Type.SEND ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_send
-                        )
-
-                    BlockController.Type.VEHICLE_COMMAND_SEND ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_vehicle_command
-                        )
-
-                    BlockController.Type.SEND_SIGNAL ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_send_signal
-                        )
-
-                    BlockController.Type.CUSTOM_SIGNAL ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_custom_signal
-                        )
-
-                    BlockController.Type.SIGNAL_MULTIPLEXER ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_signal_multiplexer
-                        )
-
-                    BlockController.Type.VARIABLE_WRITE ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_variable_write
-                        )
-
-                    BlockController.Type.VARIABLE_CONTROLLER ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_variable_controller
-                        )
-
-                    BlockController.Type.ECU ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_ecu
-                        )
-                    BlockController.Type.CONTROLS ->
-                        getString(R.string.sim_custom_serial_script_block_name_controls)
-                    BlockController.Type.CONTAINER ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_container
-                        )
-                    BlockController.Type.AND ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_and
-                        )
-                    BlockController.Type.OR ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_or
-                        )
-                    BlockController.Type.XOR ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_xor
-                        )
-                    BlockController.Type.NOT ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_not
-                        )
-                    BlockController.Type.PATH_ROUTER ->
-                        getString(
-                            R.string.sim_custom_serial_script_block_name_path_router
-                        )
-                    BlockController.Type.SHADOW -> ""
-                }
-        }
+        val nameResource = BlockControllerFactory.defaultNameResource(type)
+        val blockName = if (name.isEmpty() && nameResource != 0) getString(nameResource) else name
 
         val block = BlockController.create(
             type = type,
@@ -1600,63 +1502,12 @@ class ScriptController(
         scriptStatusWidget?.show(title, message, details, level)
     }
 
-    public fun onAddStart() {
-        addBlock(
-            BlockController.Type.START
-        )
-    }
-
-    public fun onAddLog() {
-        addBlock(BlockController.Type.LOG)
-    }
-
     override fun appendLog(text: String, level: LogLevel) {
         service.log.append(text, level)
     }
 
     override fun appendLogUnfiltered(text: String, level: LogLevel) {
         service.log.append(text, level, ignoreCurrentLogLevel = true)
-    }
-    public fun onAddClientConnected() {
-        addBlock(
-            BlockController.Type.CLIENT_CONNECTED
-        )
-    }
-    public fun onAddClientDisconnected() {
-        addBlock(
-            BlockController.Type.CLIENT_DISCONNECTED
-        )
-    }
-    public fun onAddAnd() {
-        addBlock(
-            BlockController.Type.AND
-        )
-    }
-
-    public fun onAddOr() {
-        addBlock(
-            BlockController.Type.OR
-        )
-    }
-
-    public fun onAddXor() {
-        addBlock(
-            BlockController.Type.XOR
-        )
-    }
-
-    public fun onAddNot() {
-        addBlock(
-            BlockController.Type.NOT
-        )
-    }
-
-    public fun onAddPathRouter() {
-        addBlock(BlockController.Type.PATH_ROUTER)
-    }
-
-    public fun onAddJoin() {
-        addBlock(BlockController.Type.JOIN)
     }
 
     fun toggleVehicleCommandsReceive(
@@ -1687,71 +1538,6 @@ class ScriptController(
     fun isBlockInactive(block: BlockController): Boolean =
         view?.isBlockInactive(block) ?: false
 
-    public fun onAddDelay() {
-        addBlock(
-            BlockController.Type.DELAY
-        )
-    }
-
-    public fun onAddRecv() {
-        addBlock(
-            BlockController.Type.RECV
-        )
-    }
-
-    public fun onAddVehicleCommandsReceive() {
-        addBlock(BlockController.Type.VEHICLE_COMMANDS_RECEIVE)
-    }
-
-    public fun onAddSend() {
-        addBlock(
-            BlockController.Type.SEND
-        )
-    }
-
-    public fun onAddVehicleCommandSend() {
-        addBlock(
-            BlockController.Type.VEHICLE_COMMAND_SEND
-        )
-    }
-
-    public fun onAddSendSignal() {
-        addBlock(
-            BlockController.Type.SEND_SIGNAL
-        )
-    }
-
-    public fun onAddCustomSignal() {
-        addBlock(BlockController.Type.CUSTOM_SIGNAL)
-    }
-
-    public fun onAddSignalMultiplexer() {
-        addBlock(BlockController.Type.SIGNAL_MULTIPLEXER)
-    }
-
-    public fun onAddVariableWrite() {
-        addBlock(
-            BlockController.Type.VARIABLE_WRITE
-        )
-    }
-
-    public fun onAddVariableController() {
-        addBlock(BlockController.Type.VARIABLE_CONTROLLER)
-    }
-
-    public fun onAddContainer() {
-        addBlock(
-            BlockController.Type.CONTAINER
-        )
-    }
-
-    public fun onAddControls() {
-        addBlock(BlockController.Type.CONTROLS)
-    }
-
-    public fun onAddEcu() {
-        addBlock(BlockController.Type.ECU)
-    }
     fun onStart() {
         if ( ! isRunning() ) {
             toggleStart()

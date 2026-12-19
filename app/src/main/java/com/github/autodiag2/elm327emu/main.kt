@@ -45,6 +45,7 @@ import com.github.autodiag2.elm327emu.sim.script.ScriptController
 import com.github.autodiag2.elm327emu.sim.script.ScriptView
 import com.github.autodiag2.elm327emu.sim.script.ScriptViewContainer
 import com.github.autodiag2.elm327emu.sim.script.block.BlockIconResources
+import com.github.autodiag2.elm327emu.sim.script.block.BlockController
 import com.github.autodiag2.elm327emu.log.LogController
 import com.github.autodiag2.elm327emu.log.LogEntryType
 import com.github.autodiag2.elm327emu.log.LogView
@@ -68,6 +69,33 @@ private const val STATE_SIM_NAVIGATION_PATH = "sim_overview_navigation_path"
 private const val STATE_BOTTOM_NAVIGATION_TAB = "main_bottom_navigation_tab"
 private const val PREF_SIM_NAVIGATION_PATH = "sim_overview_navigation_path"
 private const val PREF_BOTTOM_NAVIGATION_TAB = "main_bottom_navigation_tab"
+
+private fun scriptBlockTypeForMenuItem(id: Int): BlockController.Type? = when (id) {
+    R.id.sim_custom_serial_script_add_start -> BlockController.Type.START
+    R.id.sim_custom_serial_script_add_log -> BlockController.Type.LOG
+    R.id.sim_custom_serial_script_add_delay -> BlockController.Type.DELAY
+    R.id.sim_custom_serial_script_add_receive_raw -> BlockController.Type.RECV
+    R.id.sim_custom_serial_script_add_vehicle_commands_receive -> BlockController.Type.VEHICLE_COMMANDS_RECEIVE
+    R.id.sim_custom_serial_script_add_send_raw -> BlockController.Type.SEND
+    R.id.sim_custom_serial_script_add_vehicle_command_send -> BlockController.Type.VEHICLE_COMMAND_SEND
+    R.id.sim_custom_serial_script_add_custom_signal -> BlockController.Type.CUSTOM_SIGNAL
+    R.id.sim_custom_serial_script_add_send_signal -> BlockController.Type.SEND_SIGNAL
+    R.id.sim_custom_serial_script_add_signal_multiplexer -> BlockController.Type.SIGNAL_MULTIPLEXER
+    R.id.sim_custom_serial_script_add_variable_write -> BlockController.Type.VARIABLE_WRITE
+    R.id.sim_custom_serial_script_add_variable_controller -> BlockController.Type.VARIABLE_CONTROLLER
+    R.id.sim_custom_serial_script_add_ecu -> BlockController.Type.ECU
+    R.id.sim_custom_serial_script_add_container -> BlockController.Type.CONTAINER
+    R.id.sim_custom_serial_script_add_controls -> BlockController.Type.CONTROLS
+    R.id.sim_custom_serial_script_add_and -> BlockController.Type.AND
+    R.id.sim_custom_serial_script_add_or -> BlockController.Type.OR
+    R.id.sim_custom_serial_script_add_xor -> BlockController.Type.XOR
+    R.id.sim_custom_serial_script_add_not -> BlockController.Type.NOT
+    R.id.sim_custom_serial_script_add_path_router -> BlockController.Type.PATH_ROUTER
+    R.id.sim_custom_serial_script_add_join -> BlockController.Type.JOIN
+    R.id.sim_custom_serial_script_add_client_connected -> BlockController.Type.CLIENT_CONNECTED
+    R.id.sim_custom_serial_script_add_client_disconnected -> BlockController.Type.CLIENT_DISCONNECTED
+    else -> null
+}
 
 class MainActivity : AppCompatActivity() {
 
@@ -939,6 +967,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        scriptBlockTypeForMenuItem(item.itemId)?.let { type ->
+            service!!.sim.scriptController.onAddBlock(type)
+            return true
+        }
         return when (item.itemId) {
             R.id.action_sim_toggle -> {
                 if (::simView.isInitialized) simView.toggleSimulation()
@@ -1093,98 +1125,6 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_custom_serial_script_export_share -> {
                 service!!.sim.scriptController.shareConfigAsText()
-                true
-            }
-            R.id.sim_custom_serial_script_add_start -> {
-                service!!.sim.scriptController.onAddStart()
-                true
-            }
-            R.id.sim_custom_serial_script_add_log -> {
-                service!!.sim.scriptController.onAddLog()
-                true
-            }
-            R.id.sim_custom_serial_script_add_delay -> {
-                service!!.sim.scriptController.onAddDelay()
-                true
-            }
-            R.id.sim_custom_serial_script_add_receive_raw -> {
-                service!!.sim.scriptController.onAddRecv()
-                true
-            }
-            R.id.sim_custom_serial_script_add_vehicle_commands_receive -> {
-                service!!.sim.scriptController.onAddVehicleCommandsReceive()
-                true
-            }
-            R.id.sim_custom_serial_script_add_send_raw -> {
-                service!!.sim.scriptController.onAddSend()
-                true
-            }
-            R.id.sim_custom_serial_script_add_vehicle_command_send -> {
-                service!!.sim.scriptController.onAddVehicleCommandSend()
-                true
-            }
-            R.id.sim_custom_serial_script_add_custom_signal -> {
-                service!!.sim.scriptController.onAddCustomSignal()
-                true
-            }
-            R.id.sim_custom_serial_script_add_send_signal -> {
-                service!!.sim.scriptController.onAddSendSignal()
-                true
-            }
-            R.id.sim_custom_serial_script_add_signal_multiplexer -> {
-                service!!.sim.scriptController.onAddSignalMultiplexer()
-                true
-            }
-            R.id.sim_custom_serial_script_add_variable_write -> {
-                service!!.sim.scriptController.onAddVariableWrite()
-                true
-            }
-            R.id.sim_custom_serial_script_add_variable_controller -> {
-                service!!.sim.scriptController.onAddVariableController()
-                true
-            }
-            R.id.sim_custom_serial_script_add_ecu -> {
-                service!!.sim.scriptController.onAddEcu()
-                true
-            }
-            R.id.sim_custom_serial_script_add_container -> {
-                service!!.sim.scriptController.onAddContainer()
-                true
-            }
-            R.id.sim_custom_serial_script_add_controls -> {
-                service!!.sim.scriptController.onAddControls()
-                true
-            }
-            R.id.sim_custom_serial_script_add_and -> {
-                service!!.sim.scriptController.onAddAnd()
-                true
-            }
-            R.id.sim_custom_serial_script_add_or -> {
-                service!!.sim.scriptController.onAddOr()
-                true
-            }
-            R.id.sim_custom_serial_script_add_xor -> {
-                service!!.sim.scriptController.onAddXor()
-                true
-            }
-            R.id.sim_custom_serial_script_add_not -> {
-                service!!.sim.scriptController.onAddNot()
-                true
-            }
-            R.id.sim_custom_serial_script_add_path_router -> {
-                service!!.sim.scriptController.onAddPathRouter()
-                true
-            }
-            R.id.sim_custom_serial_script_add_join -> {
-                service!!.sim.scriptController.onAddJoin()
-                true
-            }
-            R.id.sim_custom_serial_script_add_client_connected -> {
-                service!!.sim.scriptController.onAddClientConnected()
-                true
-            }
-            R.id.sim_custom_serial_script_add_client_disconnected -> {
-                service!!.sim.scriptController.onAddClientDisconnected()
                 true
             }
             R.id.sim_custom_serial_script_clear -> {
