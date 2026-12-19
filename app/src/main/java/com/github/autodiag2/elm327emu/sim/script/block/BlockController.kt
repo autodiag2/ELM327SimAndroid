@@ -294,7 +294,7 @@ abstract class BlockController(
         }
     }
 
-    fun toJson(): JSONObject {
+    fun toJson(includeView: Boolean = true): JSONObject {
         val jsonBlock = JSONObject()
         jsonBlock.put("id", id)
         val behavior = BlockControllerFactory.behaviorFor(this)
@@ -312,7 +312,7 @@ abstract class BlockController(
                 }
             })
         }
-        view?.let { blockView ->
+        if (includeView) view?.let { blockView ->
             jsonBlock.put("view", JSONObject().apply {
                 put("x", blockView.x)
                 put("y", blockView.y)

@@ -159,6 +159,12 @@ internal object BlockControllerFactory {
         return registration.create(resolvedName, interpretEscapes)
     }
 
+    fun typeForName(typeName: String): BlockController.Type? = when (typeName) {
+        "send_obd" -> BlockController.Type.VEHICLE_COMMAND_SEND
+        "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
+        else -> typesByName[typeName]
+    }
+
     fun fromJson(
         jsonBlock: JSONObject,
         id: Int,
@@ -166,11 +172,7 @@ internal object BlockControllerFactory {
         stringResolver: ((Int, Array<out Any?>) -> String)? = null
     ): BlockController? {
         val typeString = jsonBlock.getString("type")
-        val type = when (typeString) {
-            "send_obd" -> BlockController.Type.VEHICLE_COMMAND_SEND
-            "define_signal" -> BlockController.Type.CUSTOM_SIGNAL
-            else -> typesByName[typeString]
-        } ?: run {
+        val type = typeForName(typeString) ?: run {
             parseErrorHandler?.invoke(
                 stringResolver?.invoke(
                     R.string.sim_custom_serial_script_import_unknown_block_type,

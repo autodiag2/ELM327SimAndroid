@@ -736,6 +736,9 @@
     <string name="sim_custom_serial_script_signal_merge_invalid_range">Signal minimum and maximum must be finite and minimum must not exceed maximum.</string>
     <string name="sim_custom_serial_script_import_unsupported_schema">Unsupported script schema: %1$s</string>
     <string name="sim_custom_serial_script_import_unsupported_version">Unsupported script version: %1$s</string>
+    <string name="sim_custom_serial_script_import_invalid_document">Invalid script document: %1$s</string>
+    <string name="sim_custom_serial_script_import_container_cycle">Container #%1$d is part of a nesting cycle</string>
+    <string name="sim_custom_serial_script_import_duplicate_link">Duplicate link from block #%1$d to block #%2$d</string>
     <string name="sim_custom_serial_script_import_missing_content">Missing script content</string>
     <string name="sim_custom_serial_script_import_duplicate_block_id">Duplicate block id: %1$d</string>
     <string name="sim_custom_serial_script_import_invalid_shadow_target">Shadow block #%1$d must reference an existing non-shadow block</string>

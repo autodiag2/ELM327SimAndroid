@@ -86,8 +86,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 const val PREF_SCRIPT_OVERLAY = "elm_custom_serial_overlay"
-const val SCHEMA = "autodiag/sim/elm327/serialscript"
-const val VERSION = 1.0
 
 class ScriptController(
     public val service: EmulatorForegroundService,
@@ -259,8 +257,7 @@ class ScriptController(
         parseErrorHandler: ((String) -> Unit)? = null
     ) {
         if (Looper.myLooper() == Looper.getMainLooper() && !scriptEngine.isRunning()) {
-            view?.prepareForScriptLoad()
-            fromJson(desc, parseErrorHandler)
+            loadDocument(desc, prepareViewport = true, parseErrorHandler = parseErrorHandler)
             return
         }
         scope.launch(Dispatchers.Main.immediate) {
@@ -268,8 +265,7 @@ class ScriptController(
                 logReplay.stop()
                 liveScript.stopAndWait()
             }
-            view?.prepareForScriptLoad()
-            fromJson(desc, parseErrorHandler)
+            loadDocument(desc, prepareViewport = true, parseErrorHandler = parseErrorHandler)
         }
     }
 
@@ -2021,362 +2017,75 @@ class ScriptController(
             !selectedLinks.isEmpty()
     }
 
-    override fun toJson(): JSONObject {
-        val root =
-            JSONObject()
-
-        root.put(
-            "schema",
-            SCHEMA
+    override fun toJson(): JSONObject = ScriptDocumentCodec.encode(
+        ScriptDocument(
+            blocks = blocks.toList(),
+            links = links.map { it.from to it.to },
+            positions = blocks.mapNotNull { block ->
+                block.view?.let { block.id to ScriptBlockPosition(it.x, it.y) }
+            }.toMap(),
+            sources = sources
         )
+    )
 
-        root.put(
-            "version",
-            VERSION
-        )
-
-        root.put(
-            "sources",
-            copyScriptSources(sources)
-        )
-
-        val content =
-            JSONObject()
-
-        root.put(
-            "content",
-            content
-        )
-
-        val jsonBlocks =
-            JSONArray()
-
-        for (block in blocks) {
-            jsonBlocks.put(
-                block.toJson()
-            )
-        }
-
-        content.put(
-            "block",
-            jsonBlocks
-        )
-
-        val jsonFlow =
-            JSONArray()
-
-        for (link in links) {
-            val linkObject =
-                JSONObject()
-
-            linkObject.put(
-                "from",
-                link.from
-            )
-
-            linkObject.put(
-                "to",
-                link.to
-            )
-
-            jsonFlow.put(
-                linkObject
-            )
-        }
-
-        content.put(
-            "flow",
-            jsonFlow
-        )
-
-        return root
+    override fun fromJson(desc: JSONObject, parseErrorHandler: ((String) -> Unit)?) {
+        loadDocument(desc, prepareViewport = false, parseErrorHandler = parseErrorHandler)
     }
 
-    override fun fromJson(
+    private fun loadDocument(
         desc: JSONObject,
+        prepareViewport: Boolean,
         parseErrorHandler: ((String) -> Unit)?
     ) {
-        if ( feedbackIfRunning() ) {
-            return
-        }
-        val schema =
-            desc.optString(
-                "schema",
-                ""
-            )
+        if (feedbackIfRunning()) return
 
-        if (schema != SCHEMA) {
-            parseErrorHandler?.invoke(
-                getString(R.string.sim_custom_serial_script_import_unsupported_schema, schema)
-            )
+        val document = try {
+            ScriptDocumentCodec.decode(desc) { resourceId, arguments ->
+                getString(resourceId, *arguments)
+            }
+        } catch (error: ScriptDocumentException) {
+            parseErrorHandler?.invoke(getString(error.resourceId, *error.arguments))
             return
         }
 
-        val version =
-            desc.optDouble(
-                "version",
-                -VERSION
-            )
+        // Even the viewport is left alone until the entire document is valid.
+        if (prepareViewport) view?.prepareForScriptLoad()
+        applyDocument(document)
+    }
 
-        if (version != VERSION) {
-            parseErrorHandler?.invoke(
-                getString(R.string.sim_custom_serial_script_import_unsupported_version, version)
-            )
-            return
-        }
-
-        val content =
-            desc.optJSONObject(
-                "content"
-            )
-
-        if (content == null) {
-            parseErrorHandler?.invoke(
-                getString(R.string.sim_custom_serial_script_import_missing_content)
-            )
-            return
-        }
-
-        val jsonBlocks =
-            content.optJSONArray(
-                "block"
-            ) ?: JSONArray()
-
-        val jsonFlow =
-            content.optJSONArray(
-                "flow"
-            ) ?: JSONArray()
-
-        /*
-         * Build the models first. This allows container references
-         * to refer to blocks appearing later in the JSON array.
-         */
-        val importedBlocks =
-            mutableListOf<BlockController>()
-
-        val blockIds =
-            mutableSetOf<Int>()
-
-        for (
-            i in 0 until jsonBlocks.length()
-        ) {
-            val jsonBlock =
-                jsonBlocks.getJSONObject(i)
-
-            val id =
-                jsonBlock.getInt("id")
-
-            if (!blockIds.add(id)) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_duplicate_block_id, id)
-                )
-                return
-            }
-
-            val block =
-                BlockController.fromJson(
-                    jsonBlock,
-                    id,
-                    parseErrorHandler,
-                    stringResolver = { resourceId, arguments ->
-                        getString(resourceId, *arguments)
-                    }
-                )
-
-            if (block != null) {
-                importedBlocks.add(block)
-            }
-        }
-
-        val importedBlocksById = importedBlocks.associateBy { it.id }
-        for (shadow in importedBlocks.filterIsInstance<ShadowBlockController>()) {
-            val target = importedBlocksById[shadow.shadowTargetId]
-            if (target == null || target is ShadowBlockController) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_invalid_shadow_target, shadow.id)
-                )
-                return
-            }
-        }
-
-        /*
-         * Validate and rebuild parent relationships.
-         */
-        for (parent in importedBlocks) {
-            for (childId in (parent as? ContainerBlockController)?.children.orEmpty()) {
-                val child = importedBlocksById[childId]
-
-                if (child == null) {
-                    parseErrorHandler?.invoke(
-                        getString(R.string.sim_custom_serial_script_import_missing_container_child, childId, parent.id)
-                    )
-                    return
-                }
-
-                if (child === parent) {
-                    parseErrorHandler?.invoke(
-                        getString(R.string.sim_custom_serial_script_import_container_self_reference, parent.id)
-                    )
-                    return
-                }
-
-                if (parent is ControlsContainerBlockController && child !is ShadowBlockController) {
-                    parseErrorHandler?.invoke(
-                        getString(R.string.sim_custom_serial_script_controls_child_error_message)
-                    )
-                    return
-                }
-
-                if (
-                    child.parent != null &&
-                    child.parent !== parent
-                ) {
-                    parseErrorHandler?.invoke(
-                        getString(R.string.sim_custom_serial_script_import_multiple_parents, childId)
-                    )
-                    return
-                }
-
-                child.parent = parent
-            }
-        }
-
-        val importedLinks = mutableListOf<Pair<Int, Int>>()
-        val importedLinkKeys = mutableSetOf<Pair<Int, Int>>()
-
-        for (i in 0 until jsonFlow.length()) {
-            val jsonLink = jsonFlow.getJSONObject(i)
-            val from = jsonLink.getInt("from")
-            val to = jsonLink.getInt("to")
-            val source = importedBlocksById[from]
-            val destination = importedBlocksById[to]
-
-            if (source == null) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_missing_link_source, from)
-                )
-                return
-            }
-
-            if (destination == null) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_missing_link_destination, to)
-                )
-                return
-            }
-
-            if (source is ShadowBlockController || destination is ShadowBlockController) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_shadow_link)
-                )
-                continue
-            }
-
-            if (source is ControlsContainerBlockController || destination is ControlsContainerBlockController) {
-                parseErrorHandler?.invoke(
-                    getString(R.string.sim_custom_serial_script_import_controls_link)
-                )
-                continue
-            }
-
-            val key = from to to
-            if (!importedLinkKeys.add(key)) return
-            importedLinks.add(key)
-        }
-
-        /*
-         * Replace the current script only after all references are valid.
-         */
-        sources = copyScriptSources(desc.optJSONArray("sources"))
+    private fun applyDocument(document: ScriptDocument) {
+        sources = document.sources
         logReplay.clearBlockStates()
         blocks.clear()
         links.clear()
         onUnselectAll()
 
-        /*
-         * Add blocks to the view.
-         */
         val view = this.view
-        if ( view != null ) {
-            for (block in importedBlocks) {
-                val blockView =
-                    view.addBlock(
-                        model = block
-                    )
-    
-                block.attachView(
-                    blockView
-                )
+        if (view != null) {
+            for (block in document.blocks) {
+                block.attachView(view.addBlock(model = block))
+            }
+        }
+        blocks.addAll(document.blocks)
+
+        // Coordinates are world-relative for roots and parent-relative for children.
+        for (block in document.blocks) {
+            val position = document.positions[block.id] ?: continue
+            block.view?.let { blockView ->
+                position.x?.let { blockView.x = it }
+                position.y?.let { blockView.y = it }
             }
         }
 
-        for (block in importedBlocks) {
-            blocks.add(block)
-        }
-
-        /*
-         * Restore exact saved coordinates.
-         *
-         * x/y are:
-         *   - world coordinates for root blocks
-         *   - parent-relative coordinates for children
-         */
-        for (
-            i in 0 until jsonBlocks.length()
-        ) {
-            val jsonBlock =
-                jsonBlocks.getJSONObject(i)
-
-            val blockId =
-                jsonBlock.getInt("id")
-
-            val block = importedBlocksById[blockId] ?: continue
-
-            val jsonView =
-                jsonBlock.optJSONObject(
-                    "view"
-                ) ?: continue
-
-            block.view?.x =
-                jsonView.optDouble(
-                    "x",
-                    block.view?.x?.toDouble()
-                        ?: 0.0
-                ).toFloat()
-
-            block.view?.y =
-                jsonView.optDouble(
-                    "y",
-                    block.view?.y?.toDouble()
-                        ?: 0.0
-                ).toFloat()
-        }
-
-        /*
-         * Restore validated links.
-         */
-        for ((from, to) in importedLinks) {
-            val link = LinkController(
-                from = from,
-                to = to
-            )
-
-            val view = this.view
-            if (view != null) {
-                val linkView = view.addLink(model = link)
-                link.attachView(linkView)
-            }
-
+        for ((from, to) in document.links) {
+            val link = LinkController(from = from, to = to)
+            if (view != null) link.attachView(view.addLink(model = link))
             links.add(link)
         }
 
         debugBlockTree()
-
         onDataChanged()
-        view?.focusBlock(
-            blocks.firstOrNull { it is StartBlockController }
-                ?: blocks.firstOrNull()
-        )
+        view?.focusBlock(blocks.firstOrNull { it is StartBlockController } ?: blocks.firstOrNull())
     }
 
     public fun dp(
