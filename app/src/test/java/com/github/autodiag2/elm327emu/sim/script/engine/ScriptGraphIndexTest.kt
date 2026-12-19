@@ -79,4 +79,24 @@ class ScriptGraphIndexTest {
         assertSame(second, after.block(second.id))
         assertTrue(after.hasLink(start.id, second.id))
     }
+
+    @Test
+    fun incomingSourceLookupsPreserveValidationOrderAndSkipMissingBlocks() {
+        val first = LogBlockController(id = 1)
+        val duplicateId = LogBlockController(id = 1)
+        val second = LogBlockController(id = 2)
+        val target = LogBlockController(id = 3)
+        val index = ScriptGraphIndex(
+            listOf(first, duplicateId, second, target),
+            listOf(
+                LinkController(2, 3), LinkController(3, 3), LinkController(99, 3),
+                LinkController(1, 3), LinkController(2, 3), LinkController(1, 2)
+            )
+        )
+
+        val sources = index.incoming(target.id)
+            .filter { it.from != target.id }
+            .mapNotNull { index.block(it.from) }
+        assertEquals(listOf(second, first, second), sources)
+    }
 }

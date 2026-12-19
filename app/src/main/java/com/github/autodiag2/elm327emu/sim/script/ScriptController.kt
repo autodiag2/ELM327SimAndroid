@@ -62,6 +62,7 @@ import com.github.autodiag2.elm327emu.sim.script.block.network.send.toSignalMerg
 import com.github.autodiag2.elm327emu.sim.script.engine.BlockAlignment
 import com.github.autodiag2.elm327emu.sim.script.engine.BlockAlignmentItem
 import com.github.autodiag2.elm327emu.sim.script.engine.ScriptEngine
+import com.github.autodiag2.elm327emu.sim.script.engine.ScriptGraphIndex
 import com.github.autodiag2.elm327emu.sim.script.link.LinkController
 import com.github.autodiag2.elm327emu.sim.script.link.LinkView
 import com.github.autodiag2.elm327emu.sim.script.log.LogPanel
@@ -297,10 +298,13 @@ class ScriptController(
     }
 
     private fun validateSignalMultiplexers() {
-        for (multiplexer in blocks.filterIsInstance<SignalMultiplexerBlockController>()) {
-            val sources = links
-                .filter { it.to == multiplexer.id && it.from != multiplexer.id }
-                .mapNotNull { link -> blocks.find { it.id == link.from } }
+        val multiplexers = blocks.filterIsInstance<SignalMultiplexerBlockController>()
+        if (multiplexers.isEmpty()) return
+        val graph = ScriptGraphIndex(blocks, links)
+        for (multiplexer in multiplexers) {
+            val sources = graph.incoming(multiplexer.id)
+                .filter { it.from != multiplexer.id }
+                .mapNotNull { graph.block(it.from) }
             val issue = if (sources.isEmpty()) {
                 null
             } else {
