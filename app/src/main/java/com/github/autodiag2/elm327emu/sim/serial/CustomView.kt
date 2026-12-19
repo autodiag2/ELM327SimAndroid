@@ -1,5 +1,12 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterGraph
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandsReceiveBlockController
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint

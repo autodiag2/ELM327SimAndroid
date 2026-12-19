@@ -13,9 +13,9 @@ import com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.ReceiveBlockBaseController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.SignalSendBlockController
-import com.github.autodiag2.elm327emu.sim.serial.block.network.VehicleCommandSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockBaseController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandSendBlockController
 import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 enum class ConfigurationExpressionType {
     STRING,

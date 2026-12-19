@@ -1,5 +1,12 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SendBlockController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

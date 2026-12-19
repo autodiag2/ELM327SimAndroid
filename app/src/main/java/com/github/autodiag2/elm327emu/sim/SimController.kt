@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim
 
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -121,7 +122,7 @@ class Sim(
             view.onScriptOpen = ::onScriptOpen
             view.onControlValueChanged = { block, value, committed ->
                 block.updateSignalValue(value)
-                if (block is com.github.autodiag2.elm327emu.sim.serial.VariableControllerBlockController) {
+                if (block is VariableControllerBlockController) {
                     customSerialScreen.updateVariableControllerValue(block)
                 }
                 if (committed) customSerialScreen.onDataChanged()

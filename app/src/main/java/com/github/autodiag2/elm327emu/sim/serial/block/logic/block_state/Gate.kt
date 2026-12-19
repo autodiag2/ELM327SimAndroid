@@ -9,7 +9,6 @@ import android.content.Context
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 
 abstract class GateBlockController(
     name: String,

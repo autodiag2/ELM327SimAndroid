@@ -1,8 +1,5 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.misc
 
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressValidationIssue
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -24,10 +24,7 @@ import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
-import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class DelayBlockController(name: String = "Delay", timeoutMs: Int = 10, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)

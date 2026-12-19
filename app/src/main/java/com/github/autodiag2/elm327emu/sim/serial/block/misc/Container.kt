@@ -23,10 +23,7 @@ import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
-import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 open class ContainerBlockController(name: String = "", var children: MutableList<Int> = mutableListOf(), view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     BlockController(name = name, view = view, parent = parent, id = id)

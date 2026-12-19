@@ -28,10 +28,7 @@ import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
-import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class LogBlockController(name: String = "Log", text: String = "", logLevel: LogLevel = LogLevel.DEBUG, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     TextBlockController(name = name, text = text, view = view, parent = parent, id = id) {

@@ -1,4 +1,4 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

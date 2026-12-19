@@ -22,10 +22,7 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
-import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class ClientDisconnectedBlockController(name: String = "Client disconnected", timeoutMs: Int = DEFAULT_TIMEOUT_MS, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     TimedBlockController(name = name, timeoutMs = timeoutMs, view = view, parent = parent, id = id)

@@ -1,5 +1,37 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandPayload
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.AndBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.GateBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.NotBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.XorBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockBaseController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandQueryParser
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandReceiveTrigger
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandsReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.CustomSignalBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalMergeException
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalMergeIssue
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalMultiplexerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandResponseFramer
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.evaluateSignalValueExpression
 import android.util.Log
 import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.R
@@ -11,8 +43,8 @@ import com.github.autodiag2.elm327emu.sim.serial.block.logic.evaluateVariableDri
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressValidationIssue
-import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressing
-import com.github.autodiag2.elm327emu.sim.serial.EcuRequestAddressContext
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuRequestAddressing
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuRequestAddressContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.selects.select
@@ -2930,69 +2962,6 @@ class StateMachine(
         }
     }
 
-internal fun isCanProtocolForVehicleCommandMatching(
-    protocol: Int,
-    isCan11Bits: Boolean,
-    isCan29Bits: Boolean
-): Boolean = isCan11Bits || isCan29Bits || protocol in 6..12
-
-internal fun normalizeVehicleCommandInputForMatching(
-    rawInput: String,
-    canProtocol: Boolean,
-    autoFormat: Boolean,
-    extendedAddressing: Boolean
-): String? {
-    if (!canProtocol || autoFormat) return rawInput
-    return extractCanIsoTpSingleFramePayload(rawInput, extendedAddressing)
-}
-
-internal fun extractCanIsoTpSingleFramePayload(
-    frameText: String,
-    extendedAddressing: Boolean = false,
-    canHeaderLength: Int = 0
-): String? {
-    val tokens = frameText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-    if (tokens.isEmpty()) return null
-    var normalized = tokens.joinToString("")
-    if (canHeaderLength > 0) {
-        val headerByteCount = canHeaderLength / 2
-        val headerTokenCount = when {
-            tokens.first().length == canHeaderLength &&
-                tokens.first().all { it.digitToIntOrNull(16) != null } &&
-                tokens.size > 1 -> 1
-            canHeaderLength % 2 == 0 &&
-                tokens.size > headerByteCount &&
-                tokens.take(headerByteCount).all {
-                    it.length == 2 && it.all { character -> character.digitToIntOrNull(16) != null }
-                } -> headerByteCount
-            else -> 0
-        }
-        normalized = if (headerTokenCount > 0) {
-            tokens.drop(headerTokenCount).joinToString("")
-        } else if (
-            tokens.size == 1 &&
-            normalized.length > canHeaderLength &&
-            normalized.take(canHeaderLength).all { it.digitToIntOrNull(16) != null }
-        ) {
-            normalized.drop(canHeaderLength)
-        } else {
-            normalized
-        }
-    }
-    if (normalized.isEmpty() || normalized.length % 2 != 0 || normalized.any { it.digitToIntOrNull(16) == null }) {
-        return null
-    }
-    val frame = normalized.chunked(2).map { it.toInt(16) }
-    val pciIndex = if (extendedAddressing) 1 else 0
-    if (frame.size <= pciIndex) return null
-    val pci = frame[pciIndex]
-    if ((pci and 0xF0) != 0) return null
-    val payloadLength = pci and 0x0F
-    if (payloadLength == 0 || frame.size < pciIndex + 1 + payloadLength) return null
-    return frame.subList(pciIndex + 1, pciIndex + 1 + payloadLength)
-        .joinToString("") { "%02X".format(it) }
-}
-
     private fun matchVehicleCommandReceiveTriggers(
         block: VehicleCommandsReceiveBlockController,
         bytes: ByteArray,
@@ -3023,7 +2992,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             "isCan29Bits",
             effectiveProtocol == 7 || effectiveProtocol == 9 || effectiveProtocol == 10
         )
-        val canProtocol = isCanProtocolForVehicleCommandMatching(
+        val canProtocol = VehicleCommandQueryParser.isCanProtocol(
             protocol,
             isCan11Bits,
             isCan29Bits
@@ -3034,7 +3003,7 @@ internal fun extractCanIsoTpSingleFramePayload(
             "protocol=$protocol isCan11Bits=$isCan11Bits isCan29Bits=$isCan29Bits " +
                 "canProtocol=$canProtocol autoFormat=$autoFormat rawInput=$rawInput"
         )
-        val query = normalizeVehicleCommandInputForMatching(
+        val query = VehicleCommandQueryParser.normalizeForMatching(
             commandInput,
             canProtocol,
             autoFormat,

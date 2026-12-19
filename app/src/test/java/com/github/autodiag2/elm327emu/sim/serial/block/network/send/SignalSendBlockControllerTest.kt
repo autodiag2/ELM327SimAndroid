@@ -1,5 +1,8 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
+import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -1,11 +1,10 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
 import com.github.autodiag2.elm327emu.R
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SignalResponseMergerTest {

@@ -1,5 +1,22 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.NotBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandReceiveTrigger
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandsReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandSendBlockController
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.EmuInterface
@@ -1025,77 +1042,6 @@ class StateMachineTest {
         assertEquals(setOf("FIRST", "SECOND"), replies)
         assertEquals(BlockController.State.SUCCESS, first.state)
         assertEquals(BlockController.State.SUCCESS, second.state)
-    }
-
-    @Test
-    fun canProtocolFlagsTakePrecedenceOverScriptManagedProtocolVariable() {
-        stateMachine = StateMachine(TestHost())
-        assertTrue(stateMachine.isCanProtocolForVehicleCommandMatching(5, true, false))
-        assertTrue(stateMachine.isCanProtocolForVehicleCommandMatching(5, false, true))
-        assertTrue(stateMachine.isCanProtocolForVehicleCommandMatching(6, false, false))
-        assertFalse(stateMachine.isCanProtocolForVehicleCommandMatching(5, false, false))
-    }
-
-    @Test
-    fun canAutoFormatOffMatchesPciAndObdDataWithoutRequiringCanIdWhenHeadersAreEnabled() {
-        stateMachine = StateMachine(TestHost())
-        val rawRequest = "02010C"
-
-        val normalized = stateMachine.normalizeVehicleCommandInputForMatching(
-            rawRequest,
-            canProtocol = true,
-            autoFormat = false,
-            extendedAddressing = false
-        )
-
-        assertEquals("010C", normalized)
-        assertEquals(
-            listOf("010C"),
-            VehicleCommandQueryParser.parse(normalized!!, "\r")
-        )
-    }
-
-    @Test
-    fun canAutoFormatOnMatchesUnframedObdCommand() {
-        stateMachine = StateMachine(TestHost())
-        assertEquals(
-            "010C",
-            stateMachine.normalizeVehicleCommandInputForMatching(
-                "010C",
-                canProtocol = true,
-                autoFormat = true,
-                extendedAddressing = false
-            )
-        )
-    }
-
-    @Test
-    fun canIsoTpSingleFrameParserExtractsVehiclePayloadAndIgnoresCanSpecificBytes() {
-        stateMachine = StateMachine(TestHost())
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("02010C0000000000"))
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("F102010C00000000", true))
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("7E8 02 01 0C 00 00 00 00", canHeaderLength = 3))
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("7E802010C00000000", canHeaderLength = 3))
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("18DAF110 02 01 0C 00 00 00 00", canHeaderLength = 8))
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("18 DA F1 10 02 01 0C 00 00 00 00", canHeaderLength = 8))
-        assertEquals("010C", stateMachine.extractCanIsoTpSingleFramePayload("F1 02 01 0C 00 00 00 00", extendedAddressing = true))
-        assertEquals(null, stateMachine.extractCanIsoTpSingleFramePayload("1008010C00000000"))
-        assertEquals(null, stateMachine.extractCanIsoTpSingleFramePayload("02010"))
-        assertEquals(
-            listOf("010C"),
-            VehicleCommandQueryParser.parse(
-                stateMachine.extractCanIsoTpSingleFramePayload("02010C0000000000")!!,
-                "\r"
-            )
-        )
-        assertEquals(
-            "010C",
-            stateMachine.extractCanIsoTpSingleFramePayload(
-                "7E8 F1 02 01 0C 00 00 00 00",
-                extendedAddressing = true,
-                canHeaderLength = 3
-            )
-        )
     }
 
     @Test

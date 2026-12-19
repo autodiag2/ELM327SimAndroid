@@ -1,7 +1,6 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.misc
 
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressKind
-import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuAddressParser
+
 
 internal data class EcuRequestAddressContext(
     val protocol: Int,

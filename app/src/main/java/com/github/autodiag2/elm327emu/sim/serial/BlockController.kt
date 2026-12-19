@@ -1,11 +1,38 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.JoinBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.AndBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.GateBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.NotBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.OrBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.XorBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientConnectedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.ClientDisconnectedBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockBaseController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandsReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.CustomSignalBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalMultiplexerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandSendBlockController
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
 import com.github.autodiag2.elm327emu.BuildConfig
 import com.github.autodiag2.elm327emu.SimSignal
-import com.github.autodiag2.elm327emu.sim.serial.block.*
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerFactory
 
 internal const val DEFAULT_TIMEOUT_MS: Int = 0
 
@@ -324,36 +351,3 @@ abstract class BlockController(
 
 internal fun BlockController.hasIncomingPort(): Boolean =
     this !is StartBlockController && this !is ControlsContainerBlockController
-
-typealias TimedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedBlockController
-typealias TextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TextBlockController
-typealias TimedTextBlockController = com.github.autodiag2.elm327emu.sim.serial.block.TimedTextBlockController
-typealias SignalSliderController = com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
-typealias VehicleCommandPayload = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandPayload
-typealias StartBlockController = com.github.autodiag2.elm327emu.sim.serial.block.StartBlockController
-typealias PathRouterBlockController = com.github.autodiag2.elm327emu.sim.serial.block.PathRouterBlockController
-typealias JoinBlockController = com.github.autodiag2.elm327emu.sim.serial.block.JoinBlockController
-typealias ShadowBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
-typealias DelayBlockController = com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
-typealias LogBlockController = com.github.autodiag2.elm327emu.sim.serial.block.LogBlockController
-typealias ClientConnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ClientConnectedBlockController
-typealias ClientDisconnectedBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ClientDisconnectedBlockController
-typealias ReceiveBlockBaseController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockBaseController
-typealias ReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ReceiveBlockController
-typealias VehicleCommandsReceiveBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandsReceiveBlockController
-typealias VehicleCommandReceiveTrigger = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandReceiveTrigger
-typealias SendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SendBlockController
-typealias ContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ContainerBlockController
-typealias EcuContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.EcuContainerBlockController
-typealias ControlsContainerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.ControlsContainerBlockController
-typealias VariableWriteBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableWriteBlockController
-typealias VariableControllerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VariableControllerBlockController
-typealias GateBlockController = com.github.autodiag2.elm327emu.sim.serial.block.GateBlockController
-typealias AndBlockController = com.github.autodiag2.elm327emu.sim.serial.block.AndBlockController
-typealias OrBlockController = com.github.autodiag2.elm327emu.sim.serial.block.OrBlockController
-typealias XorBlockController = com.github.autodiag2.elm327emu.sim.serial.block.XorBlockController
-typealias NotBlockController = com.github.autodiag2.elm327emu.sim.serial.block.NotBlockController
-typealias VehicleCommandSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.VehicleCommandSendBlockController
-typealias SignalSendBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SignalSendBlockController
-typealias CustomSignalBlockController = com.github.autodiag2.elm327emu.sim.serial.block.CustomSignalBlockController
-typealias SignalMultiplexerBlockController = com.github.autodiag2.elm327emu.sim.serial.block.SignalMultiplexerBlockController

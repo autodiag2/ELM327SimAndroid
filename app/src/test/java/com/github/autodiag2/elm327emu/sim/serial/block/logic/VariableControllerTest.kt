@@ -1,15 +1,6 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.logic
 
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.CurveVariableDrive
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.CyclicVariableDrive
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.ExpressionVariableDrive
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.RandomVariableDrive
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableCurvePoint
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableDrive
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.evaluateVariableDrivePreviews
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.filterCurvePointsToRange
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockBehavior
-import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

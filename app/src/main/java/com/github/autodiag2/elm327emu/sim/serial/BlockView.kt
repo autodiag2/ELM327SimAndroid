@@ -1,5 +1,23 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
+import com.github.autodiag2.elm327emu.sim.serial.block.DelayBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.StartBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableControllerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.VariableWriteBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.LogBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockBaseController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.ReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.receive.VehicleCommandsReceiveBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.CustomSignalBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalMultiplexerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.VehicleCommandSendBlockController
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.sim.serial.CustomView.Coordinates
 import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController

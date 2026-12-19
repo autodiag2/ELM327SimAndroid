@@ -19,10 +19,7 @@ import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
 import com.github.autodiag2.elm327emu.libautodiag
 import com.github.autodiag2.elm327emu.log.LogLevel
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
 import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
-import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
 
 class ShadowBlockController(targetId: Int? = null, view: BlockView? = null, parent: BlockController? = null, id: Int? = null) :
     BlockController(name = "Shadow", view = view, parent = parent, id = id) {

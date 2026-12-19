@@ -1,11 +1,4 @@
-package com.github.autodiag2.elm327emu.sim.serial.block.network
-
-import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
-
-import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.DEFAULT_TIMEOUT_MS
-import com.github.autodiag2.elm327emu.sim.serial.HexAsciiValidationError
-import com.github.autodiag2.elm327emu.sim.serial.validateObdHexAscii
+package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
 import android.content.Context
 import android.text.Editable
@@ -13,28 +6,21 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.widget.*
 import androidx.core.view.setPadding
-import org.json.JSONArray
-import org.json.JSONObject
 import com.github.autodiag2.elm327emu.R
-import com.github.autodiag2.elm327emu.SimSignal
 import com.github.autodiag2.elm327emu.SimGeneratorGuiManager
+import com.github.autodiag2.elm327emu.SimSignal
 import com.github.autodiag2.elm327emu.libautodiag
-import com.github.autodiag2.elm327emu.log.LogLevel
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
 import com.github.autodiag2.elm327emu.sim.serial.BlockView
 import com.github.autodiag2.elm327emu.sim.serial.ConfigurationExpressionType
-import com.github.autodiag2.elm327emu.sim.serial.SignalValueExpressionEvaluator
-import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
 import com.github.autodiag2.elm327emu.sim.serial.addAdvancedModeToggle
+import com.github.autodiag2.elm327emu.sim.serial.addNameConfigurationEditor
+import com.github.autodiag2.elm327emu.sim.serial.block.BlockControllerBehavior
 import com.github.autodiag2.elm327emu.sim.serial.configurationInput
 import com.github.autodiag2.elm327emu.sim.serial.hasConfigurationVariableReference
 import com.github.autodiag2.elm327emu.sim.serial.saveNameConfiguration
 import com.github.autodiag2.elm327emu.sim.serial.setConfigurationExpression
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalConfig
-import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
-import com.github.autodiag2.elm327emu.sim.serial.SignalResponseMerger
-import com.github.autodiag2.elm327emu.sim.serial.SignalMergeIssue
-import com.github.autodiag2.elm327emu.sim.serial.SignalMergeException
-import com.github.autodiag2.elm327emu.sim.serial.toSignalMergeSource
+import org.json.JSONObject
 
 class SignalSendBlockController(name: String = "Send signal", view: BlockView? = null, parent: BlockController? = null, id: Int? = null, signalPath: String = "", signalValue: Double = 0.0, signalMinOverride: Double? = null, signalMaxOverride: Double? = null) :
     VehicleCommandSendBlockController(name = name, signalValue = signalValue, view = view, parent = parent, id = id) {

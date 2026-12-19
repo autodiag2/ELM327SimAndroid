@@ -1,5 +1,10 @@
 package com.github.autodiag2.elm327emu
 
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.block_state.GateBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.EcuContainerBlockController
 import android.Manifest
 import androidx.appcompat.app.AppCompatActivity
 import android.content.pm.PackageManager
@@ -568,20 +573,20 @@ class MainActivity : AppCompatActivity() {
             }
             simCustomSerialScreenCanShadowCopy =
                 selectedBlock != null &&
-                    selectedBlock !is com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController &&
+                    selectedBlock !is ShadowBlockController &&
                     customController.selectedLinks.isEmpty()
             simCustomSerialScreenCanAlignBlocks = customController.canAlignSelectedBlocks()
             simCustomSerialScreenCanExplainFailure = customController.canExplainFailureForSelectedBlock()
             simCustomSerialScreenCanConvertContainer = customController.canConvertSelectedContainer()
             simCustomSerialScreenCanConvertGate = customController.canConvertSelectedGate()
             selectedGateType = selectedBlock
-                ?.takeIf { it is com.github.autodiag2.elm327emu.sim.serial.GateBlockController }
+                ?.takeIf { it is GateBlockController }
                 ?.type
             val selectedContainer = customController.selectedBlocks.singleOrNull()?.let { id ->
-                customController.blocks.find { it.id == id } as? com.github.autodiag2.elm327emu.sim.serial.ContainerBlockController
+                customController.blocks.find { it.id == id } as? ContainerBlockController
             }
-            selectedContainerIsEcu = selectedContainer is com.github.autodiag2.elm327emu.sim.serial.EcuContainerBlockController
-            selectedContainerIsControls = selectedContainer is com.github.autodiag2.elm327emu.sim.serial.ControlsContainerBlockController
+            selectedContainerIsEcu = selectedContainer is EcuContainerBlockController
+            selectedContainerIsControls = selectedContainer is ControlsContainerBlockController
         }
         menu.setGroupVisible(R.id.action_menu_group_sim_custom_serial_script_any_element_selected,
             activeScreen is CustomViewContainer && simCustomSerialScreenIsSomeSelection

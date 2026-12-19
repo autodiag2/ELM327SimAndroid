@@ -1,4 +1,6 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.network.send
+
+
 
 internal object VehicleCommandResponseFramer {
     fun split(payload: ByteArray, canProtocol: Boolean): List<ByteArray> {

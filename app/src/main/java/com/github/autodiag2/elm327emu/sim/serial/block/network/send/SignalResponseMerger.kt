@@ -1,8 +1,12 @@
-package com.github.autodiag2.elm327emu.sim.serial
+package com.github.autodiag2.elm327emu.sim.serial.block.network.send
 
 import android.content.Context
 import com.github.autodiag2.elm327emu.R
 import com.github.autodiag2.elm327emu.libautodiag
+import com.github.autodiag2.elm327emu.sim.serial.BlockController
+import com.github.autodiag2.elm327emu.sim.serial.SerialExpressionEngine
+import com.github.autodiag2.elm327emu.sim.serial.expressionVariableReferences
+import com.github.autodiag2.elm327emu.sim.serial.invertMonotonicInput
 import kotlin.math.roundToLong
 
 data class SignalMergeIssue(

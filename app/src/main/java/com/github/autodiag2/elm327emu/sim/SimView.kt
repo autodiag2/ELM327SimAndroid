@@ -1,5 +1,6 @@
 package com.github.autodiag2.elm327emu.sim
 
+import com.github.autodiag2.elm327emu.sim.serial.block.SignalSliderController
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -45,11 +46,11 @@ import com.github.autodiag2.elm327emu.com.Bridge
 import com.github.autodiag2.elm327emu.sim.serial.CustomViewContainer
 import com.github.autodiag2.elm327emu.sim.serial.CustomView
 import com.github.autodiag2.elm327emu.sim.serial.BlockController
-import com.github.autodiag2.elm327emu.sim.serial.ShadowBlockController
-import com.github.autodiag2.elm327emu.sim.serial.ControlsContainerBlockController
-import com.github.autodiag2.elm327emu.sim.serial.PathRouterBlockController
-import com.github.autodiag2.elm327emu.sim.serial.CustomSignalBlockController
-import com.github.autodiag2.elm327emu.sim.serial.SignalSendBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.ShadowBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.misc.ControlsContainerBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.logic.PathRouterBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.CustomSignalBlockController
+import com.github.autodiag2.elm327emu.sim.serial.block.network.send.SignalSendBlockController
 import android.util.Log
 import com.github.autodiag2.elm327emu.com.BridgeOrchestrator
 import java.util.Locale
@@ -533,7 +534,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         } else if (target != null && target.hasSignalSlider()) {
             val minimum = target.getSignalMin()
             val maximum = target.getSignalMax()
-            val slider = target as? com.github.autodiag2.elm327emu.sim.serial.SignalSliderController
+            val slider = target as? SignalSliderController
             if (minimum != null && maximum != null && slider != null && maximum >= minimum) {
                 if (shadowView?.hasBinaryControlsWidget() == true || isBinarySignal(target)) {
                     val toggle = Switch(context).apply {
