@@ -2388,7 +2388,7 @@ class StateMachine(
                 SignalMergeIssue(R.string.sim_custom_serial_script_signal_multiplexer_optimized_requires_can)
             )
         }
-        val frameData = VehicleCommandFramer.split(payload, canProtocol)
+        val frameData = VehicleCommandResponseFramer.split(payload, canProtocol)
 
         val ecuContainer = sourceBlock?.let(::findEcuContainer)
         if (ecuContainer != null && ecuContainer.protocols.isNotEmpty() &&
@@ -2440,7 +2440,7 @@ class StateMachine(
         frameData.forEachIndexed { index, originalFrame ->
             var frame = originalFrame
             if (canProtocol && !headers && autoFormat) {
-                frame = VehicleCommandFramer.removeProtocolControlInformation(frame)
+                frame = VehicleCommandResponseFramer.removeProtocolControlInformation(frame)
             }
             if (!canProtocol && headers) {
                 val dataWithChecksum = headerBytes + frame

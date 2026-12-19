@@ -4,12 +4,12 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class VehicleCommandFramerTest {
+class VehicleCommandResponseFramerTest {
     @Test
     fun canPayloadWithinSingleFrameGetsSingleFramePci() {
         val payload = bytes(0x01, 0x0C, 0x00, 0xAA, 0xBB, 0xCC, 0xDD)
 
-        val frames = VehicleCommandFramer.split(payload, true)
+        val frames = VehicleCommandResponseFramer.split(payload, true)
 
         assertEquals(1, frames.size)
         assertArrayEquals(
@@ -22,7 +22,7 @@ class VehicleCommandFramerTest {
     fun canPayloadLargerThanSingleFrameUsesFirstAndConsecutiveFrames() {
         val payload = ByteArray(14) { it.toByte() }
 
-        val frames = VehicleCommandFramer.split(payload, true)
+        val frames = VehicleCommandResponseFramer.split(payload, true)
 
         assertEquals(3, frames.size)
         assertArrayEquals(
@@ -40,7 +40,7 @@ class VehicleCommandFramerTest {
     fun regularVehicleCommandPayloadIsSplitIntoIndependentSevenByteMessages() {
         val payload = ByteArray(15) { it.toByte() }
 
-        val frames = VehicleCommandFramer.split(payload, false)
+        val frames = VehicleCommandResponseFramer.split(payload, false)
 
         assertEquals(3, frames.size)
         assertArrayEquals(bytes(0, 1, 2, 3, 4, 5, 6), frames[0])
@@ -50,7 +50,7 @@ class VehicleCommandFramerTest {
 
     @Test
     fun canPayloadAtTwelveBitLimitUsesStandardFirstFrameLength() {
-        val frames = VehicleCommandFramer.split(ByteArray(4095), true)
+        val frames = VehicleCommandResponseFramer.split(ByteArray(4095), true)
 
         assertArrayEquals(bytes(0x1F, 0xFF, 0, 0, 0, 0, 0, 0), frames.first())
     }
@@ -59,7 +59,7 @@ class VehicleCommandFramerTest {
     fun canPayloadBeyondTwelveBitLimitUsesExtendedLengthAndWrapsSequenceNumbers() {
         val payload = ByteArray(4096) { it.toByte() }
 
-        val frames = VehicleCommandFramer.split(payload, true)
+        val frames = VehicleCommandResponseFramer.split(payload, true)
 
         assertEquals(586, frames.size)
         assertArrayEquals(bytes(0x10, 0, 0, 0, 0x10, 0, 0, 1), frames.first())
@@ -87,13 +87,13 @@ class VehicleCommandFramerTest {
 
         assertArrayEquals(
             bytes(0xAA, 0xBB),
-            VehicleCommandFramer.removeProtocolControlInformation(firstFrame)
+            VehicleCommandResponseFramer.removeProtocolControlInformation(firstFrame)
         )
     }
 
     @Test
     fun canConsecutiveFrameSequenceWrapsAtFifteen() {
-        val frames = VehicleCommandFramer.split(ByteArray(120) { it.toByte() }, true)
+        val frames = VehicleCommandResponseFramer.split(ByteArray(120) { it.toByte() }, true)
 
         assertEquals(18, frames.size)
         assertEquals(0x2F, frames[15][0].toInt() and 0xFF)

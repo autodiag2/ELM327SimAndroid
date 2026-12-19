@@ -1,6 +1,6 @@
 package com.github.autodiag2.elm327emu.sim.serial
 
-internal object VehicleCommandFramer {
+internal object VehicleCommandResponseFramer {
     fun split(payload: ByteArray, canProtocol: Boolean): List<ByteArray> {
         require(payload.isNotEmpty()) { "Vehicle command data cannot be empty" }
 
