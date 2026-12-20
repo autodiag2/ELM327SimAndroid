@@ -89,7 +89,9 @@ open class BlockView(
         val textSize: Float,
         val typeface: android.graphics.Typeface?,
         val ascent: Float,
-        val descent: Float
+        val descent: Float,
+        val minTextWidth: Float,
+        val maxColumns: Int
     )
     private var cachedButtonGridKey: ButtonGridKey? = null
     private var cachedButtonGrid: ButtonGridLayout? = null
@@ -346,7 +348,8 @@ open class BlockView(
             val labelPaint = pathRouterLabelPaint()
             val titleWidth = getTextWidth(content.name) + blockStandardContentPadding * 2f + blockCategoryIconSlot
             width = ButtonGridLayout.preferredWidth(
-                choiceLabels, titleWidth, maxBlockWidth, blockStandardContentPadding, labelPaint::measureText
+                choiceLabels, titleWidth, maxBlockWidth, blockStandardContentPadding,
+                choiceMinTextWidth(labelPaint), choiceMaxColumns(), labelPaint::measureText
             )
             cachedTitleLayout = createWrappedTextLayout(
                 content.name,
@@ -813,15 +816,25 @@ open class BlockView(
     private fun vehicleCommandsReceiveButtonLabels(receive: VehicleCommandsReceiveBlockController): List<String> =
         receive.commandButtonLabels()
 
+    private fun choiceMinTextWidth(paint: TextPaint): Float =
+        if (contentModel() is VehicleCommandsReceiveBlockController) paint.measureText("00000") else 0f
+
+    private fun choiceMaxColumns(): Int =
+        if (contentModel() is VehicleCommandsReceiveBlockController) 2 else ButtonGridLayout.MAX_COLUMNS
+
     private fun buttonGridLayout(labels: List<String>): ButtonGridLayout {
         val labelPaint = pathRouterLabelPaint()
         val metrics = labelPaint.fontMetrics
+        val minTextWidth = choiceMinTextWidth(labelPaint)
+        val maxColumns = choiceMaxColumns()
         val key = ButtonGridKey(
-            labels, width, labelPaint.textSize, labelPaint.typeface, metrics.ascent, metrics.descent
+            labels, width, labelPaint.textSize, labelPaint.typeface, metrics.ascent, metrics.descent,
+            minTextWidth, maxColumns
         )
         if (key == cachedButtonGridKey) return cachedButtonGrid!!
         val grid = ButtonGridLayout.create(
-            labels, width, blockStandardContentPadding, metrics.descent - metrics.ascent + 2f
+            labels, width, blockStandardContentPadding, metrics.descent - metrics.ascent + 2f,
+            minTextWidth, maxColumns
         ) { label, maxWidth -> wrapPathRouterLabel(label, labelPaint, maxWidth) }
         cachedButtonGridKey = key
         cachedButtonGrid = grid

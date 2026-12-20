@@ -47,7 +47,6 @@ import com.github.autodiag2.elm327emu.sim.script.ScriptViewContainer
 import com.github.autodiag2.elm327emu.sim.script.ScriptView
 import com.github.autodiag2.elm327emu.sim.script.block.BlockController
 import com.github.autodiag2.elm327emu.sim.script.block.ShadowBlockController
-import com.github.autodiag2.elm327emu.sim.script.block.misc.ControlsContainerBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.logic.PathRouterBlockController
 import com.github.autodiag2.elm327emu.sim.script.block.network.receive.VehicleCommandsReceiveBlockController
 import com.github.autodiag2.elm327emu.ui.CodeTypeface
@@ -242,15 +241,11 @@ class SimView(private val context: Context): FrameLayout(context) {
     fun refreshScriptControls(blocks: List<BlockController>) {
         val controlsArea = findViewById<LinearLayout>(R.id.custom_serial_controls)
         controlsArea.removeAllViews()
-        val controls = blocks.filterIsInstance<ControlsContainerBlockController>()
-        val hasStandaloneChoices = blocks.any {
-            when (it) {
-                is PathRouterBlockController -> it.view?.getPathRouterTargets()?.isNotEmpty() == true
-                is VehicleCommandsReceiveBlockController -> it.commands.size > 1
-                else -> false
-            }
+        val selection = ScriptOverviewControls.select(blocks) { router ->
+            router.view?.getPathRouterTargets()?.isNotEmpty() == true
         }
-        if (controls.isEmpty() && !hasStandaloneChoices) {
+        val controls = selection.groups
+        if (controls.isEmpty() && selection.standaloneRouters.isEmpty()) {
             controlsArea.addView(TextView(context).apply {
                 setText(R.string.sim_script_controls_empty)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -269,7 +264,8 @@ class SimView(private val context: Context): FrameLayout(context) {
             val columns = if (resources.configuration.smallestScreenWidthDp >= 600 ||
                 resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             ) 2 else 1
-            controls.forEach { container ->
+            controls.forEach { selectionGroup ->
+                val container = selectionGroup.container
                 val group = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                 }
@@ -284,9 +280,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 }
 
                 val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-                val shadows = container.children.mapNotNull { childId ->
-                    blocks.find { it.id == childId } as? ShadowBlockController
-                }
+                val shadows = selectionGroup.shadows
                 shadows.chunked(columns).forEach { rowShadows ->
                     val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                     rowShadows.forEach { shadow ->
@@ -319,7 +313,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 })
             }
         }
-        refreshStandaloneChoices(blocks, controlsArea)
+        refreshStandaloneRouters(selection.standaloneRouters, controlsArea)
     }
 
     fun setManagedResponseEcus(ecus: List<Ecu>) {
@@ -460,21 +454,8 @@ class SimView(private val context: Context): FrameLayout(context) {
         return maxOf(height.takeIf { it > dp(200) } ?: dp(fallbackHeightDp), dp(520))
     }
 
-    private fun refreshStandaloneChoices(blocks: List<BlockController>, controlsArea: LinearLayout) {
-        val controlsTargetIds = blocks.filterIsInstance<ControlsContainerBlockController>()
-            .flatMap { container -> container.children }
-            .mapNotNull { childId ->
-                (blocks.find { it.id == childId } as? ShadowBlockController)
-                    ?.resolveShadowTarget()?.id
-            }
-            .toSet()
-        blocks.filter { block ->
-            block.id !in controlsTargetIds && when (block) {
-                is PathRouterBlockController -> block.view?.getPathRouterTargets()?.isNotEmpty() == true
-                is VehicleCommandsReceiveBlockController -> block.commands.size > 1
-                else -> false
-            }
-        }.forEach { block ->
+    private fun refreshStandaloneRouters(routers: List<PathRouterBlockController>, controlsArea: LinearLayout) {
+        routers.forEach { block ->
             val active = !isScriptBlockInactive(block)
             val card = CardView(context).apply {
                 radius = dp(8).toFloat()
