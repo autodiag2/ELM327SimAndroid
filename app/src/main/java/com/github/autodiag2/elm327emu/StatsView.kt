@@ -528,7 +528,11 @@ class StatsView(context: Context) : FrameLayout(context) {
             typeface = android.graphics.Typeface.MONOSPACE
             textSize = 12f
             gravity = Gravity.CENTER
-            maxLines = 1
+            setSingleLine(true)
+            setHorizontallyScrolling(false)
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
             setPadding(dp(7), dp(4), dp(7), dp(4))
             setTextColor(themeColor(android.R.attr.textColorPrimary))
             background = GradientDrawable().apply {
