@@ -91,6 +91,7 @@
     <string name="sim_script_import_clipboard_error">Skript konnte nicht importiert werden: %1$s</string>
     <string name="sim_script_import_clipboard">Zwischenablage</string>
     <string name="sim_script_import_file">Datei</string>
+    <string name="sim_script_file_menu">Datei</string>
     <string name="sim_script_import_menu">Importieren</string>
     <string name="sim_script_export_menu">Exportieren</string>
     <string name="sim_script_export_clipboard">Zwischenablage</string>

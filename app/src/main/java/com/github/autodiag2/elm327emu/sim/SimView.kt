@@ -182,7 +182,7 @@ class SimView(private val context: Context): FrameLayout(context) {
         findViewById<Button>(
             R.id.sim_script_save
         ).setOnClickListener {
-            showSaveScriptDialog(getJson.invoke())
+            showSaveScriptDialog()
         }
         findViewById<ImageButton>(R.id.sim_script_delete).setOnClickListener {
             deleteSelectedScript()
@@ -755,10 +755,11 @@ class SimView(private val context: Context): FrameLayout(context) {
         }
     }
 
-    private fun showSaveScriptDialog(json: String) {
+    fun showSaveScriptDialog() {
+        val json = getJson.invoke()
         val currentName =
             scriptExamples
-                .getOrNull(scriptSpinner.selectedItemPosition)
+                .getOrNull(if (::scriptSpinner.isInitialized) scriptSpinner.selectedItemPosition else -1)
                 ?.name
                 ?: ""
 
@@ -828,7 +829,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 factoryNameError.visibility = if (isFactoryName) View.VISIBLE else View.GONE
                 overwriteWarning.visibility =
                     if (!isFactoryName && existingScript != null) View.VISIBLE else View.GONE
-                positiveButton.isEnabled = !isFactoryName
+                positiveButton.isEnabled = name.isNotBlank() && !isFactoryName
             }
 
             input.addTextChangedListener(object : TextWatcher {
@@ -859,8 +860,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                     updateValidation()
                     return@setOnClickListener
                 }
-                saveScript(name, json)
-                dialog.dismiss()
+                if (saveScript(name, json)) dialog.dismiss()
             }
 
             updateValidation()
@@ -919,19 +919,19 @@ class SimView(private val context: Context): FrameLayout(context) {
     private fun saveScript(
         name: String,
         json: String
-    ) {
+    ): Boolean {
         var filename =
             name.trim()
                 .replace(' ', '_')
 
         if (filename.isEmpty()) {
             toast(R.string.sim_script_save_invalid_name)
-            return
+            return false
         }
 
         if (isFactoryScriptName(name)) {
             toast(R.string.sim_script_save_factory_name_error)
-            return
+            return false
         }
 
         val existingScript = findExistingScript(name)
@@ -950,7 +950,7 @@ class SimView(private val context: Context): FrameLayout(context) {
             !directory.mkdirs()
         ) {
             toast(R.string.sim_script_save_error)
-            return
+            return false
         }
 
         try {
@@ -978,9 +978,12 @@ class SimView(private val context: Context): FrameLayout(context) {
                     file = file
                 )
 
-            refreshScripts(
-                preferredExample = savedExample
-            )
+            // The editor already contains this document. Select the saved file without
+            // reloading it and losing the current editor state.
+            loadedScriptSelector = file.absolutePath
+            prefs.edit().putString(SELECTED_SCRIPT_KEY, file.absolutePath).apply()
+            if (scriptsSetup) refreshScripts(preferredExample = savedExample)
+            return true
 
         } catch (e: Exception) {
 
@@ -988,6 +991,7 @@ class SimView(private val context: Context): FrameLayout(context) {
                 R.string.sim_script_save_error_detail,
                 e.message ?: ""
             ))
+            return false
         }
     }
 

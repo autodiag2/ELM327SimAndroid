@@ -91,6 +91,7 @@
     <string name="sim_script_import_clipboard_error">スクリプトのインポートに失敗しました: %1$s</string>
     <string name="sim_script_import_clipboard">クリップボード</string>
     <string name="sim_script_import_file">ファイル</string>
+    <string name="sim_script_file_menu">ファイル</string>
     <string name="sim_script_import_menu">インポート</string>
     <string name="sim_script_export_menu">エクスポート</string>
     <string name="sim_script_export_clipboard">クリップボード</string>

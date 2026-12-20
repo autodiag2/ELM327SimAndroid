@@ -1,4 +1,8 @@
 <resources>
+    <style name="Solarized.PopupMenuText" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
+        <item name="android:textColor">?android:attr/textColor</item>
+    </style>
+
     <style name="Solarized.DialogTitle" parent="@android:style/Widget">
         <item name="android:textAppearance">@style/TextAppearance.AppCompat.Title</item>
         <item name="android:textColor">@color/solarized_title</item>

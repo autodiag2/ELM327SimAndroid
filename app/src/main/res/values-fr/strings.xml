@@ -106,6 +106,7 @@
     <string name="sim_script_import_file_error">Échec de l’importation du script depuis le fichier : %1$s</string>
     <string name="sim_script_import_clipboard">presse-papiers</string>
     <string name="sim_script_import_file">fichier</string>
+    <string name="sim_script_file_menu">Fichier</string>
     <string name="sim_script_import_menu">Importer</string>
     <string name="sim_script_export_menu">Exporter</string>
     <string name="sim_script_export_clipboard">presse-papiers</string>

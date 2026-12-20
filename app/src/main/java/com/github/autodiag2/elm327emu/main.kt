@@ -20,6 +20,10 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import android.content.Intent
 import androidx.appcompat.widget.Toolbar
 import android.view.View
+import android.view.MenuItem
+import android.content.res.ColorStateList
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.content.ContextCompat
 import android.bluetooth.BluetoothManager
 import android.net.Uri
 import android.widget.Toast
@@ -284,8 +288,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun showBackArrow() {
-        toolbar.navigationIcon =
-            AppCompatResources.getDrawable(this, R.drawable.arrow_back_24dp)
+        toolbar.navigationIcon = AppCompatResources.getDrawable(this, R.drawable.arrow_back_24dp)
+            ?.let { DrawableCompat.wrap(it).mutate() }
+            ?.also { DrawableCompat.setTint(it, ContextCompat.getColor(this, R.color.solarized_title)) }
     }
 
     fun handleBack() {
@@ -543,6 +548,7 @@ class MainActivity : AppCompatActivity() {
             item.isVisible = true
             val isRunning = isEmulatorRunning
             item.setIcon(if (isRunning) R.drawable.ic_stop else R.drawable.ic_play)
+            tintMenuIcon(item, toolbarTextColors())
             item.title = getString(
                 if (isRunning) R.string.sim_stop_sim else R.string.sim_start_sim
             )
@@ -912,12 +918,15 @@ class MainActivity : AppCompatActivity() {
                     R.id.sim_action_menu_back_receive,
                     R.id.sim_action_menu_back_execution,
                     R.id.sim_action_menu_back_display,
+                    R.id.sim_action_menu_back_file,
                     R.id.sim_action_menu_back_import,
                     R.id.sim_action_menu_back_export
                 )
             ) {
                 val title = SpannableString("  " + getString(R.string.sim_script_menu_back))
-                AppCompatResources.getDrawable(this, R.drawable.arrow_back_24dp)?.mutate()?.let { icon ->
+                AppCompatResources.getDrawable(this, R.drawable.arrow_back_24dp)?.let { drawable ->
+                    val icon = DrawableCompat.wrap(drawable).mutate()
+                    DrawableCompat.setTint(icon, popupMenuTextColors().defaultColor)
                     val iconSize = (18f * resources.displayMetrics.density).toInt()
                     icon.setBounds(0, 0, iconSize, iconSize)
                     title.setSpan(
@@ -933,12 +942,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun decorateActionMenuBlockIcons(menu: android.view.Menu) {
+    private fun popupMenuTextColors(): ColorStateList {
+        val attributes = obtainStyledAttributes(intArrayOf(android.R.attr.textColor))
+        return try {
+            attributes.getColorStateList(0)
+                ?: ColorStateList.valueOf(ContextCompat.getColor(this, R.color.solarized_title))
+        } finally {
+            attributes.recycle()
+        }
+    }
+
+    private fun toolbarTextColors(): ColorStateList =
+        ColorStateList.valueOf(ContextCompat.getColor(this, R.color.solarized_title))
+
+    private fun tintMenuIcon(item: MenuItem, colors: ColorStateList) {
+        val icon = item.icon ?: return
+        val tinted = DrawableCompat.wrap(icon).mutate()
+        DrawableCompat.setTintList(tinted, colors)
+        item.icon = tinted
+    }
+
+    private fun decorateActionMenuBlockIcons(menu: android.view.Menu, toolbarItems: Boolean = true) {
         (menu as? androidx.appcompat.view.menu.MenuBuilder)?.setOptionalIconsVisible(true)
         for (index in 0 until menu.size()) {
             val item = menu.getItem(index)
             BlockIconResources.forAddMenuItem(item.itemId)?.let(item::setIcon)
-            item.subMenu?.let(::decorateActionMenuBlockIcons)
+            tintMenuIcon(item, if (toolbarItems) toolbarTextColors() else popupMenuTextColors())
+            item.subMenu?.let { decorateActionMenuBlockIcons(it, false) }
         }
     }
 
@@ -946,6 +976,11 @@ class MainActivity : AppCompatActivity() {
         menuInflater.inflate(R.menu.menu, menu)
         decorateActionMenuBackItems(menu)
         decorateActionMenuBlockIcons(menu)
+        toolbar.overflowIcon?.let { icon ->
+            val tinted = DrawableCompat.wrap(icon).mutate()
+            DrawableCompat.setTintList(tinted, toolbarTextColors())
+            toolbar.overflowIcon = tinted
+        }
         actionOptionsMenu = menu
         return true
     }
@@ -1010,9 +1045,13 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_action_menu_back_execution,
             R.id.sim_action_menu_back_display,
+            R.id.sim_action_menu_back_file -> {
+                navigateActionMenuTo()
+                true
+            }
             R.id.sim_action_menu_back_import,
             R.id.sim_action_menu_back_export -> {
-                navigateActionMenuTo()
+                navigateActionMenuTo(R.id.sim_script_file_menu)
                 true
             }
 
@@ -1105,6 +1144,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.sim_list_menu_share -> {
                 simListView.shareConfigAsText()
+                true
+            }
+            R.id.sim_script_save_menu -> {
+                if (::simView.isInitialized) simView.showSaveScriptDialog()
                 true
             }
             R.id.sim_script_export_clipboard -> {

@@ -133,6 +133,7 @@
     <string name="sim_script_import_file_error">Failed to import script from file: %1$s</string>
     <string name="sim_script_import_clipboard">clipboard</string>
     <string name="sim_script_import_file">file</string>
+    <string name="sim_script_file_menu">File</string>
     <string name="sim_script_import_menu">Import</string>
     <string name="sim_script_export_menu">Export</string>
     <string name="sim_script_export_clipboard">clipboard</string>

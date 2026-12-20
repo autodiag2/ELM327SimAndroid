@@ -270,45 +270,53 @@
             </menu>
         </item>
         <item
-            android:id="@+id/sim_script_clear"
-            android:title="@string/sim_script_clear" />
-        <item
-            android:id="@+id/sim_script_import_menu"
-            android:title="@string/sim_script_import_menu" >
-
-                            <menu>
-<item
-                    android:id="@+id/sim_action_menu_back_import"
+            android:id="@+id/sim_script_file_menu"
+            android:title="@string/sim_script_file_menu">
+            <menu>
+                <item
+                    android:id="@+id/sim_action_menu_back_file"
                     android:title="@string/sim_script_menu_back" />
-
                 <item
-                    android:id="@+id/sim_script_import_clipboard"
-                    android:title="@string/sim_script_import_clipboard" />
+                    android:id="@+id/sim_script_save_menu"
+                    android:title="@string/sim_script_save" />
                 <item
-                    android:id="@+id/sim_script_import_file"
-                    android:title="@string/sim_script_import_file" />
+                    android:id="@+id/sim_script_clear"
+                    android:title="@string/sim_script_clear" />
+                <item
+                    android:id="@+id/sim_script_import_menu"
+                    android:title="@string/sim_script_import_menu">
+                    <menu>
+                        <item
+                            android:id="@+id/sim_action_menu_back_import"
+                            android:title="@string/sim_script_menu_back" />
+                        <item
+                            android:id="@+id/sim_script_import_clipboard"
+                            android:title="@string/sim_script_import_clipboard" />
+                        <item
+                            android:id="@+id/sim_script_import_file"
+                            android:title="@string/sim_script_import_file" />
+                    </menu>
+                </item>
+                <item
+                    android:id="@+id/sim_script_export_menu"
+                    android:title="@string/sim_script_export_menu">
+                    <menu>
+                        <item
+                            android:id="@+id/sim_action_menu_back_export"
+                            android:title="@string/sim_script_menu_back" />
+                        <item
+                            android:id="@+id/sim_script_export_clipboard"
+                            android:title="@string/sim_script_export_clipboard" />
+                        <item
+                            android:id="@+id/sim_script_export_file"
+                            android:title="@string/sim_script_export_file" />
+                    </menu>
+                </item>
+                <item
+                    android:id="@+id/sim_script_export_share"
+                    android:title="@string/sim_script_export_share" />
             </menu>
         </item>
-        <item
-            android:id="@+id/sim_script_export_menu"
-            android:title="@string/sim_script_export_menu" >
-
-                            <menu>
-<item
-                    android:id="@+id/sim_action_menu_back_export"
-                    android:title="@string/sim_script_menu_back" />
-
-                <item
-                    android:id="@+id/sim_script_export_clipboard"
-                    android:title="@string/sim_script_export_clipboard" />
-                <item
-                    android:id="@+id/sim_script_export_file"
-                    android:title="@string/sim_script_export_file" />
-            </menu>
-        </item>
-        <item
-            android:id="@+id/sim_script_export_share"
-            android:title="@string/sim_script_export_share" />
         <item
             android:id="@+id/sim_script_display_menu"
             android:title="@string/sim_script_display">
