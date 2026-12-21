@@ -108,8 +108,8 @@
             android:id="@+id/sim_script_add_block"
             android:title="@string/sim_script_add_block">
 
-                            <menu>
-<item
+            <menu>
+                <item
                     android:id="@+id/sim_action_menu_back_add_block"
                     android:title="@string/sim_script_menu_back" />
 
@@ -117,19 +117,18 @@
                     android:id="@+id/sim_script_category_logic"
                     android:title="@string/sim_script_category_logic">
 
-                                    <menu>
-<item
-                        android:id="@+id/sim_action_menu_back_logic"
-                        android:title="@string/sim_script_menu_back" />
+                    <menu>
+                        <item
+                            android:id="@+id/sim_action_menu_back_logic"
+                            android:title="@string/sim_script_menu_back" />
 
                         <item
                             android:id="@+id/sim_script_category_block_state"
                             android:title="@string/sim_script_category_block_state">
-
-                                            <menu>
-<item
-                                android:id="@+id/sim_action_menu_back_block_state"
-                                android:title="@string/sim_script_menu_back" />
+                            <menu>
+                                <item
+                                    android:id="@+id/sim_action_menu_back_block_state"
+                                    android:title="@string/sim_script_menu_back" />
 
                                 <item
                                     android:id="@+id/sim_script_add_and"
@@ -165,11 +164,10 @@
                 <item
                     android:id="@+id/sim_script_category_misc"
                     android:title="@string/sim_script_category_misc">
-
-                                    <menu>
-<item
-                        android:id="@+id/sim_action_menu_back_misc"
-                        android:title="@string/sim_script_menu_back" />
+                    <menu>
+                        <item
+                            android:id="@+id/sim_action_menu_back_misc"
+                            android:title="@string/sim_script_menu_back" />
 
                         <item
                             android:id="@+id/sim_script_add_ecu"
@@ -189,10 +187,10 @@
                     android:id="@+id/sim_script_category_network"
                     android:title="@string/sim_script_category_network">
 
-                                    <menu>
-<item
-                        android:id="@+id/sim_action_menu_back_network"
-                        android:title="@string/sim_script_menu_back" />
+                    <menu>
+                        <item
+                            android:id="@+id/sim_action_menu_back_network"
+                            android:title="@string/sim_script_menu_back" />
 
                         <item
                             android:id="@+id/sim_script_send_menu"
@@ -249,9 +247,8 @@
         <item
             android:id="@+id/sim_script_execution"
             android:title="@string/sim_script_execution">
-
-                            <menu>
-<item
+            <menu>
+                <item
                     android:id="@+id/sim_action_menu_back_execution"
                     android:title="@string/sim_script_menu_back" />
 
@@ -341,7 +338,7 @@
         </item>
     </group>
 
-    <group android:id="@+id/action_menu_group_sim_script_any_element_selected">
+    <group android:id="@+id/action_menu_group_sim_script_selection">
         <item
             android:id="@+id/sim_script_del"
             android:title="@string/sim_script_del" />
