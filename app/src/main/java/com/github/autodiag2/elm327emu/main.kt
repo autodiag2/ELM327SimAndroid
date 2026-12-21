@@ -622,16 +622,15 @@ class MainActivity : AppCompatActivity() {
             selectedContainerIsEcu = selectedContainer is EcuContainerBlockController
             selectedContainerIsControls = selectedContainer is ControlsContainerBlockController
         }
-        menu.setGroupVisible(R.id.action_menu_group_sim_script_any_element_selected,
+        menu.findItem(R.id.sim_script_del)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorIsSomeSelection
-        )
-        menu.setGroupVisible(R.id.action_menu_group_sim_script_single_block_selected,
+        menu.findItem(R.id.sim_script_dup)?.isVisible =
+            activeScreen is ScriptViewContainer && scriptEditorIsSomeSelection
+        menu.findItem(R.id.sim_script_shadow_copy)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanShadowCopy
-        )
-        menu.setGroupVisible(R.id.action_menu_group_sim_script_single_convertible_selected,
+        menu.findItem(R.id.sim_script_convert)?.isVisible =
             activeScreen is ScriptViewContainer &&
                 (scriptEditorCanConvertContainer || scriptEditorCanConvertGate)
-        )
         menu.findItem(R.id.sim_script_convert_to_ecu)?.isVisible =
             scriptEditorCanConvertContainer && !selectedContainerIsEcu
         menu.findItem(R.id.sim_script_convert_to_controls)?.isVisible =
@@ -644,13 +643,13 @@ class MainActivity : AppCompatActivity() {
             scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.XOR
         menu.findItem(R.id.sim_script_convert_to_not)?.isVisible =
             scriptEditorCanConvertGate && selectedGateType != com.github.autodiag2.elm327emu.sim.script.block.BlockController.Type.NOT
-        menu.findItem(R.id.sim_script_align_horizontally)?.isVisible =
+
+            menu.findItem(R.id.sim_script_align_horizontally)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
         menu.findItem(R.id.sim_script_align_vertically)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanAlignBlocks
-        menu.setGroupVisible(R.id.action_menu_group_sim_script_single_failed_block_selected,
+        menu.findItem(R.id.sim_script_explain_failure)?.isVisible =
             activeScreen is ScriptViewContainer && scriptEditorCanExplainFailure
-        )
 
         return super.onPrepareOptionsMenu(menu)
     }
@@ -920,7 +919,8 @@ class MainActivity : AppCompatActivity() {
                     R.id.sim_action_menu_back_display,
                     R.id.sim_action_menu_back_file,
                     R.id.sim_action_menu_back_import,
-                    R.id.sim_action_menu_back_export
+                    R.id.sim_action_menu_back_export,
+                    R.id.sim_action_menu_back_selection
                 )
             ) {
                 val title = SpannableString("  " + getString(R.string.sim_script_menu_back))
@@ -1043,6 +1043,7 @@ class MainActivity : AppCompatActivity() {
                 navigateActionMenuTo(R.id.sim_script_add_block)
                 true
             }
+            R.id.sim_action_menu_back_selection,
             R.id.sim_action_menu_back_execution,
             R.id.sim_action_menu_back_display,
             R.id.sim_action_menu_back_file -> {

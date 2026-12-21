@@ -324,66 +324,61 @@
                 <item
                     android:id="@+id/sim_script_auto_format"
                     android:title="@string/sim_script_auto_format" />
+            </menu>
+        </item>
+        <item
+            android:id="@+id/sim_script_selection_menu"
+            android:title="@string/sim_script_selection_menu">
+            <menu>
+                <item
+                    android:id="@+id/sim_action_menu_back_selection"
+                    android:title="@string/sim_script_menu_back" />
                 <item
                     android:id="@+id/sim_script_align_horizontally"
                     android:icon="@drawable/ic_align_horizontal"
-                    android:title="@string/sim_script_align_horizontally"
-                    android:visible="false" />
+                    android:title="@string/sim_script_align_horizontally" />
                 <item
                     android:id="@+id/sim_script_align_vertically"
                     android:icon="@drawable/ic_align_vertical"
-                    android:title="@string/sim_script_align_vertically"
-                    android:visible="false" />
+                    android:title="@string/sim_script_align_vertically" />
+                <item
+                    android:id="@+id/sim_script_del"
+                    android:title="@string/sim_script_del" />
+                <item 
+                    android:id="@+id/sim_script_dup"
+                    android:title="@string/sim_script_dup" />
+                <item
+                    android:id="@+id/sim_script_shadow_copy"
+                    android:title="@string/sim_script_shadow_copy" />
+                <item
+                    android:id="@+id/sim_script_convert"
+                    android:title="@string/sim_script_convert">
+                    <menu>
+                        <item
+                            android:id="@+id/sim_script_convert_to_ecu"
+                            android:title="@string/sim_script_convert_to_ecu" />
+                        <item
+                            android:id="@+id/sim_script_convert_to_controls"
+                            android:title="@string/sim_script_convert_to_controls" />
+                        <item
+                            android:id="@+id/sim_script_convert_to_and"
+                            android:title="@string/sim_script_convert_to_and" />
+                        <item
+                            android:id="@+id/sim_script_convert_to_or"
+                            android:title="@string/sim_script_convert_to_or" />
+                        <item
+                            android:id="@+id/sim_script_convert_to_xor"
+                            android:title="@string/sim_script_convert_to_xor" />
+                        <item
+                            android:id="@+id/sim_script_convert_to_not"
+                            android:title="@string/sim_script_convert_to_not" />
+                    </menu>
+                </item>
+                <item
+                    android:id="@+id/sim_script_explain_failure"
+                    android:title="@string/sim_script_explain_failure" />
             </menu>
         </item>
-    </group>
-
-    <group android:id="@+id/action_menu_group_sim_script_selection">
-        <item
-            android:id="@+id/sim_script_del"
-            android:title="@string/sim_script_del" />
-        <item 
-            android:id="@+id/sim_script_dup"
-            android:title="@string/sim_script_dup" />
-    </group>
-
-    <group android:id="@+id/action_menu_group_sim_script_single_block_selected">
-        <item
-            android:id="@+id/sim_script_shadow_copy"
-            android:title="@string/sim_script_shadow_copy" />
-    </group>
-
-    <group android:id="@+id/action_menu_group_sim_script_single_convertible_selected">
-        <item
-            android:id="@+id/sim_script_convert"
-            android:title="@string/sim_script_convert">
-            <menu>
-                <item
-                    android:id="@+id/sim_script_convert_to_ecu"
-                    android:title="@string/sim_script_convert_to_ecu" />
-                <item
-                    android:id="@+id/sim_script_convert_to_controls"
-                    android:title="@string/sim_script_convert_to_controls" />
-                <item
-                    android:id="@+id/sim_script_convert_to_and"
-                    android:title="@string/sim_script_convert_to_and" />
-                <item
-                    android:id="@+id/sim_script_convert_to_or"
-                    android:title="@string/sim_script_convert_to_or" />
-                <item
-                    android:id="@+id/sim_script_convert_to_xor"
-                    android:title="@string/sim_script_convert_to_xor" />
-                <item
-                    android:id="@+id/sim_script_convert_to_not"
-                    android:title="@string/sim_script_convert_to_not" />
-            </menu>
-        </item>
-    </group>
-
-    <group android:id="@+id/action_menu_group_sim_script_single_failed_block_selected">
-        <item
-            android:id="@+id/sim_script_explain_failure"
-            android:title="@string/sim_script_explain_failure" />
     </group>
 
 </menu>
