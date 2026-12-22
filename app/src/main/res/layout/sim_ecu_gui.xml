@@ -73,7 +73,8 @@
                             android:id="@+id/signal_section_add"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/sim_overview_header_button"
                             android:contentDescription="@string/sim_ecu_gui_add_signal_action"
                             android:padding="12dp"
                             app:srcCompat="@drawable/ic_signal_plus" />
@@ -82,7 +83,8 @@
                             android:id="@+id/signal_section_toggle"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/sim_overview_header_button"
                             android:contentDescription="@string/sim_ecu_gui_expand_signals"
                             android:padding="12dp"
                             app:srcCompat="@drawable/ic_signal_chevron" />

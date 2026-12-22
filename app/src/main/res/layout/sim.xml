@@ -117,7 +117,8 @@
                             android:id="@+id/managed_responses_view_mode"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/sim_overview_header_button"
                             android:contentDescription="@string/sim_managed_responses_show_controls"
                             android:padding="12dp"
                             app:srcCompat="@drawable/ic_ecu_controls"
@@ -127,6 +128,7 @@
                             android:id="@+id/managed_responses_edit_mode"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
+                            android:layout_marginStart="4dp"
                             android:background="@drawable/sim_overview_header_button"
                             android:contentDescription="@string/sim_managed_responses_edit_mode"
                             android:padding="12dp"
@@ -296,14 +298,27 @@
                             android:textStyle="bold" />
 
                         <androidx.appcompat.widget.AppCompatImageButton
-                            android:id="@+id/custom_serial_script_edit_mode"
+                            android:id="@+id/sim_script_play_pause"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
+                            android:layout_marginStart="4dp"
                             android:background="@drawable/sim_overview_header_button"
-                            android:contentDescription="@string/sim_script_edit_mode"
+                            android:contentDescription="@string/sim_script_play"
                             android:padding="12dp"
-                            app:srcCompat="@drawable/ic_edit"
+                            app:srcCompat="@drawable/ic_play"
                             app:tint="?attr/colorAccent" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/custom_serial_script_edit"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/sim_overview_header_button"
+                            android:contentDescription="@string/sim_edit_serial_script"
+                            android:padding="12dp"
+                            app:srcCompat="@drawable/ic_open_in_window"
+                            app:tint="?attr/colorAccent" />
+
                     </LinearLayout>
 
                     <LinearLayout
@@ -351,57 +366,13 @@
                             </LinearLayout>
 
                             <androidx.appcompat.widget.AppCompatImageButton
-                                android:id="@+id/custom_serial_script_edit"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="@drawable/sim_overview_icon_button"
-                                android:contentDescription="@string/sim_edit_serial_script"
-                                android:padding="12dp"
-                                android:visibility="gone"
-                                app:srcCompat="@drawable/ic_edit"
-                                app:tint="?attr/colorAccent" />
-
-                            <androidx.appcompat.widget.AppCompatImageButton
-                                android:id="@+id/sim_script_play_pause"
-                                android:layout_width="52dp"
-                                android:layout_height="52dp"
-                                android:background="@drawable/sim_overview_icon_button"
-                                android:contentDescription="@string/sim_script_play"
-                                android:padding="14dp"
-                                app:srcCompat="@drawable/ic_play"
-                                app:tint="?attr/colorAccent" />
-                        </LinearLayout>
-
-                        <com.github.autodiag2.elm327emu.sim.WrappingFlowLayout
-                            android:id="@+id/custom_serial_script_edit_actions"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:visibility="gone"
-                            android:clipChildren="false"
-                            android:clipToPadding="false">
-
-                            <Button
-                                android:id="@+id/sim_script_save"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="8dp"
-                                android:layout_marginBottom="4dp"
-                                android:drawableStart="@drawable/ic_save"
-                                android:drawablePadding="6dp"
-                                android:minHeight="48dp"
-                                android:singleLine="true"
-                                android:text="@string/sim_script_save"
-                                android:textSize="12sp" />
-
-                            <ImageButton
                                 android:id="@+id/sim_script_delete"
                                 style="@style/Widget.Solarized.TrashButton"
-                                android:layout_marginEnd="8dp"
-                                android:layout_marginBottom="4dp"
-                                android:contentDescription="@string/sim_script_delete" />
-                        </com.github.autodiag2.elm327emu.sim.WrappingFlowLayout>
+                                android:contentDescription="@string/sim_script_delete"
+                                app:srcCompat="@drawable/ic_delete"
+                                app:tint="@color/sol_red" />
+
+                        </LinearLayout>
 
                         <LinearLayout
                             android:id="@+id/custom_serial_controls"

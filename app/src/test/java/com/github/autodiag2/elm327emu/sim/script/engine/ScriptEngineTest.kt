@@ -334,7 +334,8 @@ class ScriptEngineTest {
 
         awaitCondition {
             !scriptEngine.isRunning() &&
-                host.statuses.any { it.level == LogLevel.ERROR }
+                host.statuses.any { it.level == LogLevel.ERROR } &&
+                runStates.lastOrNull() == false
         }
 
         assertFalse(scriptEngine.isRunning())

@@ -13,7 +13,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import androidx.core.view.ViewCompat
 import androidx.core.widget.ImageViewCompat
@@ -75,8 +74,6 @@ class SimView(private val context: Context): FrameLayout(context) {
     private var managedResponseEcus: List<Ecu> = emptyList()
     private var managedResponsesEditMode =
         prefs.getBoolean("sim_managed_responses_edit_mode", false)
-    private var scriptEditMode =
-        prefs.getBoolean("sim_script_edit_mode", false)
     private var connectedClientCount = 0
     val connectedClientsActionDescription: String
         get() = getString(R.string.sim_connected_clients_format, connectedClientCount)
@@ -163,10 +160,6 @@ class SimView(private val context: Context): FrameLayout(context) {
             prefs.edit().putBoolean("sim_managed_responses_display_controls", !showingControls).apply()
             renderManagedResponseEcus()
         }
-        findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).setOnClickListener {
-            setScriptEditMode(!scriptEditMode)
-        }
-
         findViewById<ImageButton>(R.id.custom_serial_script_select).setOnClickListener {
             if (::scriptSpinner.isInitialized) {
                 scriptSpinner.performClick()
@@ -176,14 +169,8 @@ class SimView(private val context: Context): FrameLayout(context) {
             if (::onScriptOpen.isInitialized) onScriptOpen.invoke()
         }
         applyManagedResponsesEditMode()
-        applyScriptEditMode()
         updateConnectedClientsButton()
 
-        findViewById<Button>(
-            R.id.sim_script_save
-        ).setOnClickListener {
-            showSaveScriptDialog()
-        }
         findViewById<ImageButton>(R.id.sim_script_delete).setOnClickListener {
             deleteSelectedScript()
         }
@@ -367,33 +354,6 @@ class SimView(private val context: Context): FrameLayout(context) {
             if (showingControls) R.string.sim_managed_responses_show_list
             else R.string.sim_managed_responses_show_controls
         )
-    }
-
-    private fun setScriptEditMode(enabled: Boolean) {
-        if (scriptEditMode == enabled) return
-        scriptEditMode = enabled
-        prefs.edit().putBoolean("sim_script_edit_mode", enabled).apply()
-        applyScriptEditMode()
-    }
-
-    private fun applyScriptEditMode() {
-        findViewById<View>(R.id.custom_serial_script_edit_actions).visibility =
-            if (scriptEditMode) View.VISIBLE else View.GONE
-        findViewById<ImageButton>(R.id.custom_serial_script_edit).visibility =
-            if (scriptEditMode) View.VISIBLE else View.GONE
-        findViewById<ImageButton>(R.id.custom_serial_script_edit_mode).apply {
-            isSelected = scriptEditMode
-            contentDescription = getString(
-                if (scriptEditMode) R.string.sim_script_finish_editing
-                else R.string.sim_script_edit_mode
-            )
-            ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    context,
-                    if (scriptEditMode) R.color.sol_base3 else R.color.sol_blue
-                )
-            ))
-        }
     }
 
     private fun renderManagedResponseEcus() {
