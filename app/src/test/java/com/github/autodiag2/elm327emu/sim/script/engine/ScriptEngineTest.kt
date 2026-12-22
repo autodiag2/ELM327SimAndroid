@@ -910,7 +910,7 @@ class ScriptEngineTest {
     }
 
     @Test
-    fun canAutoFormatOffDoesNotSendDuplicateResponseFromParallelPathsInSameEcu() = runBlocking {
+    fun canAutoFormatOffSendsEachParallelResponseInSameEcu() = runBlocking {
         host = TestHost()
         val root = StartBlockController(id = 2091)
         val ecu = EcuContainerBlockController(
@@ -971,6 +971,7 @@ class ScriptEngineTest {
         sendCommand("03221183\r")
 
         assertEquals("79A 05 62 11 83 02 8E\r\n>", receiveReply())
+        assertEquals("79A 05 62 11 83 02 8E\r\n>", receiveReply())
         awaitCondition { !scriptEngine.isRunning() }
 
         assertEquals(BlockController.State.SUCCESS, firstResponse.state)
@@ -981,6 +982,33 @@ class ScriptEngineTest {
             scriptEngine.recv(buffer, 100)
         }
         assertEquals(0, extra)
+    }
+
+    @Test
+    fun sendLoopEmitsEveryIterationAfterOneReceive() = runBlocking {
+        host = TestHost()
+        val start = StartBlockController(id = 2101)
+        val receive = receiveBlock(id = 2102, text = "PING\\r")
+        val send = sendBlock(id = 2103, text = "PONG")
+        host.blocks.addAll(listOf(start, receive, send))
+        host.links.addAll(listOf(
+            LinkController(start.id, receive.id),
+            LinkController(receive.id, send.id),
+            LinkController(send.id, send.id)
+        ))
+
+        scriptEngine = ScriptEngine(host)
+        scriptEngine.start()
+        awaitReceive("PING\r")
+        val replies = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val request = "PING\r".toByteArray(Charsets.ISO_8859_1)
+        scriptEngine.submit(request, request.size, 0L) { response ->
+            replies.add(String(response, Charsets.ISO_8859_1))
+        }
+        awaitCondition { replies.size >= 3 }
+        assertTrue(replies.take(3).all { it == "PONG" })
+        assertTrue(scriptEngine.isRunning())
+        scriptEngine.stop()
     }
 
     @Test

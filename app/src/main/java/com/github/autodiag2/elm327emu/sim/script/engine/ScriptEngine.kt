@@ -1982,24 +1982,6 @@ class ScriptEngine(
         return null
     }
 
-    private fun responseEndpoint(
-        block: BlockController,
-        requestContext: EcuRequestAddressContext
-    ): String {
-        val ecu = findEcuContainer(block) ?: return "receive:${block.id}"
-        val endpoint = EcuAddressParser.expectedKindForProtocol(requestContext.protocol)?.let { kind ->
-            val address = EcuAddressParser.selectResponseAddress(
-                ecu.queryAddresses,
-                ecu.responseAddress,
-                requestContext.queryAddress,
-                kind,
-                requestContext.protocol
-            )
-            address?.let { "${kind.name}:$it" }
-        }
-        return endpoint ?: "ecu:${ecu.id}"
-    }
-
     private fun currentAtshAddressContext(): EcuRequestAddressContext {
         val variableSnapshot = getVariablesSnapshot()
         val state = try {
@@ -2667,19 +2649,6 @@ class ScriptEngine(
         logDebug("EXEC RECV ${bytes.size} bytes: " + bytes.toDebugString())
         refreshEmulatorStateVariables()
         val requestContext = currentAtshAddressContext()
-        val emittedResponses = mutableSetOf<Pair<String, List<Byte>>>()
-
-        fun outputHandlerFor(path: Path): (ByteArray) -> Unit {
-            val endpoint = responseEndpoint(path.block, requestContext)
-            return { response ->
-                val key = endpoint to response.toList()
-                if (emittedResponses.add(key)) {
-                    sendPathOutput(path, onOutput, response)
-                } else {
-                    logDebug("EXEC RECV SUPPRESS DUPLICATE RESPONSE endpoint=$endpoint")
-                }
-            }
-        }
 
         val waitingPaths =
             paths
@@ -2735,7 +2704,7 @@ class ScriptEngine(
                     path.requestAddressContext = requestContext
                     path.vehicleCommandRequests = vehicleCommandMatch?.requests
                 }
-                path.outputHandler = outputHandlerFor(path)
+                path.outputHandler = onOutput
                 logDebug("EXEC RECV MATCH ${path.block.type}(${path.block.id}) path=${path.id}")
                 setBlockState(path.block, BlockController.State.SUCCESS)
                 if (vehicleCommandBlock != null) {
