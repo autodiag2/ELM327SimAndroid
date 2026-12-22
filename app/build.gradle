@@ -176,8 +176,8 @@ android {
         applicationId "com.github.autodiag2.elm327emu"
         minSdk 22
         targetSdk 36
-        versionCode 33
-        versionName "33"
+        versionCode 34
+        versionName "34"
         // Compat supplies raster resources for API 19. Keep themed vectors intact.
         vectorDrawables.useSupportLibrary = true
         buildConfigField "String", "GIT_COMMIT", buildConfigString(gitCommit)
