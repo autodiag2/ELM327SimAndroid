@@ -1,0 +1,36 @@
+* Script V1.0 format freeze
+This release is a big step toward a reliable scripting of elm327 and vehicle behaviour, json allow an ai agent to generate emulation from scratch
+to target vehicle specific apps here are major changes:
+ - add more send block type so there is no more need to take care of protocol actively in use (OBD messages, CAN messages, custom messages)
+ - add router block so user can select a given path to take
+ - add possibility to define custom signals and multiplex them
+ - rewrite ui from top to bottom instead of left to right, and ortho view instead of elliptic
+ - add write var block
+ - add controls directly on some blocks and possibility to centralize those control block through shadow copy
+ - save script validation
+ - allow to config anything using $vars
+ - allow to drive one or more variable through controllers : curve, random, cycle
+ - add possibility to move the view when dragging an item
+ - add ability to move blocks together
+ - possibility for loops nested in containers to use a start block to prevent ambiguous
+ - possibility to define ECU containers all blocks inside use the same elm adapter characteristics eg request address (Tester), response address (ECU)
+ - add about section in settings
+ - add setting to the receive block to do a block + not restart by default
+ - add possibility to autolayout, align vertical, horizontal blocks eg imported script with wrong display
+ - add possibility to display sources of the custom serial script
+ - possibility to convert between convert blocks types
+ - add possibility to display script's controls on dashboard
+
+* Major UI update
+ - bottom bar instead of drawer
+ - put overall sim control in the action bar
+ - add graphics to user feel it better
+ - Add easier access to the sim by remembering which part of the app was openned
+ - Implement the missing from the stats screen:
+    - entropy of the exchange so user can target more quickly interesting parts from the log
+    - display specific part of the log
+ - added a status bar in the action bar so user have live feedback on the state of both sim and transport layers
+
+* Implement missing features from the stats screen:
+ - entropy of the exchange so user can target more quickly interesting parts from the log
+ - display specific part of the log
