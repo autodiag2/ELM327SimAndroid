@@ -120,7 +120,7 @@
     <string name="sim_script_edit_recv_match_regex">正規表現</string>
     <string name="sim_script_share_script_title">スクリプトを共有</string>
     <string name="sim_script_export_share">共有</string>
-    <string name="sim_script_clear_emu_running">シリアルスクリプトが実行中です。先に停止してください</string>
+    <string name="sim_script_modif_while_running_message">シリアルスクリプトが実行中です。先に停止してください</string>
     <string name="sim_script_no_entry_title">スクリプトに開始位置がありません</string>
     <string name="sim_script_no_entry_message">このスクリプトには開始位置がありません。開始ブロックを追加してループに接続するか、入力リンクのないブロックを少なくとも1つ残してください。</string>
     <string name="sim_script_clear_confirm">スクリプトが完全に削除されます。よろしいですか？</string>

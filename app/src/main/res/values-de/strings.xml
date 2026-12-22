@@ -120,7 +120,7 @@
     <string name="sim_script_edit_recv_match_regex">Regulärer Ausdruck</string>
     <string name="sim_script_share_script_title">Skript teilen</string>
     <string name="sim_script_export_share">Teilen</string>
-    <string name="sim_script_clear_emu_running">Das Skript wird ausgeführt. Bitte zuerst stoppen.</string>
+    <string name="sim_script_modif_while_running_message">Das Skript wird ausgeführt. Bitte zuerst stoppen.</string>
     <string name="sim_script_no_entry_title">Kein Einstiegspunkt im Skript</string>
     <string name="sim_script_no_entry_message">Dieses Skript hat keinen Einstiegspunkt. Fügen Sie einen Start-Block hinzu und verbinden Sie ihn mit der Schleife, oder lassen Sie mindestens einen Block ohne eingehenden Link.</string>
     <string name="sim_script_clear_confirm">Ihr Skript wird vollständig gelöscht. Sind Sie sicher?</string>

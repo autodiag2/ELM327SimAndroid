@@ -120,7 +120,7 @@
     <string name="sim_script_edit_recv_match_regex">正则表达式</string>
     <string name="sim_script_share_script_title">共享脚本</string>
     <string name="sim_script_export_share">共享</string>
-    <string name="sim_script_clear_emu_running">串行脚本正在运行，请先停止</string>
+    <string name="sim_script_modif_while_running_message">串行脚本正在运行，请先停止</string>
     <string name="sim_script_no_entry_title">脚本没有入口点</string>
     <string name="sim_script_no_entry_message">此脚本没有入口点。请添加一个开始模块并将其连接到循环，或至少保留一个没有入站连接的模块。</string>
     <string name="sim_script_clear_confirm">这将完全删除您的脚本，确定吗？</string>

@@ -139,7 +139,7 @@
     <string name="sim_script_edit_recv_match_regex">Expression régulière</string>
     <string name="sim_script_share_script_title">Partager le script</string>
     <string name="sim_script_export_share">Partager</string>
-    <string name="sim_script_clear_emu_running">Le script série est en cours d’exécution, veuillez d’abord l’arrêter</string>
+    <string name="sim_script_modif_while_running_message">Le script série est en cours d’exécution, veuillez d’abord l’arrêter</string>
     <string name="sim_script_no_entry_title">Aucun point de départ dans le script</string>
     <string name="sim_script_no_entry_message">Ce script n’a aucun point de départ. Ajoutez un bloc Début et reliez-le à la boucle, ou laissez au moins un bloc sans lien entrant.</string>
     <string name="sim_script_clear_confirm">Cette action supprimera complètement votre script, êtes-vous sûr ?</string>

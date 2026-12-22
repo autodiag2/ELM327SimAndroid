@@ -1070,7 +1070,10 @@ class ScriptController(
                 view!!.context as MainActivity
             )
                 .setTitle(
-                    R.string.sim_script_clear_emu_running
+                    R.string.sim_script_modif_while_running_title
+                )
+                .setMessage(
+                    R.string.sim_script_modif_while_running_message
                 )
                 .setPositiveButton(
                     android.R.string.ok
