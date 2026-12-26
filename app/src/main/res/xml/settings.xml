@@ -174,26 +174,6 @@
             android:title="@string/settings_about_build_type"
             android:selectable="false" />
 
-        <Preference
-            android:key="settings_about_git_branch"
-            android:title="@string/settings_about_git_branch"
-            android:selectable="false" />
-
-        <Preference
-            android:key="settings_about_git_commit"
-            android:title="@string/settings_about_git_commit"
-            android:selectable="false" />
-
-        <Preference
-            android:key="settings_about_git_status"
-            android:title="@string/settings_about_git_status"
-            android:selectable="false" />
-
-        <Preference
-            android:key="settings_about_build_date"
-            android:title="@string/settings_about_build_date"
-            android:selectable="false" />
-
     </PreferenceCategory>
 
 </PreferenceScreen>

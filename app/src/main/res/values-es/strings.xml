@@ -619,14 +619,8 @@
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_about_version">Versión de la aplicación</string>
     <string name="settings_about_build_type">Tipo de compilación</string>
-    <string name="settings_about_git_branch">Rama de Git</string>
-    <string name="settings_about_git_commit">Commit de Git</string>
-    <string name="settings_about_git_status">Estado del árbol de trabajo</string>
-    <string name="settings_about_build_date">Fecha de compilación</string>
     <string name="settings_about_build_type_debug">Depuración</string>
     <string name="settings_about_build_type_release">Release</string>
-    <string name="settings_about_git_status_clean">Sin cambios pendientes</string>
-    <string name="settings_about_git_status_dirty">Cambios sin confirmar</string>
     <string name="settings_about_not_available">No disponible</string>
     <string name="sim_script_edit_recv_restart_on_unmatch">Reiniciar si no hay coincidencia</string>
     <string name="sim_script_variable_controller_advanced_mode">Modo avanzado</string>

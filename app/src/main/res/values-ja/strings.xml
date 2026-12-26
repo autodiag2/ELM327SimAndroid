@@ -619,14 +619,8 @@
     <string name="settings_section_about">アプリについて</string>
     <string name="settings_about_version">アプリのバージョン</string>
     <string name="settings_about_build_type">ビルドタイプ</string>
-    <string name="settings_about_git_branch">Git ブランチ</string>
-    <string name="settings_about_git_commit">Git コミット</string>
-    <string name="settings_about_git_status">作業ツリーの状態</string>
-    <string name="settings_about_build_date">ビルド日時</string>
     <string name="settings_about_build_type_debug">デバッグ</string>
     <string name="settings_about_build_type_release">リリース</string>
-    <string name="settings_about_git_status_clean">変更なし</string>
-    <string name="settings_about_git_status_dirty">変更あり</string>
     <string name="settings_about_not_available">利用不可</string>
     <string name="sim_script_edit_recv_restart_on_unmatch">一致しない場合に再試行</string>
     <string name="sim_script_variable_controller_advanced_mode">詳細モード</string>

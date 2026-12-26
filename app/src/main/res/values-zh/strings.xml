@@ -619,14 +619,8 @@
     <string name="settings_section_about">关于</string>
     <string name="settings_about_version">应用版本</string>
     <string name="settings_about_build_type">构建类型</string>
-    <string name="settings_about_git_branch">Git 分支</string>
-    <string name="settings_about_git_commit">Git 提交</string>
-    <string name="settings_about_git_status">工作区状态</string>
-    <string name="settings_about_build_date">构建日期</string>
     <string name="settings_about_build_type_debug">调试版</string>
     <string name="settings_about_build_type_release">发布版</string>
-    <string name="settings_about_git_status_clean">无未提交更改</string>
-    <string name="settings_about_git_status_dirty">有未提交更改</string>
     <string name="settings_about_not_available">不可用</string>
     <string name="sim_script_edit_recv_restart_on_unmatch">不匹配时重新开始</string>
     <string name="sim_script_variable_controller_advanced_mode">高级模式</string>

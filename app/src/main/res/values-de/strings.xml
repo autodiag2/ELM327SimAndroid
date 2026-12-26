@@ -619,14 +619,8 @@
     <string name="settings_section_about">Info</string>
     <string name="settings_about_version">App-Version</string>
     <string name="settings_about_build_type">Build-Typ</string>
-    <string name="settings_about_git_branch">Git-Branch</string>
-    <string name="settings_about_git_commit">Git-Commit</string>
-    <string name="settings_about_git_status">Arbeitsverzeichnis</string>
-    <string name="settings_about_build_date">Build-Datum</string>
     <string name="settings_about_build_type_debug">Debug</string>
     <string name="settings_about_build_type_release">Release</string>
-    <string name="settings_about_git_status_clean">Keine Änderungen</string>
-    <string name="settings_about_git_status_dirty">Änderungen vorhanden</string>
     <string name="settings_about_not_available">Nicht verfügbar</string>
     <string name="sim_script_edit_recv_restart_on_unmatch">Bei Nichtübereinstimmung erneut starten</string>
     <string name="sim_script_variable_controller_advanced_mode">Erweiterter Modus</string>

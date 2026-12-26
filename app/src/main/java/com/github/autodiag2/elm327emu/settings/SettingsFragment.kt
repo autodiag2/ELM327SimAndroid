@@ -556,23 +556,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
             else -> unavailable
         }
         findPreference<Preference>("settings_about_build_type")?.summary =
-            if (BuildConfig.FLAVOR.isNotBlank()) "$buildType (${BuildConfig.FLAVOR})" else buildType
+            if (BuildConfig.FLAVOR.isNotBlank()) "${BuildConfig.FLAVOR} (${buildType})" else buildType
 
-        findPreference<Preference>("settings_about_git_branch")?.summary =
-            BuildConfig.GIT_BRANCH.takeIf { it.isNotBlank() && it != "unknown" } ?: unavailable
-
-        findPreference<Preference>("settings_about_git_commit")?.summary =
-            BuildConfig.GIT_COMMIT.takeIf { it.isNotBlank() && it != "unknown" } ?: unavailable
-
-        findPreference<Preference>("settings_about_git_status")?.summary =
-            when (BuildConfig.GIT_STATUS) {
-                "clean" -> getString(R.string.settings_about_git_status_clean)
-                "dirty" -> getString(R.string.settings_about_git_status_dirty)
-                else -> unavailable
-            }
-
-        findPreference<Preference>("settings_about_build_date")?.summary =
-            BuildConfig.BUILD_DATE.ifBlank { unavailable }
     }
 
     private fun setupLog() {

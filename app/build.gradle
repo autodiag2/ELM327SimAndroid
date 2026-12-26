@@ -180,10 +180,6 @@ android {
         versionName "34"
         // Compat supplies raster resources for API 19. Keep themed vectors intact.
         vectorDrawables.useSupportLibrary = true
-        buildConfigField "String", "GIT_COMMIT", buildConfigString(gitCommit)
-        buildConfigField "String", "GIT_BRANCH", buildConfigString(gitBranch)
-        buildConfigField "String", "GIT_STATUS", buildConfigString(gitStatus)
-        buildConfigField "String", "BUILD_DATE", buildConfigString(buildDate)
 
         aaptOptions {
             ignoreAssetsPattern "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
